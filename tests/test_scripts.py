@@ -710,3 +710,145 @@ def test_fit_refine_is_deterministic_and_stays_in_the_cube():
     assert a.shape == (48, len(F.SPACE)) and a.min() >= 0 and a.max() <= 1
     nearest = np.argmin(((a[:, None] - pts[None]) ** 2).sum(-1), 1)
     assert np.isin(nearest, np.argsort(losses)[:8]).mean() > 0.7
+
+
+def test_drift_arms_switch_brakes_off_low_and_respect_the_rules():
+    D = load("drift_organoid")
+    lo = D.arm_of(np.zeros(len(D.SPACE)))
+    assert lo["rule"] == "pair" and all(lo[k] == 0.0 for k in D.SWITCHED) and lo["multiplicative"] is False
+    hi = D.arm_of(np.ones(len(D.SPACE)))
+    assert hi["rule"] == "reversed" and hi["multiplicative"] is False and hi["bcm_tau_ms"] == 0.0
+    assert np.isclose(hi["het_beta"], 1e-1) and np.isclose(hi["fast_a"], 1e-1) and np.isclose(hi["stdp_scale"], 1.0)
+    u = np.ones(len(D.SPACE))
+    u[0] = 0.5
+    mid = D.arm_of(u)
+    assert mid["rule"] == "triplet" and mid["fast_a"] == 0.0 and mid["multiplicative"] is True
+    u[D.SWITCHED.index("het_beta") + 3] = D.OFF
+    assert np.isclose(D.arm_of(u)["het_beta"], 1e-5)
+
+
+def test_drift_rules_are_built_from_the_arm():
+    import torch
+
+    from biocompute.culture.network import OrganoidCulture, make_config
+    from biocompute.culture.plasticity import STDP, Heterosynaptic, IntrinsicHomeostasis, TransmitterInduced
+
+    D = load("drift_organoid")
+    c = OrganoidCulture(make_config("cpu_2k", n_neurons=300, synapses_per_neuron=20, radius_um=400))
+    targets = torch.full((c.n,), 2.0)
+    assert D.make_rules(D.OFF_ARM, c, targets) is None
+    arm = {"rule": "reversed", "stdp_scale": 0.5, "multiplicative": False, "bcm_tau_ms": 0.0, "scaling_eta": 0.0,
+           "het_beta": 1e-3, "ti_delta": 1e-4, "ih_eta": 1e-4, "istdp_eta": 0.01, "fast_a": 0.02}
+    ch = D.make_rules(arm, c, targets)
+    kinds = [type(r) for r in ch.rules]
+    assert kinds == [STDP, Heterosynaptic, TransmitterInduced, IntrinsicHomeostasis]
+    s = ch.rules[0]
+    k = 0.5 * c.cfg.w_exc / c.cfg.w_max
+    assert s.reversed and np.isclose(s.a_plus, 0.0042 * k) and np.isclose(s.a_minus, 0.0052 * k)
+    assert s.istdp_ie_only and s.w_max_inh == D.W_MAX_INH and s.fast_a == 0.02
+    assert torch.equal(ch.rules[3]._targets, targets)
+
+
+def test_drift_gains_per_minute_from_planted_responses():
+    D = load("drift_organoid")
+    times = np.arange(240) * 500.0 + 1000.0
+    ks = np.arange(240) % 2
+    T = np.sort(np.r_[times[ks == 0] + 20.0, times[ks == 1] + 25.0, times[ks == 1] + 30.0])
+    CH = np.where(np.isin(T, times[ks == 0] + 20.0), 5, 6)
+    g = D.minute_gains(T, CH, times, ks, [5, 6], 1000.0, 60000.0, 2)
+    assert np.array_equal(g[0], [[1.0, 0.0], [0.0, 2.0]]) and np.array_equal(g[1], g[0])
+
+
+def test_drift_quad_choice_takes_the_cleanest_specific_pairs():
+    D = load("drift_organoid")
+    G = np.full((8, 8), 0.05)
+    SE = np.full((8, 8), 0.01)
+    G[1, 4], G[3, 6], G[1, 6], G[3, 4] = 2.0, 1.5, 0.08, 0.09
+    G[0, :] = 1.5
+    G[0, 7] = 3.0
+    q = D.choose_quad(G, SE)
+    assert sorted([tuple(x) for x in zip(q["enc"], q["dec"])]) == [(1, 4), (3, 6)]
+    assert q["own"] == [2.0, 1.5] or q["own"] == [1.5, 2.0]
+    G[1, 6] = 1.2
+    assert D.choose_quad(G, SE) is None
+
+
+def _drift_org(gains, rates):
+    return {"gain_60s": gains, "rate_ratio_60s": rates}
+
+
+def test_drift_organoid_reading_catches_takeover_rates_and_muting():
+    D = load("drift_organoid")
+    rng = np.random.default_rng(0)
+    base = np.array([[2.0, 0.2], [0.2, 2.0]])
+    off = _drift_org((base + 0.05 * rng.standard_normal((10, 2, 2))).tolist(), [1.0] * 10)
+    steady = _drift_org((base + 0.05 * rng.standard_normal((10, 2, 2))).tolist(), [1.1] * 10)
+    r = D.organoid_reading(steady, off)
+    assert r["pass"] and r["moved"] <= 1 and D.organoid_loss(steady, off) < 0.5
+    take = np.array([base + [[0, 0.4 * m], [0, 0]] for m in range(10)])
+    rt = D.organoid_reading(_drift_org(take.tolist(), [1.1] * 10), off)
+    assert not rt["pass"] and not rt["separate"]
+    hot = D.organoid_reading(_drift_org(steady["gain_60s"], [1.1] * 9 + [1.6]), off)
+    assert not hot["pass"] and not hot["in_band"] and hot["minutes_in_band"] == 9
+    mute = np.array([base * (1 - 0.09 * m) for m in range(10)])
+    rm = D.organoid_reading(_drift_org(mute.tolist(), [1.0] * 10), off)
+    assert not rm["pass"] and not rm["kept"]
+    assert D.organoid_loss(_drift_org(take.tolist(), [1.1] * 10), off) > D.organoid_loss(steady, off)
+
+
+def test_drift_arm_summary_needs_enough_passing_eligible_organoids():
+    D = load("drift_organoid")
+    base = np.array([[2.0, 0.2], [0.2, 2.0]])
+    rng = np.random.default_rng(1)
+    org = lambda: _drift_org((base + 0.05 * rng.standard_normal((10, 2, 2))).tolist(), [1.0] * 10)  # noqa: E731
+    quad = {"enc": [0, 1], "dec": [2, 3]}
+    offs = {s: {"organoids": [org() for _ in range(4)]} for s in (0, 1)}
+    maps = {s: {"quads": [quad] * 4} for s in (0, 1)}
+    good = {s: {"organoids": [org() for _ in range(4)]} for s in (0, 1)}
+    res = D.arm_summary(good, offs, maps)
+    assert res["eligible"] == 8 and res["passing"] == 8 and res["pass"]
+    run = {0: good[0], 1: {"runaway": "x", "organoids": good[1]["organoids"]}}
+    r2 = D.arm_summary(run, offs, maps)
+    assert r2["passing"] == 4 and not r2["pass"] and r2["loss"] > 10
+    maps1 = {0: maps[0], 1: {"quads": [None] * 4}}
+    assert D.arm_summary(good, offs, maps1)["eligible"] == 4
+
+
+def test_drift_cfp_strength_finds_a_planted_coupling_only():
+    D = load("drift_organoid")
+    rng = np.random.default_rng(2)
+    ti = np.sort(rng.uniform(0, 300000, 600))
+    tj = np.sort(np.r_[ti + 5.0 + rng.normal(0, 1, len(ti)), rng.uniform(0, 300000, 300)])
+    m, present = D.cfp_strength(ti, tj)
+    assert present and m > 0.1
+    tk = np.sort(rng.uniform(0, 300000, 600))
+    assert not D.cfp_strength(ti, tk)[1]
+    assert D.cfp_strength(ti[:5], tj) == (0.0, False)
+
+
+def test_drift_connectivity_change_and_t1_reading():
+    D = load("drift_organoid")
+    rng = np.random.default_rng(3)
+    M = np.abs(1.0 + 0.05 * rng.standard_normal((8, 56)))
+    P = np.ones((8, 56), bool)
+    site = np.zeros(56, bool)
+    site[:14] = True
+    quiet = D.connectivity_change(M, P, site)
+    assert quiet["persisting"] == 56 and quiet["frac_changed"] < 0.2 and abs(quiet["signed_change"]) < 0.05
+    M2 = M.copy()
+    M2[4:, :14] *= 3.0
+    loud = D.connectivity_change(M2, P, site)
+    assert loud["frac_site"] > 0.9 and loud["signed_change"] > 0.3
+    assert D.connectivity_change(M, np.zeros((8, 56), bool), site) is None
+    ok = D.t1_reading([quiet] * 4, [quiet] * 4)
+    assert ok["tested"] and ok["pass"]
+    bad = D.t1_reading([loud] * 4, [quiet] * 4)
+    assert bad["tested"] and not bad["pass"] and bad["signed_change"] > 0.3
+    assert not D.t1_reading([None], [quiet])["tested"]
+
+
+def test_drift_t3_ratio_compares_the_first_minute_with_the_rest():
+    D = load("drift_organoid")
+    g = np.array([[[3.0, 0.1], [0.1, 3.0]]] + [[[1.5, 0.1], [0.1, 1.5]]] * 9)
+    assert D.t3_ratio({"gain_60s": g.tolist()}) == 2.0
+    assert D.t3_ratio({"gain_60s": g[:2].tolist()}) is None

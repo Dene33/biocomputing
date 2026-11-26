@@ -385,7 +385,8 @@ Each step is pre-registered here before its first seed, and a failed gate ends t
   fs437 and the public TU Munich organoids. Gate (fixed on 27 November, details under "Readings fixed in
   advance"): ≥ 4 of 5 spontaneous measures in range in ≥ 3 of 5 seeds, the evoked map like real on all three
   measures, and the held-out data in range on ≥ 3 of 5. Budget: about 48 GPU-hours, then a hard stop.
-- **F4. Plasticity on the fitted model.** The drift test with brake combinations, at pulse rates FinalSpark allows,
+- **F4. Plasticity on the fitted model** (drafted 27 November; details under "Readings fixed in advance"). The
+  drift test with brake combinations, at pulse rates FinalSpark allows,
   judged minute by minute on the five conditions (calm, separate, still responsive, steady for 10 minutes and then
   an hour). It is also judged against F1's targets for how much pathways should change: neither nothing nor a
   takeover. Gate: the full drift gate in ≥ 3 of 5 cultures plus F1's targets. Budget: about 48 GPU-hours.
@@ -522,6 +523,54 @@ above:
     fs437 and the dose ratio are reported. Controls: plasticity off and no weight moves (checked in every run).
   - Expected: the spontaneous ranges are reachable only with burst machinery on (NMDA, adaptation or
     facilitation), and burst duration is the hardest measure.
+- **F4** (`drift_organoid.py`), drafted on 27 November. It is fixed before its first seed and runs only if F3
+  passes.
+  - Model: F3's chosen setting, 4 organoids per run, seeds 0 and 1 (8 organoids).
+  - Electrodes: a mapping pass with plasticity off stimulates each electrode 38 times, 200 ms apart, with the task
+    pulse (2 pulses 10 ms apart, 4 µA × 200 µs). In each organoid two inputs and two outputs are chosen. Both own
+    pairs must respond (≥ 0.1 spikes per pulse and > 3 SE), each own gain must be ≥ 2× either crossed gain, and
+    crossed gains ≤ 1. Among those, the choice maximises the smaller own gain minus the larger crossed gain.
+  - Task: each input is pulsed once a second, the two alternating (a pulse every 0.5 s), the fastest rate
+    FinalSpark advises; 10 minutes. Gains: spikes per pulse on each output 14–60 ms after the pulse, minus the
+    46 ms before, per minute.
+  - Arms: a Hebbian rule plus seven brakes. The rule is one of today's pair STDP, the Pfister–Gerstner minimal
+    triplet rule, or the reversed human window (0.42% and 0.52% of the mean weight per pairing, windows 33.7 and
+    80 ms; derived from Verhoog et al. 2013), scaled by 0.03–1. Each brake is off over the lower 40% of its range:
+    - weight-dependent depression;
+    - BCM-scaled depression, 10–600 s;
+    - synaptic scaling, 1e-5–1e-3;
+    - heterosynaptic term, β 1e-5–0.1;
+    - transmitter-induced term, δ 1e-5–1e-3;
+    - intrinsic homeostasis, 1e-5–1e-3;
+    - inhibitory plasticity on I→E only, 0.001–0.1;
+    - for the reversed rule only, a fast potentiation term, 0.001–0.1.
+    The reversed rule takes no weight dependence and no BCM scaling, since both would act on its potentiation.
+    Targets: each neuron's resting rate, floored at 0.1 Hz. Control: the same task with plasticity off, per seed.
+  - An organoid is eligible if it has a quadruple and, in the control, its rate stays in band every minute and
+    its outputs are separate over the last 3 minutes.
+  - Per-organoid reading over 10 minutes. All four must hold:
+    - the rate is 2/3–1.5× rest in every minute;
+    - at most 1 of 4 pathways moves beyond 2 SE of the control (last 3 minutes; SE from minutes 2–10 of both);
+    - at the end each own gain is ≥ 2× its crossed gain and crossed gains are ≤ 1 (no takeover, T2);
+    - each own gain is ≥ half the control's (still responsive).
+    A run whose electrode rate passes 10× rest is stopped as a runaway.
+  - Search: 256 Sobol points on seed 0, then 3 generations of 32 around the 8 best (σ 0.12, 0.07, 0.04), with no
+    new generation after 70% of 48 GPU-hours. The loss is the mean over eligible organoids of four penalties:
+    rate band, pathway moves, takeover and responsiveness. The 3 best distinct arms then run on seed 1.
+  - Gate, for the confirmed arm with the lowest loss over both seeds:
+    - 10 minutes: ≥ 5 eligible organoids pass, and ≥ 60% of the eligible ones;
+    - 1 hour: 20 min spontaneous, 60 min task, 20 min spontaneous, plasticity on throughout. The same reading
+      over all 60 minutes, with the same counts;
+    - T1 (le Feber et al. 2010), from conditional firing probabilities between electrode pairs. Each block's
+      strength is the peak at 0–500 ms of the 5 ms-smoothed curve above its 500–1000 ms level; a connection is
+      present above 4 SD and persists if present in all 8 blocks (four 5-minute blocks before the task, four
+      after). The comparison arm runs the same rules for 100 minutes without pulses. The share of persisting
+      connections significantly changed (t-test, p < 0.05) must be ≤ 2× the comparison's, the mean absolute
+      change ≤ 1.5× (denominators floored at 0.05), the signed mean change within ±30%, and the share changed
+      among pairs touching an input ≤ 2× that among the rest.
+    T3 (within-session depression) is reported, not gated, because its evidence is two organoids: own gains in
+    the first minute against minutes 2–10.
+  - Expected: no arm with today's pair rule passes. If any arm passes, it includes the heterosynaptic term.
 
 ## Leads from recent papers
 
