@@ -370,6 +370,15 @@ Each step is pre-registered here before its first seed, and a failed gate ends t
   cell count from F1. Mechanisms are added only where F1 names them, each off by default, so every stored result
   repeats bit for bit. Also the brakes B2 never tried: inhibitory plasticity on I→E only, heterosynaptic
   normalisation, intrinsic excitability homeostasis and a BCM-style threshold.
+  **Built (27 November).** Preset `fs_organoid` on MEA preset `fs8`: 4 organoids of 10,000 neurons, each a disc of
+  350 µm radius and 150 µm thickness (a ~500 µm ball flattened on the array, an assumption), 8 electrodes each as a
+  2 × 4 block at FinalSpark's 200 µm pitch (the layout is assumed). Burst machinery: facilitation and slow
+  adaptation (NMDA existed). Brakes: inhibitory plasticity on I→E only, the triplet term, BCM-scaled depression,
+  the reversed human window with an optional fast term, a heterosynaptic term (toward the starting weights, since
+  consolidation is not modelled; on all excitatory synapses, the set STDP changes) and a transmitter-induced term,
+  and intrinsic excitability homeostasis. Zenke et al. 2015's parameter tables couldn't be obtained (login and rate
+  limits), so β and δ are searched in F4. With every new option off, four fingerprinted runs (CPU and GPU, additive
+  and weight-dependent STDP, NMDA on and off) repeat the code before track F bit for bit (a test).
 - **F3. Fit, plasticity off.** A parameter search against the organoid scorecard: five spontaneous measures, the
   evoked map (responding share, gain, burst excess) and fs369's dose–response. It is fitted on fs369 and checked on
   fs437 and the public TU Munich organoids. Proposed gate, fixed before the first seed: ≥ 4 of 5 spontaneous

@@ -36,6 +36,7 @@ MEA_PRESETS: dict[str, dict] = {
     "mcs60": dict(rows=8, cols=8, pitch_um=200.0, skip_corners=True),
     "grid256": dict(rows=16, cols=16, pitch_um=100.0, skip_corners=False),
     "hd1024": dict(rows=32, cols=32, pitch_um=50.0, skip_corners=False),
+    "fs8": dict(rows=2, cols=4, pitch_um=200.0, skip_corners=False, wells=4),
 }
 
 

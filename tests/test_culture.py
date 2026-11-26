@@ -314,3 +314,242 @@ def test_gpu_plastic_run_repeats_bit_for_bit():
 
     (w1, v1), (w2, v2) = run(), run()
     assert torch.equal(w1, w2) and torch.equal(v1, v2)
+
+
+def _fingerprint(device, nmda, rule):
+    import hashlib
+
+    from biocompute.culture.plasticity import STDP, Chain, SynapticScaling
+
+    dev = SimulatedBiocomputer(make_config("cpu_2k", n_neurons=400, synapses_per_neuron=30, radius_um=500, seed=5,
+                                           device=device, nmda_ratio=nmda), make_mea_config("mcs60", seed=5))
+    c = dev.culture
+    if rule == "add":
+        c.plasticity = Chain(STDP(istdp_eta=0.01, w_max_inh=30.0), SynapticScaling(eta=1e-3, every_ms=10.0))
+    else:
+        c.plasticity = Chain(STDP(multiplicative=True), SynapticScaling(eta=1e-4, every_ms=20.0))
+    c.plasticity.rules[1].set_targets(c, torch.full((c.n,), 2.0))
+    h = hashlib.sha256()
+    for _ in range(10):
+        dev.stimulate([10, 20, 30], [5.0, 30.0, 60.0], [1.0, 1.0, 1.0])
+        b = dev.step(100.0)
+        h.update(b.channels.astype(np.int64).tobytes())
+        h.update(b.times_ms.astype(np.float64).tobytes())
+    for t in (c.w, c.v, c.u, c.stp_x, c.i_nmda):
+        h.update(t.detach().cpu().numpy().tobytes())
+    return h.hexdigest()[:16]
+
+
+def test_defaults_reproduce_the_runs_before_track_f():
+    want = {("cpu", 0.0, "add"): "5ce46fc3e7065238", ("cpu", 0.4, "mult"): "4db11792677215cd",
+            ("cuda", 0.0, "add"): "bb198ba6bed066d0", ("cuda", 0.4, "mult"): "5284ced172b48934"}
+    for (device, nmda, rule), h in want.items():
+        if device == "cuda" and not torch.cuda.is_available():
+            continue
+        assert _fingerprint(device, nmda, rule) == h, (device, nmda, rule)
+
+
+def _forced_spikes(c, neuron, steps):
+    i_ext = torch.zeros(c.n)
+    i_ext[neuron] = 1e4
+    return [bool(c.substep(i_ext)[neuron]) for _ in range(steps)]
+
+
+def test_facilitation_leaves_the_first_release_and_boosts_the_next():
+    rel = {}
+    for tau in (0.0, 500.0):
+        c = small_culture(seed=9, stf_tau_ms=tau, background_rate_hz=0.0, noise_std=0.0)
+        assert all(_forced_spikes(c, 0, 2))
+        first = c.history[(c.head - 1) % c.history.shape[0], 0].item()
+        second = c.history[c.head, 0].item()
+        rel[tau] = (first, second, c)
+    assert rel[0.0][0] == rel[500.0][0] == 1.0
+    assert rel[500.0][1] > 1.7 * rel[0.0][1]
+    c = rel[500.0][2]
+    assert c.stp_uf[0].item() > c.cfg.stp_u
+    c.run(2000.0)
+    assert abs(c.stp_uf[0].item() - c.cfg.stp_u) < 0.01
+    assert torch.equal(rel[0.0][2].stp_uf, torch.full((c.n,), c.cfg.stp_u))
+
+
+def test_slow_adaptation_lowers_firing():
+    drive = torch.full((400,), 6.0)
+    counts = [small_culture(seed=10, adapt_inc=a).run(1500.0, lambda s: drive).sum().item() for a in (0.0, 2.0)]
+    assert counts[0] > 1000 and counts[1] < 0.8 * counts[0]
+
+
+def _ee_synapse(c):
+    j = int((c.syn_exc & c.excitatory[c.post]).nonzero(as_tuple=True)[0][0])
+    return j, int(c.pre[j]), int(c.post[j])
+
+
+def _spike(c, *neurons):
+    s = torch.zeros(c.n, dtype=torch.bool)
+    s[list(neurons)] = True
+    return s
+
+
+def test_triplet_potentiation_needs_a_recent_postsynaptic_spike():
+    from biocompute.culture.plasticity import STDP
+
+    dws = []
+    for y in (0.0, 2.0):
+        c = small_culture(seed=11)
+        r = STDP(triplet_tau_ms=114.0, tau_forget_s=float("inf"))
+        r._setup(c)
+        j, a, b = _ee_synapse(c)
+        r.x_pre[a], r.y_slow[b] = 1.0, y
+        w0 = c.w[j].item()
+        r.on_substep(c, _spike(c, b))
+        dws.append(c.w[j].item() - w0)
+    assert dws[0] == 0.0
+    want = 0.01 * r.dec_plus * 2.0 * r.dec_slow * c.cfg.w_max
+    assert abs(dws[1] - want) < 1e-5
+
+
+def test_bcm_scales_depression_with_the_postsynaptic_rate():
+    from biocompute.culture.plasticity import STDP
+
+    dws = []
+    for rate in (2.0, 4.0):
+        c = small_culture(seed=11)
+        r = STDP(bcm_tau_ms=1e9, bcm_power=2.0, tau_forget_s=float("inf"))
+        r.set_targets(c, torch.full((c.n,), 2.0))
+        r._setup(c)
+        j, a, b = _ee_synapse(c)
+        r.y_post[b], r.bcm_rate[b] = 1.0, rate
+        w0 = c.w[j].item()
+        r.on_substep(c, _spike(c, a))
+        dws.append(c.w[j].item() - w0)
+    assert dws[0] < 0 and abs(dws[1] / dws[0] - 4.0) < 1e-3
+
+
+def test_reversed_window_weakens_pre_before_post_and_strengthens_post_before_pre():
+    from biocompute.culture.plasticity import STDP
+
+    def dw(order, **kw):
+        c = small_culture(seed=11)
+        r = STDP(reversed=True, tau_forget_s=float("inf"), **kw)
+        r._setup(c)
+        j, a, b = _ee_synapse(c)
+        if order == "pre_first":
+            r.x_pre[a] = 1.0
+            if kw.get("fast_a"):
+                r.x_fast[a] = 1.0
+            fire = b
+        else:
+            r.y_post[b] = 1.0
+            fire = a
+        w0 = c.w[j].item()
+        r.on_substep(c, _spike(c, fire))
+        return c.w[j].item() - w0
+
+    assert dw("pre_first") < 0 and dw("post_first") > 0
+    assert dw("pre_first", fast_a=0.05) > 0
+
+
+def test_istdp_on_i_to_e_only_leaves_i_to_i_synapses():
+    from biocompute.culture.plasticity import STDP
+
+    c = small_culture(seed=6)
+    c.plasticity = STDP(a_plus=0.0, a_minus=0.0, istdp_eta=0.01, target_hz=0.1, w_max_inh=30.0, istdp_ie_only=True)
+    c.run(1000.0)
+    inh = ~c.syn_exc
+    ii, ie = inh & ~c.excitatory[c.post], inh & c.excitatory[c.post]
+    assert ii.any() and torch.equal(c.w[ii], c.w0[ii])
+    assert (c.w[ie] != c.w0[ie]).any()
+
+
+def test_heterosynaptic_pulls_a_busy_neurons_inputs_toward_w0():
+    from biocompute.culture.plasticity import Heterosynaptic
+
+    for z, k_want in ((0.0, 0.0), (3.0, None), (100.0, 1.0)):
+        c = small_culture(seed=12)
+        h = Heterosynaptic(beta=0.01, tau_ms=33.7, power=3.0)
+        h._setup(c)
+        _, _, b = _ee_synapse(c)
+        into = (c.post == b) & c.syn_exc
+        c.w[into] = c.w0[into] * 1.5
+        before = c.w.clone()
+        h.z[b] = z
+        h.on_substep(c, _spike(c, b))
+        k = k_want if k_want is not None else min(0.01 * (z * h.dec) ** 3, 1.0)
+        torch.testing.assert_close(c.w[into], before[into] - k * (before[into] - c.w0[into]))
+        assert torch.equal(c.w[~into], before[~into])
+
+
+def test_transmitter_induced_adds_delta_per_presynaptic_spike():
+    from biocompute.culture.plasticity import TransmitterInduced
+
+    c = small_culture(seed=12)
+    _, a, _ = _ee_synapse(c)
+    inh_neuron = int((~c.excitatory).nonzero(as_tuple=True)[0][0])
+    before = c.w.clone()
+    TransmitterInduced(delta=0.05).on_substep(c, _spike(c, a, inh_neuron))
+    out = (c.pre == a) & c.syn_exc
+    torch.testing.assert_close(c.w[out], (before[out] + 0.05).clamp(max=c.cfg.w_max))
+    assert torch.equal(c.w[~out], before[~out])
+
+
+def test_intrinsic_homeostasis_moves_excitability_toward_target_within_bounds():
+    from biocompute.culture.plasticity import IntrinsicHomeostasis
+
+    for max_shift, want in ((10.0, -0.01), (0.005, -0.005)):
+        c = small_culture(seed=7)
+        ih = IntrinsicHomeostasis(eta=1e-3, every_ms=1.0, tau_rate_ms=1e9, max_shift=max_shift)
+        ih.set_targets(c, torch.full((c.n,), 5.0))
+        quiet = torch.zeros(c.n, dtype=torch.bool)
+        ih.on_substep(c, quiet)
+        q = c.n // 4
+        ih.rate[:q] = 15.0
+        ih.on_substep(c, quiet)
+        torch.testing.assert_close(c.excitability[:q], torch.full((q,), want), atol=1e-6, rtol=0)
+        assert float(c.excitability[q:].abs().max()) < 1e-6
+
+
+def test_track_f_rules_and_culture_resume_exactly():
+    from biocompute.culture.plasticity import STDP, Chain, Heterosynaptic, IntrinsicHomeostasis, TransmitterInduced
+
+    def make():
+        c = small_culture(seed=13, stf_tau_ms=300.0, adapt_inc=0.5)
+        c.plasticity = Chain(STDP(triplet_tau_ms=114.0, bcm_tau_ms=5000.0, reversed=True, fast_a=0.02,
+                                  istdp_eta=0.01, w_max_inh=30.0, istdp_ie_only=True),
+                             Heterosynaptic(beta=1e-3), TransmitterInduced(delta=1e-4),
+                             IntrinsicHomeostasis(eta=1e-4, every_ms=20.0))
+        return c
+
+    a = make()
+    a.run(190.0)
+    cst, pst = a.state(), a.plasticity.state()
+    assert {"stp_uf", "i_adapt"} <= set(cst)
+    a.run(200.0)
+    b = make()
+    b.load_state(cst)
+    b.plasticity.load_state(b, pst)
+    b.run(200.0)
+    assert torch.equal(a.w, b.w) and torch.equal(a.v, b.v) and torch.equal(a.excitability, b.excitability)
+    assert not torch.equal(a.w, a.w0)
+
+
+def test_new_timing_terms_refuse_the_dense_update():
+    import pytest
+
+    from biocompute.culture.plasticity import STDP
+
+    c = small_culture(seed=11)
+    c.plasticity = STDP(triplet_tau_ms=114.0, sparse=False)
+    with pytest.raises(ValueError):
+        c.run(5.0)
+
+
+def test_fs_organoid_on_fs8_is_four_organoids_of_eight_electrodes():
+    dev = SimulatedBiocomputer(make_config("fs_organoid", n_neurons=600, synapses_per_neuron=30, device="cpu", seed=3),
+                               make_mea_config("fs8", seed=3))
+    m = dev.mea
+    assert dev.n_channels == 32 and m.channels_per_well == 8 and m.wells == 4
+    assert (m.detect3.sum(2) > 0).all() and (m.drive3.sum(2) > 0).all()
+    xy = m.xy.reshape(4, 8, 2) - m.xy.reshape(4, 8, 2).mean(1, keepdims=True)
+    gaps = np.hypot(*(xy[0][:, None] - xy[0][None]).transpose(2, 0, 1))
+    assert np.isclose(gaps[gaps > 0].min(), 200.0)
+    c = dev.culture
+    assert not ((c.pre // c.n_per_well) != (c.post // c.n_per_well)).any()

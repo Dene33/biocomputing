@@ -32,6 +32,10 @@ class CultureConfig:
 
     stp_u: float = 0.2
     stp_tau_rec_ms: float = 2000.0
+    stf_tau_ms: float = 0.0
+
+    adapt_inc: float = 0.0
+    tau_adapt_ms: float = 1000.0
 
     background_rate_hz: float = 2.0
     background_w: float = 12.0
@@ -50,6 +54,8 @@ class CultureConfig:
 PRESETS: dict[str, dict] = {
     "cpu_2k": dict(n_neurons=2000, synapses_per_neuron=60),
     "gpu_20k": dict(n_neurons=20000, synapses_per_neuron=100, radius_um=2000.0, device="cuda"),
+    "fs_organoid": dict(n_neurons=10000, synapses_per_neuron=100, radius_um=350.0, thickness_um=150.0, wells=4,
+                        device="cuda"),
 }
 
 
@@ -154,6 +160,8 @@ class OrganoidCulture:
         self.i_inh = torch.zeros(n, device=dev)
         self.i_nmda = torch.zeros(n, device=dev)
         self.stp_x = torch.ones(n, device=dev)
+        self.stp_uf = torch.full((n,), self.cfg.stp_u, device=dev)
+        self.i_adapt = torch.zeros(n, device=dev)
         self.history = torch.zeros(self.cfg.delay_buckets + 1, n, device=dev)
         self.head = 0
         self.t_ms = 0.0
@@ -204,7 +212,7 @@ class OrganoidCulture:
         A = self._delivery_matrix()
         return (A @ torch.ones(A.shape[1], 1, device=self.device)).squeeze(1)[: self.n]
 
-    def synapses_of(self, neurons: torch.Tensor) -> torch.Tensor:
+    def synapses_of(self, neurons: torch.Tensor, sides: tuple = (0, 1)) -> torch.Tensor:
         if getattr(self, "_syn_lookup", None) is None:
             look = []
             for side in (self.pre, self.post):
@@ -214,7 +222,7 @@ class OrganoidCulture:
                 look.append((order, ptr))
             self._syn_lookup = look
         out = []
-        for order, ptr in self._syn_lookup:
+        for order, ptr in (self._syn_lookup[k] for k in sides):
             start = ptr[neurons]
             cnt = ptr[neurons + 1] - start
             total = int(cnt.sum())
@@ -265,6 +273,8 @@ class OrganoidCulture:
         if cfg.nmda_ratio:
             mg_block = 1.0 / (1.0 + (cfg.mg_mM / 3.57) * torch.exp(-0.062 * self.v))
             current = current + mg_block * self.i_nmda
+        if cfg.adapt_inc:
+            current = current - self.i_adapt
         if i_ext is not None:
             current = current + i_ext
 
@@ -283,7 +293,14 @@ class OrganoidCulture:
         if cfg.nmda_ratio:
             self.i_nmda *= math.exp(-dt / cfg.tau_nmda_ms)
 
-        efficacy = cfg.stp_u * self.stp_x * spikes
+        if cfg.adapt_inc:
+            self.i_adapt = self.i_adapt * math.exp(-dt / cfg.tau_adapt_ms) + cfg.adapt_inc * spikes
+        if cfg.stf_tau_ms:
+            uf = cfg.stp_u + (self.stp_uf - cfg.stp_u) * math.exp(-dt / cfg.stf_tau_ms)
+            efficacy = uf * self.stp_x * spikes
+            self.stp_uf = torch.where(spikes, uf + cfg.stp_u * (1.0 - uf), uf)
+        else:
+            efficacy = cfg.stp_u * self.stp_x * spikes
         self.stp_x = self.stp_x - efficacy
         self.stp_x = self.stp_x + (1 - self.stp_x) * (dt / cfg.stp_tau_rec_ms)
 
@@ -304,13 +321,17 @@ class OrganoidCulture:
 
     _STATE = ("v", "u", "i_exc", "i_inh", "i_nmda", "stp_x", "history", "w", "w0", "excitability", "alive")
 
+    def _state_keys(self) -> tuple:
+        return (self._STATE + (("stp_uf",) if self.cfg.stf_tau_ms else ())
+                + (("i_adapt",) if self.cfg.adapt_inc else ()))
+
     def state(self) -> dict:
-        st = {k: getattr(self, k).cpu().clone() for k in self._STATE}
+        st = {k: getattr(self, k).cpu().clone() for k in self._state_keys()}
         return st | {"head": self.head, "t_ms": self.t_ms, "torch_gen": self.torch_gen.get_state(),
                      "gen": self.gen.get_state()}
 
     def load_state(self, st: dict) -> None:
-        for k in self._STATE:
+        for k in self._state_keys():
             getattr(self, k).copy_(st[k].to(self.device))
         self.head, self.t_ms = st["head"], st["t_ms"]
         self.torch_gen.set_state(st["torch_gen"])
