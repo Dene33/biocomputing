@@ -1,0 +1,767 @@
+{
+ "source": "Zenodo 10.5281/zenodo.22755004 (TU Munich, CC-BY 4.0; FinalSpark Neuroplatform organoids, spontaneous, 8 electrodes, 6x RMS threshold)",
+ "window_s": 600.0,
+ "min_active": 3,
+ "organoids": 45,
+ "kept": 44,
+ "mea_ids": [
+  "fs363",
+  "fs367",
+  "fs371",
+  "fs373",
+  "fs375",
+  "fs379",
+  "fs380",
+  "fs396",
+  "fs406",
+  "fs417",
+  "fs419",
+  "fs426",
+  "fs433",
+  "fs509",
+  "fs524",
+  "fs535"
+ ],
+ "targets": {
+  "rate_hz_median": {
+   "n": 44,
+   "median": 1.332,
+   "iqr": [
+    0.791,
+    2.048
+   ],
+   "p5_p95": [
+    0.419,
+    3.408
+   ]
+  },
+  "burst_rate_per_min": {
+   "n": 44,
+   "median": 0.9,
+   "iqr": [
+    0.287,
+    2.1
+   ],
+   "p5_p95": [
+    0.0,
+    4.485
+   ]
+  },
+  "burst_duration_ms_median": {
+   "n": 39,
+   "median": 788.6,
+   "iqr": [
+    601.8,
+    1067.75
+   ],
+   "p5_p95": [
+    403.84,
+    2066.61
+   ]
+  },
+  "ibi_cv": {
+   "n": 36,
+   "median": 1.049,
+   "iqr": [
+    0.67,
+    1.506
+   ],
+   "p5_p95": [
+    0.195,
+    2.208
+   ]
+  },
+  "spikes_in_bursts": {
+   "n": 39,
+   "median": 0.269,
+   "iqr": [
+    0.162,
+    0.476
+   ],
+   "p5_p95": [
+    0.031,
+    0.691
+   ]
+  },
+  "n_active": {
+   "n": 44,
+   "median": 8.0,
+   "iqr": [
+    7.0,
+    8.0
+   ],
+   "p5_p95": [
+    5.0,
+    8.0
+   ]
+  },
+  "rate_hz_mean": {
+   "n": 44,
+   "median": 1.687,
+   "iqr": [
+    1.03,
+    2.448
+   ],
+   "p5_p95": [
+    0.676,
+    4.148
+   ]
+  },
+  "ibi_s_median": {
+   "n": 36,
+   "median": 11.902,
+   "iqr": [
+    8.871,
+    43.809
+   ],
+   "p5_p95": [
+    5.056,
+    155.529
+   ]
+  },
+  "recruitment_median": {
+   "n": 39,
+   "median": 0.5,
+   "iqr": [
+    0.429,
+    0.571
+   ],
+   "p5_p95": [
+    0.375,
+    0.73
+   ]
+  }
+ },
+ "per_organoid": [
+  {
+   "organoid": "fs363-org0",
+   "duration_s": 400.0,
+   "windows": 1,
+   "rate_hz_median": 1.183,
+   "burst_rate_per_min": 1.05,
+   "burst_duration_ms_median": 731.7,
+   "ibi_cv": 1.264,
+   "spikes_in_bursts": 0.257,
+   "n_active": 7.0,
+   "rate_hz_mean": 1.501,
+   "ibi_s_median": 8.95,
+   "recruitment_median": 0.571
+  },
+  {
+   "organoid": "fs363-org1",
+   "duration_s": 600.0,
+   "windows": 1,
+   "rate_hz_median": 1.333,
+   "burst_rate_per_min": 1.0,
+   "burst_duration_ms_median": 1061.0,
+   "ibi_cv": 1.807,
+   "spikes_in_bursts": 0.467,
+   "n_active": 8.0,
+   "rate_hz_mean": 2.058,
+   "ibi_s_median": 12.364,
+   "recruitment_median": 0.875
+  },
+  {
+   "organoid": "fs363-org2",
+   "duration_s": 600.0,
+   "windows": 1,
+   "rate_hz_median": 0.897,
+   "burst_rate_per_min": 0.9,
+   "burst_duration_ms_median": 928.0,
+   "ibi_cv": 1.96,
+   "spikes_in_bursts": 0.651,
+   "n_active": 8.0,
+   "rate_hz_mean": 0.982,
+   "ibi_s_median": 10.81,
+   "recruitment_median": 0.5
+  },
+  {
+   "organoid": "fs363-org3",
+   "duration_s": 600.0,
+   "windows": 1,
+   "rate_hz_median": 0.792,
+   "burst_rate_per_min": 0.5,
+   "burst_duration_ms_median": 1310.8,
+   "ibi_cv": 1.345,
+   "spikes_in_bursts": 0.285,
+   "n_active": 8.0,
+   "rate_hz_mean": 0.914,
+   "ibi_s_median": 20.897,
+   "recruitment_median": 0.375
+  },
+  {
+   "organoid": "fs367-org0",
+   "duration_s": 600.0,
+   "windows": 1,
+   "rate_hz_median": 0.777,
+   "burst_rate_per_min": 0.8,
+   "burst_duration_ms_median": 893.9,
+   "ibi_cv": 1.34,
+   "spikes_in_bursts": 0.433,
+   "n_active": 7.0,
+   "rate_hz_mean": 1.105,
+   "ibi_s_median": 9.44,
+   "recruitment_median": 0.714
+  },
+  {
+   "organoid": "fs367-org1",
+   "duration_s": 600.0,
+   "windows": 1,
+   "rate_hz_median": 0.648,
+   "burst_rate_per_min": 0.2,
+   "burst_duration_ms_median": 879.2,
+   "ibi_cv": null,
+   "spikes_in_bursts": 0.212,
+   "n_active": 8.0,
+   "rate_hz_mean": 0.979,
+   "ibi_s_median": null,
+   "recruitment_median": 0.625
+  },
+  {
+   "organoid": "fs367-org2",
+   "duration_s": 600.0,
+   "windows": 1,
+   "rate_hz_median": 0.692,
+   "burst_rate_per_min": 0.4,
+   "burst_duration_ms_median": 913.2,
+   "ibi_cv": 0.725,
+   "spikes_in_bursts": 0.21,
+   "n_active": 7.0,
+   "rate_hz_mean": 0.723,
+   "ibi_s_median": 151.201,
+   "recruitment_median": 0.429
+  },
+  {
+   "organoid": "fs367-org3",
+   "duration_s": 600.0,
+   "windows": 1,
+   "rate_hz_median": 0.651,
+   "burst_rate_per_min": 0.0,
+   "burst_duration_ms_median": null,
+   "ibi_cv": null,
+   "spikes_in_bursts": null,
+   "n_active": 2.0,
+   "rate_hz_mean": 0.651,
+   "ibi_s_median": null,
+   "recruitment_median": null
+  },
+  {
+   "organoid": "fs371-org0",
+   "duration_s": 1200.0,
+   "windows": 2,
+   "rate_hz_median": 0.382,
+   "burst_rate_per_min": 0.3,
+   "burst_duration_ms_median": 2042.9,
+   "ibi_cv": 0.644,
+   "spikes_in_bursts": 0.509,
+   "n_active": 7.0,
+   "rate_hz_mean": 0.554,
+   "ibi_s_median": 168.512,
+   "recruitment_median": 0.429
+  },
+  {
+   "organoid": "fs371-org1",
+   "duration_s": 600.0,
+   "windows": 1,
+   "rate_hz_median": 1.513,
+   "burst_rate_per_min": 0.4,
+   "burst_duration_ms_median": 2395.0,
+   "ibi_cv": 0.679,
+   "spikes_in_bursts": 0.519,
+   "n_active": 6.0,
+   "rate_hz_mean": 1.668,
+   "ibi_s_median": 179.811,
+   "recruitment_median": 0.667
+  },
+  {
+   "organoid": "fs371-org2",
+   "duration_s": 600.0,
+   "windows": 1,
+   "rate_hz_median": 0.443,
+   "burst_rate_per_min": 0.0,
+   "burst_duration_ms_median": null,
+   "ibi_cv": null,
+   "spikes_in_bursts": null,
+   "n_active": 4.0,
+   "rate_hz_mean": 0.688,
+   "ibi_s_median": null,
+   "recruitment_median": null
+  },
+  {
+   "organoid": "fs371-org3",
+   "duration_s": 600.0,
+   "windows": 1,
+   "rate_hz_median": 1.945,
+   "burst_rate_per_min": 0.0,
+   "burst_duration_ms_median": null,
+   "ibi_cv": null,
+   "spikes_in_bursts": null,
+   "n_active": 5.0,
+   "rate_hz_mean": 2.048,
+   "ibi_s_median": null,
+   "recruitment_median": null
+  },
+  {
+   "organoid": "fs373-org0",
+   "duration_s": 600.0,
+   "windows": 1,
+   "rate_hz_median": 1.859,
+   "burst_rate_per_min": 5.8,
+   "burst_duration_ms_median": 661.5,
+   "ibi_cv": 0.971,
+   "spikes_in_bursts": 0.603,
+   "n_active": 8.0,
+   "rate_hz_mean": 2.536,
+   "ibi_s_median": 6.233,
+   "recruitment_median": 0.375
+  },
+  {
+   "organoid": "fs373-org1",
+   "duration_s": 600.0,
+   "windows": 1,
+   "rate_hz_median": 0.676,
+   "burst_rate_per_min": 1.2,
+   "burst_duration_ms_median": 889.3,
+   "ibi_cv": 1.049,
+   "spikes_in_bursts": 0.44,
+   "n_active": 8.0,
+   "rate_hz_mean": 0.85,
+   "ibi_s_median": 10.795,
+   "recruitment_median": 0.375
+  },
+  {
+   "organoid": "fs373-org2",
+   "duration_s": 600.0,
+   "windows": 1,
+   "rate_hz_median": 0.788,
+   "burst_rate_per_min": 0.0,
+   "burst_duration_ms_median": null,
+   "ibi_cv": null,
+   "spikes_in_bursts": null,
+   "n_active": 6.0,
+   "rate_hz_mean": 1.085,
+   "ibi_s_median": null,
+   "recruitment_median": null
+  },
+  {
+   "organoid": "fs373-org3",
+   "duration_s": 600.0,
+   "windows": 1,
+   "rate_hz_median": 1.219,
+   "burst_rate_per_min": 1.8,
+   "burst_duration_ms_median": 587.8,
+   "ibi_cv": 0.453,
+   "spikes_in_bursts": 0.173,
+   "n_active": 8.0,
+   "rate_hz_mean": 3.126,
+   "ibi_s_median": 37.771,
+   "recruitment_median": 0.562
+  },
+  {
+   "organoid": "fs375-org1",
+   "duration_s": 600.0,
+   "windows": 1,
+   "rate_hz_median": 1.188,
+   "burst_rate_per_min": 2.6,
+   "burst_duration_ms_median": 615.8,
+   "ibi_cv": 1.931,
+   "spikes_in_bursts": 0.359,
+   "n_active": 8.0,
+   "rate_hz_mean": 1.469,
+   "ibi_s_median": 5.425,
+   "recruitment_median": 0.375
+  },
+  {
+   "organoid": "fs375-org2",
+   "duration_s": 600.0,
+   "windows": 1,
+   "rate_hz_median": 0.872,
+   "burst_rate_per_min": 0.4,
+   "burst_duration_ms_median": 1483.7,
+   "ibi_cv": 0.72,
+   "spikes_in_bursts": 0.24,
+   "n_active": 8.0,
+   "rate_hz_mean": 0.98,
+   "ibi_s_median": 70.59,
+   "recruitment_median": 0.438
+  },
+  {
+   "organoid": "fs375-org3",
+   "duration_s": 600.0,
+   "windows": 1,
+   "rate_hz_median": 0.415,
+   "burst_rate_per_min": 0.3,
+   "burst_duration_ms_median": 960.2,
+   "ibi_cv": 0.168,
+   "spikes_in_bursts": 0.157,
+   "n_active": 7.0,
+   "rate_hz_mean": 0.674,
+   "ibi_s_median": 95.511,
+   "recruitment_median": 0.429
+  },
+  {
+   "organoid": "fs379-org0",
+   "duration_s": 1800.0,
+   "windows": 3,
+   "rate_hz_median": 1.413,
+   "burst_rate_per_min": 3.3,
+   "burst_duration_ms_median": 698.0,
+   "ibi_cv": 1.91,
+   "spikes_in_bursts": 0.744,
+   "n_active": 8.0,
+   "rate_hz_mean": 1.525,
+   "ibi_s_median": 6.523,
+   "recruitment_median": 0.5
+  },
+  {
+   "organoid": "fs379-org1",
+   "duration_s": 1800.0,
+   "windows": 3,
+   "rate_hz_median": 1.438,
+   "burst_rate_per_min": 2.1,
+   "burst_duration_ms_median": 1074.5,
+   "ibi_cv": 1.817,
+   "spikes_in_bursts": 0.632,
+   "n_active": 8.0,
+   "rate_hz_mean": 1.684,
+   "ibi_s_median": 9.357,
+   "recruitment_median": 0.5
+  },
+  {
+   "organoid": "fs379-org2",
+   "duration_s": 1800.0,
+   "windows": 3,
+   "rate_hz_median": 1.33,
+   "burst_rate_per_min": 1.6,
+   "burst_duration_ms_median": 964.5,
+   "ibi_cv": 0.741,
+   "spikes_in_bursts": 0.685,
+   "n_active": 8.0,
+   "rate_hz_mean": 1.321,
+   "ibi_s_median": 26.113,
+   "recruitment_median": 0.5
+  },
+  {
+   "organoid": "fs379-org3",
+   "duration_s": 1800.0,
+   "windows": 3,
+   "rate_hz_median": 2.51,
+   "burst_rate_per_min": 2.2,
+   "burst_duration_ms_median": 788.6,
+   "ibi_cv": 0.638,
+   "spikes_in_bursts": 0.485,
+   "n_active": 5.0,
+   "rate_hz_mean": 2.671,
+   "ibi_s_median": 25.287,
+   "recruitment_median": 0.6
+  },
+  {
+   "organoid": "fs380-org0",
+   "duration_s": 1800.0,
+   "windows": 3,
+   "rate_hz_median": 2.808,
+   "burst_rate_per_min": 0.1,
+   "burst_duration_ms_median": 2280.0,
+   "ibi_cv": null,
+   "spikes_in_bursts": 0.052,
+   "n_active": 7.0,
+   "rate_hz_mean": 2.204,
+   "ibi_s_median": null,
+   "recruitment_median": 0.571
+  },
+  {
+   "organoid": "fs380-org1",
+   "duration_s": 200.0,
+   "windows": 1,
+   "rate_hz_median": 1.613,
+   "burst_rate_per_min": 1.2,
+   "burst_duration_ms_median": 1517.1,
+   "ibi_cv": 0.538,
+   "spikes_in_bursts": 0.577,
+   "n_active": 8.0,
+   "rate_hz_mean": 1.402,
+   "ibi_s_median": 11.441,
+   "recruitment_median": 0.438
+  },
+  {
+   "organoid": "fs380-org2",
+   "duration_s": 1800.0,
+   "windows": 3,
+   "rate_hz_median": 2.252,
+   "burst_rate_per_min": 0.6,
+   "burst_duration_ms_median": 1298.2,
+   "ibi_cv": 0.917,
+   "spikes_in_bursts": 0.167,
+   "n_active": 8.0,
+   "rate_hz_mean": 2.273,
+   "ibi_s_median": 16.359,
+   "recruitment_median": 0.5
+  },
+  {
+   "organoid": "fs396-org0",
+   "duration_s": 1800.0,
+   "windows": 3,
+   "rate_hz_median": 1.802,
+   "burst_rate_per_min": 4.5,
+   "burst_duration_ms_median": 568.6,
+   "ibi_cv": 1.373,
+   "spikes_in_bursts": 0.398,
+   "n_active": 7.0,
+   "rate_hz_mean": 2.379,
+   "ibi_s_median": 6.783,
+   "recruitment_median": 0.429
+  },
+  {
+   "organoid": "fs396-org1",
+   "duration_s": 1800.0,
+   "windows": 3,
+   "rate_hz_median": 2.107,
+   "burst_rate_per_min": 1.1,
+   "burst_duration_ms_median": 711.9,
+   "ibi_cv": 1.372,
+   "spikes_in_bursts": 0.149,
+   "n_active": 8.0,
+   "rate_hz_mean": 3.521,
+   "ibi_s_median": 14.386,
+   "recruitment_median": 0.375
+  },
+  {
+   "organoid": "fs396-org2",
+   "duration_s": 1800.0,
+   "windows": 3,
+   "rate_hz_median": 3.653,
+   "burst_rate_per_min": 4.4,
+   "burst_duration_ms_median": 391.6,
+   "ibi_cv": 1.669,
+   "spikes_in_bursts": 0.201,
+   "n_active": 7.0,
+   "rate_hz_mean": 4.681,
+   "ibi_s_median": 7.068,
+   "recruitment_median": 0.571
+  },
+  {
+   "organoid": "fs406-org0",
+   "duration_s": 1800.0,
+   "windows": 3,
+   "rate_hz_median": 2.322,
+   "burst_rate_per_min": 4.5,
+   "burst_duration_ms_median": 516.6,
+   "ibi_cv": 2.954,
+   "spikes_in_bursts": 0.392,
+   "n_active": 8.0,
+   "rate_hz_mean": 3.006,
+   "ibi_s_median": 3.762,
+   "recruitment_median": 0.375
+  },
+  {
+   "organoid": "fs406-org2",
+   "duration_s": 1000.0,
+   "windows": 1,
+   "rate_hz_median": 2.657,
+   "burst_rate_per_min": 2.1,
+   "burst_duration_ms_median": 732.9,
+   "ibi_cv": 1.049,
+   "spikes_in_bursts": 0.338,
+   "n_active": 8.0,
+   "rate_hz_mean": 4.246,
+   "ibi_s_median": 21.557,
+   "recruitment_median": 0.5
+  },
+  {
+   "organoid": "fs406-org3",
+   "duration_s": 1800.0,
+   "windows": 3,
+   "rate_hz_median": 1.287,
+   "burst_rate_per_min": 0.1,
+   "burst_duration_ms_median": 1280.0,
+   "ibi_cv": null,
+   "spikes_in_bursts": 0.021,
+   "n_active": 5.0,
+   "rate_hz_mean": 1.706,
+   "ibi_s_median": null,
+   "recruitment_median": 0.6
+  },
+  {
+   "organoid": "fs417-org0",
+   "duration_s": 1800.0,
+   "windows": 3,
+   "rate_hz_median": 1.423,
+   "burst_rate_per_min": 1.5,
+   "burst_duration_ms_median": 1014.5,
+   "ibi_cv": 1.32,
+   "spikes_in_bursts": 0.269,
+   "n_active": 8.0,
+   "rate_hz_mean": 2.264,
+   "ibi_s_median": 9.072,
+   "recruitment_median": 0.5
+  },
+  {
+   "organoid": "fs417-org1",
+   "duration_s": 1800.0,
+   "windows": 3,
+   "rate_hz_median": 0.88,
+   "burst_rate_per_min": 0.9,
+   "burst_duration_ms_median": 639.5,
+   "ibi_cv": 1.667,
+   "spikes_in_bursts": 0.244,
+   "n_active": 7.0,
+   "rate_hz_mean": 1.281,
+   "ibi_s_median": 8.634,
+   "recruitment_median": 0.429
+  },
+  {
+   "organoid": "fs417-org2",
+   "duration_s": 1800.0,
+   "windows": 3,
+   "rate_hz_median": 3.162,
+   "burst_rate_per_min": 0.2,
+   "burst_duration_ms_median": 1252.1,
+   "ibi_cv": 0.204,
+   "spikes_in_bursts": 0.032,
+   "n_active": 5.0,
+   "rate_hz_mean": 2.418,
+   "ibi_s_median": 109.365,
+   "recruitment_median": 0.675
+  },
+  {
+   "organoid": "fs419-org0",
+   "duration_s": 1800.0,
+   "windows": 3,
+   "rate_hz_median": 3.445,
+   "burst_rate_per_min": 2.4,
+   "burst_duration_ms_median": 405.2,
+   "ibi_cv": 3.339,
+   "spikes_in_bursts": 0.144,
+   "n_active": 8.0,
+   "rate_hz_mean": 3.469,
+   "ibi_s_median": 3.949,
+   "recruitment_median": 0.625
+  },
+  {
+   "organoid": "fs419-org1",
+   "duration_s": 3600.0,
+   "windows": 6,
+   "rate_hz_median": 0.69,
+   "burst_rate_per_min": 0.25,
+   "burst_duration_ms_median": 555.9,
+   "ibi_cv": 0.997,
+   "spikes_in_bursts": 0.051,
+   "n_active": 8.0,
+   "rate_hz_mean": 1.046,
+   "ibi_s_median": 139.34,
+   "recruitment_median": 0.438
+  },
+  {
+   "organoid": "fs419-org2",
+   "duration_s": 1800.0,
+   "windows": 3,
+   "rate_hz_median": 0.977,
+   "burst_rate_per_min": 0.2,
+   "burst_duration_ms_median": 454.6,
+   "ibi_cv": 0.61,
+   "spikes_in_bursts": 0.011,
+   "n_active": 7.0,
+   "rate_hz_mean": 2.341,
+   "ibi_s_median": 121.506,
+   "recruitment_median": 0.429
+  },
+  {
+   "organoid": "fs426-org0",
+   "duration_s": 1800.0,
+   "windows": 3,
+   "rate_hz_median": 0.448,
+   "burst_rate_per_min": 0.0,
+   "burst_duration_ms_median": null,
+   "ibi_cv": null,
+   "spikes_in_bursts": null,
+   "n_active": 7.0,
+   "rate_hz_mean": 0.853,
+   "ibi_s_median": null,
+   "recruitment_median": null
+  },
+  {
+   "organoid": "fs426-org1",
+   "duration_s": 1800.0,
+   "windows": 3,
+   "rate_hz_median": 1.721,
+   "burst_rate_per_min": 2.0,
+   "burst_duration_ms_median": 467.7,
+   "ibi_cv": 1.068,
+   "spikes_in_bursts": 0.385,
+   "n_active": 8.0,
+   "rate_hz_mean": 2.301,
+   "ibi_s_median": 10.134,
+   "recruitment_median": 0.5
+  },
+  {
+   "organoid": "fs426-org2",
+   "duration_s": 1800.0,
+   "windows": 3,
+   "rate_hz_median": 1.291,
+   "burst_rate_per_min": 0.7,
+   "burst_duration_ms_median": 683.7,
+   "ibi_cv": 0.482,
+   "spikes_in_bursts": 0.089,
+   "n_active": 8.0,
+   "rate_hz_mean": 1.69,
+   "ibi_s_median": 5.702,
+   "recruitment_median": 0.5
+  },
+  {
+   "organoid": "fs433-org0",
+   "duration_s": 1800.0,
+   "windows": 3,
+   "rate_hz_median": 3.2,
+   "burst_rate_per_min": 3.1,
+   "burst_duration_ms_median": 354.1,
+   "ibi_cv": 1.452,
+   "spikes_in_bursts": 0.156,
+   "n_active": 7.0,
+   "rate_hz_mean": 4.347,
+   "ibi_s_median": 9.622,
+   "recruitment_median": 0.429
+  },
+  {
+   "organoid": "fs509-org3",
+   "duration_s": 1800.0,
+   "windows": 3,
+   "rate_hz_median": 3.572,
+   "burst_rate_per_min": 2.2,
+   "burst_duration_ms_median": 580.1,
+   "ibi_cv": 1.048,
+   "spikes_in_bursts": 0.182,
+   "n_active": 8.0,
+   "rate_hz_mean": 3.594,
+   "ibi_s_median": 14.271,
+   "recruitment_median": 0.5
+  },
+  {
+   "organoid": "fs524-org3",
+   "duration_s": 1800.0,
+   "windows": 3,
+   "rate_hz_median": 0.352,
+   "burst_rate_per_min": 0.9,
+   "burst_duration_ms_median": 719.1,
+   "ibi_cv": 0.153,
+   "spikes_in_bursts": 0.896,
+   "n_active": 5.0,
+   "rate_hz_mean": 0.352,
+   "ibi_s_median": 61.924,
+   "recruitment_median": 1.0
+  },
+  {
+   "organoid": "fs535-org2",
+   "duration_s": 1800.0,
+   "windows": 3,
+   "rate_hz_median": 2.028,
+   "burst_rate_per_min": 0.0,
+   "burst_duration_ms_median": null,
+   "ibi_cv": null,
+   "spikes_in_bursts": null,
+   "n_active": 5.0,
+   "rate_hz_mean": 3.389,
+   "ibi_s_median": null,
+   "recruitment_median": null
+  }
+ ]
+}

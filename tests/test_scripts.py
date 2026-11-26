@@ -604,3 +604,109 @@ def test_organoid_reading_without_responding_pathways_is_not_like_real():
     assert r["median_responding_gain"] == {"model_median": None, "band": [0.7, 2.8], "like_real": False}
     assert not r["responding_share"]["like_real"] and not r["excess_pct"]["like_real"]
     assert r["excess_pct"]["band"][1] == 10.4
+
+
+def test_organoid_map_measures_split_gains_by_pulse_strength():
+    OS = load("organoid_scorecard")
+    block = list(range(8))
+    stim_t = np.arange(8 * 40) * 200.0 + 1000.0
+    stim_in = np.repeat(np.arange(8), 40)
+    amp = np.tile([2.0, 4.0], 8 * 20)
+    k2, k4 = (stim_in == 2) & (amp == 2.0), (stim_in == 2) & (amp == 4.0)
+    e_t = np.sort(np.r_[stim_t[k2] + 20.0, stim_t[k4] + 20.0, stim_t[k4] + 30.0])
+    e_ch = np.full(len(e_t), 5)
+    m = OS.map_measures(e_t, e_ch, stim_t, stim_in, block, None, stim_group=amp)
+    assert m["median_responding_gain_by_group"] == {"2.0": 1.0, "4.0": 2.0}
+    assert "median_responding_gain_by_group" not in OS.map_measures(e_t, e_ch, stim_t, stim_in, block, None)
+
+
+def test_tum_reader_windows_and_a_planted_recording(tmp_path):
+    import h5py
+
+    PDT = load("public_data_targets")
+    assert PDT.tum_windows(400.0) == [(0.0, 400.0)]
+    assert PDT.tum_windows(1800.0) == [(0.0, 600.0), (600.0, 1200.0), (1200.0, 1800.0)]
+    indiv = tmp_path / "indiv"
+    indiv.mkdir()
+    rng = np.random.default_rng(0)
+    with h5py.File(indiv / "fs999-org0.mat", "w") as f:
+        refs = []
+        for c in range(8):
+            t = np.sort(np.r_[rng.uniform(0, 600, 1200), np.repeat(np.arange(10, 600, 60.0), 20)
+                              + np.tile(np.linspace(0, 0.3, 20), 10)])
+            refs.append(f.create_dataset(f"c{c}", data=t[None, :]).ref)
+        f.create_dataset("spike_times", data=np.array(refs, dtype=h5py.ref_dtype)[:, None])
+        f.create_dataset("metadata/recording_duration", data=np.array([[600.0]]))
+    t, e, dur = PDT.tum_record(indiv / "fs999-org0.mat")
+    assert dur == 600.0 and len(t) == 8 * 1400 and (np.diff(t) >= 0).all() and set(e) == set(range(8))
+    res = PDT.analyze_tum(indiv)
+    assert res["kept"] == 1 and res["mea_ids"] == ["fs999"]
+    assert abs(res["targets"]["rate_hz_median"]["median"] - 1400 / 600) < 0.01
+    assert res["targets"]["burst_rate_per_min"]["median"] == 1.0
+
+
+def test_fit_space_maps_the_unit_cube_onto_its_ranges():
+    F = load("fit_organoid")
+    lo, hi, mid = F.params_of(np.zeros(len(F.SPACE))), F.params_of(np.ones(len(F.SPACE))), F.params_of(
+        np.full(len(F.SPACE), 0.5))
+    for name, a, b, log in F.SPACE:
+        assert np.isclose(lo[name], a, atol=0.5) and np.isclose(hi[name], b, atol=0.5)
+        want = np.sqrt(a * b) if log else (a + b) / 2
+        assert np.isclose(mid[name], want, rtol=1e-4, atol=0.5)
+    assert isinstance(mid["n_neurons"], int)
+    culture, mea = F.configs_of(mid)
+    assert "k_pc" not in culture and mea["stim_current"] == mid["k_pc"] * F.MAX_PC
+    a, b = F.screen_points(16), F.screen_points(16)
+    assert np.array_equal(a, b) and a.shape == (16, len(F.SPACE)) and 0 <= a.min() and a.max() < 1
+
+
+def _fit_refs(F):
+    fit = {k: {"median": m, "p5_p95": [lo, hi]} for k, m, lo, hi in (
+        ("rate_hz_median", 1.6, 0.4, 4.6), ("burst_rate_per_min", 1.0, 0.0, 5.0),
+        ("burst_duration_ms_median", 870.0, 300.0, 2400.0), ("ibi_cv", 1.1, 0.6, 2.6),
+        ("spikes_in_bursts", 0.46, 0.02, 0.6))}
+    evoked_real = {"responding_share": [0.2, 0.3], "median_responding_gain": [1.4, 1.4], "excess_pct": [5.0, 3.0]}
+    ref = F.evoked_reference(evoked_real, {"2.0": 1.0, "4.0": 1.2})
+    return fit, evoked_real, ref
+
+
+def test_fit_loss_is_zero_at_the_real_centres_and_charges_missing_measures():
+    F = load("fit_organoid")
+    fit, _, ref = _fit_refs(F)
+    well = {k: v["median"] for k, v in fit.items()} | {"responding_share": ref["share"][0],
+                                                       "median_responding_gain": ref["gain"][0],
+                                                       "excess_pct": ref["excess"][0], "dose_ratio": ref["dose_ratio"]}
+    assert F.loss([well] * 4, fit, ref)["loss"] < 1e-6
+    off = F.loss([well | {"rate_hz_median": 16.0}] * 4, fit, ref)
+    assert off["spont_terms"]["rate_hz_median"] > 0.5 and off["loss"] > 0.1
+    gone = F.loss([{k: v for k, v in well.items() if k != "ibi_cv"}] * 4, fit, ref)
+    assert gone["spont_terms"]["ibi_cv"] == F.MISSING
+    assert F.scored({"rejected": "too fast"}, fit, ref)["loss"] == F.REJECTED_LOSS
+
+
+def test_fit_gate_needs_enough_seeds_evoked_like_real_and_held_out_range():
+    F = load("fit_organoid")
+    fit, evoked_real, ref = _fit_refs(F)
+    good = {k: v["median"] for k, v in fit.items()} | {"responding_share": 0.25, "median_responding_gain": 1.4,
+                                                       "excess_pct": 3.0}
+    bad = good | {"rate_hz_median": 20.0, "burst_rate_per_min": 30.0}
+    runs = [{"seed": s, "wells": [good] * 4} for s in range(5)]
+    assert F.gate_f3(runs, fit, fit, evoked_real)["pass"]
+    assert not F.gate_f3(runs[:4], fit, fit, evoked_real)["tested"]
+    three_bad = [{"seed": s, "wells": [bad] * 4} for s in range(3)] + runs[3:]
+    assert not F.gate_f3(three_bad, fit, fit, evoked_real)["pass"]
+    silent = [{"seed": s, "wells": [good | {"responding_share": 0.0}] * 4} for s in range(5)]
+    assert not F.gate_f3(silent, fit, fit, evoked_real)["pass"]
+    narrow = {k: {"median": v["median"], "p5_p95": [v["p5_p95"][1] + 1, v["p5_p95"][1] + 2]} for k, v in fit.items()}
+    assert not F.gate_f3(runs, fit, narrow, evoked_real)["pass"]
+
+
+def test_fit_refine_is_deterministic_and_stays_in_the_cube():
+    F = load("fit_organoid")
+    pts = F.screen_points(32)
+    losses = np.arange(32.0)[::-1]
+    a = F.refine(pts, losses, 48, 8, 0.2, seed=7)
+    assert np.array_equal(a, F.refine(pts, losses, 48, 8, 0.2, seed=7))
+    assert a.shape == (48, len(F.SPACE)) and a.min() >= 0 and a.max() <= 1
+    nearest = np.argmin(((a[:, None] - pts[None]) ** 2).sum(-1), 1)
+    assert np.isin(nearest, np.argsort(losses)[:8]).mean() > 0.7

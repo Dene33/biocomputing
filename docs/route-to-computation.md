@@ -372,7 +372,8 @@ Each step is pre-registered here before its first seed, and a failed gate ends t
   normalisation, intrinsic excitability homeostasis and a BCM-style threshold.
   **Built (27 November).** Preset `fs_organoid` on MEA preset `fs8`: 4 organoids of 10,000 neurons, each a disc of
   350 µm radius and 150 µm thickness (a ~500 µm ball flattened on the array, an assumption), 8 electrodes each as a
-  2 × 4 block at FinalSpark's 200 µm pitch (the layout is assumed). Burst machinery: facilitation and slow
+  2-4-2 layout at FinalSpark's 200 µm pitch (rows of 2, 4 and 2; the TU Munich record's description of the
+  chips, Zenodo 10.5281/zenodo.22755004; first assumed a 2 × 4 block). Burst machinery: facilitation and slow
   adaptation (NMDA existed). Brakes: inhibitory plasticity on I→E only, the triplet term, BCM-scaled depression,
   the reversed human window with an optional fast term, a heterosynaptic term (toward the starting weights, since
   consolidation is not modelled; on all excitatory synapses, the set STDP changes) and a transmitter-induced term,
@@ -381,9 +382,9 @@ Each step is pre-registered here before its first seed, and a failed gate ends t
   and weight-dependent STDP, NMDA on and off) repeat the code before track F bit for bit (a test).
 - **F3. Fit, plasticity off.** A parameter search against the organoid scorecard: five spontaneous measures, the
   evoked map (responding share, gain, burst excess) and fs369's dose–response. It is fitted on fs369 and checked on
-  fs437 and the public TU Munich organoids. Proposed gate, fixed before the first seed: ≥ 4 of 5 spontaneous
-  measures in range in ≥ 3 of 5 seeds, the evoked map like real on all three measures, and the held-out data in range
-  on ≥ 3 of 5. Budget: about 48 GPU-hours, then a hard stop.
+  fs437 and the public TU Munich organoids. Gate (fixed on 27 November, details under "Readings fixed in
+  advance"): ≥ 4 of 5 spontaneous measures in range in ≥ 3 of 5 seeds, the evoked map like real on all three
+  measures, and the held-out data in range on ≥ 3 of 5. Budget: about 48 GPU-hours, then a hard stop.
 - **F4. Plasticity on the fitted model.** The drift test with brake combinations, at pulse rates FinalSpark allows,
   judged minute by minute on the five conditions (calm, separate, still responsive, steady for 10 minutes and then
   an hour). It is also judged against F1's targets for how much pathways should change: neither nothing nor a
@@ -496,6 +497,31 @@ above:
   - Part B, like real if both hold:
     - the responding share and the median gain lie within a factor 2 of the real groups' range;
     - the burst excess is at most max(2× the larger real excess, that excess + 2 points).
+- **F3** (`fit_organoid.py`), fixed on 27 November before the first seed.
+  - Model: `fs_organoid` on `fs8`, plasticity off, 4 organoids per run. Sixteen parameters are searched (`SPACE`):
+    neurons per organoid 2,500–15,000 (log; the press figure is ~10,000), radius 250–450 µm, synapses per neuron
+    30–200 (log), reach 50–250 µm, excitatory weight 1–4, inhibitory −12 to −3, background 0.2–5 Hz (log), noise
+    1–5, release fraction 0.1–0.5, recovery 0.5–5 s (log), NMDA 0–0.6, facilitation 0–1 s, adaptation step 0–3
+    with a time constant of 0.3–5 s (log), stimulation per pC 0.02–1 (log), stimulation reach 30–150 µm.
+  - Each run: 10 s warm-up, 600 s spontaneous, then fs369's mapping protocol. Each of the 8 electrodes is
+    stimulated in turn in all 4 organoids at once, 38 times 200 ms apart, 2 pulses 10 ms apart, in 4 cycles of
+    2 µA × 100 µs, 2 × 200, 4 × 100 and 4 × 200 (200–800 pC). A run stops early, scored as rejected, if the
+    electrode rate over its first 60 s lies outside 0.05–50 Hz.
+  - Loss: the mean over the five spontaneous measures of the squared log distance from fs369's median, in units of
+    the log 5–95% width. Plus the mean over four evoked terms, scored the same way against the two live
+    organoids: responding share, gain, burst excess, and the gain ratio at 4 µA against 2 µA (real 1.18). A missing
+    measure costs 4.
+  - Search: 256 scrambled Sobol points (seed 0, culture seed 0), then 4 generations of 32 around the 8 best (σ 0.12,
+    0.08, 0.05, 0.03 of each range), with no new generation after 85% of 48 GPU-hours. The 3 best distinct settings
+    then run on seeds 1–4.
+  - Gate, for the confirmed setting with the lowest loss over its 5 runs:
+    - ≥ 4 of 5 spontaneous measures in fs369's 5–95% range, in ≥ 3 of 5 runs;
+    - the evoked map like real on all three measures (the organoid column's bands);
+    - ≥ 3 of 5 spontaneous measures in the TU Munich organoids' 5–95% range: 44 organoids from 16 other MEAs
+      (`public_data_targets.py tum`), held out and not used in the loss.
+    fs437 and the dose ratio are reported. Controls: plasticity off and no weight moves (checked in every run).
+  - Expected: the spontaneous ranges are reachable only with burst machinery on (NMDA, adaptation or
+    facilitation), and burst duration is the hardest measure.
 
 ## Leads from recent papers
 

@@ -213,7 +213,7 @@ def _map_safe(job):
         return {"stopped": str(e)}
 
 
-def map_measures(e_t_ms, e_ch, stim_t_ms, stim_input, block, spont: tuple | None, p=P) -> dict:
+def map_measures(e_t_ms, e_ch, stim_t_ms, stim_input, block, spont: tuple | None, p=P, stim_group=None) -> dict:
     import real_pathways as RP
 
     lut = -np.ones(int(max(e_ch.max(initial=0), max(block))) + 1, int)
@@ -250,13 +250,20 @@ def map_measures(e_t_ms, e_ch, stim_t_ms, stim_input, block, spont: tuple | None
         _, _, b2, _ = PDT.network_bursts(st_[m2], lut2[sc_[m2]], sdur, 8)
         rate = len(b2) / sdur
         chance = 1 - np.exp(-rate * p["burst_window_ms"] / 1000)
-    return {"responding": int(resp.sum()), "responding_share": round(float(resp.sum() / 56), 3),
+    out = {"responding": int(resp.sum()), "responding_share": round(float(resp.sum() / 56), 3),
             "median_responding_gain": round(float(np.median(gains[resp])), 3) if resp.any() else None,
             "after_stim_pct": round(100 * float(hit.mean()), 2),
             "chance_pct": None if chance is None else round(100 * chance, 2),
             "excess_pct": None if chance is None else round(100 * (float(hit.mean()) - chance), 2),
             "strongest_input_per_output": [int(np.argmax(np.where(np.eye(8, dtype=bool)[:, r], -np.inf, gains[:, r])))
                                            for r in range(8)]}
+    if stim_group is not None:
+        grp = np.asarray(stim_group)
+        out["median_responding_gain_by_group"] = {
+            str(gv): (round(float(np.median([d[(stim_input == s_) & (grp == gv), r].mean() for s_ in range(8)
+                                             for r in range(8) if resp[s_, r]])), 3) if resp.any() else None)
+            for gv in np.unique(grp)}
+    return out
 
 
 def like_real(model: list[dict], real: dict) -> dict:

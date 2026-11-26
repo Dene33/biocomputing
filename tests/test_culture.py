@@ -547,6 +547,7 @@ def test_fs_organoid_on_fs8_is_four_organoids_of_eight_electrodes():
                                make_mea_config("fs8", seed=3))
     m = dev.mea
     assert dev.n_channels == 32 and m.channels_per_well == 8 and m.wells == 4
+    assert sorted(np.unique(m.xy[:8, 1], return_counts=True)[1].tolist()) == [2, 2, 4]
     assert (m.detect3.sum(2) > 0).all() and (m.drive3.sum(2) > 0).all()
     xy = m.xy.reshape(4, 8, 2) - m.xy.reshape(4, 8, 2).mean(1, keepdims=True)
     gaps = np.hypot(*(xy[0][:, None] - xy[0][None]).transpose(2, 0, 1))

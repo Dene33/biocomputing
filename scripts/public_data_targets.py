@@ -11,6 +11,7 @@ import shutil
 import sys
 import time
 import urllib.request
+import zipfile
 from pathlib import Path
 
 import numpy as np
@@ -18,6 +19,11 @@ import numpy as np
 CDX = ("http://web.archive.org/cdx/search/cdx?url=potterlab.bme.gatech.edu/development-data/simple-text/daily/spont/"
        "dense/*&output=txt&filter=statuscode:200&collapse=urlkey&fl=original,timestamp,length")
 ROBBINS = "https://zenodo.org/api/records/17684862/files/aggregated_experiment_data.pkl/content"
+TUM = "https://zenodo.org/api/records/22755004/files/Indiv_organoids.zip/content"
+TUM_FILE = re.compile(r"fs\d+-org\d\.mat")
+TUM_WINDOW_S = 600.0
+STAT_KEYS = ("rate_hz_median", "burst_rate_per_min", "burst_duration_ms_median", "ibi_cv", "spikes_in_bursts",
+             "n_active", "rate_hz_mean", "ibi_s_median", "recruitment_median")
 ROBBINS_MD5 = "af99f1f859136ca4a6dad47a1aa7c86d"
 DAYS = (21, 35)
 PICK = (24, 28, 32)
@@ -203,6 +209,60 @@ def analyze_wagenaar(raw: Path, manifest: dict) -> dict:
             "per_culture": cult, "per_recording": per_rec}
 
 
+def fetch_tum(raw: Path) -> Path:
+    d = raw / "tum_organoids"
+    z, out = d / "Indiv_organoids.zip", d / "indiv"
+    if not z.exists():
+        d.mkdir(parents=True, exist_ok=True)
+        z.write_bytes(get(TUM))
+    out.mkdir(parents=True, exist_ok=True)
+    with zipfile.ZipFile(z) as f:
+        for name in f.namelist():
+            base = Path(name).name
+            if TUM_FILE.fullmatch(base) and not (out / base).exists():
+                (out / base).write_bytes(f.read(name))
+    return out
+
+
+def tum_record(path: Path) -> tuple[np.ndarray, np.ndarray, float]:
+    import h5py
+
+    with h5py.File(path, "r") as f:
+        chans = [np.asarray(f[r][()], float).ravel() for r in f["spike_times"][()].ravel()]
+        dur = float(np.asarray(f["metadata"]["recording_duration"][()]).ravel()[0])
+    t = np.concatenate(chans)
+    e = np.concatenate([np.full(len(c), i) for i, c in enumerate(chans)])
+    o = np.argsort(t, kind="stable")
+    return t[o], e[o], dur
+
+
+def tum_windows(dur: float, window_s: float = TUM_WINDOW_S) -> list[tuple[float, float]]:
+    if dur < window_s:
+        return [(0.0, dur)]
+    return [(a, a + window_s) for a in np.arange(0.0, dur - window_s + 1e-9, window_s)]
+
+
+def analyze_tum(indiv: Path, min_active: int = 3) -> dict:
+    rows = []
+    for p in sorted(indiv.glob("fs*-org*.mat")):
+        t, e, dur = tum_record(p)
+        stats = []
+        for a, b in tum_windows(dur):
+            m = (t >= a) & (t < b)
+            stats.append(spike_stats(t[m] - a, e[m], b - a, 8))
+        row = {"organoid": p.stem, "duration_s": dur, "windows": len(stats)}
+        for k in STAT_KEYS:
+            x = [s_[k] for s_ in stats if s_.get(k) is not None]
+            row[k] = round(float(np.median(x)), 3) if x else None
+        rows.append(row)
+    keep = [r for r in rows if r["n_active"] is not None and r["n_active"] >= min_active]
+    return {"source": "Zenodo 10.5281/zenodo.22755004 (TU Munich, CC-BY 4.0; FinalSpark Neuroplatform organoids, "
+                      "spontaneous, 8 electrodes, 6x RMS threshold)",
+            "window_s": TUM_WINDOW_S, "min_active": min_active, "organoids": len(rows), "kept": len(keep),
+            "mea_ids": sorted({r["organoid"].split("-")[0] for r in rows}),
+            "targets": {k: spread([r[k] for r in keep]) for k in STAT_KEYS}, "per_organoid": rows}
+
+
 def analyze_robbins(path: Path) -> dict:
     with open(path, "rb") as f:
         data = SafeUnpickler(f).load()
@@ -240,7 +300,7 @@ def analyze_robbins(path: Path) -> dict:
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("steps", nargs="+", choices=["fetch", "analyze"])
+    ap.add_argument("steps", nargs="+", choices=["fetch", "analyze", "tum"])
     ap.add_argument("--out", default="outputs/public_data")
     ap.add_argument("--smoke", action="store_true", help="2 Wagenaar recordings, Robbins only if already present")
     a = ap.parse_args()
@@ -251,6 +311,10 @@ def main():
         shutil.rmtree(out, ignore_errors=True)
         out.mkdir(parents=True)
     manifest = out / "manifest.json"
+    if "tum" in a.steps:
+        res = analyze_tum(fetch_tum(raw))
+        (out / "tum_targets.json").write_text(json.dumps(res, indent=1))
+        print(json.dumps({k: v for k, v in res.items() if k != "per_organoid"}), flush=True)
     if "fetch" in a.steps:
         fetch(raw, manifest, a.smoke)
     if "analyze" in a.steps:
