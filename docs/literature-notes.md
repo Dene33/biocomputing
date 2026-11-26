@@ -1,4 +1,4 @@
-# Reading notes: what four recent papers mean for this project
+# Reading notes: what recent papers mean for this project
 
 25 November 2026. Four papers read against the repo's results. Nothing new was simulated for these notes. Numbers
 marked **stored** come from result files already on disk, named where they appear. Everything marked **expected** is
@@ -502,3 +502,112 @@ Proposal 3 is dropped.
 | 4 | **Burst spread:** start sites, their stability, crossing times (the wave speed) and pattern class (source, plane, rotating), against nulls that keep each electrode's spikes | B0 | Model first, then the Wagenaar spike files | The method recovers the model's known spread before it is applied to Wagenaar. *Not validated (25 November, 010d6d1): only the speed is recovered, not start sites or pattern* |
 | 5 | **Many weak synapses**, same total input. *Failed (26 November, d55805f): the cultures go silent (0 bursts per minute); track B closed for good* | B, only if reopened | Drift reruns, slower | ~6.5% of pulses set off a burst; spontaneous activity inside the Wagenaar ranges |
 | parked | Real dish: STTC with an event-shift null, duplicate-unit merging, geometry reliability over time, decoder tested across sessions, time since the last burst as a covariate, and the takeover test from direction maps if proposal 2 validates it | dish | A culture | — |
+
+## 5. Track F, step F1: how real connections change under repeated pulses
+
+26 November 2026. The reading for [track F](route-to-computation.md#track-f-a-finalspark-shaped-model-whose-connections-change-like-real-ones);
+nothing was simulated. Open full texts were read; preprints are marked. Numbers are the papers' own; arithmetic of
+ours is marked **derived**, reasoning **expected**.
+
+**In short.**
+1. **Gate F1 passes.** le Feber et al. 2010 give numbers: an hour of slow pulses on one electrode changes about a
+   quarter of a culture's connections, by about 40% each, in both directions with no net change, 1.3–1.9 times the
+   spontaneous change, across the whole network. Wagenaar et al. 2006: most protocols change nothing beyond
+   spontaneous drift. No study reports one input taking over. In organoids, repeated pulses weaken the response
+   within a session (two organoids).
+2. **Real networks are braked as fast as they learn.** Zenke et al. 2013: homeostasis must react within minutes.
+   Zenke et al. 2015: removing their fast heterosynaptic term gives "an immediate and irreversible increase in
+   neuronal firing rates following stimulation", which is our model's failure. Our model has never had that term.
+3. **Adult human cortex uses another timing rule** (Verhoog et al. 2013): post-before-pre strengthens, pre-before-post
+   beyond ~8 ms weakens, about 0.5% per pairing (**derived**), roughly a tenth of our rule's step. A tenth alone only
+   slowed the takeover (a51c67a); the flipped sign has never been tried.
+4. **FinalSpark:** electrodes 200 µm apart; pulses 4–20 µA, 25–300 µs per phase, up to 10 pulses at 100 Hz; a
+   response is over within 60–100 ms. Organoids are ~500 µm; "~10,000 neurons" is a press figure with no paper behind
+   it.
+5. **Long bursts** need slow machinery: in cultures NMDA receptors sustain bursts, and facilitation plus slow
+   adaptation shape them; organoid bursting stops when NMDA receptors are blocked. The model has NMDA (switched off),
+   no facilitation and no slow adaptation.
+
+### Q1–Q2. What repeated pulses do to real connections, and which protocols matter
+
+| Source | Preparation | Protocol | Finding |
+|---|---|---|---|
+| le Feber, Stegenga & Rutten, *PLoS ONE* 5:e8871, 2010 | Rat cortex, dissociated, 60-electrode MEA, 32 ± 16 days in vitro | Biphasic pulses, 200 µs per phase, 0.2–0.33 Hz, 1 h on one electrode (n = 6) or a random one (n = 6), against 1 h without (n = 7). Connections are conditional firing probabilities between electrode pairs, from spontaneous hours before and after | Significantly changed: 23 ± 9% (one electrode), 30 ± 10% (random) against 16 ± 14% without. Mean absolute change 41 ± 4%, 38 ± 10% against 32 ± 21%. Signed mean −24 ± 16%, +11 ± 21% against −16 ± 28%, none different from zero. Changes were spread over the network, not tied to the stimulated site. Closed-loop training for ~5 h: 65 ± 24% changed; it worked in 5 of 10 cultures |
+| Wagenaar, Pine & Potter, *J Negat Results Biomed* 5:16, 2006, with the correction 6:3, 2007 | Rat cortex, dissociated, 59 electrodes, 10–32 days, 112 experiments | Burst-like volleys, 20 Hz tetani, paired-pulse tetani; probe responses for 1 h before and after | Changes "no larger than spontaneous changes in any protocol", except paired-pulse tetani in raised magnesium: the first electrode slightly potentiated and the second slightly depotentiated against control electrodes (p < 0.001, 167 pairs), within the hour measured |
+| Jimbo, Tateno & Robinson, *Biophys J* 76:670, 1999 | Rat cortex, dissociated, 64 pathways | One local tetanus | The tetanised pathway strengthened. Pathways whose responses fell outside a 40 ms correlation window with it weakened, each as a whole |
+| arXiv 2607.28068, 2026 (preprint) | Human cortical organoids, 2 stimulated and 1 naive, 4,096-electrode HD-MEA | 10 biphasic pulses, 100 µA, 400 µs per phase, 30 s apart, on days 1–4 and 7 | The response is a near-synchronous burst. Within a session it drops after the first pulse, then plateaus. Responding electrodes shrink from nearly the whole array to ~10% by day 7; the naive organoid, first stimulated on day 7, responds on 93% |
+| Liu, Philamore & Ward-Cherrier, *Front Artif Intell* 9:1800219, 2026 | FinalSpark forebrain organoids, on the Neuroplatform | Open loop, 1,300 recordings | "no systematic drift toward the stimulated electrode" (no number given) |
+| *Commun Biol* 2025, s42003-025-08632-5 (read as bioRxiv 2024.09.17.613333) | Organoids on a MaxWell HD-MEA, 13 weeks | Four theta-burst sets | Short-term potentiation in 3 of 6 wells; latency shortened, then recovered; "functional connectivity and network dynamics remained largely unchanged" |
+
+So specific, lasting change takes strong patterned protocols (a tetanus, paired pulses in raised magnesium) or
+closed-loop training. Plain repeated pulses, like the drift test's, change connections in both directions, across the
+network, at about the size of spontaneous drift. Sample sizes are small throughout, and the numbers come from
+dissociated rat cultures; the organoid evidence rests on two to six preparations.
+
+### Q3. What holds real networks steady, and how fast
+
+| Source | Finding | For track F |
+|---|---|---|
+| Zenke, Hennequin & Gerstner, *PLoS Comput Biol* 9:e1003330, 2013 (model) | With triplet STDP a network stays stable only if homeostasis reacts to rate changes "on a timescale of minutes or faster"; known homeostasis takes hours to days, so a fast mechanism must exist | Fits B1: scaling at bl1's rate failed, ten times faster came closest |
+| Zenke, Agnes & Gerstner, *Nat Commun* 6:6922, 2015 (model, 4,096 E and 1,024 I) | Triplet STDP plus a heterosynaptic term (fourth power of the postsynaptic trace, a burst detector that pulls a neuron's input weights toward a reference), a transmitter-induced term (a small increase per presynaptic spike), inhibitory plasticity and consolidation over 20–60 min. Without the heterosynaptic term rates rose at once and for good after stimulation; without the transmitter-induced term about a third of the cells fell silent for good. Two pools stimulated for 2 h formed new assemblies without erasing the old ones. Removing any one part broke the network as a memory | F2: the heterosynaptic and transmitter-induced terms, together, are the combination of brakes most directly backed |
+| Chistiakova et al., *Neuroscientist* 20:483, 2014; *Front Comput Neurosci* 9:89, 2015 | Heterosynaptic plasticity follows strong postsynaptic activity, also at synapses that were silent, counteracts the runaway of Hebbian rules and works on the same time scale | Same |
+
+**Expected, not tested:** a heterosynaptic term pulls back the inputs of neurons driven hard by the winning input,
+which is where the takeover's outward links end.
+
+### Q4. Timing rules measured in human tissue
+
+| Source | Preparation | Finding |
+|---|---|---|
+| Verhoog et al., *J Neurosci* 33:17197, 2013 | Adult human temporal cortex, 31 patients, layers 2–6, 32–35 °C; 50 pairings at 0.14 Hz, one postsynaptic spike | Post-before-pre strengthens: 126 ± 6% and 128 ± 8% at 0 to −40 ms, 113–119% at −40 to −80 ms, significant to −100 ms. Pre-before-post beyond ~+8 ms weakens: 79 ± 7% at +8 to +15 ms. The sign switches between +5 and +10 ms. Both need NMDA receptors; L-type calcium channels set the sign. Adult rat: strengthening at both signs |
+| Testa-Silva et al., *Front Synaptic Neurosci* 2:12, 2010 | Adult human hippocampus, postsynaptic bursts | Strengthening when the input follows the burst by up to 80 ms; weakening only beyond 80 ms |
+
+**Derived.** 126% after 50 pairings is about 0.5% per pairing. Our rule's step is a_plus × w_max = 0.1 on a mean
+excitatory weight of 2.2, about 4.5%, so about nine times larger. The drift test at ×0.1 and ×0.03 only slowed the
+takeover (a51c67a).
+
+**Expected, not tested:** under Verhoog's rule a link whose sender fires more than ~8 ms before its receiver weakens.
+Model bursts travel 31–41 mm/s (`burst_spread.py`), about 3 ms per 100 µm, so outward links sit on both sides of the
+switch. Whether this brakes the takeover is F4's question.
+
+Caveats: surgical tissue, mostly from epilepsy patients, and adult; organoids are developmentally young, and their
+rule has not been measured.
+
+### Q5. Organoid size, cells and bursts
+
+- **Size and cells.** FinalSpark's organoids are ~500 µm across and "contain mature neurons, astrocytes, and
+  oligodendrocytes" (Liu et al. 2026). About 10,000 neurons per organoid is quoted only in the press (New Atlas,
+  28 May 2024), with no paper; the neuron count is a fitted range in F3.
+- **Bursts.** Masquelier & Deco, *PLoS ONE* 2013 (PMC3795681): short-term depression ends network spikes,
+  facilitation promotes bursts of them, slow adaptation interrupts bursts and sets the long gaps; no single
+  mechanism suffices. In rat cultures AMPA receptors start bursts, NMDA receptors sustain them, GABA-A shapes their
+  late phase (*Front Cell Neurosci* 13:377, 2019). In organoids an NMDA blocker (AP5) alone abolished bursting, an
+  AMPA blocker only reduced it (bioRxiv 2024.09.17.613333).
+- **Evoked side.** In 310-day organoids (bioRxiv 2025.09.01.673532, preprint, with 4-AP added) responses are
+  strongest near the stimulated site and fall with distance; 39% of units are excited, 12% inhibited and 17% both;
+  the response lasts ~100 ms.
+
+### Q6. FinalSpark's platform
+
+From Liu et al. 2026 (Bristol, run on the Neuroplatform):
+- 4 organoids per MEA with 8 electrodes each, "200 μm center-to-center spacing"; the layout of the 8 is not stated.
+  Intan RHS headstages at 30 kHz; an adaptive threshold per electrode.
+- Pulses: biphasic, positive phase first, equal phases, no interphase gap, 10 ms between pulses in a train. Swept
+  0–20 µA, 0–300 µs per phase, 1–10 pulses; "values below 4 μA rarely evoke spikes". 0.5–2 s between stimuli.
+- A single pulse's response is over within 60 ms, more pulses' within ~100 ms. The spontaneous count in 200 ms is
+  "often close to zero".
+- FinalSpark's dopamine reward by light-released caged dopamine appears only in the press (New Atlas, 2024, quoting
+  F. Jordan): no paper, no numbers.
+
+### What F1 hands to F2–F4
+
+| # | Item | Source | Step |
+|---|---|---|---|
+| T1 | Under plain repeated pulses for 1 h: the share of connections significantly changed at most ~2× an unstimulated arm with plasticity on, the mean absolute change at most ~1.5×, the signed mean change not different from zero, and changes not concentrated at the stimulated site. Measured as le Feber did: conditional firing probability per electrode pair, from spontaneous blocks before and after | le Feber et al. 2010 | F4 |
+| T2 | No input comes to drive another input's outputs (the "separate" condition); evoked changes no larger than spontaneous drift | Wagenaar et al. 2006; no study reports a takeover | F4 |
+| T3 | Within a session the evoked response weakens after the first pulse, then plateaus | arXiv 2607.28068 | F3 evoked map, F4 |
+| P1 | Electrode pitch 200 µm, fixed, not fitted; pulses 4–20 µA, 25–300 µs per phase, ≤ 10 at 100 Hz; ≥ 0.5 s between stimuli; calibrated against fs369's dose sweep | Liu et al. 2026 | F2, F4 |
+| P2 | Organoid ~500 µm across; neuron count fitted around the press figure of ~10,000 | Liu et al. 2026; press | F2, F3 |
+| M1 | Brakes: a heterosynaptic term and a transmitter-induced term (Zenke et al. 2015), rate homeostasis acting within minutes (Zenke et al. 2013), and the human timing rule as an alternative STDP window (Verhoog et al. 2013), on top of B2's untried list | Q3, Q4 | F2, F4 |
+| M2 | Burst machinery: NMDA (exists, off), short-term facilitation and slow adaptation (new), each off by default | Q5 | F2, F3 |
+| S1 | STDP step size near 0.5% per pairing (×0.1 of today's), as the starting range | Verhoog et al. 2013, derived | F4 |

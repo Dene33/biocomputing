@@ -200,7 +200,7 @@ On 32–59 electrodes no reservoir carries a 23-joint policy.
 ## Order of work without a dish
 
 24 November 2026. No real culture and no physical robot are available for now, so everything runs in simulation (the
-robot in MuJoCo). Two tracks; each step has a gate fixed in advance. Everything that needs a dish or the robot is
+robot in MuJoCo). Two tracks, and track F since 26 November; each step has a gate fixed in advance. Everything that needs a dish or the robot is
 under [Parked until dish access](#parked-until-dish-access). The track steps (A1, A2, B0–B4) are not the real-dish
 gates of the same names in the routes above.
 
@@ -346,6 +346,43 @@ The round departed from the wording above in two ways, both fixed before it ran:
   toward its resting rate within seconds, so a culture whose rate rises under stimulation would fail through the
   brake.
 
+### Track F: a FinalSpark-shaped model whose connections change like real ones
+
+26 November 2026, the user's decision. Track B stays closed. Track F asks its question again on a different
+footing. FinalSpark's Neuroplatform is the likely real platform, so the model is shaped and fitted like their
+organoids. The takeover may have several causes, so many parameters and combinations of brakes are searched together.
+How real connections change under repeated pulses comes from the literature, because no dataset here shows it.
+Each step is pre-registered here before its first seed, and a failed gate ends the track with a write-up.
+
+- **F1. Literature** (no runs), in [literature-notes.md](literature-notes.md). It covers how much, how fast, how
+  specifically and how lastingly real cultures and organoids change evoked pathways under repeated pulses without
+  reward, and which protocols do it. Also: what holds real networks steady and on what time scale, STDP measured in
+  human cortex or organoids, organoid size, cell count and burst mechanism, and FinalSpark's pulse settings and
+  electrode layout. Gate: at least one quantitative target for how pathways change. Without one, F4 tests only
+  steadiness.
+  **Done (26 November): gate passed.** le Feber et al. 2010: an hour of slow pulses changes about a quarter of the
+  connections, by ~40%, in both directions with no net change, 1.3–1.9× the spontaneous change, across the network.
+  No study reports a takeover. Also: brakes as fast as the learning (Zenke et al. 2013, 2015: a heterosynaptic and
+  a transmitter-induced term), a reversed timing rule in adult human cortex (Verhoog et al. 2013), FinalSpark's
+  200 µm electrode pitch and pulse ranges, and NMDA-dependent organoid bursts. The targets (T1–T3) and the
+  parameters and mechanisms they set are in the notes' "What F1 hands to F2–F4".
+- **F2. Model.** A culture preset of 4 small organoids with 8 electrodes each, like one FinalSpark MEA, with size and
+  cell count from F1. Mechanisms are added only where F1 names them, each off by default, so every stored result
+  repeats bit for bit. Also the brakes B2 never tried: inhibitory plasticity on I→E only, heterosynaptic
+  normalisation, intrinsic excitability homeostasis and a BCM-style threshold.
+- **F3. Fit, plasticity off.** A parameter search against the organoid scorecard: five spontaneous measures, the
+  evoked map (responding share, gain, burst excess) and fs369's dose–response. It is fitted on fs369 and checked on
+  fs437 and the public TU Munich organoids. Proposed gate, fixed before the first seed: ≥ 4 of 5 spontaneous
+  measures in range in ≥ 3 of 5 seeds, the evoked map like real on all three measures, and the held-out data in range
+  on ≥ 3 of 5. Budget: about 48 GPU-hours, then a hard stop.
+- **F4. Plasticity on the fitted model.** The drift test with brake combinations, at pulse rates FinalSpark allows,
+  judged minute by minute on the five conditions (calm, separate, still responsive, steady for 10 minutes and then
+  an hour). It is also judged against F1's targets for how much pathways should change: neither nothing nor a
+  takeover. Gate: the full drift gate in ≥ 3 of 5 cultures plus F1's targets. Budget: about 48 GPU-hours.
+- **F5.** Only if F4 passes: B3's published effects, then B4's coaching.
+
+Track A's results stay on today's model.
+
 ### Order
 
 1. A1 on the GPU, with B0 alongside (CPU and network). Done.
@@ -381,6 +418,8 @@ The round departed from the wording above in two ways, both fixed before it ran:
    3. **Organoid column of the realism scorecard** (`organoid_scorecard.py`): see the track B paragraph.
 
    The notes' A1 state test (proposal 3) is dropped: it explains a relay flaw but changes no decision.
+6. Track F (26 November 2026, the user's decision): F1 literature, then F2 model, F3 fit and F4 plasticity, each
+   behind its gate.
 
 One GPU job at a time (8 GB card). Every run is guarded: a smoke test, in-run checks, a watchdog, 40 fresh seeds and
 the standard baselines.

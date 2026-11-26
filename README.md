@@ -344,6 +344,10 @@ array while the other input's stay local (`scripts/takeover_rerun.py`). Track B 
 synapses: the same total input per neuron spread over 1.9, 4 or 10 times as many synapses (`scripts/weak_synapses.py`).
 It failed on 26 November, because the model goes silent: there was not one network burst in 10 minutes in 15 of 15
 cultures, and the electrode rate fell to 0.54-0.56 Hz (real: 0.7-10.3). Track B is closed for good.
+Track F (26 November) asks its question again on a model shaped like FinalSpark's organoids (4 organoids with 8
+electrodes each). It fits many parameters and combinations of brakes together, against targets for how real
+connections change taken from the literature
+([Track F](docs/route-to-computation.md#track-f-a-finalspark-shaped-model-whose-connections-change-like-real-ones)).
 
 ## Limits of the simulation
 
