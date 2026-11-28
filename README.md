@@ -355,6 +355,9 @@ Track F (26 November) asks its question again on a model shaped like FinalSpark'
 electrodes each). It fits many parameters and combinations of brakes together, against targets for how real
 connections change taken from the literature
 ([Track F](docs/route-to-computation.md#track-f-a-finalspark-shaped-model-whose-connections-change-like-real-ones)).
+Its fit (F3) passed on 28 November: with plasticity off, the fitted model has 4 of 5 spontaneous measures in the range
+of FinalSpark's fs369 organoids in 4 of 5 runs, and its pulses reach other electrodes (11% of pairs respond; real
+20–30%, the old model 0). Its bursts are still too short (335 ms, real 874), and FinalSpark's quieter fs437 organoids are 0 of 5.
 
 ## Limits of the simulation
 

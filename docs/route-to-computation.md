@@ -385,6 +385,17 @@ Each step is pre-registered here before its first seed, and a failed gate ends t
   fs437 and the public TU Munich organoids. Gate (fixed on 27 November, details under "Readings fixed in
   advance"): ≥ 4 of 5 spontaneous measures in range in ≥ 3 of 5 seeds, the evoked map like real on all three
   measures, and the held-out data in range on ≥ 3 of 5. Budget: about 48 GPU-hours, then a hard stop.
+  **Passed (28 November)**, in 46.7 GPU-hours: 384 runs, 84 of them stopped early (`outputs/fit_organoid/fit.json`,
+  which `--score-only` repeats exactly). All three confirmed settings pass. The chosen one (lowest loss over its 5
+  runs, 0.144) has 4, 3, 4, 4 and 4 of 5 spontaneous measures in fs369's range: spikes in bursts sits just above it
+  in every run (0.68, range up to 0.59). Its evoked map is like real on all three measures, and 4 of 5 measures lie
+  in the TU Munich range (burst duration is out). As expected, it needs the burst machinery (NMDA 0.20,
+  facilitation 0.68 s, adaptation step 0.70 at 1.1 s), and burst duration is the hardest measure: 335 ms against
+  fs369's 874. Reported only: fs437 has 0 of 5 for all three settings (its organoids are quieter, 0.84 Hz and 0.05
+  bursts per minute against the model's 3.1 and 0.95), and the dose ratio is 1.07 (real 1.18). The responding share
+  is 0.107, near the band's lower edge of 0.098 (real 0.20–0.30). The runner-up on loss (0.155) is closer on
+  spontaneous measures (24 of 25 in range against 19), with a share of 0.42. Data: FinalSpark (fs369, fs437) and
+  TU Munich (CC-BY).
 - **F4. Plasticity on the fitted model** (drafted 27 November; details under "Readings fixed in advance"). The
   drift test with brake combinations, at pulse rates FinalSpark allows,
   judged minute by minute on the five conditions (calm, separate, still responsive, steady for 10 minutes and then
