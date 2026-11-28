@@ -94,6 +94,7 @@ class OrganoidCulture:
         self.alive = torch.ones(n, dtype=torch.bool, device=dev)
         self.excitability = torch.zeros(n, device=dev)
         self.plasticity = None
+        self.fused = dev.type == "cuda"
 
         self.reset_state()
 
@@ -182,7 +183,9 @@ class OrganoidCulture:
             crow[1:] = torch.cumsum(torch.bincount(rows, minlength=2 * self.n), 0)
             pos = torch.empty_like(order)
             pos[order] = torch.arange(len(order))
-            structure = (order.to(self.device), crow.to(self.device), cols[order].to(self.device), pos.to(self.device))
+            index = torch.int32 if len(order) < 2**31 and cols.max() < 2**31 else torch.long
+            structure = (order.to(self.device), crow.to(self.device, index), cols[order].to(self.device, index),
+                         pos.to(self.device))
             del rows, cols
         else:
             structure = cache[2]
@@ -245,6 +248,13 @@ class OrganoidCulture:
             slots = [(self.head - d + 1) % k for d in range(1, self.cfg.delay_buckets + 1)]
             x = self.history[slots].reshape(-1, 1)
             out = (A @ x).squeeze(1)
+            if self.fused:
+                from biocompute.culture.fused import neuron_step
+
+                rnd = torch.rand(self.n, generator=g, device=self.device)
+                rndn = torch.randn(self.n, generator=g, device=self.device)
+                self.head = (self.head + 1) % k
+                return self._after(neuron_step(self, out, rnd, rndn, i_ext, self.head))
             self.i_exc += out[: self.n]
             self.i_inh += out[self.n :]
             if cfg.nmda_ratio:
@@ -306,10 +316,12 @@ class OrganoidCulture:
 
         self.head = (self.head + 1) % k
         self.history[self.head] = efficacy / cfg.stp_u
+        return self._after(spikes)
 
+    def _after(self, spikes: torch.Tensor) -> torch.Tensor:
         if self.plasticity is not None:
             self.plasticity.on_substep(self, spikes)
-        self.t_ms += dt
+        self.t_ms += self.cfg.dt_ms
         return spikes
 
     def run(self, ms: float, i_ext_fn=None) -> torch.Tensor:

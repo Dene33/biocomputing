@@ -21,6 +21,24 @@ def gpu_busy():
         return None
 
 
+MPS_UNIT = "bio-mps"
+
+
+def start_mps() -> dict:
+    root = Path(os.environ.get("XDG_RUNTIME_DIR", "/tmp")) / MPS_UNIT
+    env = {"CUDA_MPS_PIPE_DIRECTORY": str(root / "pipe"), "CUDA_MPS_LOG_DIRECTORY": str(root / "log")}
+    for d in env.values():
+        Path(d).mkdir(parents=True, exist_ok=True)
+    active = subprocess.run(["systemctl", "--user", "is-active", MPS_UNIT], capture_output=True, text=True).stdout
+    if active.strip() != "active":
+        subprocess.run(["systemctl", "--user", "reset-failed", MPS_UNIT], capture_output=True)
+        subprocess.run(["systemd-run", "--user", f"--unit={MPS_UNIT}", *(f"--setenv={k}={v}" for k, v in env.items()),
+                        "nvidia-cuda-mps-control", "-f"], check=True)
+        time.sleep(2)
+    os.environ.update(env)
+    return env
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--unit", required=True)
@@ -30,6 +48,7 @@ def main():
     ap.add_argument("--smoke-only", action="store_true", help="run the smoke test and stop")
     ap.add_argument("--smoke-timeout-s", type=float, default=900.0)
     ap.add_argument("--verify-s", type=float, default=60.0)
+    ap.add_argument("--mps", action="store_true", help="share the GPU between worker processes (CUDA MPS)")
     ap.add_argument("cmd", nargs=argparse.REMAINDER, help="-- script.py args...")
     a = ap.parse_args()
     cmd = a.cmd[1:] if a.cmd and a.cmd[0] == "--" else a.cmd
@@ -42,6 +61,7 @@ def main():
     if active in ("active", "activating"):
         sys.exit(f"unit {a.unit} is already {active}")
     subprocess.run(["systemctl", "--user", "reset-failed", a.unit], capture_output=True)
+    mps = start_mps() if a.mps else {}
 
     if not a.no_smoke:
         smoke_log = log.with_name(log.stem + ".smoke.log")
@@ -77,7 +97,7 @@ def main():
             return
 
     inner = " ".join(shlex.quote(x) for x in uv + cmd) + f" >> {shlex.quote(str(log))} 2>&1"
-    env = [f"--setenv={k}={os.environ[k]}" for k in ("PATH", "HOME") if k in os.environ]
+    env = [f"--setenv={k}={os.environ[k]}" for k in ("PATH", "HOME", *mps) if k in os.environ]
     subprocess.run(["systemd-run", "--user", f"--unit={a.unit}", "-p", "TimeoutStopSec=300",
                     f"--working-directory={os.getcwd()}", *env, "bash", "-c", inner], check=True)
     size0 = log.stat().st_size if log.exists() else 0
@@ -92,7 +112,8 @@ def main():
     print(f"running: unit {a.unit}, log {log}\n"
           f"  watch:  uv run scripts/watch.py --unit {a.unit} --log {log}\n"
           f"  stop:   systemctl --user stop {a.unit}   (resumable scripts save first)\n"
-          f"  resume: the same launch command", flush=True)
+          f"  resume: the same launch command"
+          + (f"\n  after:  systemctl --user stop {MPS_UNIT}   (the GPU-sharing daemon)" if mps else ""), flush=True)
 
 
 if __name__ == "__main__":

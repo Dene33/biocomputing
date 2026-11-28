@@ -349,6 +349,33 @@ def test_defaults_reproduce_the_runs_before_track_f():
         assert _fingerprint(device, nmda, rule) == h, (device, nmda, rule)
 
 
+def test_fused_gpu_step_equals_the_torch_step_bit_for_bit():
+    if not torch.cuda.is_available():
+        import pytest
+
+        pytest.skip("no GPU")
+    keys = ("v", "u", "i_exc", "i_inh", "i_nmda", "i_adapt", "stp_x", "stp_uf", "history")
+    for nmda, adapt, stf in [(0.0, 0.0, 0.0), (0.2, 0.7, 680.0), (0.2, 0.0, 0.0), (0.0, 0.7, 680.0)]:
+        cfg = make_config("cpu_2k", device="cuda", seed=3, wells=2, nmda_ratio=nmda, adapt_inc=adapt,
+                          stf_tau_ms=stf, background_rate_hz=4.0)
+        fused, plain = OrganoidCulture(cfg), OrganoidCulture(cfg)
+        plain.fused = False
+        assert fused.fused
+        for c in (fused, plain):
+            c.kill(0.05)
+            c.excitability += torch.linspace(-1, 2, c.n, device="cuda")
+        ext = torch.zeros(fused.n, device="cuda")
+        ext[:300] = 25.0
+        n_spikes = 0
+        for s in range(1500):
+            e = ext if s % 400 < 3 else None
+            a, b = fused.substep(e), plain.substep(e)
+            n_spikes += int(a.sum())
+            assert torch.equal(a, b), (nmda, adapt, stf, s)
+        assert n_spikes > 1000
+        assert all(torch.equal(getattr(fused, k), getattr(plain, k)) for k in keys), (nmda, adapt, stf)
+
+
 def _forced_spikes(c, neuron, steps):
     i_ext = torch.zeros(c.n)
     i_ext[neuron] = 1e4
