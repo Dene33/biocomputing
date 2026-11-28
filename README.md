@@ -163,6 +163,9 @@ uv run python -I scripts/public_data_targets.py tum                             
 uv run scripts/launch.py --unit bio-fit --log outputs/fit_organoid/run.log -- \
     python -I scripts/fit_organoid.py --workers 3                                     # F3 fit (~48 GPU-hours)
 uv run python -I scripts/fit_organoid.py --score-only                                # F3 gate from the stored runs
+uv run scripts/launch.py --mps --unit bio-refit --log outputs/refit_organoid/run.log -- \
+    python -I scripts/refit_organoid.py --workers 3                                   # F3b guided refit (~48 GPU-hours)
+uv run python -I scripts/refit_organoid.py --score-only                              # F3b gate from the stored runs
 uv run scripts/launch.py --unit bio-f4 --log outputs/drift_organoid/run.log -- \
     python -I scripts/drift_organoid.py --workers 3                                   # F4, only if F3 passed
 ```
@@ -197,7 +200,7 @@ It also responds to single-electrode stimulation. Bursts end because short-term 
 
 ## Status and findings (26 November 2026)
 
-Built: everything in the layout above, with 88 passing tests. Teacher parity with cyclotron is exact.
+Built: everything in the layout above, with 93 passing tests. Teacher parity with cyclotron is exact.
 
 **Baselines** (`scripts/baselines.py`, 5 seeds, 20 s, 1-step latency):
 

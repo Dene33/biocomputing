@@ -396,6 +396,11 @@ Each step is pre-registered here before its first seed, and a failed gate ends t
   is 0.107, near the band's lower edge of 0.098 (real 0.20–0.30). The runner-up on loss (0.155) is closer on
   spontaneous measures (24 of 25 in range against 19), with a share of 0.42. Data: FinalSpark (fs369, fs437) and
   TU Munich (CC-BY).
+- **F3b. A guided refit** (the user's decision, 29 November: improve the fit before F4). F3's choice has bursts too
+  short (335 ms, real 874) and too few responding pairs (0.107, real 0.20–0.30) for F4, which needs two separate
+  input–output pairs in at least 5 of 8 organoids. F3b learns from all 396 F3 runs: one stand-in model per measure
+  proposes the next runs, the ranges widen where F3's finalists sat at an edge, and every proposal records F4's
+  electrode choice. Gate and outcome under "Readings fixed in advance". Budget: about 48 GPU-hours.
 - **F4. Plasticity on the fitted model** (drafted 27 November; details under "Readings fixed in advance"). The
   drift test with brake combinations, at pulse rates FinalSpark allows,
   judged minute by minute on the five conditions (calm, separate, still responsive, steady for 10 minutes and then
@@ -534,9 +539,55 @@ above:
     fs437 and the dose ratio are reported. Controls: plasticity off and no weight moves (checked in every run).
   - Expected: the spontaneous ranges are reachable only with burst machinery on (NMDA, adaptation or
     facilitation), and burst duration is the hardest measure.
+- **F3b** (`refit_organoid.py`), fixed on 29 November before its first seed.
+  - Model and run as F3. Each run also applies F4's electrode choice to the 4 µA × 200 µs cycle, which is F4's
+    mapping pulse: a quadruple per organoid, or none.
+  - Space: F3's sixteen settings. Three ranges widen where F3's finalists sat at an edge:
+    - noise 0.25–5 (was 1–5);
+    - release fraction 0.1–0.8 (was 0.1–0.5);
+    - reach 50–400 µm (was 50–250).
+
+    The radius stays at most 450 µm, already wider than a 500 µm organoid flattened to 150 µm (about 370 µm).
+  - Data: all 396 F3 runs, which repeat bit for bit with today's code (0c315ce), plus F3b's own.
+  - Stand-ins: one Gaussian process per measure (Matérn 5/2, one length per setting, a noise term), on the
+    loss's log scales:
+    - the five spontaneous measures, on the fourteen culture settings only, since the spontaneous phase comes
+      before any pulse;
+    - the four evoked measures and the electrode rate, on all sixteen.
+
+    Held-out check on 60 F3 runs (variance explained): rate 0.87, bursts per minute 0.67, burst length 0.78,
+    interval CV 0.62, spikes in bursts 0.19, responding share 0.66, gain 0.73, burst excess 0.13, dose ratio 0.68,
+    electrode rate 0.95.
+  - Rounds of 6 runs.
+    - Candidates: 1,024 Sobol points; 1,024 near the 16 best by expected loss (σ 0.05); and 1,024 that pair the
+      culture settings of up to 16 families with random pulse settings. The families are the best on spontaneous
+      loss, at least 0.6 apart in culture settings.
+    - Candidates likely (p > 0.5) to be rejected for their electrode rate are dropped.
+    - Each pick minimises F3's loss under one joint draw from the stand-ins (Thompson sampling) and lies at least
+      0.15 from the round's other picks. The sixth must be a paired candidate at least 0.6 from the current best
+      in culture settings.
+    - Seeds rotate through 0–4. No new round after 80% of 48 GPU-hours.
+  - Controls first: gen3_002 and gen3_014 on seeds 0 and 1. Their measures must repeat F3's stored runs exactly,
+    or the run stops. Their quadruple counts are reported.
+  - Confirmation: the 3 distinct settings with the lowest expected loss among those whose runs averaged a
+    quadruple in at least 3 of 4 organoids, each run on seeds 0–4.
+  - Gate, for the confirmed setting with the lowest loss over its 5 runs:
+    - F3's gate;
+    - all five spontaneous measures in fs369's range in ≥ 3 of 5 runs;
+    - a quadruple in ≥ 6 of the 8 organoids of seeds 0 and 1;
+    - its loss over 5 runs below gen3_002's 0.144.
+  - Outcome:
+    - pass: F4 runs on F3b's setting;
+    - fail: F4 runs on gen3_002, or on gen3_014 (F3's runner-up) if fewer than 5 of gen3_002's 8 organoids are
+      eligible under F4's rule.
+
+    Reported: burst length, responding share, the TU Munich and fs437 ranges, the dose ratio.
+  - Expected: lower noise and a higher release fraction lengthen bursts. The responding share moves toward
+    0.2–0.3 through pulse reach rather than strength, which costs the dose ratio less.
+  - Run with `launch.py --mps` and 3 workers: 0.26 s per simulated second in total, about 16 runs an hour.
 - **F4** (`drift_organoid.py`), drafted on 27 November. It is fixed before its first seed and runs only if F3
   passes.
-  - Model: F3's chosen setting, 4 organoids per run, seeds 0 and 1 (8 organoids).
+  - Model: chosen by F3b's outcome (above), 4 organoids per run, seeds 0 and 1 (8 organoids).
   - Electrodes: a mapping pass with plasticity off stimulates each electrode 38 times, 200 ms apart, with the task
     pulse (2 pulses 10 ms apart, 4 µA × 200 µs). In each organoid two inputs and two outputs are chosen. Both own
     pairs must respond (≥ 0.1 spikes per pulse and > 3 SE), each own gain must be ≥ 2× either crossed gain, and

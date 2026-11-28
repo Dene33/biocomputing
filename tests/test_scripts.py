@@ -712,6 +712,97 @@ def test_fit_refine_is_deterministic_and_stays_in_the_cube():
     assert np.isin(nearest, np.argsort(losses)[:8]).mean() > 0.7
 
 
+def test_refit_space_widens_three_edges_and_holds_every_f3_setting():
+    F, R = load("fit_organoid"), load("refit_organoid")
+    old = {n: (lo, hi) for n, lo, hi, _ in F.SPACE}
+    for n, lo, hi, _ in R.SPACE:
+        assert (lo, hi) == R.WIDER.get(n, old[n]) and lo <= old[n][0] and hi >= old[n][1]
+    rng = np.random.default_rng(0)
+    for u in rng.random((20, len(F.SPACE))):
+        x = R.unit_of(F.params_of(u))
+        assert x.min() >= -1e-9 and x.max() <= 1 + 1e-9
+        p = R.params_of(x)
+        assert all(np.isclose(p[k], v, rtol=1e-4, atol=0.5) for k, v in F.params_of(u).items())
+    assert [R.SPACE[i][0] for i in R.ALL_DIMS if i not in R.CULTURE_DIMS] == list(F.MEA_KEYS)
+
+
+def test_refit_loss_from_measures_equals_the_f3_loss():
+    F, R = load("fit_organoid"), load("refit_organoid")
+    fit, _, ref = _fit_refs(F)
+    wells = [{"rate_hz_median": 3.1, "burst_rate_per_min": 0.95, "burst_duration_ms_median": 335.0, "ibi_cv": 0.67,
+              "spikes_in_bursts": 0.68, "responding_share": 0.107, "median_responding_gain": 1.66, "excess_pct": 4.9,
+              "dose_ratio": 1.07},
+             {"rate_hz_median": 0.9, "burst_rate_per_min": 4.0, "burst_duration_ms_median": 1500.0, "ibi_cv": 2.0,
+              "spikes_in_bursts": 0.1, "responding_share": 0.5, "median_responding_gain": 0.8, "excess_pct": -1.0,
+              "dose_ratio": 0.6}]
+    for w in wells:
+        row = {"wells": [w]}
+        m = {k: np.array([R.measure_of(row, k)]) for k in R.SPONT + R.EVOKED}
+        assert np.isclose(R.loss_from(m, fit, ref)[0], F.loss([w], fit, ref)["loss"], atol=1e-4)
+    quiet = {k: np.array([R.measure_of({"wells": [wells[0]]}, k)]) for k in R.SPONT + R.EVOKED}
+    quiet["burst_rate_per_min"] = np.array([np.log(0.0 + R.SHIFT["burst_rate_per_min"])])
+    quiet["responding_share"] = np.array([np.log(0.0 + R.SHIFT["responding_share"])])
+    spont, ev = R.loss_parts(quiet, fit, ref)
+    assert spont[0] > 2 * F.MISSING / 5 and ev[0] > 2 * F.MISSING / 4
+
+
+def test_refit_gp_learns_a_planted_function_and_ignores_an_unused_input():
+    R = load("refit_organoid")
+    rng = np.random.default_rng(1)
+    X = rng.random((120, 3))
+    y = np.sin(4 * X[:, 0]) + 0.5 * X[:, 1] + 0.02 * rng.standard_normal(120)
+    gp = R.GP(X, y, [0, 1, 2], steps=300)
+    U = rng.random((50, 3))
+    mean, _ = gp.posterior(U, joint=False)
+    pred = (gp.mu + gp.sd * mean).numpy()
+    assert np.sqrt(np.mean((pred - (np.sin(4 * U[:, 0]) + 0.5 * U[:, 1])) ** 2)) < 0.1
+    assert gp.ell[2] > 3 * gp.ell[0]
+    import torch
+
+    s = gp.sample(U, 400, torch.Generator().manual_seed(0), joint=True)
+    assert s.shape == (400, 50) and np.allclose(s.mean(0), pred, atol=0.1)
+
+
+def test_refit_gate_needs_the_f3_gate_all_five_quads_and_a_lower_loss():
+    F, R = load("fit_organoid"), load("refit_organoid")
+    fit, evoked_real, ref = _fit_refs(F)
+    good = {k: v["median"] for k, v in fit.items()} | {"responding_share": 0.25, "median_responding_gain": 1.4,
+                                                       "excess_pct": 3.0, "dose_ratio": 1.2}
+    quad = {"enc": [0, 1], "dec": [2, 3]}
+
+    def runs(well, quads):
+        return [{"seed": s, "wells": [well] * 4, "quads": quads} for s in range(5)]
+
+    assert R.gate_f3b(runs(good, [quad] * 3 + [None]), fit, fit, evoked_real, ref, 0.5)["pass"]
+    assert not R.gate_f3b(runs(good, [quad] * 2 + [None] * 2), fit, fit, evoked_real, ref, 0.5)["pass"]
+    assert not R.gate_f3b(runs(good, [quad] * 4), fit, fit, evoked_real, ref, 0.0)["pass"]
+    four = good | {"spikes_in_bursts": 0.9}
+    r = R.gate_f3b(runs(four, [quad] * 4), fit, fit, evoked_real, ref, 0.5)
+    assert r["f3_gate"]["pass"] and r["all5_runs"] == 0 and not r["pass"]
+
+
+def test_refit_proposals_are_spaced_in_the_cube_and_one_leaves_the_best_family():
+    F, R = load("fit_organoid"), load("refit_organoid")
+    fit, _, ref = _fit_refs(F)
+    rng = np.random.default_rng(2)
+    rows = []
+    for u in rng.random((60, len(R.SPACE))):
+        d = np.linalg.norm(u - 0.5)
+        w = {k: v["median"] * (1 + d) for k, v in fit.items()} | {
+            "responding_share": 0.25 * (1 + d), "median_responding_gain": 1.4, "excess_pct": 3.0, "dose_ratio": 1.2}
+        rows.append({"params": R.params_of(u), "wells": [w], "electrode_hz": 2.0})
+    st = R.SMOKE | dict(per_round=4, explore=1)
+    models = R.fit_models(rows, 40, {})
+    pts = R.propose(models, rows, st, 0, fit, ref)
+    assert pts.shape == (4, len(R.SPACE)) and pts.min() >= 0 and pts.max() <= 1
+    gaps = [np.linalg.norm(a - b) for i, a in enumerate(pts) for b in pts[i + 1:]]
+    assert min(gaps) >= st["spacing"]
+    assert np.array_equal(pts, R.propose(models, rows, st, 0, fit, ref))
+    seen = np.array([R.unit_of(r["params"]) for r in rows])
+    best = seen[np.argmin(np.linalg.norm(seen - 0.5, axis=1))]
+    assert np.linalg.norm((pts[-1] - best)[R.CULTURE_DIMS]) >= st["family"]
+
+
 def test_drift_arms_switch_brakes_off_low_and_respect_the_rules():
     D = load("drift_organoid")
     lo = D.arm_of(np.zeros(len(D.SPACE)))

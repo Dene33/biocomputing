@@ -59,9 +59,9 @@ BUDGET_H = 48.0
 GATE = dict(spont_min=4, seeds_min=3, hold_min=3)
 
 
-def params_of(u) -> dict:
+def params_of(u, space=SPACE) -> dict:
     out = {}
-    for x, (name, lo, hi, log) in zip(np.asarray(u, float), SPACE, strict=True):
+    for x, (name, lo, hi, log) in zip(np.asarray(u, float), space, strict=True):
         v = math.exp(math.log(lo) + x * (math.log(hi) - math.log(lo))) if log else lo + x * (hi - lo)
         out[name] = int(round(v)) if name == "n_neurons" else round(float(v), 6)
     return out
@@ -202,9 +202,9 @@ def fit_job(job):
     if row["rejected"] is None:
         sp = (np.concatenate(ts), np.concatenate(chs).astype(int))
         n = len(CYCLES) * 8 * pz["stims"]
-        st_t, st_in, st_a, et, ec = np.zeros(n), np.zeros(n, int), np.zeros(n), [], []
+        st_t, st_in, st_a, st_c, et, ec = np.zeros(n), np.zeros(n, int), np.zeros(n), np.zeros(n, int), [], []
         i = 0
-        for a_ua, d_us in CYCLES:
+        for ci, (a_ua, d_us) in enumerate(CYCLES):
             amp = a_ua * d_us / MAX_PC
             for s_ in range(8):
                 for _ in range(pz["stims"]):
@@ -215,7 +215,7 @@ def fit_job(job):
                     times = np.array([0.0] * 4 + [pz["pulse_gap_ms"]] * 4)
                     dev.stimulate(chans, times, np.full(8, amp))
                     b = dev.step(pz["isi_ms"])
-                    st_t[i], st_in[i], st_a[i] = t0, s_, a_ua
+                    st_t[i], st_in[i], st_a[i], st_c[i] = t0, s_, a_ua, ci
                     et.append(t0 + b.times_ms)
                     ec.append(b.channels.astype(np.int16))
                     i += 1
@@ -227,6 +227,8 @@ def fit_job(job):
                   "stim_amp_ua": st_a}
         row["wells"] = [well_measures(sp, ev_all, w, pz["spont_s"]) for w in range(4)]
         row["electrode_hz"] = round(len(sp[0]) / pz["spont_s"] / dev.n_channels, 3)
+        if pz.get("quads"):
+            row["quads"] = task_pulse_quads(ev_all["e_t_ms"], e_ch, st_t, st_in, st_c)
     row["wall_s"] = round(time.time() - t_wall, 1)
     p = out / "jobs" / f"{stem}.json"
     p.parent.mkdir(parents=True, exist_ok=True)
@@ -236,6 +238,14 @@ def fit_job(job):
     del dev, c
     torch.cuda.empty_cache()
     return row
+
+
+def task_pulse_quads(e_t, e_ch, st_t, st_in, st_c) -> list:
+    import drift_organoid as D
+
+    task = st_c == CYCLES.index((4.0, 200.0))
+    return [D.choose_quad(*D.map_gains(e_t, e_ch, st_t[task], st_in[task], list(range(8 * w, 8 * w + 8))))
+            for w in range(4)]
 
 
 def _fit_safe(job):
