@@ -363,6 +363,8 @@ connections change taken from the literature
 Its fit (F3) passed on 28 November: with plasticity off, the fitted model has 4 of 5 spontaneous measures in the range
 of FinalSpark's fs369 organoids in 4 of 5 runs, and its pulses reach other electrodes (11% of pairs respond; real
 20–30%, the old model 0). Its bursts are still too short (335 ms, real 874), and FinalSpark's quieter fs437 organoids are 0 of 5.
+A guided refit (F3b) improved the score from 0.144 to 0.044 but failed its own gate on 30 November: two separate
+input–output pairs exist in 5 of 8 organoids, where 6 were needed. Its bursts are 389 ms.
 
 ## Limits of the simulation
 

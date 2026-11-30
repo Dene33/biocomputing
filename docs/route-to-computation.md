@@ -401,6 +401,19 @@ Each step is pre-registered here before its first seed, and a failed gate ends t
   input–output pairs in at least 5 of 8 organoids. F3b learns from all 396 F3 runs: one stand-in model per measure
   proposes the next runs, the ranges widen where F3's finalists sat at an edge, and every proposal records F4's
   electrode choice. Gate and outcome under "Readings fixed in advance". Budget: about 48 GPU-hours.
+  **Failed (30 November)** on one of its four conditions, in 39.4 GPU-hours: 634 runs, none rejected
+  (`outputs/refit_organoid/refit.json`, which `--score-only` repeats exactly). The four controls repeated F3's
+  stored runs. The gated setting, r099_00, passes F3's gate, has all five spontaneous measures in fs369's range in 4
+  of 5 runs (gen3_002 in none) and scores 0.044 (gen3_002 0.144), but has a quadruple in 5 of the 8 organoids of
+  seeds 0 and 1, where 6 were needed (gen3_002 also has 5, gen3_014 6). Neither other finalist passes: r051_00
+  (0.067) has 4 of 8, and r059_04 (0.065) has 8 of 8 but all five in range in 2 of 5 runs. Each finalist's five runs
+  include the one that selected it; on the four others the scores are 0.044, 0.075 and 0.073. Burst duration is
+  still the largest miss: 389 ms for r099_00 (423 and 420 for the others) against fs369's 874. The responding share
+  is 0.223 (0.259, 0.286), the dose ratio 1.23 (1.34, 1.11), TU Munich 4 of 5 (5 and 5), fs437 2 of 5 (1 and 1).
+  The expected lower noise and higher release fraction did not appear (noise 1.05, release 0.47; gen3_002 1.01 and
+  0.45). Seven of the 20 best runs lie within 1 µm of the 450 µm radius limit. Quadruples were not in the loss the search
+  minimised, yet the settings explain about a quarter of their variation (held-out R² 0.28). Data: FinalSpark
+  (fs369, fs437) and TU Munich (CC-BY).
 - **F4. Plasticity on the fitted model** (drafted 27 November; details under "Readings fixed in advance"). The
   drift test with brake combinations, at pulse rates FinalSpark allows,
   judged minute by minute on the five conditions (calm, separate, still responsive, steady for 10 minutes and then
