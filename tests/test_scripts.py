@@ -879,8 +879,16 @@ def test_drift_organoid_reading_catches_takeover_rates_and_muting():
     take = np.array([base + [[0, 0.4 * m], [0, 0]] for m in range(10)])
     rt = D.organoid_reading(_drift_org(take.tolist(), [1.1] * 10), off)
     assert not rt["pass"] and not rt["separate"]
-    hot = D.organoid_reading(_drift_org(steady["gain_60s"], [1.1] * 9 + [1.6]), off)
-    assert not hot["pass"] and not hot["in_band"] and hot["minutes_in_band"] == 9
+    bursty = D.organoid_reading(_drift_org(steady["gain_60s"], [0.4, 1.7] * 5), off)
+    assert bursty["pass"] and bursty["blocks"] == [1.05] and bursty["minutes_in_band"] == 0
+    hot = D.organoid_reading(_drift_org(steady["gain_60s"], [1.1] * 6 + [2.5] * 4), off)
+    assert not hot["pass"] and not hot["in_band"] and hot["minutes_in_band"] == 6
+    hour = np.ones(60)
+    hour[20:30] = 1.6
+    long_gains = np.tile(base, (60, 1, 1)) + 0.05 * rng.standard_normal((60, 2, 2))
+    rh = D.organoid_reading(_drift_org(long_gains.tolist(), hour.tolist()), off)
+    assert len(rh["blocks"]) == 6 and not rh["in_band"]
+    assert D.organoid_reading(_drift_org(long_gains.tolist(), [1.0] * 60), off)["in_band"]
     mute = np.array([base * (1 - 0.09 * m) for m in range(10)])
     rm = D.organoid_reading(_drift_org(mute.tolist(), [1.0] * 10), off)
     assert not rm["pass"] and not rm["kept"]
@@ -903,6 +911,34 @@ def test_drift_arm_summary_needs_enough_passing_eligible_organoids():
     assert r2["passing"] == 4 and not r2["pass"] and r2["loss"] > 10
     maps1 = {0: maps[0], 1: {"quads": [None] * 4}}
     assert D.arm_summary(good, offs, maps1)["eligible"] == 4
+
+
+def test_drift_model_is_the_first_in_order_with_enough_eligible_organoids():
+    D = load("drift_organoid")
+    assert D.MODELS == ("r059_04", "gen3_002", "gen3_014")
+    assert D.choose_model({"a": {"eligible": 4}, "b": {"eligible": 5}, "c": {"eligible": 8}}) == "b"
+    assert D.choose_model({"a": {"eligible": 4}, "b": {"eligible": 0}}) is None
+    base = np.array([[2.0, 0.2], [0.2, 2.0]])
+    org = lambda rates: _drift_org(np.tile(base, (10, 1, 1)).tolist(), rates)  # noqa: E731
+    quad = {"enc": [0, 1], "dec": [2, 3]}
+    maps = {0: {"quads": [quad, quad, None, quad], "rest_hz_per_organoid": [2.0] * 4}}
+    offs = {0: {"organoids": [org([1.0] * 10), org([1.6] * 10), org([1.0] * 10), org([0.5, 1.6] * 5)]}}
+    c = D.model_check(maps, offs)
+    ran = {0: {"organoids": [o | {"runaway": True} for o in offs[0]["organoids"]]}}
+    assert D.model_check(maps, ran)["in_band"] == 0 and D.model_check(maps, ran)["eligible"] == 0
+    assert (c["quads"], c["in_band"], c["eligible"]) == (3, 2, 2)
+    assert [c["organoids"][f"0:{w}"]["eligible"] for w in range(4)] == [True, False, False, True]
+
+
+def test_drift_candidates_are_the_stored_settings():
+    import json
+
+    D = load("drift_organoid")
+    got = D.candidates(False)
+    refit = {c["name"]: c["params"] for c in json.loads(D.REFIT.read_text())["confirmed"]}
+    fit = {c["name"]: c["params"] for c in json.loads(D.FIT.read_text())["confirmed"]}
+    assert [n for n, _ in got] == list(D.MODELS)
+    assert [p for _, p in got] == [refit["r059_04"], fit["gen3_002"], fit["gen3_014"]]
 
 
 def test_drift_cfp_strength_finds_a_planted_coupling_only():

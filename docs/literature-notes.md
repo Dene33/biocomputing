@@ -594,6 +594,10 @@ From Liu et al. 2026 (Bristol, run on the Neuroplatform):
   Intan RHS headstages at 30 kHz; an adaptive threshold per electrode.
 - Pulses: biphasic, positive phase first, equal phases, no interphase gap, 10 ms between pulses in a train. Swept
   0–20 µA, 0–300 µs per phase, 1–10 pulses; "values below 4 μA rarely evoke spikes". 0.5–2 s between stimuli.
+- FinalSpark's own docs (read on 1 December 2026; the site calls them outdated): no minimum between stimuli. The FAQ
+  suggests 1–10 s only when a stimulation elicits no response, against fatigue, and says closed loops under 200 ms are
+  "challenging" (35–50 ms minimum delay, no code on the device). After uploading parameters, wait 5 s. Exclude 10 ms
+  after a pulse as artefact.
 - A single pulse's response is over within 60 ms, more pulses' within ~100 ms. The spontaneous count in 200 ms is
   "often close to zero".
 - FinalSpark's dopamine reward by light-released caged dopamine appears only in the press (New Atlas, 2024, quoting
@@ -606,7 +610,7 @@ From Liu et al. 2026 (Bristol, run on the Neuroplatform):
 | T1 | Under plain repeated pulses for 1 h: the share of connections significantly changed at most ~2× an unstimulated arm with plasticity on, the mean absolute change at most ~1.5×, the signed mean change not different from zero, and changes not concentrated at the stimulated site. Measured as le Feber did: conditional firing probability per electrode pair, from spontaneous blocks before and after | le Feber et al. 2010 | F4 |
 | T2 | No input comes to drive another input's outputs (the "separate" condition); evoked changes no larger than spontaneous drift | Wagenaar et al. 2006; no study reports a takeover | F4 |
 | T3 | Within a session the evoked response weakens after the first pulse, then plateaus | arXiv 2607.28068 | F3 evoked map, F4 |
-| P1 | Electrode pitch 200 µm, fixed, not fitted; pulses 4–20 µA, 25–300 µs per phase, ≤ 10 at 100 Hz; ≥ 0.5 s between stimuli; calibrated against fs369's dose sweep | Liu et al. 2026 | F2, F4 |
+| P1 | Electrode pitch 200 µm, fixed, not fitted; pulses 4–20 µA, 25–300 µs per phase, ≤ 10 at 100 Hz; 0.5–2 s between stimuli in their experiments (FinalSpark states no minimum; see Q6); calibrated against fs369's dose sweep | Liu et al. 2026 | F2, F4 |
 | P2 | Organoid ~500 µm across; neuron count fitted around the press figure of ~10,000 | Liu et al. 2026; press | F2, F3 |
 | M1 | Brakes: a heterosynaptic term and a transmitter-induced term (Zenke et al. 2015), rate homeostasis acting within minutes (Zenke et al. 2013), and the human timing rule as an alternative STDP window (Verhoog et al. 2013), on top of B2's untried list | Q3, Q4 | F2, F4 |
 | M2 | Burst machinery: NMDA (exists, off), short-term facilitation and slow adaptation (new), each off by default | Q5 | F2, F3 |

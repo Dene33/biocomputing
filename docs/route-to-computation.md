@@ -34,10 +34,18 @@ A route has to clear all five:
 |---|---|---|---|
 | Cortical Labs CL1 | ~59 usable (third-party figure; ~800k neurons) | sub-millisecond (CL API) | local fast loop; every route |
 | MaxWell MaxTwo / MaxOne | 26,400 per well; MaxOne: 1,020 recording, 32 stimulation channels | not published | local loop; used for the cart-pole organoids |
-| FinalSpark Neuroplatform | 4 organoids × 8 electrodes per MEA; organoids live 100+ days | remote API over the internet; not published | open loop and slow loops only |
+| FinalSpark Neuroplatform | 4 organoids × 8 electrodes per MEA; organoids live 100+ days | remote API; 35–50 ms minimum, below 200 ms "challenging" ([FAQ](https://finalspark-np.github.io/np-docs/np_core/faq.html)) | open loop and slow loops only; a simulated robot can wait for it |
 
 The robot's balance loop runs at 50 Hz. A dish in that loop may add at most ~40 ms (Phase 1 spec). Anything slower
-(seconds) can run remotely.
+(seconds) can run remotely. A simulated robot can also be slowed to wait for the dish (1,000 steps per 20 s run: 3 min at
+0.2 s per step, 17 min at 1 s). That removes the delay problem only: the dish's own replies, recovery and bursts do
+not slow down with the robot, and the result is not a real-robot result. Not tested.
+
+FinalSpark states no minimum spacing between stimuli: "1–10 s" is FAQ advice against fatigue when a stimulation
+elicits no response. Its recordings are mostly faster (gaps of 150–250 ms: 27% of fs369's stimuli, 44% of fs437's),
+and Liu et al. 2026 used 0.5, 1 and 2 s. Uploading new stimulation parameters pauses recording, with a wait of at
+least 5 s, so pulse strengths changed on every step do not fit; 16-entry trigger patterns chosen in advance might
+(its docs; the number of usable triggers is to be confirmed with FinalSpark).
 
 ## What real cultures are known to compute
 
@@ -421,6 +429,21 @@ Each step is pre-registered here before its first seed, and a failed gate ends t
   takeover. Gate: the full drift gate in ≥ 3 of 5 cultures plus F1's targets. Budget: about 48 GPU-hours.
 - **F5.** Only if F4 passes: B3's published effects, then B4's coaching.
 
+**State, 1 December 2026.** F4 did not start: no model had an eligible organoid (details under "Readings fixed in
+advance"). By the rule above a failed gate ends the track with a write-up. Whether to repair the tests and go on is
+the user's decision, and no decision is recorded yet. Constraints the user set on 1 December, with the known gaps:
+1. *The model fits real data (FinalSpark).* Rest is good for fs369 (r099_00: all five measures in range in 4 of 5
+   runs), but not for fs437 (1–2 of 5). Where activity is, was never fitted: real organoids are split into local groups and reply only within
+   about 283 µm of a pulse, the model is one network ("Structure" below). Bursts are about 400 ms (real 874). Pulses were fitted at 200 ms spacing
+   only. In the first 14 ms after a pulse, hidden by the artefact in the recordings, nothing constrains the model,
+   and most of its activity under pulses is there. No organoid data shows how connections change.
+2. *It does not run away between pathways.* Plasticity off, wires hold apart at 200 ms in 5 of 6 organoids by the
+   loose reading (own above crossed), not from 500 ms on, and by F4's rule in none. No brake has been tried on this
+   model. Real fs369 organoids do keep wires apart, at every gap tried (two organoids, below), because they are split into local groups; the model is one network.
+3. *It leads to computation and learning with Asimov's IMU.* A 32-electrode dish carries the IMU (58 of 60), but
+   computes nothing a filter doesn't. Learning has not been shown in a model that does not run away. The
+   FinalSpark-shaped model has not carried the IMU. FinalSpark's delay rules out a real-time 50 Hz loop.
+
 Track A's results stay on today's model.
 
 ### Order
@@ -592,7 +615,7 @@ above:
   - Outcome:
     - pass: F4 runs on F3b's setting;
     - fail: F4 runs on gen3_002, or on gen3_014 (F3's runner-up) if fewer than 5 of gen3_002's 8 organoids are
-      eligible under F4's rule.
+      eligible under F4's rule. (Changed on 30 November, after F3b failed and before F4's first seed: see F4.)
 
     Reported: burst length, responding share, the TU Munich and fs437 ranges, the dose ratio.
   - Expected: lower noise and a higher release fraction lengthen bursts. The responding share moves toward
@@ -600,13 +623,124 @@ above:
   - Run with `launch.py --mps` and 3 workers: 0.26 s per simulated second in total, about 16 runs an hour.
 - **F4** (`drift_organoid.py`), drafted on 27 November. It is fixed before its first seed and runs only if F3
   passes.
-  - Model: chosen by F3b's outcome (above), 4 organoids per run, seeds 0 and 1 (8 organoids).
+  - **Changed on 30 November, before its first seed (the user's decision).** Two changes, both made after seeing
+    F3b's result and before any F4 run:
+    1. Rest and rate. As drafted, rest was 20 s and every minute had to stay in band. A model that bursts about
+       once a minute, with half or more of its spikes in bursts, cannot pass: in a simulation of burst trains with
+       each model's burst statistics (no pulses, equal bursts), an unchanged organoid passed in under 0.5% of
+       cases, with the 20-second rest or a 10-minute one (an fs369-like organoid, 10-minute rest only, too). Now rest is 10 minutes with plasticity off, measured
+       once per seed and used for every arm (band, runaway stop and the brakes' targets), and the rate is judged in
+       10-minute blocks (chance for an unchanged organoid 94–97% over 10 minutes, 76–88% over the hour; with
+       5-minute blocks 78–87% and 32–51%). Minutes in band are reported. This loosens the per-minute rate
+       requirement; the runaway stop (10× rest, every minute) and the pathway readings stay per minute.
+    2. Model. The order is r059_04 (F3b), gen3_002, gen3_014; F4 uses the first with ≥ 5 of 8 eligible organoids in
+       the plasticity-off check, and stops if none has. F3b's fixed outcome put gen3_002 first. r059_04 failed
+       F3b's gate (all five spontaneous measures in range in 2 of 5 runs, 3 needed) but beats gen3_002 on each of
+       its numbers: 2 runs against 0, 8 of 8 organoids with a quadruple against 5, and loss 0.065 against 0.144.
+       Its quadruples on seeds 2–4 are 6 of 12, so the 8 hold only for the seeds F4 uses.
+  - Check (`--check`), plasticity off, for all three models on seeds 0 and 1: 30 s warm-up, 10 minutes of rest, the
+    mapping pass; then the 10-minute task as F4's control. Reported per model: quadruples, organoids in band,
+    organoids eligible. Expected: r059_04 has at least 5 eligible; quadruples near the 2× limit lose their
+    separation, since the choice takes the best of many electrode pairs.
+  - Model: by the order above, 4 organoids per run, seeds 0 and 1 (8 organoids).
+  - **Check result (30 November): no model has an eligible organoid, so by the rule above F4 does not start.** 37
+    minutes, `outputs/drift_organoid/check.json`. A first start was stopped in warm-up, before any measure, because
+    another job was using the GPU.
+    - r059_04: 6 of 8 organoids have a quadruple, 0 in band, 0 separate. gen3_002: 1, 0, 0. gen3_014: 5, 0, 0. The
+      quadruple counts of F3b's runs were 8, 5 and 6, so they do not repeat between mapping passes.
+    - The task drives every organoid far above rest with plasticity off: 4.2–6.0× for r059_04, 5.4–9.0× for gen3_002.
+      gen3_014's electrode rate passed 10× rest in minute 1 on both seeds, so the runaway stop ended it. After the
+      task, r059_04's own gains fall from about 1.4–2.1 to 0.4–1.5 spikes per pulse and crossed gains rise to 0.6–2.9.
+      Expected in the check was at least 5 eligible for r059_04: wrong.
+    - Counting fault in the first version of the check, fixed before this was written: a control stopped as a
+      runaway counted its empty minutes as in band (gen3_014 showed 4 in band; 0 after the fix). No eligible count
+      changed. A test covers it.
+    - Exploratory, after the check, plasticity off, seed 0's organoids: most of the extra activity comes in the first
+      14 ms after a pulse, which the real recordings lose to the stimulus artefact and which F3's windows leave out.
+      The calm test counts it. With two inputs alternating every 500 ms (electrodes 0 and 4, not the chosen ones),
+      all spikes are 7.4× rest for r059_04 and 9.2× for gen3_002; from 14 ms on, 1.3× and 1.1×. In 14–60 ms above
+      rest, r059_04's reply to a repeated pulse is 1.07, 1.02, 1.24 and 1.69 spikes per electrode at gaps of 200 ms,
+      500 ms, 1 s and 2 s (gen3_002 0.94, 1.01, 1.49, 2.41). So the model does not overreact to slower pulses: an
+      earlier reading that it did compared different time windows.
+    - Wires against pulse gap (exploratory, r059_04, plasticity off, the 6 organoids with a quadruple on seeds 0–1, inputs
+      alternating, one culture per seed through all gaps in turn): own and crossed replies in 14–60 ms are 1.50 and
+      0.73 spikes per pulse at 200 ms, 0.85 and 1.38 at 500 ms, 0.66 and 1.99 at 1 s, 0.74 and 2.51 at 2 s. F4's
+      separation rule holds in 0 of 6 organoids at every gap, and own exceeds crossed on both outputs in 5 of 6 at
+      200 ms and none from 500 ms on. Repeating the mapping pass keeps the rule in 3 and 4 of 6.
+    - Real wires (exploratory, 1 December, fs369, F4's windows and quadruple rule; picked on half the trials and judged
+      on the other half, settings pooled by charge and pulse count, one mapping session). Strict pass on held-out
+      trials: 9 of 9 at gaps of 150–300 ms, 11 of 11 at 300–700, 4 of 4 at 700–1500; own replies 2.0, 1.7 and 2.4, crossed
+      0.04, 0.04 and 0.02 spikes per pulse. Label-shuffled controls: 95th percentile 0. Wires picked at 150–300 ms
+      also pass at the other two ranges (6 of 6 and 2 of 2). Only organoids 1 and 2 of 4 have them, and fs437 gave no
+      usable sample (one wire in 34 organoid-halves). The time course after the second pulse (peak 4–10 ms later, gone by 45 ms) looks
+      like evoked spikes, not amplifier artefact, but this was not proven. Data: FinalSpark (fs369).
+    - Structure (exploratory, 1 December, fs369 and fs437; no new recordings). Electrodes of one organoid form small groups that
+      behave as separate networks. Spontaneous activity, 100 ms bins, at least 2 s from any stimulus: correlation within groups 0.63–0.79
+      (average linkage, correlation above 0.3), between groups 0.04–0.09 in the three fs369 organoids with several live
+      electrodes; between electrodes 0.12–0.13 in fs437's two usable organoids, mostly ungrouped. Pulses evoke replies inside the same or overlapping groups
+      (organoid 2's evoked and spontaneous groups differ by one electrode) and near zero outside, at 200, 400 and 800 pC and at all three gaps. Within a group, 9–29% of spikes have a partner within
+      ±1 ms on another electrode and 49–76% within ±10 ms (chance 0.5–1% and 5–11%), and 3–9% within ±0.3 ms, so most are not copies of one spike. Data: FinalSpark (fs369, fs437).
+    - Where each electrode is (1 December). Positions in µm for indices 0–7 of each organoid: 0 (200, 0), 1 (0, 200), 2 (200, 200),
+      3 (200, 400), 4 (400, 400), 5 (400, 200), 6 (600, 200), 7 (400, 0). Sources: Fig. 6A of Jordan et al. 2024; Fig. 3d of Itatani &
+      Zavaglia 2026 (preprint, 10.21203/rs.3.rs-8640242/v1; numbered from 1); and the wires of the chip drawing in FinalSpark's FAQ, read left to
+      right (read off the picture; its 2.5 mm membrane gives the 200 µm pitch). The recordings agree: of all 40,320 numberings none makes nearby electrodes
+      more correlated in the TU Munich set, and the only 4 ties are mirror images. The model's layout is the same; its order is not.
+    - Groups are local, and not special to fs369 (exploratory, 1 December). The fs369 method unchanged on the 45 public TU Munich organoids
+      (Zenodo 10.5281/zenodo.22755004, CC-BY; recorded on the Neuroplatform; they had to have ≥ 7 active channels), 44 with at least 4
+      electrodes above 0.1 Hz: 38 have at least one group, 27 at least two, 6 none, and one is a single group. The largest
+      group has a median of 4 electrodes. Correlation within groups 0.72 (quartiles 0.57–0.81), between 0.03 (at most 0.23). All 70
+      groups are made of neighbours (≤ 283 µm apart; 49 expected with positions shuffled, 95% range 41–56). By distance: 0.38 at
+      200 µm, 0.25 at 283, 0.11 at 400, 0.03 at 600 (p ≤ 0.0005, positions shuffled within each organoid). Pairs at 200 µm are
+      split, 38% below 0.1 and 34% above 0.6, so groups have edges rather than fading out. Not wiring: pairs not adjacent in
+      the numbering fall the same way (0.33, 0.24, 0.11). Not copies: ±0.3 ms coincidence has median 5% in
+      group pairs (one organoid, fs375-org3, has 63% and is probably shorted). In fs369, 10-minute quiet windows
+      give the same (organoids 1–3: p 0.022, 0.007 and 0.0003); fs437 points the same way but is not significant (p 0.13 and 0.18). Pulse replies in fs369's two
+      live organoids: 0.72 and 0.87 spikes per pulse at 200 µm, 0.41 and 0.55 at 283 µm, 0.00–0.01 further out (no pair of 44 reaches 0.1).
+    - Are the groups made by the electrodes or the pulses? (exploratory, 1 December). Not by pulses: in fs369 the first pulse
+      on the chip comes 19.1 hours after the first recorded spike, and all three organoids with enough live electrodes already have their groups
+      in the first half hour (within 0.75–0.87, between at most 0.01; two keep them for 500 hours, apart from one or
+      two edge electrodes; in the third one group stays until its electrodes fall silent and the other shrinks after the first day). The organoids were
+      about 15 weeks old at the first recording and grow free-floating before being put on the chip; when that happened is not given. fs437's pulses start before its events, so it can't say. Not by the chip's
+      layout: the same 8 positions give different groups in different organoids, and distance alone explains 11% of the variance in pair
+      correlations (distance and position together 13%); organoids on one chip resemble each other little more than those on
+      different chips (0.19 and 0.14). A weak position effect is there (the 9 pairs 200 µm apart differ, p 0.01: 0.23 for the middle pair 2-5, 0.52 for
+      5-6). The electrodes only sample: groups away from them, or above them, can't be seen. Data: FinalSpark (fs369), TU Munich.
+    - The model is one network (1 December; GPU about 12 minutes, 10 quiet minutes, one seed, the same analysis): r059_04, r099_00 and
+      gen3_002 have correlation 0.96, 0.94 and 0.97 at every distance, and all 12 organoids are one group of 8. Its pulse
+      replies (F4's stored maps) are 0.7–1.6 spikes per pulse at every distance, with 88–100% of pairs at or above 0.1.
+      None of F3's or F3b's measures sees this.
+    - What the images show (1 December). FinalSpark's photo of an organoid on its electrodes (Jordan et al. 2024, Fig. 1D) is
+      1.2–1.35 mm across by its scale bar, though the text says about 500 µm; minibrains made with the protocol it cites average 551 ± 75 µm
+      (Govindan et al. 2021). All 8 electrodes span 600 × 400 µm. Stained minibrains (Govindan et al. 2021) show cells spread
+      through the whole ball and no visible clumps or walls between parts, and neuron branches that mostly end within
+      100–250 µm of the cell body (3 traced neurons, up to about 330 µm), so the groups are functional, not visible lumps.
+      No image of a FinalSpark organoid with its groups or connections was found.
+    - Consequence for F3 (exploratory, r059_04, one seed, pulses in the four charge cycles, GPU about 3 minutes): nearly every
+      model pair has a mean reply near 1 spike per pulse at 800 pC (|g| < 0.1 in 0–2% of pairs, against 68–80% of real pairs
+      with |g| < 0.05 in the two live organoids), but the replies are so variable (Fano factor 5–6, real 1.2–2.1) that only 21%
+      pass the 3-SE test. F3's responding share (0.22–0.29, real 0.24) matched by coincidence of noise, so its gate did not test spatial structure.
+    - Model's crossed replies are far larger: 0.73 spikes per pulse at 200 ms for r059_04 (alternating), and the larger crossed
+      reply of the chosen quadruple has median 0.58 over 1,452 quadruples of F3b's 634 runs (3 have it ≤ 0.1 with own
+      ≥ 1). F3's measures (share, gain, excess, dose ratio) do not see this.
+    - Which settings matter (exploratory, 1 December; CPU only; 430 of F3b's 634 runs with at least 2 wired organoids; outcome the log of
+      larger crossed reply over smaller own reply). Predicted from the 16 settings with whole settings held out: R² 0.50
+      (repeats of the same setting explain at most 0.80), and calibrated in the lowest tenth (predicted 0.23, actual
+      0.22). The ratio averages 0.37. The longest adaptation times lower it most (tau_adapt 0.42 → 0.20 across its range);
+      no other setting moves it by more than a third (pulse strength: 0.37 at the weak end, 0.30 at the strong end).
+      In the box the best predicted ratio is 0.28 at a predicted loss of at most 0.10
+      and 0.12 at a loss of at most 0.20, against about 0.02 in fs369 (a different but similar statistic). The chosen-wire
+      statistic is truncated (crossed at most half of own) and from 38 pulses, which flatters the model. Not a test of
+      anything outside the searched region.
+    - The same measure in real recordings (exploratory, from 14 ms after each pulse; rate while pulsed against the
+      minutes before; few organoid-sessions): fs369 0.96 at 0.7–1.5 s gaps (3) and 2.84 at 150–300 ms (5); fs437
+      1.04 (23) and 0.93 (8). Data: FinalSpark (fs369, fs437).
   - Electrodes: a mapping pass with plasticity off stimulates each electrode 38 times, 200 ms apart, with the task
     pulse (2 pulses 10 ms apart, 4 µA × 200 µs). In each organoid two inputs and two outputs are chosen. Both own
     pairs must respond (≥ 0.1 spikes per pulse and > 3 SE), each own gain must be ≥ 2× either crossed gain, and
     crossed gains ≤ 1. Among those, the choice maximises the smaller own gain minus the larger crossed gain.
-  - Task: each input is pulsed once a second, the two alternating (a pulse every 0.5 s), the fastest rate
-    FinalSpark advises; 10 minutes. Gains: spikes per pulse on each output 14–60 ms after the pulse, minus the
+  - Task: each input is pulsed once a second, the two alternating (a pulse every 0.5 s); 10 minutes.
+    (Corrected on 1 December: 0.5 s is the shortest spacing Liu et al. 2026 used, not FinalSpark's advice. FinalSpark states
+    no minimum: its FAQ suggests 1–10 s only against fatigue, when a stimulation elicits no response.) Gains: spikes per pulse on each output 14–60 ms after the pulse, minus the
     46 ms before, per minute.
   - Arms: a Hebbian rule plus seven brakes. The rule is one of today's pair STDP, the Pfister–Gerstner minimal
     triplet rule, or the reversed human window (0.42% and 0.52% of the mean weight per pairing, windows 33.7 and
@@ -620,11 +754,11 @@ above:
     - inhibitory plasticity on I→E only, 0.001–0.1;
     - for the reversed rule only, a fast potentiation term, 0.001–0.1.
     The reversed rule takes no weight dependence and no BCM scaling, since both would act on its potentiation.
-    Targets: each neuron's resting rate, floored at 0.1 Hz. Control: the same task with plasticity off, per seed.
-  - An organoid is eligible if it has a quadruple and, in the control, its rate stays in band every minute and
-    its outputs are separate over the last 3 minutes.
+    Targets: each neuron's rate over the 10-minute rest, floored at 0.1 Hz. Control: the same task with plasticity off, per seed.
+  - An organoid is eligible if it has a quadruple and, in the control, its rate stays in band in every 10-minute
+    block and its outputs are separate over the last 3 minutes.
   - Per-organoid reading over 10 minutes. All four must hold:
-    - the rate is 2/3–1.5× rest in every minute;
+    - the rate is 2/3–1.5× rest in every 10-minute block;
     - at most 1 of 4 pathways moves beyond 2 SE of the control (last 3 minutes; SE from minutes 2–10 of both);
     - at the end each own gain is ≥ 2× its crossed gain and crossed gains are ≤ 1 (no takeover, T2);
     - each own gain is ≥ half the control's (still responsive).

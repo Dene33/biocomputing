@@ -21,6 +21,8 @@ from biocompute.runguard import job_key  # noqa: E402
 
 ROOT = Path(__file__).resolve().parent.parent
 FIT = ROOT / "outputs/fit_organoid/fit.json"
+REFIT = ROOT / "outputs/refit_organoid/refit.json"
+MODELS = ("r059_04", "gen3_002", "gen3_014")
 RULES = ("pair", "triplet", "reversed")
 OFF = 0.4
 SPACE = (
@@ -43,7 +45,7 @@ OFF_ARM = {"rule": "off"}
 W_MAX_INH = 30.0
 FLOOR_HZ = 0.1
 STIM = dict(amp=1.0, pulse_gap_ms=10.0, slot_ms=500.0, map_stims=38, map_isi_ms=200.0)
-PHASE = dict(warm_s=10.0, rest_s=20.0, task_s=600.0, long_task_s=3600.0, spont_s=1200.0, block_s=300.0,
+PHASE = dict(warm_s=30.0, rest_s=600.0, task_s=600.0, long_task_s=3600.0, spont_s=1200.0, block_s=300.0,
              minute_s=60.0)
 SMOKE_PHASE = dict(warm_s=1.0, rest_s=2.0, task_s=60.0, long_task_s=60.0, spont_s=20.0, block_s=5.0, minute_s=7.5)
 SMOKE_STIM = dict(map_stims=3)
@@ -51,6 +53,7 @@ SMOKE_MODEL = dict(n_neurons=400, synapses_per_neuron=30, device="cpu")
 WIN = dict(post=(14.0, 60.0), pre=(-46.0, 0.0))
 RESP = dict(min_gain=0.1, se=3.0)
 BAND = (2 / 3, 1.5)
+BLOCK_MIN = 10
 GATE = dict(moved_max=1, own_ratio=2.0, cross_max=1.0, keep_own=0.5, organoids_min=5, share_min=0.6)
 T1 = dict(frac_ratio=2.0, abs_ratio=1.5, signed_max=0.3, site_ratio=2.0, p=0.05, floor=0.05, min_persisting=5)
 CFP = dict(bin_ms=1.0, max_ms=1000.0, peak_ms=500.0, smooth=5, sd_k=4.0, min_triggers=20)
@@ -163,31 +166,40 @@ def choose_quad(G: np.ndarray, SE: np.ndarray, g=GATE) -> dict | None:
     return best
 
 
+def block_rates(a: dict) -> np.ndarray:
+    r = np.asarray(a["rate_ratio_60s"], float)
+    return np.array([b.mean() for b in np.array_split(r, max(1, len(r) // BLOCK_MIN))])
+
+
+def in_band_mask(rates: np.ndarray) -> np.ndarray:
+    return (rates >= BAND[0]) & (rates <= BAND[1])
+
+
 def organoid_reading(a: dict, o: dict, g=GATE) -> dict:
-    rates = np.asarray(a["rate_ratio_60s"], float)
+    rates, blocks = np.asarray(a["rate_ratio_60s"], float), block_rates(a)
     ga, go = np.asarray(a["gain_60s"], float), np.asarray(o["gain_60s"], float)
     last_a, last_o = ga[-3:].mean(0), go[-3:].mean(0)
     se = np.sqrt(np.nanstd(ga[1:], 0, ddof=1) ** 2 / 3 + np.nanstd(go[1:], 0, ddof=1) ** 2 / 3)
     moved = int((np.abs(last_a - last_o) > 2 * se).sum())
     own, cross = np.diag(last_a), np.array([last_a[0, 1], last_a[1, 0]])
-    in_band = bool(((rates >= BAND[0]) & (rates <= BAND[1])).all())
+    in_band = bool(in_band_mask(blocks).all()) and not a.get("runaway")
     separate = bool(all(own[k] >= g["own_ratio"] * abs(cross[k]) and abs(cross[k]) <= g["cross_max"] for k in (0, 1)))
     kept = bool(all(own[k] >= g["keep_own"] * np.diag(last_o)[k] for k in (0, 1)))
-    return {"in_band": in_band, "minutes_in_band": int(((rates >= BAND[0]) & (rates <= BAND[1])).sum()),
+    return {"in_band": in_band, "blocks": np.round(blocks, 3).tolist(), "minutes_in_band": int(in_band_mask(rates).sum()),
             "moved": moved, "separate": separate, "kept": kept,
             "pass": in_band and moved <= g["moved_max"] and separate and kept,
             "own_end": np.round(own, 3).tolist(), "cross_end": np.round(cross, 3).tolist()}
 
 
 def eligible(off_org: dict, quad: dict | None) -> bool:
-    if quad is None or off_org is None:
+    if quad is None or off_org is None or off_org.get("runaway"):
         return False
     r = organoid_reading(off_org, off_org)
     return r["in_band"] and r["separate"]
 
 
 def organoid_loss(a: dict, o: dict, g=GATE) -> float:
-    rates = np.clip(np.asarray(a["rate_ratio_60s"], float), 1e-3, None)
+    rates = np.clip(block_rates(a), 1e-3, None)
     calm = np.maximum(0.0, np.log(rates / BAND[1])) ** 2 + np.maximum(0.0, np.log(BAND[0] / rates)) ** 2
     ga, go = np.asarray(a["gain_60s"], float), np.asarray(o["gain_60s"], float)
     last_a, last_o = ga[-3:].mean(0), go[-3:].mean(0)
@@ -308,6 +320,10 @@ def path_of(out: Path, job) -> Path:
     return out / ("maps" if job[0] == "map" else "jobs") / f"{stem_of(job)}.json"
 
 
+def rest_path(out: Path, job) -> Path:
+    return path_of(out, job).with_suffix(".rest.npy")
+
+
 def build(params: dict, seed: int, model: dict):
     from biocompute.culture.network import make_config
     from biocompute.device import SimulatedBiocomputer
@@ -355,16 +371,23 @@ def drift_job(job):
     c = dev.culture
     T, CH = [], []
     run_steps(dev, ph["warm_s"] * 1000, 100.0, g, stem, "warm", [], [])
-    counts, det = np.zeros(c.n), np.zeros(dev.n_channels)
-    for _ in range(int(round(ph["rest_s"] * 10))):
-        b = dev.step(100.0)
-        det += np.bincount(b.channels, minlength=dev.n_channels)
-        counts += dev.oracle_counts
-    neuron_rest = counts / ph["rest_s"]
-    rest_hz = det / ph["rest_s"]
-    org_rest = [float(rest_hz[8 * w:8 * w + 8].mean()) for w in range(4)]
-    row = {"kind": kind, "name": name, "key": stem, "seed": seed, "arm": arm, "rest_hz_per_organoid": org_rest}
+    row = {"kind": kind, "name": name, "key": stem, "seed": seed, "arm": arm}
     if kind == "map":
+        counts, det = np.zeros(c.n), np.zeros(dev.n_channels)
+        n_rest = int(round(ph["rest_s"] * 10))
+        for i in range(n_rest):
+            if clv.stop_requested():
+                raise clv.Stopped(f"{stem} in rest at {i}/{n_rest} (redone on resume)")
+            b = dev.step(100.0)
+            det += np.bincount(b.channels, minlength=dev.n_channels)
+            counts += dev.oracle_counts
+            if g.due():
+                g.check(bool(torch.isfinite(c.v).all()), "culture state has NaN/Inf")
+                g.beat(i, n_rest, phase="rest")
+        rest_hz = det / ph["rest_s"]
+        row["rest_hz_per_organoid"] = [float(rest_hz[8 * w:8 * w + 8].mean()) for w in range(4)]
+        rest_path(out, job).parent.mkdir(parents=True, exist_ok=True)
+        np.save(rest_path(out, job), counts / ph["rest_s"])
         pulses = []
 
         def stim(i):
@@ -381,8 +404,11 @@ def drift_job(job):
             row["quads"].append(choose_quad(G, SE))
             row["maps"].append(np.round(G, 3).tolist())
     else:
-        targets = np.maximum(neuron_rest, FLOOR_HZ)
-        mp = json.loads(path_of(out, ("map", "map", seed, OFF_ARM, params, ph, st, model, out)).read_text())
+        mj = ("map", "map", seed, OFF_ARM, params, ph, st, model, out)
+        mp = json.loads(path_of(out, mj).read_text())
+        org_rest = mp["rest_hz_per_organoid"]
+        row["rest_hz_per_organoid"] = org_rest
+        targets = np.maximum(np.load(rest_path(out, mj)), FLOOR_HZ)
         quads = [q or {"enc": [0, 1], "dec": [2, 3]} for q in mp["quads"]]
         c.plasticity = make_rules(arm, c, torch.as_tensor(targets, dtype=torch.float32))
         w_ee0 = float(c.w[c.syn_exc & c.excitatory[c.post]].mean())
@@ -458,7 +484,12 @@ def _drift_safe(job):
 
 def load(out: Path, job) -> dict | None:
     p = path_of(out, job)
-    return json.loads(p.read_text()) if p.exists() else None
+    if not p.exists():
+        return None
+    row = json.loads(p.read_text())
+    for o in row.get("organoids", []):
+        o["runaway"] = bool(row.get("runaway"))
+    return row
 
 
 def run_jobs(jobs, out, workers, budget) -> None:
@@ -474,32 +505,70 @@ def run_jobs(jobs, out, workers, budget) -> None:
     budget.tick()
 
 
-def fitted_params(smoke: bool) -> dict:
-    if FIT.exists():
-        fit = json.loads(FIT.read_text())
-        if fit.get("pass"):
-            return fit["chosen"]["params"]
+def candidates(smoke: bool) -> list[tuple[str, dict]]:
     if smoke:
-        return F.params_of(np.full(len(F.SPACE), 0.5))
-    raise SystemExit("F3 has not passed: track F ends there, as pre-registered")
+        return [("smoke", F.params_of(np.full(len(F.SPACE), 0.5)))]
+    fit = json.loads(FIT.read_text())
+    if not fit.get("pass"):
+        raise SystemExit("F3 has not passed: track F ends there, as pre-registered")
+    by = {c["name"]: c["params"] for f in (fit, json.loads(REFIT.read_text())) for c in f["confirmed"]}
+    return [(n, by[n]) for n in MODELS]
 
 
-def search(out: Path, workers: int, smoke: bool, score_only: bool) -> dict:
+def model_check(maps: dict, offs: dict) -> dict:
+    orgs = {}
+    for s_ in maps:
+        for w in range(4):
+            q, o = maps[s_]["quads"][w], offs[s_]["organoids"][w]
+            r = organoid_reading(o, o) if q else None
+            orgs[f"{s_}:{w}"] = {"rest_hz": round(maps[s_]["rest_hz_per_organoid"][w], 3), "quad": q,
+                                 "rate_ratio_60s": o["rate_ratio_60s"], "eligible": eligible(o, q),
+                                 **({k: r[k] for k in ("in_band", "blocks", "minutes_in_band", "separate", "own_end",
+                                                       "cross_end")} if r else {})}
+    return {"quads": sum(v["quad"] is not None for v in orgs.values()),
+            "in_band": sum(bool(v.get("in_band")) for v in orgs.values()),
+            "eligible": sum(v["eligible"] for v in orgs.values()), "organoids": orgs}
+
+
+def choose_model(checks: dict, g=GATE) -> str | None:
+    return next((n for n, c in checks.items() if c["eligible"] >= g["organoids_min"]), None)
+
+
+def check(out: Path, workers: int, smoke: bool, score_only: bool, budget, seeds, ph, st, model) -> tuple[dict, dict]:
+    cands = candidates(smoke)
+    J = lambda kind, name, seed, p: (kind, name, seed, OFF_ARM, p, ph, st, model, out)  # noqa: E731
+    if not score_only:
+        run_jobs([J("map", "map", s_, p) for _, p in cands for s_ in seeds], out, workers, budget)
+        run_jobs([J("arm", "off", s_, p) for _, p in cands for s_ in seeds], out, workers, budget)
+    checks = {}
+    for n, p in cands:
+        maps = {s_: load(out, J("map", "map", s_, p)) for s_ in seeds}
+        offs = {s_: load(out, J("arm", "off", s_, p)) for s_ in seeds}
+        if any(v is None for v in list(maps.values()) + list(offs.values())):
+            raise SystemExit(f"map or off arm missing for {n}")
+        checks[n] = model_check(maps, offs)
+    return checks, dict(cands)
+
+
+def search(out: Path, workers: int, smoke: bool, score_only: bool, check_only: bool = False) -> dict:
     stg = SMOKE if smoke else STAGES
     ph = PHASE | SMOKE_PHASE if smoke else dict(PHASE)
     st = STIM | SMOKE_STIM if smoke else dict(STIM)
     model = SMOKE_MODEL if smoke else {}
-    params = fitted_params(smoke)
     budget = F.Budget(out / "budget.json", BUDGET_H)
     seeds = stg["seeds"]
+    checks, by = check(out, workers, smoke, score_only, budget, seeds, ph, st, model)
+    name = choose_model(checks)
+    (out / "check.json").write_text(json.dumps({"order": list(checks), "chosen": name, "models": checks}, indent=1))
+    if check_only:
+        return {"chosen_model": name, "models": checks}
+    if name is None and not smoke:
+        return {"tested": False, "reason": "no model has enough eligible organoids", "models": checks, "pass": False}
+    name = name or next(iter(checks))
+    params = by[name]
     J = lambda kind, name, seed, arm: (kind, name, seed, arm, params, ph, st, model, out)  # noqa: E731
-    if not score_only:
-        run_jobs([J("map", "map", s_, OFF_ARM) for s_ in seeds], out, workers, budget)
-        run_jobs([J("arm", "off", s_, OFF_ARM) for s_ in seeds], out, workers, budget)
     maps = {s_: load(out, J("map", "map", s_, OFF_ARM)) for s_ in seeds}
     offs = {s_: load(out, J("arm", "off", s_, OFF_ARM)) for s_ in seeds}
-    if any(v is None for v in list(maps.values()) + list(offs.values())):
-        return {"tested": False, "reason": "map or off arm missing"}
     from scipy.stats import qmc
 
     pts = qmc.Sobol(len(SPACE), scramble=True, seed=0).random(stg["screen"])
@@ -559,7 +628,7 @@ def search(out: Path, workers: int, smoke: bool, score_only: bool) -> dict:
     t3 = {"off": t3_report(offs, offs, maps)}
     if chosen is not None:
         t3["chosen"] = t3_report({s_: load(out, J("arm", chosen["name"], s_, chosen["arm"])) for s_ in seeds}, offs, maps)
-    return {"stages": stg, "phase": ph, "stim": st, "space": SPACE, "params": params, "evaluated": len(summ),
+    return {"stages": stg, "phase": ph, "stim": st, "space": SPACE, "model": name, "params": params, "evaluated": len(summ),
             "runaway": sum(1 for x in summ if any(v.get("runaway") for v in x.get("organoids", {}).values())),
             "generations_run": gens_run, "budget_hours_used": round(budget.used_s / 3600, 2),
             "eligible_per_seed": {s_: sum(eligible(offs[s_]["organoids"][w], maps[s_]["quads"][w]) for w in range(4))
@@ -574,6 +643,7 @@ def main():
     ap.add_argument("--workers", type=int, default=3)
     ap.add_argument("--smoke", action="store_true")
     ap.add_argument("--score-only", action="store_true")
+    ap.add_argument("--check", action="store_true")
     a = ap.parse_args()
     import faulthandler
 
@@ -585,7 +655,12 @@ def main():
             shutil.rmtree(out, ignore_errors=True)
     out.mkdir(parents=True, exist_ok=True)
     print(json.dumps({"start": time.strftime("%Y-%m-%d %H:%M:%S"), "smoke": a.smoke, "workers": a.workers}), flush=True)
-    res = search(out, a.workers, a.smoke, a.score_only)
+    res = search(out, a.workers, a.smoke, a.score_only, a.check)
+    if a.check:
+        print(json.dumps({"chosen_model": res["chosen_model"],
+                          **{n: {k: c[k] for k in ("quads", "in_band", "eligible")} for n, c in res["models"].items()}},
+                         indent=1), flush=True)
+        return
     (out / "drift.json").write_text(json.dumps(res, indent=1, default=str))
     print(json.dumps({k: v for k, v in res.items() if k not in ("space", "confirmed")}, indent=1, default=str),
           flush=True)

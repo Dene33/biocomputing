@@ -1,0 +1,811 @@
+{
+ "order": [
+  "r059_04",
+  "gen3_002",
+  "gen3_014"
+ ],
+ "chosen": null,
+ "models": {
+  "r059_04": {
+   "quads": 6,
+   "in_band": 0,
+   "eligible": 0,
+   "organoids": {
+    "0:0": {
+     "rest_hz": 2.772,
+     "quad": {
+      "enc": [
+       1,
+       2
+      ],
+      "dec": [
+       4,
+       3
+      ],
+      "own": [
+       1.974,
+       2.0
+      ],
+      "cross": [
+       0.474,
+       0.421
+      ]
+     },
+     "rate_ratio_60s": [
+      5.221,
+      4.804,
+      4.814,
+      4.757,
+      4.836,
+      4.879,
+      4.743,
+      4.778,
+      4.81,
+      4.829
+     ],
+     "eligible": false,
+     "in_band": false,
+     "blocks": [
+      4.847
+     ],
+     "minutes_in_band": 0,
+     "separate": false,
+     "own_end": [
+      0.861,
+      0.439
+     ],
+     "cross_end": [
+      1.789,
+      0.783
+     ]
+    },
+    "0:1": {
+     "rest_hz": 2.884,
+     "quad": {
+      "enc": [
+       2,
+       7
+      ],
+      "dec": [
+       3,
+       4
+      ],
+      "own": [
+       1.5,
+       2.132
+      ],
+      "cross": [
+       0.711,
+       0.342
+      ]
+     },
+     "rate_ratio_60s": [
+      4.498,
+      4.155,
+      4.156,
+      4.184,
+      4.098,
+      4.168,
+      4.196,
+      4.081,
+      4.057,
+      4.111
+     ],
+     "eligible": false,
+     "in_band": false,
+     "blocks": [
+      4.17
+     ],
+     "minutes_in_band": 0,
+     "separate": false,
+     "own_end": [
+      0.867,
+      0.8
+     ],
+     "cross_end": [
+      0.739,
+      1.605
+     ]
+    },
+    "0:2": {
+     "rest_hz": 2.393,
+     "quad": null,
+     "rate_ratio_60s": [
+      5.489,
+      4.998,
+      5.006,
+      5.113,
+      4.915,
+      5.009,
+      5.084,
+      4.905,
+      5.053,
+      5.208
+     ],
+     "eligible": false
+    },
+    "0:3": {
+     "rest_hz": 2.947,
+     "quad": {
+      "enc": [
+       1,
+       6
+      ],
+      "dec": [
+       5,
+       7
+      ],
+      "own": [
+       1.421,
+       1.5
+      ],
+      "cross": [
+       0.368,
+       0.658
+      ]
+     },
+     "rate_ratio_60s": [
+      5.58,
+      5.059,
+      5.1,
+      5.129,
+      5.146,
+      5.147,
+      5.17,
+      5.123,
+      5.039,
+      5.037
+     ],
+     "eligible": false,
+     "in_band": false,
+     "blocks": [
+      5.153
+     ],
+     "minutes_in_band": 0,
+     "separate": false,
+     "own_end": [
+      1.461,
+      0.411
+     ],
+     "cross_end": [
+      2.889,
+      0.722
+     ]
+    },
+    "1:0": {
+     "rest_hz": 2.657,
+     "quad": {
+      "enc": [
+       0,
+       7
+      ],
+      "dec": [
+       1,
+       4
+      ],
+      "own": [
+       1.868,
+       1.658
+      ],
+      "cross": [
+       0.711,
+       0.605
+      ]
+     },
+     "rate_ratio_60s": [
+      5.872,
+      5.367,
+      5.279,
+      5.26,
+      5.36,
+      5.331,
+      5.337,
+      5.359,
+      5.408,
+      5.36
+     ],
+     "eligible": false,
+     "in_band": false,
+     "blocks": [
+      5.393
+     ],
+     "minutes_in_band": 0,
+     "separate": false,
+     "own_end": [
+      0.461,
+      0.461
+     ],
+     "cross_end": [
+      1.356,
+      0.583
+     ]
+    },
+    "1:1": {
+     "rest_hz": 3.373,
+     "quad": {
+      "enc": [
+       0,
+       7
+      ],
+      "dec": [
+       1,
+       4
+      ],
+      "own": [
+       2.132,
+       2.158
+      ],
+      "cross": [
+       0.921,
+       0.658
+      ]
+     },
+     "rate_ratio_60s": [
+      4.967,
+      4.687,
+      4.655,
+      4.786,
+      4.745,
+      4.76,
+      4.806,
+      4.729,
+      4.689,
+      4.712
+     ],
+     "eligible": false,
+     "in_band": false,
+     "blocks": [
+      4.754
+     ],
+     "minutes_in_band": 0,
+     "separate": false,
+     "own_end": [
+      0.728,
+      0.933
+     ],
+     "cross_end": [
+      2.15,
+      0.939
+     ]
+    },
+    "1:2": {
+     "rest_hz": 2.279,
+     "quad": {
+      "enc": [
+       1,
+       2
+      ],
+      "dec": [
+       4,
+       3
+      ],
+      "own": [
+       1.947,
+       1.868
+      ],
+      "cross": [
+       0.842,
+       0.763
+      ]
+     },
+     "rate_ratio_60s": [
+      6.197,
+      5.969,
+      5.982,
+      5.969,
+      5.931,
+      5.919,
+      5.991,
+      5.97,
+      5.88,
+      5.961
+     ],
+     "eligible": false,
+     "in_band": false,
+     "blocks": [
+      5.977
+     ],
+     "minutes_in_band": 0,
+     "separate": false,
+     "own_end": [
+      0.544,
+      1.117
+     ],
+     "cross_end": [
+      1.75,
+      0.944
+     ]
+    },
+    "1:3": {
+     "rest_hz": 2.549,
+     "quad": null,
+     "rate_ratio_60s": [
+      4.708,
+      4.952,
+      4.445,
+      4.729,
+      4.832,
+      4.604,
+      4.802,
+      4.914,
+      4.695,
+      4.613
+     ],
+     "eligible": false
+    }
+   }
+  },
+  "gen3_002": {
+   "quads": 1,
+   "in_band": 0,
+   "eligible": 0,
+   "organoids": {
+    "0:0": {
+     "rest_hz": 3.609,
+     "quad": null,
+     "rate_ratio_60s": [
+      7.351,
+      6.736,
+      6.787,
+      6.923,
+      6.897,
+      6.899,
+      6.982,
+      6.696,
+      6.787,
+      6.834
+     ],
+     "eligible": false
+    },
+    "0:1": {
+     "rest_hz": 3.755,
+     "quad": null,
+     "rate_ratio_60s": [
+      5.624,
+      5.546,
+      5.336,
+      5.726,
+      5.205,
+      5.282,
+      5.14,
+      5.458,
+      5.263,
+      5.488
+     ],
+     "eligible": false
+    },
+    "0:2": {
+     "rest_hz": 3.649,
+     "quad": null,
+     "rate_ratio_60s": [
+      6.776,
+      6.529,
+      6.679,
+      6.698,
+      6.578,
+      6.723,
+      6.488,
+      6.558,
+      6.379,
+      6.474
+     ],
+     "eligible": false
+    },
+    "0:3": {
+     "rest_hz": 3.277,
+     "quad": null,
+     "rate_ratio_60s": [
+      7.291,
+      7.311,
+      6.876,
+      7.178,
+      6.84,
+      7.045,
+      6.865,
+      6.837,
+      6.91,
+      6.923
+     ],
+     "eligible": false
+    },
+    "1:0": {
+     "rest_hz": 3.021,
+     "quad": null,
+     "rate_ratio_60s": [
+      7.854,
+      7.85,
+      7.957,
+      7.832,
+      7.792,
+      7.803,
+      7.732,
+      8.034,
+      7.897,
+      7.943
+     ],
+     "eligible": false
+    },
+    "1:1": {
+     "rest_hz": 3.268,
+     "quad": null,
+     "rate_ratio_60s": [
+      7.354,
+      6.782,
+      6.997,
+      6.967,
+      6.805,
+      6.877,
+      6.844,
+      6.911,
+      6.745,
+      6.714
+     ],
+     "eligible": false
+    },
+    "1:2": {
+     "rest_hz": 2.809,
+     "quad": null,
+     "rate_ratio_60s": [
+      8.163,
+      7.632,
+      7.742,
+      7.87,
+      7.724,
+      7.513,
+      7.778,
+      7.693,
+      7.365,
+      7.841
+     ],
+     "eligible": false
+    },
+    "1:3": {
+     "rest_hz": 2.789,
+     "quad": {
+      "enc": [
+       1,
+       6
+      ],
+      "dec": [
+       4,
+       3
+      ],
+      "own": [
+       1.553,
+       1.447
+      ],
+      "cross": [
+       0.526,
+       0.684
+      ]
+     },
+     "rate_ratio_60s": [
+      9.445,
+      8.933,
+      9.02,
+      8.98,
+      8.946,
+      8.977,
+      8.935,
+      8.932,
+      9.063,
+      8.944
+     ],
+     "eligible": false,
+     "in_band": false,
+     "blocks": [
+      9.018
+     ],
+     "minutes_in_band": 0,
+     "separate": false,
+     "own_end": [
+      0.739,
+      0.672
+     ],
+     "cross_end": [
+      1.206,
+      1.272
+     ]
+    }
+   }
+  },
+  "gen3_014": {
+   "quads": 5,
+   "in_band": 0,
+   "eligible": 0,
+   "organoids": {
+    "0:0": {
+     "rest_hz": 1.682,
+     "quad": {
+      "enc": [
+       2,
+       7
+      ],
+      "dec": [
+       6,
+       5
+      ],
+      "own": [
+       1.711,
+       1.789
+      ],
+      "cross": [
+       0.763,
+       0.684
+      ]
+     },
+     "rate_ratio_60s": [
+      17.186,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0
+     ],
+     "eligible": false,
+     "in_band": false,
+     "blocks": [
+      1.719
+     ],
+     "minutes_in_band": 0,
+     "separate": false,
+     "own_end": [
+      NaN,
+      NaN
+     ],
+     "cross_end": [
+      NaN,
+      NaN
+     ]
+    },
+    "0:1": {
+     "rest_hz": 2.446,
+     "quad": null,
+     "rate_ratio_60s": [
+      11.11,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0
+     ],
+     "eligible": false
+    },
+    "0:2": {
+     "rest_hz": 2.048,
+     "quad": {
+      "enc": [
+       1,
+       6
+      ],
+      "dec": [
+       5,
+       2
+      ],
+      "own": [
+       1.605,
+       1.0
+      ],
+      "cross": [
+       0.447,
+       0.447
+      ]
+     },
+     "rate_ratio_60s": [
+      13.988,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0
+     ],
+     "eligible": false,
+     "in_band": false,
+     "blocks": [
+      1.399
+     ],
+     "minutes_in_band": 0,
+     "separate": false,
+     "own_end": [
+      NaN,
+      NaN
+     ],
+     "cross_end": [
+      NaN,
+      NaN
+     ]
+    },
+    "0:3": {
+     "rest_hz": 2.434,
+     "quad": null,
+     "rate_ratio_60s": [
+      9.737,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0
+     ],
+     "eligible": false
+    },
+    "1:0": {
+     "rest_hz": 1.751,
+     "quad": null,
+     "rate_ratio_60s": [
+      15.772,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0
+     ],
+     "eligible": false
+    },
+    "1:1": {
+     "rest_hz": 2.525,
+     "quad": {
+      "enc": [
+       1,
+       3
+      ],
+      "dec": [
+       5,
+       7
+      ],
+      "own": [
+       1.737,
+       1.553
+      ],
+      "cross": [
+       0.658,
+       0.737
+      ]
+     },
+     "rate_ratio_60s": [
+      11.597,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0
+     ],
+     "eligible": false,
+     "in_band": false,
+     "blocks": [
+      1.16
+     ],
+     "minutes_in_band": 0,
+     "separate": false,
+     "own_end": [
+      NaN,
+      NaN
+     ],
+     "cross_end": [
+      NaN,
+      NaN
+     ]
+    },
+    "1:2": {
+     "rest_hz": 2.72,
+     "quad": {
+      "enc": [
+       0,
+       1
+      ],
+      "dec": [
+       4,
+       3
+      ],
+      "own": [
+       2.132,
+       1.684
+      ],
+      "cross": [
+       0.737,
+       0.526
+      ]
+     },
+     "rate_ratio_60s": [
+      10.237,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0
+     ],
+     "eligible": false,
+     "in_band": false,
+     "blocks": [
+      1.024
+     ],
+     "minutes_in_band": 0,
+     "separate": false,
+     "own_end": [
+      NaN,
+      NaN
+     ],
+     "cross_end": [
+      NaN,
+      NaN
+     ]
+    },
+    "1:3": {
+     "rest_hz": 2.101,
+     "quad": {
+      "enc": [
+       2,
+       6
+      ],
+      "dec": [
+       0,
+       4
+      ],
+      "own": [
+       1.132,
+       1.026
+      ],
+      "cross": [
+       0.395,
+       0.5
+      ]
+     },
+     "rate_ratio_60s": [
+      11.787,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0
+     ],
+     "eligible": false,
+     "in_band": false,
+     "blocks": [
+      1.179
+     ],
+     "minutes_in_band": 0,
+     "separate": false,
+     "own_end": [
+      NaN,
+      NaN
+     ],
+     "cross_end": [
+      NaN,
+      NaN
+     ]
+    }
+   }
+  }
+ }
+}

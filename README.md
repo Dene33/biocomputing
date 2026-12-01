@@ -166,7 +166,9 @@ uv run python -I scripts/fit_organoid.py --score-only                           
 uv run scripts/launch.py --mps --unit bio-refit --log outputs/refit_organoid/run.log -- \
     python -I scripts/refit_organoid.py --workers 3                                   # F3b guided refit (~48 GPU-hours)
 uv run python -I scripts/refit_organoid.py --score-only                              # F3b gate from the stored runs
-uv run scripts/launch.py --unit bio-f4 --log outputs/drift_organoid/run.log -- \
+uv run scripts/launch.py --mps --unit bio-f4check --log outputs/drift_organoid/check.log -- \
+    python -I scripts/drift_organoid.py --check --workers 3                           # F4's plasticity-off check (~45 min)
+uv run scripts/launch.py --mps --unit bio-f4 --log outputs/drift_organoid/run.log -- \
     python -I scripts/drift_organoid.py --workers 3                                   # F4, only if F3 passed
 ```
 
@@ -200,7 +202,7 @@ It also responds to single-electrode stimulation. Bursts end because short-term 
 
 ## Status and findings (26 November 2026)
 
-Built: everything in the layout above, with 93 passing tests. Teacher parity with cyclotron is exact.
+Built: everything in the layout above, with 95 passing tests. Teacher parity with cyclotron is exact.
 
 **Baselines** (`scripts/baselines.py`, 5 seeds, 20 s, 1-step latency):
 
@@ -364,7 +366,9 @@ Its fit (F3) passed on 28 November: with plasticity off, the fitted model has 4 
 of FinalSpark's fs369 organoids in 4 of 5 runs, and its pulses reach other electrodes (11% of pairs respond; real
 20–30%, the old model 0). Its bursts are still too short (335 ms, real 874), and FinalSpark's quieter fs437 organoids are 0 of 5.
 A guided refit (F3b) improved the score from 0.144 to 0.044 but failed its own gate on 30 November: two separate
-input–output pairs exist in 5 of 8 organoids, where 6 were needed. Its bursts are 389 ms.
+input–output pairs exist in 5 of 8 organoids, where 6 were needed. Its bursts are 389 ms. F4, the learning test, did
+not start (30 November): with plasticity off, no organoid kept its wires apart or stayed within 1.5× rest, in any
+of three models. Its calm test counts spikes in the first 14 ms after a pulse, which real recordings cannot show.
 
 ## Limits of the simulation
 
