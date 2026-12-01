@@ -734,6 +734,54 @@ above:
     - The same measure in real recordings (exploratory, from 14 ms after each pulse; rate while pulsed against the
       minutes before; few organoid-sessions): fs369 0.96 at 0.7–1.5 s gaps (3) and 2.84 at 150–300 ms (5); fs437
       1.04 (23) and 0.93 (8). Data: FinalSpark (fs369, fs437).
+  - **Structure pre-test (written on 1 December, before its first seed; the user's decision of 1 December to build and test it).**
+    Question: which change to the wiring or to the pulse makes the model local as real organoids are, without losing F3b's activity?
+    New settings, off by default (the fingerprinted runs repeat bit for bit): `groups` (neurons split into that many spatial groups by position, different in every
+    organoid, not placed at electrodes), `group_link` (connection probability between groups relative to within; the number of connections per
+    neuron is kept) and `length_inh_um` (reach of inhibitory connections; 0 = the same as excitatory). Pulse reach is the existing
+    `stim_length_um`. `scripts/structure_organoid.py`, base r059_04 (F4's first model), plasticity off, seeds 0 and 1, 4 organoids each.
+    - Arms (16): base; excitation and inhibition reaching 60 and 120 µm (base 255); groups 3 and 5 at link 0, 5 at links 0.05 and 0.2; pulse reach 40 µm (base 95) at
+      the base strength and at twice it; groups with the smaller reach (5 at link 0; 5 at 0.05 and twice the strength; 3 at link 0 and twice the strength); reach 60 µm with the
+      smaller pulse reach; inhibition reaching further than excitation (100/300 and 60/250 µm, and 60/250 with the smaller pulse reach).
+    - Run: 30 s warm-up, 10 minutes quiet, then two mapping passes (task pulse, 8 electrodes in turn, 38 pulses each 200 ms apart, then 20
+      each 1 s apart). An arm whose electrode rate leaves 0.05–50 Hz after 60 s is dropped.
+    - Reading, over the 8 organoids: (1) *groups*: at least 4 have two or more groups and at most 2 are one whole group, median correlation within at
+      least 0.57 and between at most 0.23 (the TU Munich lower quartile within and largest between); (2) *replies*: mean reply near (≤ 210 µm) at least 0.3 and far (> 290 µm)
+      at most 10% of it (fs369: 0.80 and 0.005); (3) *wires*: at least 4 organoids keep their wires on held-out pulses at both 200 ms and 1 s (a wire found on half the pulses passes on
+      the other half, F4's rule); (4) *calm*: at least as many of the five spontaneous measures in fs369's range as the base minus one, and electrode rate 0.5–2 times the base's.
+    - It is a pre-test: no gate, 16 arms and 8 organoids each, thresholds from real data. An arm that passes all four, or failing that the arms
+      with the most passes, is what step 4 (refit with these targets, not yet approved) would start from. If no arm passes both groups and replies, no refit
+      is started and the result is reported. If arms tie, fewer changes from the base wins.
+    - Expected: the base reproduces step 1 exactly (52,779 spikes in its quiet 10 minutes on seed 0). Short connections alone do not
+      give groups with edges, since bursts still sweep the organoid. Groups at link 0 give (1) and cut the replies outside a group, but direct activation across the edge stays until the
+      pulse reach is smaller. Inhibition reaching further gives no fixed groups (in ferret cortex they shift). None is known to keep (4).
+    - Result (1 December; 32 runs, 2.8 hours; `outputs/structure_organoid/structure.json`, repeated exactly by `--score-only`). The base repeated step 1
+      (52,779 spikes on seed 0). No arm passed all four readings:
+
+      | arm | groups | replies | wires kept, 200 ms / 1 s (of 8) | calm | near / far reply, 200 ms | near / far reply, 1 s | electrode rate (base 1) |
+      |---|---|---|---|---|---|---|---|
+      | base | no (0 of 8 organoids) | no | 1 / 2 | yes | 1.57 / 0.97 | 0.72 / 2.10 | 1.00 |
+      | groups 3, link 0 | yes (8 of 8) | no | 4 / 6: yes | yes | 1.47 / 0.35 | 0.90 / 0.72 | 0.53 |
+      | groups 5, link 0 | yes (8 of 8) | no | 6 / 6: yes | no (0.49, limit 0.5) | 1.52 / 0.21 | 0.95 / 0.27 | 0.49 |
+      | groups 3, link 0, reach 40 µm, twice the strength | yes | yes | 0 / 8: no | yes | 0.39 / 0.02 | 1.41 / 0.17 | 0.53 |
+      | groups 5, link 0, reach 40 µm | yes | yes | 0 / 4: no | no (0.49) | 0.47 / −0.01 | 1.17 / 0.00 | 0.49 |
+      | reach 40 µm alone, also at twice the strength | no | no | 0 / 0 (0 / 0) | yes | 0.59 / 0.72 (0.29 / 0.43) | 0.93 / 0.95 (1.18 / 1.09) | 1.00 |
+      | shorter connections (60, 120 µm) | no | no | 0 / 1, 0 / 4 | yes | 0.95 / 0.38, 1.33 / 0.91 | 0.67 / 1.60, 0.57 / 2.36 | 1.06, 1.03 |
+      | groups 5, link 0.05 or 0.2 | no (0 of 8) | no | 1 / 2, 0 / 2 | yes | 1.20 / 0.37, 1.41 / 0.75 | 0.92 / 0.90, 0.89 / 2.04 | 1.06, 1.01 |
+      | inhibition further than excitation (100/300, 60/250) | no (0 of 8) | no | 0 / 3, 0 / 2 | yes, no | 2.33 / 0.27, 3.21 / 1.50 | 1.81 / 0.73, 3.31 / 3.30 | 1.53, 2.44 |
+
+      (The remaining arms, reach 40 µm with short connections, with groups 5 at link 0.05 and with inhibition 60/250, are in the JSON; none passes more than one reading.)
+      - Against what was expected: short connections alone gave no groups (yes); link 0 gave groups in 8 of 8 organoids and all 42 groups found were neighbours (yes),
+        but a link of only 0.05 gave none (not expected: 7.7% of the connections crossing is enough for bursts to sweep the organoid);
+        the smaller pulse reach stopped the replies across the edge (yes) but the replies at 200 ms became too weak for any electrode pair to pass (not expected); wider inhibition gave no groups (yes).
+      - What the groups change: replies outside the group fall at 200 ms (far / near 0.62 to 0.24 with 3 groups, 0.14 with 5), crossed wire replies fall (1.06 to 0.55–0.69 at 200 ms, 0.75 to 0.24–0.28 at 1 s),
+        and held-out wires stay apart in 4–6 of 8 organoids against 1–2. Wires at 1 s stay apart in 8 of 8 with 3 groups and the smaller reach at twice the strength.
+      - Reservations. The 3-group arm's calm is borderline (rate ratio 0.525 over both seeds, 0.47 and 0.58 on the two seeds). The smaller-reach arms pass *replies* with no electrode pair
+        replying by the 3-standard-error rule, and the inhibition arm with the smaller reach passes it because its far reply is negative (−0.63): the signed comparison lets that through.
+        The reply reading uses the 200 ms map only; at 1 s the 3-group smaller-reach arm's far reply is 12% of near. Two seeds, 8 organoids, 16 arms: every one of these is a first look.
+      - Rule: no arm passes all four; the arms with the most passes (3 of 4) are groups 3 at link 0, and the same with the smaller reach at twice the strength. Fewer changes wins, so step 4
+        would start from groups 3 at link 0, and it fails *replies*. The condition for not starting (no arm passes both groups and replies) does not hold. Step 4 is not started: not approved.
+      - Not tried: links between 0 and 0.05, pulse reaches between 40 and 95 µm with groups, weaker or stronger connections with groups.
   - Electrodes: a mapping pass with plasticity off stimulates each electrode 38 times, 200 ms apart, with the task
     pulse (2 pulses 10 ms apart, 4 µA × 200 µs). In each organoid two inputs and two outputs are chosen. Both own
     pairs must respond (≥ 0.1 spikes per pulse and > 3 SE), each own gain must be ≥ 2× either crossed gain, and

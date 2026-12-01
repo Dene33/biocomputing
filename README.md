@@ -170,6 +170,9 @@ uv run scripts/launch.py --mps --unit bio-f4check --log outputs/drift_organoid/c
     python -I scripts/drift_organoid.py --check --workers 3                           # F4's plasticity-off check (~45 min)
 uv run scripts/launch.py --mps --unit bio-f4 --log outputs/drift_organoid/run.log -- \
     python -I scripts/drift_organoid.py --workers 3                                   # F4, only if F3 passed
+uv run scripts/launch.py --mps --unit bio-structure --log outputs/structure_organoid/run.log -- \
+    python -I scripts/structure_organoid.py --workers 3                               # structure pre-test (~2.8 h)
+uv run python -I scripts/structure_organoid.py --score-only                          # its readings from the stored runs
 ```
 
 Tasks (`src/biocompute/train/tasks.py`):
@@ -202,7 +205,7 @@ It also responds to single-electrode stimulation. Bursts end because short-term 
 
 ## Status and findings (26 November 2026)
 
-Built: everything in the layout above, with 95 passing tests. Teacher parity with cyclotron is exact.
+Built: everything in the layout above, with 103 passing tests. Teacher parity with cyclotron is exact.
 
 **Baselines** (`scripts/baselines.py`, 5 seeds, 20 s, 1-step latency):
 
@@ -369,6 +372,10 @@ A guided refit (F3b) improved the score from 0.144 to 0.044 but failed its own g
 input–output pairs exist in 5 of 8 organoids, where 6 were needed. Its bursts are 389 ms. F4, the learning test, did
 not start (30 November): with plasticity off, no organoid kept its wires apart or stayed within 1.5× rest, in any
 of three models. Its calm test counts spikes in the first 14 ms after a pulse, which real recordings cannot show.
+The cause is structure: real organoids are split into local groups, the model was one network. A pre-test of 16 changes
+(1 December) found that splitting it into unconnected groups gives groups in 8 of 8 organoids, but no change passed all
+four readings (the 4–6 of 8 organoids with separate wires partly used replies leaking into a neighbour group): with a normal pulse reach replies still leak to other
+groups, and with a smaller reach the replies to pulses 200 ms apart are too weak.
 
 ## Limits of the simulation
 

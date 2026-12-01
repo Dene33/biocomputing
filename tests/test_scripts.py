@@ -979,3 +979,90 @@ def test_drift_t3_ratio_compares_the_first_minute_with_the_rest():
     g = np.array([[[3.0, 0.1], [0.1, 3.0]]] + [[[1.5, 0.1], [0.1, 1.5]]] * 9)
     assert D.t3_ratio({"gain_60s": g.tolist()}) == 2.0
     assert D.t3_ratio({"gain_60s": g[:2].tolist()}) is None
+
+
+def _planted_counts(groups, n_bins=6000, seed=0, n_ch=8):
+    rng = np.random.default_rng(seed)
+    c = rng.poisson(0.1, (n_ch, n_bins)).astype(float)
+    for g in groups:
+        c[g] += rng.poisson(3.0, n_bins) * (rng.random(n_bins) < 0.1)
+    return c
+
+
+def test_structure_finds_planted_groups_and_the_whole_organoid():
+    so = load("structure_organoid")
+    dist = so.pair_dist(so.FS_XY)
+    two = so.structure(_planted_counts([[0, 1, 2], [4, 5, 6]]), dist)
+    assert two["groups"] == 2 and two["largest"] == 3 and not two["whole"] and two["neighbours"] == 2
+    assert two["within"] > 0.7 and abs(two["between"]) < 0.1
+    one = so.structure(_planted_counts([list(range(8))]), dist)
+    assert one["groups"] == 1 and one["whole"] and one["between"] is None
+    none = so.structure(_planted_counts([]), dist)
+    assert none["groups"] == 0 and none["largest"] == 1
+    split = so.structure(_planted_counts([[1, 6]]), dist)
+    assert split["groups"] == 1 and split["neighbours"] == 0
+    silent = _planted_counts([[0, 1, 2]])
+    silent[3:] = 0
+    assert set(so.structure(silent, dist)) == {"live"}
+    s_ = so.summary([two, one, none, {"live": 2}])
+    assert (s_["organoids"], s_["too_few_live"], s_["with_groups"], s_["with_two_or_more"], s_["one_whole"]) == (3, 1, 2, 1, 1)
+
+
+def test_finalspark_positions_are_the_published_ones():
+    so = load("structure_organoid")
+    d = so.pair_dist(so.FS_XY)
+    assert [round(d[a, b]) for a, b in ((1, 2), (2, 5), (5, 6), (3, 4), (0, 7), (1, 6), (0, 2))] == [200] * 5 + [600, 200]
+    assert so.is_connected([0, 1, 2], d) and not so.is_connected([1, 6], d)
+
+
+def test_replies_split_near_from_far_and_wires_are_judged_on_the_other_half():
+    so = load("structure_organoid")
+    d = so.pair_dist(so.FS_XY)
+    src = np.repeat(np.arange(8), 40)
+    rng = np.random.default_rng(1)
+    local = rng.poisson(0.2, (320, 8)).astype(float)
+    for s_ in range(8):
+        for r in range(8):
+            if r != s_ and d[s_, r] < 250:
+                local[src == s_, r] += 1.0
+    G, SE, n = so.gain_map(local - 0.2, src)
+    rep = so.replies(G, SE, n >= 2, d)
+    assert rep["near"] > 0.9 and abs(rep["far"]) < 0.2 and rep["near_share"] == 1.0
+    two_wires = rng.poisson(0.1, (320, 8)).astype(float)
+    two_wires[src == 0, 2] += 1.5
+    two_wires[src == 4, 5] += 1.5
+    w = so.held_out_wires(two_wires, src)
+    assert w["found"] == 2 and w["passed"] == 2 and w["keeps"] and w["own"] > 1.0 and w["cross"] < 0.3
+    mixed = np.ones((320, 8)) + rng.poisson(0.2, (320, 8))
+    assert so.held_out_wires(mixed, src)["keeps"] is False
+
+
+def test_structure_arms_change_only_what_they_name():
+    so = load("structure_organoid")
+    base = {"k_pc": 0.25, "stim_length_um": 95.0, "length_um": 250.0}
+    assert so.params_for("base", base) == base
+    assert so.params_for("reach40_x2", base) == {"k_pc": 0.5, "stim_length_um": 40.0, "length_um": 250.0}
+    assert so.params_for("g5_l05_reach40_x2", base)["groups"] == 5
+    assert len(so.ARMS) == 16 and base["k_pc"] == 0.25
+
+
+def test_structure_reading_compares_an_arm_with_the_base():
+    so = load("structure_organoid")
+    targets = {k: {"median": 1.0, "p5_p95": [0.5, 2.0]} for k in so.F.GATED}
+
+    def row(groups, hz=1.0, far=0.0):
+        st = {"live": 8, "groups": groups, "largest": 4, "whole": groups == 0, "neighbours": groups, "within": 0.7,
+              "between": 0.02, "pairs": {"d": [200.0, 400.0], "r": [0.7, 0.0]}}
+        rep = {"near": 0.8, "mid": 0.4, "far": far, "far_share": 0.0, "responding": 0.2}
+        wire = {"found": 2, "passed": 2, "keeps": True, "own": 1.5, "cross": 0.1}
+        return {"name": "x", "structure": [dict(st)] * 4, "replies": {"200": [rep] * 4, "1000": [rep] * 4},
+                "wires": {"200": [wire] * 4, "1000": [wire] * 4}, "electrode_hz": hz,
+                "wells": [{k: 1.0 for k in so.F.GATED}] * 4, "rejected": None}
+
+    base = so.arm_reading([row(0), row(0)], None, targets)
+    good = so.arm_reading([row(2), row(2)], base, targets)
+    assert set(good["passes"]) == {"groups", "replies", "wires", "calm"}
+    assert "groups" not in so.arm_reading([row(0), row(0)], base, targets)["passes"]
+    assert "replies" not in so.arm_reading([row(2, far=0.5), row(2, far=0.5)], base, targets)["passes"]
+    assert "calm" not in so.arm_reading([row(2, hz=3.0), row(2, hz=3.0)], base, targets)["passes"]
+    assert so.arm_reading([row(2) | {"rejected": "rate"}, row(2)], base, targets)["passes"] == []

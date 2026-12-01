@@ -16,6 +16,9 @@ class CultureConfig:
 
     synapses_per_neuron: float = 60.0
     length_um: float = 150.0
+    length_inh_um: float = 0.0
+    groups: int = 0
+    group_link: float = 0.0
     w_exc: float = 2.2
     w_inh: float = -6.0
     w_spread: float = 0.5
@@ -77,6 +80,7 @@ class OrganoidCulture:
         self.n, self.n_exc, self.n_per_well = n, int(round(n_per * cfg.frac_excitatory)), n_per
         self.pos = torch.cat([q["pos"] for q in parts])
         self.excitatory = torch.cat([q["exc"] for q in parts])
+        self.group = torch.cat([q["group"] for q in parts])
         a, b, c, d = (torch.cat([q[k] for q in parts]) for k in "abcd")
         pre = torch.cat([q["pre"] + k * n_per for k, q in enumerate(parts)])
         post = torch.cat([q["post"] + k * n_per for k, q in enumerate(parts)])
@@ -119,22 +123,52 @@ class OrganoidCulture:
         c = torch.cat([-65 + 15 * re**2, torch.full((n - n_exc,), -65.0)])
         d = torch.cat([8 - 6 * re**2, torch.full((n - n_exc,), 2.0)])
 
+        self.group = self._partition(seed, k)
         pre, post, w, delay = self._connect()
-        return dict(pos=self.pos, exc=self.excitatory, a=a, b=b, c=c, d=d, pre=pre, post=post, w=w, delay=delay)
+        return dict(pos=self.pos, exc=self.excitatory, group=self.group, a=a, b=b, c=c, d=d, pre=pre, post=post, w=w,
+                    delay=delay)
+
+    def _partition(self, seed: int, well: int = 0, rounds: int = 3) -> torch.Tensor:
+        m, xy = self.cfg.groups, self.pos[:, :2]
+        if m < 2:
+            return torch.zeros(len(xy), dtype=torch.long)
+        centres = xy[torch.randperm(len(xy), generator=torch.Generator(device="cpu").manual_seed(seed + 104729))[:m]]
+        for _ in range(rounds):
+            own = torch.cdist(xy, centres).argmin(1)
+            centres = torch.stack([xy[own == j].mean(0) if (own == j).any() else centres[j] for j in range(m)])
+        return torch.cdist(self.pos[:, :2], centres).argmin(1)
+
+    def _kernel(self, idx: torch.Tensor, dist: torch.Tensor) -> torch.Tensor:
+        cfg = self.cfg
+        if cfg.length_inh_um > 0:
+            k = torch.exp(-dist / torch.where(self.excitatory[idx], cfg.length_um, cfg.length_inh_um)[:, None])
+        else:
+            k = torch.exp(-dist / cfg.length_um)
+        if cfg.groups > 1:
+            k = torch.where(self.group[idx][:, None] == self.group[None, :], k, k * cfg.group_link)
+        return k
 
     def _connect(self):
         cfg, g, n = self.cfg, self.gen, self.cfg.n_neurons
         sample = torch.randint(0, n, (min(n, 200),), generator=g)
         dist_sample = torch.cdist(self.pos[sample], self.pos)
-        mean_kernel = torch.exp(-dist_sample / cfg.length_um).sum(1).mean().item()
-        p_max = min(1.0, cfg.synapses_per_neuron / max(mean_kernel, 1e-9))
+        if cfg.length_inh_um > 0:
+            p_max = torch.empty(n, 1)
+            for kind in (True, False):
+                idx = torch.nonzero(self.excitatory == kind).squeeze(1)
+                idx = idx[:: max(1, len(idx) // 1000)]
+                total = self._kernel(idx, torch.cdist(self.pos[idx], self.pos)).sum(1) - 1.0
+                p_max[self.excitatory == kind] = min(1.0, cfg.synapses_per_neuron / max(total.mean().item(), 1e-9))
+        else:
+            mean_kernel = self._kernel(sample, dist_sample).sum(1).mean().item()
+            p_max = min(1.0, cfg.synapses_per_neuron / max(mean_kernel, 1e-9))
 
         pres, posts = [], []
         chunk = max(1, 4_000_000 // n)
         for start in range(0, n, chunk):
             idx = torch.arange(start, min(n, start + chunk))
             dist = torch.cdist(self.pos[idx], self.pos)
-            p = p_max * torch.exp(-dist / cfg.length_um)
+            p = (p_max[idx] if cfg.length_inh_um > 0 else p_max) * self._kernel(idx, dist)
             p[torch.arange(len(idx)), idx] = 0.0
             hit = torch.rand(p.shape, generator=g) < p
             i, j = hit.nonzero(as_tuple=True)

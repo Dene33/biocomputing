@@ -581,3 +581,51 @@ def test_fs_organoid_on_fs8_is_four_organoids_of_eight_electrodes():
     assert np.isclose(gaps[gaps > 0].min(), 200.0)
     c = dev.culture
     assert not ((c.pre // c.n_per_well) != (c.post // c.n_per_well)).any()
+
+
+def _organoid(**kw):
+    return OrganoidCulture(make_config("cpu_2k", n_neurons=1200, synapses_per_neuron=40, radius_um=400.0, wells=2, seed=3, **kw))
+
+
+def test_groups_are_spatial_and_closed_when_the_link_is_zero():
+    plain = _organoid()
+    c = _organoid(groups=3, group_link=0.0)
+    assert torch.equal(plain.pos, c.pos) and torch.equal(plain.excitatory, c.excitatory)
+    pre, post = c.pre.cpu(), c.post.cpu()
+    assert (c.group[pre] == c.group[post]).all()
+    for well in range(2):
+        g = c.group[well * 1200 : (well + 1) * 1200]
+        sizes = torch.bincount(g, minlength=3)
+        assert (sizes > 150).all()
+        xy = c.pos[well * 1200 : (well + 1) * 1200, :2]
+        own = torch.stack([xy[g == j].mean(0) for j in range(3)])
+        assert (torch.cdist(xy, own).argmin(1) == g).float().mean() > 0.95
+    assert not torch.equal(c.group[:1200], c.group[1200:])
+    assert abs(len(c.pre) / len(plain.pre) - 1) < 0.1
+    assert torch.equal(c.group, _organoid(groups=3).group)
+    assert not torch.equal(c.group[:1200], OrganoidCulture(make_config("cpu_2k", n_neurons=1200, synapses_per_neuron=40,
+                                                                     radius_um=400.0, wells=2, seed=4, groups=3)).group[:1200])
+
+
+def test_group_link_sets_how_many_connections_cross():
+    cross = []
+    for link in (0.05, 0.3, 1.0):
+        c = _organoid(groups=3, group_link=link)
+        pre, post = c.pre.cpu(), c.post.cpu()
+        cross.append((c.group[pre] != c.group[post]).float().mean().item())
+    assert 0 < cross[0] < cross[1] < cross[2]
+    ungrouped = _organoid()
+    g = _organoid(groups=3).group
+    pre, post = ungrouped.pre.cpu(), ungrouped.post.cpu()
+    assert abs(cross[2] - (g[pre] != g[post]).float().mean().item()) < 0.02
+
+
+def test_inhibition_can_reach_further_than_excitation():
+    c = _organoid(length_um=100.0, length_inh_um=300.0)
+    pre, post = c.pre.cpu(), c.post.cpu()
+    d = (c.pos[pre] - c.pos[post]).norm(dim=1)
+    exc = c.excitatory.cpu()[pre]
+    assert d[~exc].mean() > 1.3 * d[exc].mean()
+    out = torch.bincount(pre, minlength=c.n).float()
+    e, i = out[c.excitatory.cpu()].mean(), out[~c.excitatory.cpu()].mean()
+    assert abs(i / e - 1) < 0.15
