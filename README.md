@@ -176,6 +176,8 @@ uv run scripts/launch.py --mps --unit bio-structure2 --log outputs/structure_org
     python -I scripts/structure_organoid.py --second --workers 3                      # second pre-test, 12 runs (~1.1 h)
 uv run scripts/launch.py --mps --unit bio-fade --log outputs/reply_fade/run.log -- \
     python -I scripts/reply_fade.py --workers 3                                       # reply fade, 18 runs (~35 min)
+uv run scripts/launch.py --mps --unit bio-structure3 --log outputs/structure_organoid/run3.log -- \
+    python -I scripts/structure_organoid.py --third --workers 3                       # gap between groups, 14 runs (~1.3 h)
 uv run python -I scripts/structure_organoid.py --score-only                          # its readings from the stored runs
 ```
 
@@ -209,7 +211,7 @@ It also responds to single-electrode stimulation. Bursts end because short-term 
 
 ## Status and findings (26 November 2026)
 
-Built: everything in the layout above, with 105 passing tests. Teacher parity with cyclotron is exact.
+Built: everything in the layout above, with 108 passing tests. Teacher parity with cyclotron is exact.
 
 **Baselines** (`scripts/baselines.py`, 5 seeds, 20 s, 1-step latency):
 
@@ -381,8 +383,10 @@ The cause is structure: real organoids are split into local groups, the model wa
 four readings (the 4–6 of 8 organoids with separate wires partly used replies leaking into a neighbour group): with a normal pulse reach replies still leak to other
 groups, and with a smaller reach the replies to pulses 200 ms apart are too weak. A second pre-test of six settings
 in between (links of 1% and 2% between groups, medium pulses) also found none: even a 1% link joins the groups into one
-network again. A check followed (1 December). Replies to pulses 1 s apart are too weak because they come too early: the
+network again. Two checks followed (1–2 December). Replies to pulses 1 s apart are too weak because they come too early: the
 group fires three times harder in the first 14 ms, then inhibition and adaptation silence it (`scripts/reply_fade.py`).
+A gap of 50–150 µm between groups (`group_gap_um`) does not stop the leak (other-group replies at 200 ms 0.48–0.71, real
+0.04–0.10), since the pulse's reach still drives hundreds of neurons of a neighbouring group weakly.
 
 ## Limits of the simulation
 

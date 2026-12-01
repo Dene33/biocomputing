@@ -57,11 +57,21 @@ SECOND = {
     "g3_l01_reach55_x2": {"groups": 3, "group_link": 0.01, "stim_length_um": 55.0, "k_pc": 2.0},
     "g5_l01_reach55_x2": {"groups": 5, "group_link": 0.01, "stim_length_um": 55.0, "k_pc": 2.0},
 }
-ALL_ARMS = ARMS | SECOND
+THIRD = {
+    "g3_l0_gap50": {"groups": 3, "group_link": 0.0, "group_gap_um": 50.0},
+    "g3_l0_gap100": {"groups": 3, "group_link": 0.0, "group_gap_um": 100.0},
+    "g3_l0_gap150": {"groups": 3, "group_link": 0.0, "group_gap_um": 150.0},
+    "g5_l0_gap100": {"groups": 5, "group_link": 0.0, "group_gap_um": 100.0},
+    "g5_l0_gap150": {"groups": 5, "group_link": 0.0, "group_gap_um": 150.0},
+    "g3_l0_gap100_inh70": {"groups": 3, "group_link": 0.0, "group_gap_um": 100.0, "w_inh": 0.7},
+    "g3_l0_gap100_reach70": {"groups": 3, "group_link": 0.0, "group_gap_um": 100.0, "stim_length_um": 70.0},
+}
+ALL_ARMS = ARMS | SECOND | THIRD
 FIRST_KEPT = ("base", "g3_l0", "g5_l0", "g3_l0_reach40_x2", "g5_l0_reach40")
 SETS = {
     "first": (list(ARMS), "g5_l05_reach40_x2", "structure.json"),
     "second": ([*FIRST_KEPT, *SECOND], "g3_l01_reach55_x2", "structure2.json"),
+    "third": (["base", "g3_l0", "g5_l0", *THIRD], "g3_l0_gap100", "structure3.json"),
 }
 GATE = dict(grouped_min=4, whole_max=2, within_min=0.57, between_max=0.23, near_min=0.3, far_share=0.1, spont_slack=1,
             rate_ratio=(0.5, 2.0), wires_min=4)
@@ -212,6 +222,77 @@ def real_evoked() -> dict:
             **{k: mean(k) for k in ("near", "near_share", "mid", "mid_share", "far", "far_share")}}
 
 
+def quiet_labels(t_s: np.ndarray, ch: np.ndarray, dur: float, n_ch: int = 8) -> np.ndarray:
+    import scipy.cluster.hierarchy as H
+    import scipy.spatial.distance as SD
+
+    c = counts_of(t_s, ch, dur, n_ch)
+    live = np.flatnonzero(c.sum(1) / (c.shape[1] * BIN_S) > MIN_HZ)
+    lab = np.full(n_ch, -1)
+    if len(live) < 4:
+        return lab
+    with np.errstate(all="ignore"):
+        M = np.nan_to_num(np.corrcoef(c[live]))
+    gap = np.maximum(1 - M, 0)
+    np.fill_diagonal(gap, 0)
+    f = H.fcluster(H.linkage(SD.squareform((gap + gap.T) / 2, checks=False), "average"), t=MERGE, criterion="distance")
+    for k, v in enumerate(np.unique(f)):
+        if (f == v).sum() > 1:
+            lab[live[f == v]] = k
+    return lab
+
+
+def real_group_replies(quiet_h: float = 19.0, bands=((150, 300), (300, 700), (700, 1500))) -> dict:
+    rec = FD.load_record(FD.FS["fs369"], "fs369")
+    ev = FD.stim_events(rec["st"])
+    keep = np.abs(rec["amp"]) <= ART_UV
+    t, e = rec["t"][keep], rec["e"][keep]
+    n_pulse = ev["keys"].index("nb_stim_pulse")
+    out: dict[str, dict[str, list]] = {k: {f"{a}-{b}": [] for a, b in bands} for k in ("same", "cross")}
+    used, dist = 0, pair_dist(FS_XY)
+    for g in range(4):
+        loc = np.right_shift(ev["mask"], 8 * g) & 0xFF
+        touch = np.flatnonzero(loc > 0)
+        tt = ev["t"][touch]
+        hi = min(t[0] + int(quiet_h * 3600 * FD.S), tt[0] if len(tt) else t[-1])
+        q = (t >= t[0]) & (t < hi) & (e >= 8 * g) & (e < 8 * g + 8)
+        lab = quiet_labels((t[q] - t[0]) / FD.S, e[q] - 8 * g, (hi - t[0]) / FD.S)
+        if len(np.unique(lab[lab >= 0])) < 2 or not len(tt):
+            continue
+        gap = np.r_[np.inf, np.diff(tt) / FD.MS]
+        after = np.r_[np.diff(tt) / FD.MS, np.inf]
+        one = (loc[touch] & (loc[touch] - 1)) == 0
+        def pulses(lo, up):
+            use = [j for j, i in enumerate(touch) if one[j] and ev["setting"][i] is not None and after[j] >= 100
+                   and lo <= gap[j] < up and int(ev["setting"][i][n_pulse]) == 2]
+            src = np.array([int(loc[touch[j]]).bit_length() - 1 for j in use], int)
+            times, d = tt[use], np.zeros((len(use), 8))
+            for r in range(8):
+                s_ = t[e == 8 * g + r]
+                at = lambda ms: np.searchsorted(s_, times + int(ms * FD.MS))  # noqa: E731,B023
+                d[:, r] = at(60) - at(14) - (at(0) - at(-46))
+            return gain_map(d, src, 8)
+
+        def group_mean(G, n, kind):
+            m = (lab[:, None] == lab[None, :] if kind == "same" else lab[:, None] != lab[None, :])
+            m &= (lab >= 0)[:, None] & (lab >= 0)[None, :] & ~np.eye(8, dtype=bool) & (n >= REAL_MIN_N)[:, None]
+            return float(G[m].mean()) if m.any() else None
+
+        G, SE, n = pulses(*REAL_GAP_MS)
+        if replies(G, SE, n >= REAL_MIN_N, dist)["responding"] < 0.1:
+            continue
+        used += 1
+        for a, b in bands:
+            G, _, n = pulses(a, b)
+            for kind in ("same", "cross"):
+                if (v := group_mean(G, n, kind)) is not None:
+                    out[kind][f"{a}-{b}"].append(v)
+    return {"source": "FinalSpark (fs369, confidential, finalspark.com, Jordan et al. 2024); groups from the first 19 h before any "
+                      "stimulus, replies 14-60 ms after the pulse minus the 46 ms before, two-pulse stimuli; "
+                      "mean over pairs, range over organoids", "organoids": used,
+            **{k: {b: [round(min(v), 2), round(max(v), 2)] for b, v in d.items() if v} for k, d in out.items()}}
+
+
 def params_for(name: str, base: dict) -> dict:
     p = dict(base)
     for k, v in ALL_ARMS[name].items():
@@ -254,6 +335,26 @@ def electrode_groups(dev, radius_um: float = 60.0) -> np.ndarray:
     return out
 
 
+def replies_by_group(G: np.ndarray, lab: np.ndarray, dist: np.ndarray) -> dict:
+    out = {}
+    for kind in ("same", "cross"):
+        for band, m in (("near", dist <= NEAR), ("mid", (dist > NEAR) & (dist <= MID)), ("far", dist > MID)):
+            ok = m & (lab[:, None] == lab[None, :] if kind == "same" else lab[:, None] != lab[None, :])
+            ok &= ~np.eye(len(lab), dtype=bool) & (lab >= 0)[:, None] & (lab >= 0)[None, :]
+            out[f"{kind}_{band}"] = [round(float(G[ok].sum()), 4), int(ok.sum())]
+    return out
+
+
+def wire_kinds(G: np.ndarray, SE: np.ndarray, lab: np.ndarray) -> list[str] | None:
+    q = D.choose_quad(G, SE)
+    return None if q is None else ["same" if lab[q["enc"][k]] == lab[q["dec"][k]] else "cross" for k in (0, 1)]
+
+
+def pooled_replies(rows: list[dict]) -> dict:
+    keys = rows[0].keys()
+    return {k: (round(sum(r[k][0] for r in rows) / n, 3) if (n := sum(r[k][1] for r in rows)) else None) for k in keys}
+
+
 def job_run(job):
     import torch
 
@@ -271,6 +372,8 @@ def job_run(job):
     xy = dev.mea.xy[:8].astype(float)
     dist = pair_dist(xy)
     row = {"name": name, "key": stem, "seed": seed, "params": params, "proto": pz, "rejected": None}
+    grouped = c.cfg.groups > 1 and c.cfg.wells == 4
+    lab = electrode_groups(dev) if grouped else None
     for _ in range(int(round(pz["warm_s"] * 10))):
         dev.step(100.0)
     n_q, t0_ms, ts, chs = int(round(pz["quiet_s"] * 10)), float(c.t_ms), [], []
@@ -298,6 +401,8 @@ def job_run(job):
                                                 - 8 * w, pz["quiet_s"]), dist) for w in range(4)]
         row["replies"] = {}
         row["wires"] = {}
+        if grouped:
+            row["group_replies"], row["wire_kinds"], row["electrode_groups"] = {}, {}, lab.tolist()
         for isi, stims in pz["maps"]:
             st_t, st_in, et, ec = [], [], [], []
             for s_ in range(8):
@@ -318,13 +423,18 @@ def job_run(job):
             T, CH, st_t, st_in = np.concatenate(et), np.concatenate(ec).astype(int), np.array(st_t), np.array(st_in)
             o = np.argsort(T, kind="stable")
             T, CH = T[o], CH[o]
-            reps, wires = [], []
+            reps, wires, by_group, kinds = [], [], [], []
             for w in range(4):
                 d = np.stack([D.evoked(T, CH, st_t, 8 * w + r) for r in range(8)], 1)
                 G, SE, n = gain_map(d, st_in)
                 reps.append(replies(G, SE, n >= 2, dist))
                 wires.append(held_out_wires(d, st_in))
+                if grouped:
+                    by_group.append(replies_by_group(G, lab[w], dist))
+                    kinds.append(wire_kinds(G, SE, lab[w]))
             row["replies"][f"{isi:.0f}"], row["wires"][f"{isi:.0f}"] = reps, wires
+            if grouped:
+                row["group_replies"][f"{isi:.0f}"], row["wire_kinds"][f"{isi:.0f}"] = by_group, kinds
     g.check(bool(torch.equal(c.w, w_ref)), "weights moved with plasticity off")
     row["wall_s"] = round(time.time() - t_wall, 1)
     p = out / "jobs" / f"{stem}.json"
@@ -408,10 +518,22 @@ def run(out: Path, workers: int, smoke: bool, score_only: bool, arms: list[str])
         readings["base"] = arm_reading(done["base"], base_reading, targets)
     order = sorted((n for n in readings if "checks" in readings[n]), key=lambda n: -len(readings[n]["passes"]))
     real = {"spontaneous": real_spontaneous(), "evoked": real_evoked()} if not smoke else {}
-    return {"proto": pz, "seeds": seeds, "gate": GATE,
+    by_group = {n: r for n, v in done.items() if (r := group_reading(v))}
+    return {**({"group_readings": by_group} if by_group else {}), "proto": pz, "seeds": seeds, "gate": GATE,
             "arms": {n: ALL_ARMS[n] for n in arms}, "base": BASE, "real": real,
             "missing": sorted(set(arms) - set(done)), "readings": readings, "order": order,
             "wall_s": {n: [r["wall_s"] for r in v] for n, v in done.items()}}
+
+
+def group_reading(rows: list[dict]) -> dict | None:
+    if not all("group_replies" in r for r in rows):
+        return None
+    out = {}
+    for isi in rows[0]["group_replies"]:
+        wells = [w for r in rows for w in r["group_replies"][isi]]
+        kinds = [k for r in rows for q in r["wire_kinds"][isi] if q for k in q]
+        out[isi] = pooled_replies(wells) | {"wires_same_group": f"{kinds.count('same')}/{len(kinds)}"}
+    return out
 
 
 def strict_replies(reading: dict, g=GATE) -> dict:
@@ -439,8 +561,10 @@ def main():
     ap.add_argument("--score-only", action="store_true")
     ap.add_argument("--arms", nargs="*", default=None)
     ap.add_argument("--second", action="store_true")
+    ap.add_argument("--third", action="store_true")
     a = ap.parse_args()
-    which = next((k for k in ("second",) if getattr(a, k)), "first")
+    which = next((k for k in ("second", "third") if getattr(a, k)), "first")
+    grouped = which in ("third",)
     import faulthandler
 
     faulthandler.register(signal.SIGUSR1)
@@ -455,10 +579,14 @@ def main():
     res = run(out, a.workers, a.smoke, a.score_only, arms)
     if a.second:
         res["strict_replies"] = {n: strict_replies(r) for n, r in res["readings"].items()}
+    if grouped:
+        res["real_group_replies"] = real_group_replies() if not a.smoke else {}
     (out / SETS[which][2]).write_text(json.dumps(res, indent=1, default=str))
     print(table(res), flush=True)
     if a.second:
         print(json.dumps({"strict_replies": res["strict_replies"]}), flush=True)
+    if grouped:
+        print(json.dumps({"group_readings": res.get("group_readings", {}), "real": res["real_group_replies"]}, indent=1), flush=True)
     print(json.dumps({"real": res["real"], "missing": res["missing"], "order": res["order"][:6]}, indent=1), flush=True)
 
 

@@ -870,6 +870,48 @@ above:
         300 ms moves the early reply up and leaves a late rebound. The cause is therefore a suppression after the first discharge, held by the inhibition mainly and adaptation to a lesser extent. That is a reading
         of 9 settings on 2 seeds, one change each.
       - The base's 14–60 reply at 200 ms grows through the train (0.64, 0.97, 1.49 by thirds), so it is not steady either.
+  - **Gap between groups (written on 1 December before its first seed; the user's decision of 1 December to build and rerun).**
+    New model setting `group_gap_um` (0 by default, so today's model is unchanged bit for bit, fingerprint tests): neurons within half of it of a border between two groups are redrawn elsewhere in the organoid, with a generator of their own,
+    so the two sides stand at least that far apart. The number of neurons, the connections per neuron and the other random streams are kept.
+    `scripts/structure_organoid.py --third`, base r059_04 with closed groups, the same protocol, seeds 0 and 1, four readings; 7 new arms, 14 runs, about 1.3 hours; stored runs of base, g3_l0 and g5_l0 are reused for reference (they lack the new readings).
+    - Arms: 3 groups with gaps 50, 100 and 150 µm; 5 groups with gaps 100 and 150 µm; 3 groups with a gap of 100 µm and reach 70 µm; 3 groups with a gap of 100 µm and 0.7 times the inhibition (from the fade result, its weaker version).
+    - Why these widths: a CPU count on seed 0 (all neurons of all organoids) gives 74, 43, 20, 2 and 0 direct hits in other groups per base pulse for gaps of 0, 50, 100, 150 and 200 µm with 3 groups (148, 95, 49, 7 and 0 with 5), while a gap of
+      150 µm leaves 2 of 32 electrodes without neurons within 60 µm (6 with 5 groups) and 200 µm leaves 7 (17).
+    - New readings, stored per run, beside the four: same-group and other-group replies by distance at both gaps, and whether the wires chosen join electrodes of one group (the earlier reading missed that). The wires reading of the first test is
+      invalid when many chosen wires join different groups.
+    - Reference: fs369 (2 organoids), same-group reply in 14–60 ms 1.4–1.9 at 150–300 ms and 1.6–1.7 at 700–1500 ms, other-group 0.04–0.10 at all gaps.
+    - Rule, for this pre-test only (none of it is a gate): an arm is close to the real replies if, at 200 ms and at 1 s, the other-group reply pooled over distances is at most 0.2, the same-group reply at 200 ms is at least 0.8, at least 4 of 8 organoids keep held-out wires at 200 ms
+      and at least 75% of the chosen wires at 200 ms join one group. The 1 s same-group reply is reported but not used, since step 1 shows it fades for another reason (inhibition).
+    - Expected: gaps of 100–150 µm bring the other-group reply to 0.2 or below at both gaps (0.0–0.1 at 150); the same-group reply at 200 ms stays near 1; wires at 200 ms keep same-group pairs; wires at 1 s fail (the fade) except with weaker inhibition,
+      where the same-group reply at 1 s rises and the rate rises; calm fails for all closed-group arms since the rate halves.
+    - Result (2 December; 14 runs, 1.3 hours; `outputs/structure_organoid/structure3.json`, repeated exactly by `--third --score-only`; 8 organoids per arm). No arm is close to the real replies: the best meets 3 of the rule's 5 parts.
+      Replies are spikes per pulse in 14–60 ms minus the 46 ms before, pooled over pairs at all distances.
+
+      | arm | same-group, 200 ms / 1 s | other-group, 200 ms / 1 s | wires kept, 200 ms (of 8) | chosen wires inside one group, 200 ms / 1 s | electrode Hz | organoids with groups | rule parts met |
+      |---|---|---|---|---|---|---|---|
+      | 3 groups, gap 50 µm | 1.01 / 0.40 | 0.71 / 0.99 | 5 | 9 of 16 / 0 of 16 | 1.38 | 7 | 2 |
+      | 3 groups, gap 100 µm | 1.00 / 0.38 | 0.58 / 0.83 | 4 | 6 of 16 / 2 of 14 | 1.36 | 8 | 2 |
+      | 3 groups, gap 150 µm | 0.97 / 0.42 | 0.48 / 0.74 | 5 | 10 of 16 / 4 of 14 | 1.36 | 8 | 2 |
+      | 5 groups, gap 100 µm | 0.78 / 0.25 | 0.56 / 0.60 | 4 | 10 of 16 / 2 of 12 | 1.16 | 3 | 1 |
+      | 5 groups, gap 150 µm | 0.63 / 0.17 | 0.68 / 0.60 | 4 | 2 of 8 / 0 of 12 | 1.09 | 1 | 1 |
+      | 3 groups, gap 100 µm, 0.7× inhibition | 1.59 / 1.12 | 0.74 / 1.55 | 5 | 12 of 16 / 6 of 16 | 1.78 | 8 | 3 |
+      | 3 groups, gap 100 µm, reach 70 µm | 0.88 / 1.35 | 0.26 / 0.39 | 2 | 14 of 14 / 10 of 16 | 1.36 | 8 | 2 |
+      | real, fs369 (2 organoids) | 1.4–1.9 / 1.6–1.7 | 0.04–0.10 / 0.04–0.09 | | | | | |
+
+      - The expectation was wrong. Widening the gap from 50 to 150 µm lowers the other-group reply only from 0.71 to 0.48 at 200 ms, not to 0.2 or below. Pairs far apart fall (0.27 to 0.04), but neighbouring electrodes on either side of a border
+        keep 1.3–1.6, as much as neighbours in one group (1.07–1.12).
+      - Why (gap 150 µm, no new runs): no links cross a border; other groups give 0.0% of what an electrode records (at most 1.1%; seed 0, CPU); the position labels agree with the groups seen in activity (stored runs, both seeds:
+        137 of 137 pairs labelled apart are also apart in activity). The only path left is the pulse. With its fitted reach (95 µm, cut at 5% of the peak, 285 µm), a typical neighbouring pair across a border drives no neuron of the other group above 27% of
+        the peak (23 of 28 pairs) but 438 above 7% (median). The count behind "Why these widths" used the 27% level only, so it missed the weak, wide part; that was my mistake. Which of these neurons start the other group's reply
+        was not measured. With step 1's isolated electrodes the other-group reply was ≤ 0.05, so the leak is the pulse's reach, and a gap of the sizes tried does not close it.
+      - Reach 70 µm gives the lowest other-group replies (0.26 / 0.39), every chosen wire at 200 ms inside one group, and no fade at 1 s (1.35 against 0.88 at 200 ms; a smaller first discharge, in line with step 1). Its replies are too weak to
+        keep wires (2 of 8; own 1.0, crossed 0.16).
+      - 0.7× inhibition raises the same-group replies (1.59 at 200 ms, in the real range; 1.12 at 1 s, below it), and the other-group replies rise with them (0.74 / 1.55).
+      - Wires at 1 s are kept in 2–6 of 8 organoids, but except with reach 70 µm (10 of 16 inside one group) mostly across groups (0–6 of 12–16 inside one group), so they ride the leak.
+      - With 5 groups and a gap, most groups hold one electrode, so groups are seen in only 3 and 1 of 8 organoids.
+      - Calm: closed groups halve the rate (1.36 Hz against the base's 2.73); the reading asks for at least half, so gaps of 100 and 150 µm miss it narrowly (0.499 and 0.498 of the base).
+      - What it means for a refit: in this model, replies follow the group only if the pulse stays inside one group (isolated electrodes) or its reach is small, and with a small reach the group's own reply becomes too weak. A refit would have to fit
+        the pulse reach and the strength of a group's reply together, against same-group and other-group replies. Not started.
   - Electrodes: a mapping pass with plasticity off stimulates each electrode 38 times, 200 ms apart, with the task
     pulse (2 pulses 10 ms apart, 4 µA × 200 µs). In each organoid two inputs and two outputs are chosen. Both own
     pairs must respond (≥ 0.1 spikes per pulse and > 3 SE), each own gain must be ≥ 2× either crossed gain, and

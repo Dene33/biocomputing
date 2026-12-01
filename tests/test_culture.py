@@ -1,4 +1,5 @@
 import numpy as np
+import pytest
 import torch
 
 from biocompute.culture.network import OrganoidCulture, make_config
@@ -605,6 +606,28 @@ def test_groups_are_spatial_and_closed_when_the_link_is_zero():
     assert torch.equal(c.group, _organoid(groups=3).group)
     assert not torch.equal(c.group[:1200], OrganoidCulture(make_config("cpu_2k", n_neurons=1200, synapses_per_neuron=40,
                                                                      radius_um=400.0, wells=2, seed=4, groups=3)).group[:1200])
+
+
+def test_group_gap_keeps_neurons_away_from_the_border_and_changes_nothing_else():
+    def nearest_across(c):
+        out = []
+        for w in range(2):
+            xy, g = c.pos[w * 1200:(w + 1) * 1200, :2], c.group[w * 1200:(w + 1) * 1200]
+            out.append(float(torch.cdist(xy, xy)[g[:, None] != g[None, :]].min()))
+            assert len(g.unique()) == 3
+            assert float((xy - torch.tensor([w * 10000.0, 0.0])).norm(dim=1).max()) <= 400.001
+        return min(out)
+
+    plain, gapped = _organoid(groups=3), _organoid(groups=3, group_gap_um=60.0)
+    assert torch.equal(_organoid(groups=3, group_gap_um=0.0).pos, plain.pos)
+    assert nearest_across(plain) < 20.0 and nearest_across(gapped) >= 59.99
+    assert gapped.pos.shape == plain.pos.shape and torch.equal(gapped.pos[:, 2], plain.pos[:, 2])
+    assert torch.equal(gapped.excitatory, plain.excitatory)
+    assert torch.equal(gapped.pos, _organoid(groups=3, group_gap_um=60.0).pos)
+    cross = gapped.group[gapped.pre.long()] != gapped.group[gapped.post.long()]
+    assert not bool(cross.any())
+    with pytest.raises(ValueError):
+        _organoid(groups=3, group_gap_um=2000.0)
 
 
 def test_group_link_sets_how_many_connections_cross():

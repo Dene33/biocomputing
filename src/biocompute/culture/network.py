@@ -19,6 +19,7 @@ class CultureConfig:
     length_inh_um: float = 0.0
     groups: int = 0
     group_link: float = 0.0
+    group_gap_um: float = 0.0
     w_exc: float = 2.2
     w_inh: float = -6.0
     w_spread: float = 0.5
@@ -136,7 +137,30 @@ class OrganoidCulture:
         for _ in range(rounds):
             own = torch.cdist(xy, centres).argmin(1)
             centres = torch.stack([xy[own == j].mean(0) if (own == j).any() else centres[j] for j in range(m)])
+        if self.cfg.group_gap_um > 0:
+            self._open_gap(centres, seed, well)
         return torch.cdist(self.pos[:, :2], centres).argmin(1)
+
+    def _border_um(self, xy: torch.Tensor, centres: torch.Tensor) -> torch.Tensor:
+        d = torch.cdist(xy, centres)
+        own = d.argmin(1)
+        nearest = d.gather(1, own[:, None])
+        between = torch.cdist(centres, centres)[own]
+        depth = (d**2 - nearest**2) / (2 * between.clamp_min(1e-9))
+        depth.scatter_(1, own[:, None], float("inf"))
+        return depth.min(1).values
+
+    def _open_gap(self, centres: torch.Tensor, seed: int, well: int, rounds: int = 500) -> None:
+        cfg, g = self.cfg, torch.Generator(device="cpu").manual_seed(seed + 104729 + 1)
+        for _ in range(rounds):
+            bad = torch.nonzero(self._border_um(self.pos[:, :2], centres) < cfg.group_gap_um / 2).squeeze(1)
+            if not len(bad):
+                return
+            r = cfg.radius_um * torch.sqrt(torch.rand(len(bad), generator=g))
+            theta = 2 * math.pi * torch.rand(len(bad), generator=g)
+            self.pos[bad, 0] = r * torch.cos(theta) + well * cfg.well_spacing_um
+            self.pos[bad, 1] = r * torch.sin(theta)
+        raise ValueError(f"no room for a gap of {cfg.group_gap_um} um between {cfg.groups} groups")
 
     def _kernel(self, idx: torch.Tensor, dist: torch.Tensor) -> torch.Tensor:
         cfg = self.cfg

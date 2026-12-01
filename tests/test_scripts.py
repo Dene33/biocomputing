@@ -1115,3 +1115,30 @@ def test_reply_fade_electrode_groups_and_isolation():
     rf.isolate_electrodes(dev, lab)
     assert float(dev.mea.drive3[0, 0][dev.culture.group == 1].sum()) == 0.0
     assert float(dev.mea.drive3[0, 1][dev.culture.group == 1].sum()) > 0.0
+
+
+def test_structure_replies_by_group_and_wire_kinds():
+    so = load("structure_organoid")
+    lab = np.array([0, 0, 0, 0, 1, 1, 1, -1])
+    dist = so.pair_dist(so.FS_XY)
+    G = np.where(lab[:, None] == lab[None, :], 1.5, 0.05)
+    by = so.replies_by_group(G, lab, dist)
+    assert all(abs(v[0] / v[1] - 1.5) < 1e-9 for k, v in by.items() if k.startswith("same") and v[1])
+    assert all(abs(v[0] / v[1] - 0.05) < 1e-9 for k, v in by.items() if k.startswith("cross") and v[1])
+    assert sum(v[1] for v in by.values()) == 7 * 6
+    pooled = so.pooled_replies([by, by])
+    assert abs(pooled["same_near"] - 1.5) < 1e-9
+    SE = np.full((8, 8), 0.01)
+    kinds = so.wire_kinds(np.where(lab[:, None] == lab[None, :], 1.5, 0.0), SE, lab)
+    assert kinds == ["same", "same"]
+
+
+def test_structure_gap_arms_are_new_and_named_for_what_they_change():
+    so = load("structure_organoid")
+    assert not set(so.THIRD) & set(so.ARMS | so.SECOND)
+    for name, change in so.THIRD.items():
+        assert change["group_link"] == 0.0 and change["group_gap_um"] > 0
+        assert set(change) <= {"groups", "group_link", "group_gap_um", "stim_length_um", "w_inh"}
+        got = so.params_for(name, {"k_pc": 1.0, "w_inh": -10.0, "stim_length_um": 95.0})
+        assert got["group_gap_um"] == change["group_gap_um"]
+        assert got["w_inh"] == -10.0 * change.get("w_inh", 1.0)
