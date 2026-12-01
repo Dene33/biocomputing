@@ -1070,3 +1070,48 @@ def test_structure_reading_compares_an_arm_with_the_base():
     assert "replies" not in so.arm_reading([row(2, far=0.5), row(2, far=0.5)], base, targets)["passes"]
     assert "calm" not in so.arm_reading([row(2, hz=3.0), row(2, hz=3.0)], base, targets)["passes"]
     assert so.arm_reading([row(2) | {"rejected": "rate"}, row(2)], base, targets)["passes"] == []
+
+
+def test_reply_fade_changes_one_setting_and_reads_windows_by_group():
+    rf = load("reply_fade")
+    base = {"k_pc": 0.25, "w_inh": -10.0, "stf_tau_ms": 600.0}
+    assert rf.params_for("base", base) == base | {"groups": 3, "group_link": 0.0}
+    assert rf.params_for("pulse_x2", base)["k_pc"] == 0.5 and rf.params_for("inhibition_half", base)["w_inh"] == -5.0
+    assert rf.params_for("order_reversed", base) == rf.params_for("base", base)
+    lab = np.zeros((4, 8), int)
+    lab[:, 4:] = 1
+    st_t = np.arange(24.0) * 1000.0 + 1000.0
+    st_in = np.repeat(np.arange(8), 3)
+    T = np.concatenate([st_t + 20.0, st_t + 100.0])
+    CH = np.concatenate([st_in, st_in])
+    o = np.argsort(T, kind="stable")
+    out = rf.group_replies(T[o], CH[o] * 0 + 1, st_t, st_in, lab)
+    assert out["same_main"] > 0 and out["cross_main"] > 0
+    only = rf.group_replies(st_t + 20.0, np.zeros(24, int) + 1, st_t, st_in, lab)
+    assert only["same_early"] == 0.0 and only["same_main"] > 0.0 and only["same_late"] == 0.0
+
+
+def test_reply_fade_electrode_groups_and_isolation():
+    rf = load("reply_fade")
+
+    class P:
+        pass
+
+    dev = P()
+    dev.culture, dev.mea = P(), P()
+    import torch
+
+    n = 400
+    g = torch.Generator().manual_seed(0)
+    pos = torch.rand(n, 3, generator=g) * 200 - 100
+    dev.culture.cfg = P()
+    dev.culture.cfg.n_neurons, dev.culture.cfg.wells = n, 1
+    dev.culture.pos, dev.culture.group = pos, (pos[:, 0] > 0).long()
+    dev.mea.channels_per_well = 2
+    dev.mea.xy = np.array([[-50.0, 0.0], [50.0, 0.0]])
+    dev.mea.drive3, dev.mea.detect3 = torch.ones(1, 2, n), torch.ones(1, 2, n)
+    lab = rf.SO.electrode_groups(dev, 60.0)
+    assert lab.tolist() == [[0, 1]]
+    rf.isolate_electrodes(dev, lab)
+    assert float(dev.mea.drive3[0, 0][dev.culture.group == 1].sum()) == 0.0
+    assert float(dev.mea.drive3[0, 1][dev.culture.group == 1].sum()) > 0.0

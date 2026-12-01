@@ -1,0 +1,782 @@
+{
+ "settings": {
+  "base": {},
+  "order_reversed": {
+   "order": [
+    "1000",
+    "200"
+   ]
+  },
+  "no_facilitation": {
+   "stf_tau_ms": 0.0
+  },
+  "recover_300": {
+   "stp_tau_rec_ms": 300.0
+  },
+  "no_adaptation": {
+   "adapt_inc": 0.0
+  },
+  "adaptation_300": {
+   "tau_adapt_ms": 300.0
+  },
+  "no_nmda": {
+   "nmda_ratio": 0.0
+  },
+  "inhibition_half": {
+   "w_inh": 0.5
+  },
+  "pulse_x2": {
+   "k_pc": 2.0
+  }
+ },
+ "base": "r059_04",
+ "proto": {
+  "warm_s": 30.0,
+  "quiet_s": 30.0,
+  "maps": {
+   "200": 38,
+   "1000": 20
+  },
+  "pulse_gap_ms": 10.0,
+  "amp": 1.0,
+  "iso_um": 60.0
+ },
+ "seeds": [
+  0,
+  1
+ ],
+ "missing": [],
+ "readings": {
+  "base": {
+   "electrode_hz": [
+    1.284,
+    1.24
+   ],
+   "200": {
+    "same_early": [
+     4.168,
+     4.094
+    ],
+    "same_main": [
+     0.951,
+     1.092
+    ],
+    "same_late": [
+     0.141,
+     0.243
+    ],
+    "cross_early": [
+     0.009,
+     0.012
+    ],
+    "cross_main": [
+     -0.023,
+     0.0
+    ],
+    "cross_late": [
+     0.043,
+     0.016
+    ],
+    "same_main_thirds": [
+     0.64,
+     0.974,
+     1.487
+    ],
+    "wires_kept": [
+     3,
+     4
+    ]
+   },
+   "1000": {
+    "same_early": [
+     11.934,
+     13.072
+    ],
+    "same_main": [
+     0.324,
+     0.387
+    ],
+    "same_late": [
+     0.338,
+     0.77
+    ],
+    "cross_early": [
+     0.008,
+     0.013
+    ],
+    "cross_main": [
+     -0.009,
+     0.038
+    ],
+    "cross_late": [
+     0.004,
+     0.041
+    ],
+    "same_main_thirds": [
+     0.347,
+     0.347,
+     0.376
+    ],
+    "wires_kept": [
+     1,
+     1
+    ]
+   },
+   "ratio_1s_to_200ms": 0.348
+  },
+  "order_reversed": {
+   "electrode_hz": [
+    1.284,
+    1.24
+   ],
+   "1000": {
+    "same_early": [
+     11.946,
+     13.166
+    ],
+    "same_main": [
+     0.32,
+     0.384
+    ],
+    "same_late": [
+     0.3,
+     0.458
+    ],
+    "cross_early": [
+     0.01,
+     0.014
+    ],
+    "cross_main": [
+     -0.006,
+     0.007
+    ],
+    "cross_late": [
+     -0.004,
+     0.036
+    ],
+    "same_main_thirds": [
+     0.351,
+     0.366,
+     0.338
+    ],
+    "wires_kept": [
+     1,
+     2
+    ]
+   },
+   "200": {
+    "same_early": [
+     4.161,
+     4.175
+    ],
+    "same_main": [
+     0.95,
+     0.995
+    ],
+    "same_late": [
+     0.109,
+     0.113
+    ],
+    "cross_early": [
+     0.009,
+     0.011
+    ],
+    "cross_main": [
+     -0.021,
+     0.009
+    ],
+    "cross_late": [
+     -0.02,
+     0.017
+    ],
+    "same_main_thirds": [
+     0.661,
+     0.988,
+     1.292
+    ],
+    "wires_kept": [
+     4,
+     3
+    ]
+   },
+   "ratio_1s_to_200ms": 0.362
+  },
+  "no_facilitation": {
+   "electrode_hz": [
+    1.021,
+    1.114
+   ],
+   "200": {
+    "same_early": [
+     4.047,
+     4.127
+    ],
+    "same_main": [
+     0.943,
+     1.0
+    ],
+    "same_late": [
+     0.007,
+     0.15
+    ],
+    "cross_early": [
+     0.012,
+     0.016
+    ],
+    "cross_main": [
+     0.003,
+     -0.001
+    ],
+    "cross_late": [
+     0.0,
+     -0.001
+    ],
+    "same_main_thirds": [
+     0.586,
+     0.97,
+     1.39
+    ],
+    "wires_kept": [
+     4,
+     4
+    ]
+   },
+   "1000": {
+    "same_early": [
+     11.608,
+     12.815
+    ],
+    "same_main": [
+     0.358,
+     0.36
+    ],
+    "same_late": [
+     0.172,
+     0.39
+    ],
+    "cross_early": [
+     0.007,
+     0.009
+    ],
+    "cross_main": [
+     -0.007,
+     0.006
+    ],
+    "cross_late": [
+     -0.015,
+     0.035
+    ],
+    "same_main_thirds": [
+     0.358,
+     0.348,
+     0.374
+    ],
+    "wires_kept": [
+     2,
+     2
+    ]
+   },
+   "ratio_1s_to_200ms": 0.37
+  },
+  "recover_300": {
+   "electrode_hz": [
+    1.051,
+    1.642
+   ],
+   "200": {
+    "same_early": [
+     10.606,
+     11.405
+    ],
+    "same_main": [
+     0.779,
+     1.009
+    ],
+    "same_late": [
+     0.061,
+     0.197
+    ],
+    "cross_early": [
+     0.009,
+     0.016
+    ],
+    "cross_main": [
+     -0.014,
+     0.022
+    ],
+    "cross_late": [
+     -0.009,
+     0.039
+    ],
+    "same_main_thirds": [
+     0.398,
+     1.058,
+     1.255
+    ],
+    "wires_kept": [
+     3,
+     4
+    ]
+   },
+   "1000": {
+    "same_early": [
+     19.707,
+     22.304
+    ],
+    "same_main": [
+     0.352,
+     0.584
+    ],
+    "same_late": [
+     3.727,
+     4.976
+    ],
+    "cross_early": [
+     0.011,
+     0.015
+    ],
+    "cross_main": [
+     -0.007,
+     -0.002
+    ],
+    "cross_late": [
+     0.009,
+     -0.006
+    ],
+    "same_main_thirds": [
+     0.454,
+     0.51,
+     0.434
+    ],
+    "wires_kept": [
+     1,
+     1
+    ]
+   },
+   "ratio_1s_to_200ms": 0.523
+  },
+  "no_adaptation": {
+   "electrode_hz": [
+    2.534,
+    3.084
+   ],
+   "200": {
+    "same_early": [
+     11.401,
+     11.749
+    ],
+    "same_main": [
+     0.45,
+     0.4
+    ],
+    "same_late": [
+     -0.048,
+     -0.027
+    ],
+    "cross_early": [
+     0.037,
+     0.032
+    ],
+    "cross_main": [
+     -0.003,
+     0.002
+    ],
+    "cross_late": [
+     0.004,
+     0.031
+    ],
+    "same_main_thirds": [
+     0.72,
+     0.262,
+     0.28
+    ],
+    "wires_kept": [
+     2,
+     1
+    ]
+   },
+   "1000": {
+    "same_early": [
+     16.317,
+     17.478
+    ],
+    "same_main": [
+     0.486,
+     0.544
+    ],
+    "same_late": [
+     0.668,
+     1.266
+    ],
+    "cross_early": [
+     0.022,
+     0.025
+    ],
+    "cross_main": [
+     -0.036,
+     -0.093
+    ],
+    "cross_late": [
+     -0.074,
+     -0.287
+    ],
+    "same_main_thirds": [
+     0.582,
+     0.473,
+     0.486
+    ],
+    "wires_kept": [
+     2,
+     1
+    ]
+   },
+   "ratio_1s_to_200ms": 1.212
+  },
+  "adaptation_300": {
+   "electrode_hz": [
+    1.819,
+    2.078
+   ],
+   "200": {
+    "same_early": [
+     9.698,
+     9.859
+    ],
+    "same_main": [
+     0.441,
+     0.553
+    ],
+    "same_late": [
+     -0.009,
+     0.266
+    ],
+    "cross_early": [
+     0.023,
+     0.028
+    ],
+    "cross_main": [
+     -0.048,
+     0.004
+    ],
+    "cross_late": [
+     -0.053,
+     0.027
+    ],
+    "same_main_thirds": [
+     0.696,
+     0.384,
+     0.403
+    ],
+    "wires_kept": [
+     3,
+     3
+    ]
+   },
+   "1000": {
+    "same_early": [
+     14.872,
+     15.912
+    ],
+    "same_main": [
+     0.346,
+     0.411
+    ],
+    "same_late": [
+     0.456,
+     0.56
+    ],
+    "cross_early": [
+     0.015,
+     0.021
+    ],
+    "cross_main": [
+     -0.005,
+     -0.026
+    ],
+    "cross_late": [
+     -0.002,
+     -0.166
+    ],
+    "same_main_thirds": [
+     0.432,
+     0.39,
+     0.302
+    ],
+    "wires_kept": [
+     0,
+     1
+    ]
+   },
+   "ratio_1s_to_200ms": 0.762
+  },
+  "no_nmda": {
+   "electrode_hz": [
+    1.028,
+    1.114
+   ],
+   "200": {
+    "same_early": [
+     3.96,
+     3.988
+    ],
+    "same_main": [
+     0.76,
+     0.848
+    ],
+    "same_late": [
+     0.007,
+     0.027
+    ],
+    "cross_early": [
+     0.008,
+     0.014
+    ],
+    "cross_main": [
+     -0.004,
+     0.001
+    ],
+    "cross_late": [
+     0.001,
+     -0.003
+    ],
+    "same_main_thirds": [
+     0.559,
+     0.799,
+     1.076
+    ],
+    "wires_kept": [
+     4,
+     4
+    ]
+   },
+   "1000": {
+    "same_early": [
+     11.018,
+     12.234
+    ],
+    "same_main": [
+     0.249,
+     0.264
+    ],
+    "same_late": [
+     0.071,
+     0.029
+    ],
+    "cross_early": [
+     0.005,
+     0.012
+    ],
+    "cross_main": [
+     -0.007,
+     0.001
+    ],
+    "cross_late": [
+     -0.017,
+     0.003
+    ],
+    "same_main_thirds": [
+     0.229,
+     0.278,
+     0.263
+    ],
+    "wires_kept": [
+     0,
+     0
+    ]
+   },
+   "ratio_1s_to_200ms": 0.319
+  },
+  "inhibition_half": {
+   "electrode_hz": [
+    1.021,
+    3.329
+   ],
+   "200": {
+    "same_early": [
+     5.144,
+     4.956
+    ],
+    "same_main": [
+     3.696,
+     2.828
+    ],
+    "same_late": [
+     0.618,
+     1.541
+    ],
+    "cross_early": [
+     0.011,
+     0.013
+    ],
+    "cross_main": [
+     0.012,
+     -0.099
+    ],
+    "cross_late": [
+     -0.065,
+     -0.237
+    ],
+    "same_main_thirds": [
+     1.474,
+     3.38,
+     5.07
+    ],
+    "wires_kept": [
+     3,
+     4
+    ]
+   },
+   "1000": {
+    "same_early": [
+     26.824,
+     27.247
+    ],
+    "same_main": [
+     4.58,
+     5.218
+    ],
+    "same_late": [
+     0.929,
+     0.217
+    ],
+    "cross_early": [
+     0.01,
+     0.009
+    ],
+    "cross_main": [
+     -0.008,
+     0.093
+    ],
+    "cross_late": [
+     0.15,
+     0.007
+    ],
+    "same_main_thirds": [
+     4.946,
+     4.845,
+     4.908
+    ],
+    "wires_kept": [
+     4,
+     4
+    ]
+   },
+   "ratio_1s_to_200ms": 1.502
+  },
+  "pulse_x2": {
+   "electrode_hz": [
+    1.284,
+    1.24
+   ],
+   "200": {
+    "same_early": [
+     17.393,
+     16.927
+    ],
+    "same_main": [
+     0.474,
+     0.455
+    ],
+    "same_late": [
+     0.035,
+     0.109
+    ],
+    "cross_early": [
+     0.011,
+     0.013
+    ],
+    "cross_main": [
+     -0.002,
+     -0.003
+    ],
+    "cross_late": [
+     0.057,
+     0.01
+    ],
+    "same_main_thirds": [
+     0.364,
+     0.518,
+     0.516
+    ],
+    "wires_kept": [
+     4,
+     4
+    ]
+   },
+   "1000": {
+    "same_early": [
+     21.346,
+     20.528
+    ],
+    "same_main": [
+     0.132,
+     0.151
+    ],
+    "same_late": [
+     0.436,
+     0.504
+    ],
+    "cross_early": [
+     0.007,
+     0.011
+    ],
+    "cross_main": [
+     -0.01,
+     0.007
+    ],
+    "cross_late": [
+     0.002,
+     -0.078
+    ],
+    "same_main_thirds": [
+     0.136,
+     0.152,
+     0.136
+    ],
+    "wires_kept": [
+     0,
+     0
+    ]
+   },
+   "ratio_1s_to_200ms": 0.305
+  }
+ },
+ "wall_s": {
+  "base": [
+   335.5,
+   336.7
+  ],
+  "order_reversed": [
+   334.9,
+   333.5
+  ],
+  "no_facilitation": [
+   330.7,
+   331.5
+  ],
+  "recover_300": [
+   329.9,
+   326.1
+  ],
+  "no_adaptation": [
+   328.7,
+   327.9
+  ],
+  "adaptation_300": [
+   325.8,
+   327.6
+  ],
+  "no_nmda": [
+   334.7,
+   332.6
+  ],
+  "inhibition_half": [
+   332.8,
+   333.3
+  ],
+  "pulse_x2": [
+   330.6,
+   332.0
+  ]
+ }
+}

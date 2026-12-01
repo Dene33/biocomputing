@@ -836,6 +836,40 @@ above:
         leak. The 4–6 of 8 organoids with wires in the first test are largely an artefact of the leak, not a sign of separate groups. In real recordings the wires use same-group pairs.
       - What is still wrong: at 1 s gaps the same-group reply is too weak (0.26–0.43 at 200 and 283 µm; the un-isolated model has the same weakness, 0.37–0.45, hidden by cross-group replies), and wires at 1 s are kept in 0 of 4
         organoids with isolation. Real same-group replies do not depend on the gap (fs369 organoids 1 and 2, spikes per pulse: 1.4–1.9 at 150–300 ms, 1.5–1.8 at 300–700 ms, 1.6–1.7 at 0.7–1.5 s; other group 0.03–0.10 at all), and real wires hold at every gap. The cause is not known; one guess is that the neurons hit directly are refractory during the 14–60 ms window.
+  - **Why replies fade at 1 s gaps (written on 1 December before its first seed; the user's decision of 1 December to find the cause).**
+    `scripts/reply_fade.py`, base r059_04 with 3 closed groups, each electrode's drive and detection limited to its own group (the stand-in for a gap), plasticity off, seeds 0 and 1 (8 organoids), 30 s warm-up, 30 s quiet,
+    then the two maps of the structure pre-test (200 ms × 38, 1 s × 20 pulses per electrode), 18 runs, about 40 minutes.
+    - Settings, one change each: base; maps in reverse order (1 s first); no facilitation (`stf_tau_ms` 0); synapses recover in 300 ms (`stp_tau_rec_ms`); no adaptation (`adapt_inc` 0); adaptation of 300 ms (`tau_adapt_ms`);
+      no NMDA; half the inhibition (`w_inh`); twice the pulse strength (`k_pc`).
+    - Reading: spikes after the pulse in 0–14 ms (early), 14–60 ms minus the 46 ms before (main, the fit's window) and 60–200 ms (late), same-group and other-group pairs averaged over pairs and organoids, per gap and per
+      third of the pulse train. Ratio: same-group main reply at 1 s over 200 ms.
+    - Reference: real same-group ratio 0.9–1.1 (fs369 organoids 1 and 2, reply 1.4–1.9); this model's was 0.3–0.4.
+    - A setting explains the fade if the ratio is at least 0.8 and the 1 s reply at least 0.8 in both seeds, and only if the base does not (a check that the diagnosis repeats). If none does, the fade has no single cause
+      among these and I say so. The window split tells whether the reply is lost, or only late (present in the late window).
+    - Expected: the order of the maps matters little; the reply at 1 s is moved into the late window if it is slow, not lost; no facilitation lowers the 200 ms reply and raises the ratio; recovery and adaptation
+      raise it most; none is certain.
+    - Result (1 December; 18 runs, 33 minutes; `outputs/reply_fade/fade.json`, repeated exactly by `--score-only`; 8 organoids, 3 closed groups, isolated electrodes).
+
+      | setting | electrode Hz | same-group, 200 ms: 0–14 / 14–60 / 60–200 ms | same-group, 1 s: 0–14 / 14–60 / 60–200 ms | ratio of 14–60 at 1 s to 200 ms | wires kept, 200 ms / 1 s (of 8) |
+      |---|---|---|---|---|---|
+      | base | 1.26 | 4.1 / 1.0 / 0.2 | 12.5 / 0.36 / 0.55 | 0.35 | 7 / 2 |
+      | maps in reverse order | 1.26 | 4.2 / 1.0 / 0.1 | 12.6 / 0.35 / 0.38 | 0.36 | 7 / 3 |
+      | no facilitation | 1.07 | 4.1 / 1.0 / 0.1 | 12.2 / 0.36 / 0.28 | 0.37 | 8 / 4 |
+      | synapses recover in 300 ms | 1.35 | 11.0 / 0.9 / 0.1 | 21.0 / 0.47 / 4.4 | 0.52 | 7 / 2 |
+      | no adaptation | 2.81 | 11.6 / 0.4 / 0.0 | 16.9 / 0.52 / 1.0 | 1.21 | 3 / 3 |
+      | adaptation of 300 ms | 1.95 | 9.8 / 0.5 / 0.1 | 15.4 / 0.38 / 0.5 | 0.76 | 6 / 1 |
+      | no NMDA | 1.07 | 4.0 / 0.8 / 0.0 | 11.6 / 0.26 / 0.1 | 0.32 | 8 / 0 |
+      | half the inhibition | 2.17 (1.0 and 3.3) | 5.1 / 3.3 / 1.1 | 27.0 / 4.9 / 0.6 | 1.50 | 7 / 8 |
+      | twice the pulse strength | 1.26 | 17.2 / 0.46 / 0.1 | 20.9 / 0.14 / 0.5 | 0.31 | 8 / 0 |
+
+      - What this shows: the reply is not lost, it comes early. At 1 s the whole group fires about 12 spikes per electrode in the first 14 ms, three times as many as at 200 ms, and then goes quiet, so the 14–60 ms window (the only one
+        the real recordings give) holds 0.36 spikes against 1.0. The order of the maps, facilitation and NMDA change nothing. Where the window sits is therefore part of the answer: the real 0–14 ms
+        is hidden by the stimulus, and a real reply of 1.6–1.7 in 14–60 ms at every gap says the real group goes on firing after the first 14 ms, which the model's does not.
+      - The only setting that passes the pre-registered rule (ratio and 1 s reply both at least 0.8, both seeds) is half the inhibition (ratios 1.2 and 1.9, 1 s reply 4.6 and 5.2). It overshoots: 3 to 4 times the real
+        14–60 ms reply, its resting rate differs between seeds by three times (1.0 and 3.3 Hz against 1.26), so it is not a fix, only a pointer. Adaptation also matters (off: ratio 1.2, but the 1 s reply is only 0.52). Recovery of
+        300 ms moves the early reply up and leaves a late rebound. The cause is therefore a suppression after the first discharge, held by the inhibition mainly and adaptation to a lesser extent. That is a reading
+        of 9 settings on 2 seeds, one change each.
+      - The base's 14–60 reply at 200 ms grows through the train (0.64, 0.97, 1.49 by thirds), so it is not steady either.
   - Electrodes: a mapping pass with plasticity off stimulates each electrode 38 times, 200 ms apart, with the task
     pulse (2 pulses 10 ms apart, 4 µA × 200 µs). In each organoid two inputs and two outputs are chosen. Both own
     pairs must respond (≥ 0.1 spikes per pulse and > 3 SE), each own gain must be ≥ 2× either crossed gain, and

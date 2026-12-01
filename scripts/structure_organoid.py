@@ -240,6 +240,20 @@ def held_out_wires(d: np.ndarray, src: np.ndarray) -> dict:
             "own": round(float(np.mean(own)), 3) if own else None, "cross": round(float(np.mean(cross)), 3) if cross else None}
 
 
+def electrode_groups(dev, radius_um: float = 60.0) -> np.ndarray:
+    c = dev.culture
+    n, k = c.cfg.n_neurons, dev.mea.channels_per_well
+    pos, grp = c.pos.cpu().numpy(), c.group.cpu().numpy()
+    out = np.full((c.cfg.wells, k), -1)
+    for w in range(c.cfg.wells):
+        p, g = pos[w * n:(w + 1) * n], grp[w * n:(w + 1) * n]
+        for e in range(k):
+            near = np.hypot(*(p[:, :2] - dev.mea.xy[k * w + e]).T) < radius_um
+            if near.any():
+                out[w, e] = np.bincount(g[near]).argmax()
+    return out
+
+
 def job_run(job):
     import torch
 
