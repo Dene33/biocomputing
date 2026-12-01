@@ -782,6 +782,60 @@ above:
       - Rule: no arm passes all four; the arms with the most passes (3 of 4) are groups 3 at link 0, and the same with the smaller reach at twice the strength. Fewer changes wins, so step 4
         would start from groups 3 at link 0, and it fails *replies*. The condition for not starting (no arm passes both groups and replies) does not hold. Step 4 is not started: not approved.
       - Not tried: links between 0 and 0.05, pulse reaches between 40 and 95 µm with groups, weaker or stronger connections with groups.
+  - **Second structure pre-test (written on 1 December, after the first one's result and before its own first seed; the user's decision of 1 December to run it).**
+    The same script with `--second`, the same base, protocol, seeds 0 and 1 and four readings, unchanged; the stored runs of base, the four group arms at link 0 (3 and 5 groups, with and without the 40 µm
+    reach) are reused, not rerun. Six new arms, 12 runs, about 1.1 hours:
+    - 3 groups, link 0, reach 70 µm; 3 groups, link 0, reach 55 µm at twice the strength; 3 groups at link 0.01 and at 0.02 with the base pulse; 3 and 5 groups at link 0.01 with reach 55 µm at twice the strength.
+    - Why these: direct hits per pulse, estimated on the CPU from the pulse drive alone (neurons whose drive exceeds 60, a rough threshold; seed 0, mean over electrodes): 140 at the base, 12 and 38 for reach 40 µm at one
+      and two times the strength, 57 at 70 µm, 98 at 55 µm twice. The share of hits in another group is 17–22% for 3 groups and depends little on reach. Links 0.01 and 0.02 put 0.9% and 1.8%
+      of the connections across groups (0.0 at link 0, 1.7% at 0.01 with 5 groups, 7.7% at 0.05 with 5, which was one network).
+      (Corrected on 1 December, after the second test: these hit counts were wrong. The estimate used a quarter of each organoid's neurons and a noisy label for an electrode's group. Recounted on all neurons of seed 0's
+      4 organoids, hits are 574 at the base, 44 and 154 for reach 40 µm at one and two times the strength, 231 at 70 µm and 396 at 55 µm twice; the share of hits in another group is 13%, 4%, 7%, 9% and 11% for 3 groups
+      (26%, 11%, 18%, 20% and 23% for 5), so it does depend on reach. The runs, and the choice of arms, stand as they were.)
+    - Extra reading, reported but not counted in the passes: the *strict* reply test, near at least 0.3 and |far| at most 10% of near, at 200 ms and at 1 s. The first test's *replies* reading
+      was signed and used 200 ms only, so one arm passed it with a negative far reply.
+    - Rule: an arm passing all four readings is the candidate start for step 4 (still not approved), and it must first be confirmed on seeds 2 and 3, since 22 arms have now been
+      looked at on the same 8 organoids. If arms tie, fewer changes wins. If none passes all four, the first test's rule stands, step 4 would start from 3 groups at link 0, and that
+      start fails *replies*; the result is reported and no further pre-test is run without a new yes.
+    - Expected: links 0.01 and 0.02 keep 2 or more groups in most organoids (0.05 did not) and raise the electrode rate; the 57–98 hits arms leak less than the base pulse and reply more strongly than 38; whether one of
+      them both stays local and keeps wires at 200 ms is not known. The 5-group arm at link 0.01 is expected to pass the groups reading.
+    - Result (1 December; 12 new runs, 1.1 hours; `outputs/structure_organoid/structure2.json`, repeated exactly by `--score-only`). No arm passed all four; each new arm passes two readings at most
+      (groups and calm at link 0, calm only with a link). The first test's best arms are unchanged, so step 4 would still start from 3 groups at link 0, which fails *replies*.
+
+      | arm | groups (of 8 organoids) | near / far reply, 200 ms | wires kept, 200 ms / 1 s (of 8) | electrode rate (base 1) | strict replies, 200 ms / 1 s |
+      |---|---|---|---|---|---|
+      | 3 groups, link 0 (first test) | 8 | 1.47 / 0.35 | 4 / 6 | 0.53 | no / no |
+      | 3 groups, link 0, reach 70 µm | 8 | 0.87 / 0.10 | 3 / 3 | 0.53 | no / no |
+      | 3 groups, link 0, reach 55 µm, twice the strength | 8 | 0.52 / 0.11 | 3 / 5 | 0.53 | no / no |
+      | 3 groups, link 0, reach 40 µm, twice the strength (first test) | 8 | 0.39 / 0.02 | 0 / 8 | 0.53 | yes / no |
+      | 3 groups, link 0.01 | 0 | 1.33 / 0.56 | 1 / 2 | 1.01 | no / no |
+      | 3 groups, link 0.02 | 0 | 1.30 / 0.42 | 0 / 1 | 0.96 | no / no |
+      | 3 groups, link 0.01, reach 55 µm, twice the strength | 0 | 0.49 / 0.31 | 1 / 2 | 1.01 | no / no |
+      | 5 groups, link 0.01, reach 55 µm, twice the strength | 0 | 0.45 / 0.19 | 0 / 1 | 0.98 | no / no |
+
+      - Against what was expected: a link of 0.01 or 0.02 (0.9% and 1.8% of the connections crossing) joins the groups into one (0 of 8, expected most; 5 groups at 0.01 also 0 of 8), so the edge must be closed completely
+        in this model. The intermediate pulses (70 µm, and 55 µm at twice the strength) reply more strongly than 38 (0.87 and 0.52 against 0.39 at 40 µm) and leak more (far 11% and 22% of near, against 6%),
+        but the estimate ranks them wrongly (the 70 µm arm replies more than the 55 µm one), so it should not be used to choose pulses; its counts were also wrong (see the correction above).
+      - The 3-group arm at reach 70 µm is the nearest miss: far is 11.1% of near (limit 10%), wires are kept in 3 of 8 organoids at both gaps (limit 4). Nothing is concluded from that: 2 seeds, 22 arms looked at.
+        By the pre-registered rule nothing is confirmed, no further pre-test is run and no refit is started without a new yes.
+    - Why 1% links merge the groups (1 December, exploratory, one-off scripts outside the repo, not regenerable from it; seed 0 only for the model; real data in aggregate: TU Munich and fs369, FinalSpark, local).
+      - 1% is not small. At link 0.01 an organoid has about 11,500 crossing synapses (about 7,300 neurons send one or more). Pan et al. 2015 (two wells joined by microtunnels, a different preparation; read through an
+        automated page summary except the abstract) estimate that about 100 axons are needed to start a burst reliably in the opposing well (80% of bursts at 10 tunnels), and about 20 axons carry 20%. An axon there makes many synapses, so
+        100 axons is perhaps 10,000 synapses, the order of link 0.01: merging at 1% is what cultured networks of this kind do, and no ingredient is needed to explain it. In the model merging is gradual, not a threshold: the share of bursts followed within 0.3 s by a burst in another group is 0.28 at link 0 (inflated by
+        electrodes that also record a neighbouring group), 0.44 at 0.001, 0.64 at 0.002, 0.97 at 0.005, 0.99 at 0.01. So the closed edge is the right limit, not a trick.
+      - Real groups are coupled far more weakly. In fs369 (3 organoids, 19 h before the first pulse, 14 ordered group pairs) a burst raises the chance that another group bursts within 0.3 s by 0.6% of bursts
+        (2 and 1.5 times chance in the first 100 ms and the next 200 ms). Slower coupling (1.3–1.4 times chance, 1 s to 30 s) is common rise and fall, not a spark. In the TU Munich set (10 min, few bursts, 52 ordered pairs) the
+        fast excess is about 1.6% of bursts within 0.2 s (17% of the pairs above 3 standard deviations), so it is at least of the order of 1%, with low power.
+      - Real pulse replies follow the group, not distance (fs369 organoids 1 and 2, groups from the quiet hours): same group 1.4–3.0 spikes at 200 and 283 µm, other group 0.09 and 0.36 (the two organoids) at 200 µm and
+        0.00–0.03 beyond. The earlier "replies stop beyond 283 µm" was a property of groups of that size.
+      - In the closed-group model the leak comes from the pulse, not from links or distance. Cross-group pairs where the pulse directly hits no neuron of the target group reply 0.25 on average (100 pairs), with 1–20 hits 1.48
+        (23 pairs), with more 1.3–1.7, about as much as same-group pairs (1.07). So a small number of hit neurons is enough for a near-full reply (the count uses a rough threshold). Letting each electrode touch only neurons of its own group (a stand-in for a
+        gap between groups; `drive` alone is enough, recording does not matter) removes it: cross replies 0.00–0.05, far 0.04, held-out wires at 200 ms kept in 4 of 4 organoids, own 1.5 and crossed 0.05
+        (real about 2 and 0.04). One seed, 4 organoids, no calm reading.
+      - Correction to the first test's wires reading. In the un-isolated 3-group model (seed 0) 4 of the 8 wires at 200 ms, chosen by F4's rule, and all 8 chosen at 1 s (chosen without the noise test), joined electrodes of different groups, that is, they used the
+        leak. The 4–6 of 8 organoids with wires in the first test are largely an artefact of the leak, not a sign of separate groups. In real recordings the wires use same-group pairs.
+      - What is still wrong: at 1 s gaps the same-group reply is too weak (0.26–0.43 at 200 and 283 µm; the un-isolated model has the same weakness, 0.37–0.45, hidden by cross-group replies), and wires at 1 s are kept in 0 of 4
+        organoids with isolation. Real same-group replies do not depend on the gap (fs369 organoids 1 and 2, spikes per pulse: 1.4–1.9 at 150–300 ms, 1.5–1.8 at 300–700 ms, 1.6–1.7 at 0.7–1.5 s; other group 0.03–0.10 at all), and real wires hold at every gap. The cause is not known; one guess is that the neurons hit directly are refractory during the 14–60 ms window.
   - Electrodes: a mapping pass with plasticity off stimulates each electrode 38 times, 200 ms apart, with the task
     pulse (2 pulses 10 ms apart, 4 µA × 200 µs). In each organoid two inputs and two outputs are chosen. Both own
     pairs must respond (≥ 0.1 spikes per pulse and > 3 SE), each own gain must be ≥ 2× either crossed gain, and

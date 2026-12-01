@@ -1044,6 +1044,10 @@ def test_structure_arms_change_only_what_they_name():
     assert so.params_for("reach40_x2", base) == {"k_pc": 0.5, "stim_length_um": 40.0, "length_um": 250.0}
     assert so.params_for("g5_l05_reach40_x2", base)["groups"] == 5
     assert len(so.ARMS) == 16 and base["k_pc"] == 0.25
+    assert not set(so.ARMS) & set(so.SECOND) and set(so.FIRST_KEPT) <= set(so.ARMS)
+    assert so.params_for("g3_l01_reach55_x2", base) == base | {"groups": 3, "group_link": 0.01, "stim_length_um": 55.0, "k_pc": 0.5}
+    strict = so.strict_replies({"replies": {"200": {"near": 0.5, "far": -0.2}, "1000": {"near": 0.5, "far": 0.04}, "x": {"near": 0.2, "far": 0.0}}})
+    assert strict == {"200": False, "1000": True, "x": False}
 
 
 def test_structure_reading_compares_an_arm_with_the_base():

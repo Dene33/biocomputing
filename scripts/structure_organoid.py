@@ -49,9 +49,19 @@ ARMS = {
     "inh_60_250": {"length_um": 60.0, "length_inh_um": 250.0},
     "inh_60_250_reach40": {"length_um": 60.0, "length_inh_um": 250.0, "stim_length_um": 40.0},
 }
-ALL_ARMS = ARMS
+SECOND = {
+    "g3_l0_reach70": {"groups": 3, "group_link": 0.0, "stim_length_um": 70.0},
+    "g3_l0_reach55_x2": {"groups": 3, "group_link": 0.0, "stim_length_um": 55.0, "k_pc": 2.0},
+    "g3_l01": {"groups": 3, "group_link": 0.01},
+    "g3_l02": {"groups": 3, "group_link": 0.02},
+    "g3_l01_reach55_x2": {"groups": 3, "group_link": 0.01, "stim_length_um": 55.0, "k_pc": 2.0},
+    "g5_l01_reach55_x2": {"groups": 5, "group_link": 0.01, "stim_length_um": 55.0, "k_pc": 2.0},
+}
+ALL_ARMS = ARMS | SECOND
+FIRST_KEPT = ("base", "g3_l0", "g5_l0", "g3_l0_reach40_x2", "g5_l0_reach40")
 SETS = {
     "first": (list(ARMS), "g5_l05_reach40_x2", "structure.json"),
+    "second": ([*FIRST_KEPT, *SECOND], "g3_l01_reach55_x2", "structure2.json"),
 }
 GATE = dict(grouped_min=4, whole_max=2, within_min=0.57, between_max=0.23, near_min=0.3, far_share=0.1, spont_slack=1,
             rate_ratio=(0.5, 2.0), wires_min=4)
@@ -390,6 +400,11 @@ def run(out: Path, workers: int, smoke: bool, score_only: bool, arms: list[str])
             "wall_s": {n: [r["wall_s"] for r in v] for n, v in done.items()}}
 
 
+def strict_replies(reading: dict, g=GATE) -> dict:
+    return {k: bool(v["near"] >= g["near_min"] and abs(v["far"]) <= g["far_share"] * v["near"])
+            for k, v in reading.get("replies", {}).items()}
+
+
 def table(res: dict) -> str:
     lines = [f"{'arm':20s} passes  groups2+ whole within between | near far(200ms) share | keeps 200/1000 | Hz spont"]
     for n in res["order"]:
@@ -409,8 +424,9 @@ def main():
     ap.add_argument("--smoke", action="store_true")
     ap.add_argument("--score-only", action="store_true")
     ap.add_argument("--arms", nargs="*", default=None)
+    ap.add_argument("--second", action="store_true")
     a = ap.parse_args()
-    which = "first"
+    which = next((k for k in ("second",) if getattr(a, k)), "first")
     import faulthandler
 
     faulthandler.register(signal.SIGUSR1)
@@ -423,8 +439,12 @@ def main():
     out.mkdir(parents=True, exist_ok=True)
     print(json.dumps({"start": time.strftime("%Y-%m-%d %H:%M:%S"), "smoke": a.smoke, "workers": a.workers}), flush=True)
     res = run(out, a.workers, a.smoke, a.score_only, arms)
+    if a.second:
+        res["strict_replies"] = {n: strict_replies(r) for n, r in res["readings"].items()}
     (out / SETS[which][2]).write_text(json.dumps(res, indent=1, default=str))
     print(table(res), flush=True)
+    if a.second:
+        print(json.dumps({"strict_replies": res["strict_replies"]}), flush=True)
     print(json.dumps({"real": res["real"], "missing": res["missing"], "order": res["order"][:6]}, indent=1), flush=True)
 
 

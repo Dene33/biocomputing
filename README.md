@@ -172,6 +172,8 @@ uv run scripts/launch.py --mps --unit bio-f4 --log outputs/drift_organoid/run.lo
     python -I scripts/drift_organoid.py --workers 3                                   # F4, only if F3 passed
 uv run scripts/launch.py --mps --unit bio-structure --log outputs/structure_organoid/run.log -- \
     python -I scripts/structure_organoid.py --workers 3                               # structure pre-test (~2.8 h)
+uv run scripts/launch.py --mps --unit bio-structure2 --log outputs/structure_organoid/run2.log -- \
+    python -I scripts/structure_organoid.py --second --workers 3                      # second pre-test, 12 runs (~1.1 h)
 uv run python -I scripts/structure_organoid.py --score-only                          # its readings from the stored runs
 ```
 
@@ -375,7 +377,9 @@ of three models. Its calm test counts spikes in the first 14 ms after a pulse, w
 The cause is structure: real organoids are split into local groups, the model was one network. A pre-test of 16 changes
 (1 December) found that splitting it into unconnected groups gives groups in 8 of 8 organoids, but no change passed all
 four readings (the 4–6 of 8 organoids with separate wires partly used replies leaking into a neighbour group): with a normal pulse reach replies still leak to other
-groups, and with a smaller reach the replies to pulses 200 ms apart are too weak.
+groups, and with a smaller reach the replies to pulses 200 ms apart are too weak. A second pre-test of six settings
+in between (links of 1% and 2% between groups, medium pulses) also found none: even a 1% link joins the groups into one
+network again.
 
 ## Limits of the simulation
 
