@@ -1262,3 +1262,17 @@ def test_structure_recovery_arms_change_only_the_synapses_and_trace_grouped_runs
     pz = dict(so.PROTO)
     assert so.proto_for("base", base, pz, True) is pz and so.proto_for("g3_l0", base, pz, False) is pz
     assert so.proto_for("g3_l0_axon15_rec300", base, pz, True) == pz | {"trace": True}
+
+
+def test_structure_reach_arms_change_only_the_axon_reach():
+    so = load("structure_organoid")
+    arms, smoke, out = so.SETS["reach"]
+    assert out == "reach.json" and smoke in so.REACH and set(arms) - set(so.REACH) == {"base", "g3_l0", "g3_l0_axon15_rec300"}
+    assert sorted(c["axon_reach_um"] for c in so.REACH.values()) == [8.0, 10.0, 12.0]
+    base = {"k_pc": 0.25, "w_inh": -10.0, "stp_u": 0.5, "stp_tau_rec_ms": 2700.0}
+    ref = so.params_for("g3_l0_axon15_rec300", base)
+    for n in so.REACH:
+        p = so.params_for(n, base)
+        assert set(p) == set(ref) and {k for k in p if p[k] != ref[k]} == {"axon_reach_um"}
+    pz = dict(so.PROTO)
+    assert so.proto_for("g3_l0_axon10_rec300", base, pz, True) == pz | {"trace": True}

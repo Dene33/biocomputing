@@ -186,6 +186,8 @@ uv run scripts/launch.py --mps --unit bio-trace --log outputs/structure_organoid
     python -I scripts/structure_organoid.py --trace --workers 3                       # replies per pulse, 6 replayed runs (~35 min)
 uv run scripts/launch.py --mps --unit bio-recovery --log outputs/structure_organoid/recovery.log -- \
     python -I scripts/structure_organoid.py --recovery --workers 3                    # synapse recovery and release, 8 runs (~50 min)
+uv run scripts/launch.py --mps --unit bio-reach --log outputs/structure_organoid/reach.log -- \
+    python -I scripts/structure_organoid.py --reach --workers 3                       # smaller axon reach, recovery 0.3 s, 6 runs (~35 min)
 uv run python -I scripts/structure_organoid.py --score-only                          # its readings from the stored runs
 ```
 
@@ -219,7 +221,7 @@ It also responds to single-electrode stimulation. Bursts end because short-term 
 
 ## Status and findings (26 November 2026)
 
-Built: everything in the layout above, with 115 passing tests. Teacher parity with cyclotron is exact.
+Built: everything in the layout above, with 116 passing tests. Teacher parity with cyclotron is exact.
 
 **Baselines** (`scripts/baselines.py`, 5 seeds, 20 s, 1-step latency):
 
@@ -405,7 +407,10 @@ the old pulse), so from the third pulse 0.2 s apart the group is silent; real or
 on one electrode without fading. With synapse recovery of 0.3 s instead of the fitted 2.8 s (`--recovery`, 2 December) the
 axon pulse's replies hold over repeated pulses, 8 of 8 organoids keep wires inside one group and all 5 spontaneous measures
 are in range, but replies are about twice the real ones and 3 of 64 electrodes on group borders leak into the next group
-(other-group 0.31 at 200 ms). No refit has been started.
+(other-group 0.31 at 200 ms). A smaller reach (`--reach`, 2 December) stops that leak at 200 ms: at 12 µm the model meets the
+pre-registered rule for groups (other-group 0.16 at 200 ms and 0.17 at 1 s, same-group 5.1, wires kept in 8 of 8 organoids,
+all inside one group), but replies do not fall toward real strength (2.9–5.1 at 200 ms, 4.5–8.2 at 1 s for 8–12 µm), since
+a smaller pulse only sets the group's burst off later, into the counted window. No refit has been started.
 
 ## Limits of the simulation
 

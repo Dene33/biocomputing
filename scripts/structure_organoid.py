@@ -78,7 +78,11 @@ RECOVERY = {
     f"g3_l0_axon15_rec{r}{tag}": {"groups": 3, "group_link": 0.0, "stim_mode": "axon", "axon_reach_um": 15.0, "stp_tau_rec_ms": float(r)} | u
     for r in (800, 300) for tag, u in (("", {}), ("_u25", {"stp_u": 0.25}))
 }
-ALL_ARMS = ARMS | SECOND | THIRD | FOURTH | FIFTH | RECOVERY
+REACH = {
+    f"g3_l0_axon{r}_rec300": {"groups": 3, "group_link": 0.0, "stim_mode": "axon", "axon_reach_um": float(r), "stp_tau_rec_ms": 300.0}
+    for r in (8, 10, 12)
+}
+ALL_ARMS = ARMS | SECOND | THIRD | FOURTH | FIFTH | RECOVERY | REACH
 FIRST_KEPT = ("base", "g3_l0", "g5_l0", "g3_l0_reach40_x2", "g5_l0_reach40")
 SETS = {
     "first": (list(ARMS), "g5_l05_reach40_x2", "structure.json"),
@@ -88,6 +92,7 @@ SETS = {
     "fifth": (["base", "g3_l0", "g3_l0_gap100", "g3_l0_gap100_reach70_inh85", *FIFTH], "g3_l0_axon15", "structure5.json"),
     "trace": (["g3_l0", "g3_l0_axon15", "g3_l0_axon30"], "g3_l0_axon15", "trace.json"),
     "recovery": (["base", "g3_l0", "g3_l0_axon15", *RECOVERY], "g3_l0_axon15_rec300_u25", "recovery.json"),
+    "reach": (["base", "g3_l0", "g3_l0_axon15_rec300", *REACH], "g3_l0_axon10_rec300", "reach.json"),
 }
 GATE = dict(grouped_min=4, whole_max=2, within_min=0.57, between_max=0.23, near_min=0.3, far_share=0.1, spont_slack=1,
             rate_ratio=(0.5, 2.0), wires_min=4)
@@ -765,10 +770,11 @@ def main():
     ap.add_argument("--fifth", action="store_true")
     ap.add_argument("--trace", action="store_true")
     ap.add_argument("--recovery", action="store_true")
+    ap.add_argument("--reach", action="store_true")
     a = ap.parse_args()
-    which = next((k for k in ("second", "third", "fourth", "fifth", "trace", "recovery") if getattr(a, k)), "first")
-    grouped = which in ("third", "fourth", "fifth", "trace", "recovery")
-    trace = which in ("trace", "recovery")
+    which = next((k for k in ("second", "third", "fourth", "fifth", "trace", "recovery", "reach") if getattr(a, k)), "first")
+    grouped = which in ("third", "fourth", "fifth", "trace", "recovery", "reach")
+    trace = which in ("trace", "recovery", "reach")
     import faulthandler
 
     faulthandler.register(signal.SIGUSR1)

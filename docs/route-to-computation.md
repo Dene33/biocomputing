@@ -1064,6 +1064,42 @@ above:
         and 150 µm did. Release 0.25 raises the rate (2.75–3.29 Hz at 0.8 s, 4.11–4.80 Hz at 0.3 s, where only 2 measures stay in range), as expected for that arm.
       - What it means: with the axon pulse, recovery near 0.3 s gives replies that hold over repeated pulses as real ones do, wires inside one group in 8 of 8 organoids, and a quiet phase in range. What remains is the
         strength: replies about twice the real ones, and the few border electrodes then set off their neighbour group. Whether replies at real strength stop that leak is not measured. Not started.
+  - **Smaller axon reach with synapse recovery 0.3 s (written on 2 December before its first seed; the user's decision of 2 December to run this short test).**
+    `scripts/structure_organoid.py --reach`, base r059_04 with 3 closed groups and no gap, the axon pulse, synapse recovery 0.3 s, release as fitted (0.53), normal inhibition, the same protocol with the recorder on, seeds
+    0 and 1; 3 new arms, 6 runs, about 35 minutes. Stored for reference: base, the cell-body pulse with 3 closed groups (the yardstick for the verdicts), and the 15 µm axon pulse with recovery 0.3 s.
+    - Arms: axon reach 8, 10 and 12 µm (15 µm stored). Only the reach changes. 10 and 12 µm are the user's choice; 8 µm is added at no extra time (two batches of three runs either way).
+    - Count, no runs (on the CPU, the same organoids, seeds 0 and 1): neurons one pulse fires directly, median per electrode, 42–43 at 8 µm, 77–91 at 10 µm, 133–136 at 12 µm, 235–271 at 15 µm. Electrodes (of 64) whose
+      pulse also fires another group's neurons: 1 (1 neuron) at 8 µm, 2 (at most 6) at 10 µm, 3 (at most 9) at 12 µm, 3 (80–198) at 15 µm. At 15 µm those 3 electrodes bring 624–915 other-group spikes per stimulus in
+      the reply window 200 ms apart and the other 61 about 1.
+    - Rule: unchanged (other-group reply at most 0.2 at 200 ms and at 1 s, same-group reply at 200 ms at least 0.8, at least 4 of 8 organoids keep held-out wires at 200 ms, at least 75% of the chosen wires at 200 ms inside one
+      group). Reported beside it: as in the recovery test, plus the other-group spikes per stimulus split into electrodes whose pulse fires another group's neurons and the rest, and the same-group reply against real
+      (1.4–1.9 at 200 ms).
+    - Expected: the quiet phase does not change, since the reach acts only on pulses: electrode rates 1.20 and 1.53 Hz and the spontaneous readings equal the stored 15 µm arm's, so calm stays missed by the rate ratio
+      (0.498). Replies at 200 ms fall with the reach; nearest to real: 10 µm. The other-group reply falls with the other-group neurons fired: 0.2 or less at 8 and 10 µm, unsure at 12 µm. At 8 µm about 40 neurons may not
+      set off the group at every pulse; replies would then be irregular and the wires part fail. Most likely to meet the rule: 10 µm. None may meet it, if a handful of another group's neurons still set it off, or if
+      weaker replies are too irregular for wires.
+    - Result (2 December; 6 runs, 33 minutes; `outputs/structure_organoid/reach.json`, repeated exactly by `--reach --score-only`; 8 organoids per arm). 12 µm meets the rule, the first arm of these short tests to do so.
+      10 µm meets it on two decimals only (other-group reply at 1 s 0.203). Replies did not fall toward real strength: all arms answer 1.5–5 times more than real organoids.
+
+      | pulse, recovery 0.3 s | same-group, 200 ms / 1 s | other-group, 200 ms / 1 s | wires kept, 200 ms / 1 s (of 8) | chosen wires inside one group, 200 ms / 1 s | electrode Hz, seeds 0 and 1 | spontaneous in range (of 5) | rule parts met | original readings passed | verdict |
+      |---|---|---|---|---|---|---|---|---|---|
+      | axons 15 µm (stored) | 4.00 / 2.17 | 0.31 / 0.14 | 8 / 7 | 15 of 16 / 15 of 16 | 1.20, 1.53 | 5 | 4 | groups, wires | steady |
+      | axons 12 µm | 5.12 / 4.45 | 0.16 / 0.17 | 8 / 7 | 16 of 16 / 16 of 16 | 1.20, 1.53 | 5 | 5 | groups, replies, wires | steady |
+      | axons 10 µm | 4.61 / 5.77 | 0.13 / 0.20 | 8 / 8 | 16 of 16 / 16 of 16 | 1.20, 1.53 | 5 | 4 (5 on two decimals) | groups, replies, wires | steady |
+      | axons 8 µm | 2.87 / 8.22 | 0.09 / 0.22 | 6 / 8 | 16 of 16 / 16 of 16 | 1.20, 1.53 | 5 | 4 | groups, replies, wires | tires |
+      | real, fs369 (2 organoids) | 1.4–1.9 / 1.6–1.7 | 0.04–0.10 / 0.04–0.09 | | | | | | | |
+
+      - The quiet phase is the stored 15 µm arm's, as expected (1.195 and 1.525 Hz, 5 of 5 spontaneous measures in range); calm is missed by the rate ratio (0.498) in every arm.
+      - Wrong expectation: replies do not fall with the reach. At 200 ms they are 2.87, 4.61, 5.12 and 4.00 from 8 to 15 µm; at 1 s they rise as the reach shrinks, 8.22, 5.77, 4.45 and 2.17. The recorder shows why: a
+        smaller pulse sets the group off more slowly, so more of its burst lands in the counted window (14–60 ms). At 15 µm the group's excitatory neurons fire 1,696 spikes in the first 14 ms of a first stimulus and 222
+        in the window; at 12 µm 1,117 and 363; at 10 µm 747 and 436; at 8 µm 398 and 648. The reply's size is set by the group's own burst, not by how many neurons the pulse fires.
+      - The leak at 200 ms is gone: the electrodes whose pulse also fires another group's neurons bring −77 to 7 other-group spikes per stimulus (15 µm: 624–915), the rest about 0. 1 s apart the synapses recover fully
+        between stimuli (fired neurons keep 0.96), and the same few electrodes bring 58–330 again, which puts 10 µm at 0.203 and 8 µm at 0.22.
+      - Replies hold over a run at 10 and 12 µm ("steady"; 12 µm: 363, 279, 296 and 433 spikes at the first, second, 3rd–5th and later stimuli 0.2 s apart). At 8 µm the first reply is the biggest (648) and from the
+        sixth on it is 214, just under a third ("tires" by 2 spikes).
+      - What it means: with the axon pulse at 12 µm and recovery 0.3 s the model has 3 separate groups, wires inside one group in 8 of 8 organoids, no leak at 200 ms, replies that hold over repeated pulses, and a quiet
+        phase in range. It does not have real reply strength: 2.4–3.4 times real at 200 ms and 2.6–4.8 times at 1 s, where real replies are the same at both spacings. The pulse's reach does not set that; the group's
+        burst does (synapse strength, inhibition, adaptation, recovery), which also sets the quiet phase. Not started.
   - Electrodes: a mapping pass with plasticity off stimulates each electrode 38 times, 200 ms apart, with the task
     pulse (2 pulses 10 ms apart, 4 µA × 200 µs). In each organoid two inputs and two outputs are chosen. Both own
     pairs must respond (≥ 0.1 spikes per pulse and > 3 SE), each own gain must be ≥ 2× either crossed gain, and
