@@ -1026,6 +1026,44 @@ above:
       - What it means: with the axon pulse the model's short-term settings decide everything after the first pulse, and the fitted ones (release 0.53, recovery 2.8 s, chosen with the cell-body pulse) leave the fired
         neurons spent for seconds, while real organoids keep answering the same electrode. A refit with the axon pulse would have to fit release and recovery against replies to repeated pulses (real: no fade through
         6 or more in a row); a reach near 15 µm puts the first reply in the window, 30 µm does not. Not started.
+  - **Faster synapse recovery and weaker use per pulse, with the 15 µm axon pulse (written on 2 December before its first seed; the user's decision of 2 December to run this short test).**
+    `scripts/structure_organoid.py --recovery`, base r059_04 with 3 closed groups and no gap, the axon pulse at 15 µm, normal inhibition, the same protocol with the recorder on, seeds 0 and 1; 4 new arms, 8 runs, about
+    50 minutes. Stored for reference: base, the cell-body pulse with 3 closed groups (the yardstick for the verdicts), and the 15 µm axon pulse with the fitted synapses.
+    - Arms: synapse recovery 0.8 s and 0.3 s (fitted 2.76 s), each with release as fitted (0.53) and 0.25. Only these two settings change. In this model a spike's strength at rest does not depend on the release (it is divided
+      by it); a lower release wears the synapse less per spike and lets it facilitate more (two pulses 10 ms apart deliver 1.7 times one spike at 0.53, 2.3 times at 0.25).
+    - Arithmetic, no runs: share of a first stimulus's output that the fired neurons still deliver at the sixth stimulus 0.2 s apart, fitted 0.08; 0.8 s 0.25; 0.8 s with 0.25 release 0.38; 0.3 s 0.55; 0.3 s with 0.25 release
+      0.82. 1 s apart: 0.33, 0.75, 0.90, 1.0 and 1.12.
+    - Rule: the gap test's, unchanged (other-group reply at most 0.2 at 200 ms and at 1 s, same-group reply at 200 ms at least 0.8, at least 4 of 8 organoids keep held-out wires at 200 ms, at least 75% of the chosen wires at 200 ms
+      inside one group). Reported beside it: the same-group reply at 1 s, wires at 1 s and how many lie inside one group, the electrode rate per seed (flagged if the seeds differ by more than 2×), the four original readings
+      (calm against the base: rate 0.5–2× and spontaneous measures in range), and from the recorder the group's reply window by place in a run, the fired neurons' synapse resources, and the verdict against the yardstick
+      ("steady" is the hoped-for one here: a first reply at least half the yardstick's, and from the sixth on more than a third of it).
+    - Expected: unlike the last two tests the quiet phase changes, since bursts end by synapse wear: with faster recovery and weaker use they last longer and come more often, the rate rises, most with 0.3 s and 0.25 release,
+      and calm may fail there (above 5.5 Hz) or the spontaneous measures leave their range. The other-group reply stays at 0.1 or less (the groups are closed and the pulse fires another group at 2 of 32 electrodes). Replies to
+      later pulses fall more than the arithmetic says, because the first reply also wears the rest of the group: 0.8 s with fitted release still tires; 0.3 s with either release and 0.8 s with 0.25 release may hold.
+      Most likely to meet the rule: 0.3 s with fitted release; the wires part needs replies that are reliable from pulse to pulse and may still fail. None may meet it.
+    - Result (2 December; 8 runs, 46 minutes; `outputs/structure_organoid/recovery.json`, repeated exactly by `--recovery --score-only`; 8 organoids per arm). No arm meets the rule. Closest: recovery 0.3 s with fitted release,
+      4 of 5 parts, missing only the other-group reply at 200 ms. The stored cell-body runs, replayed with the recorder for the trace test, now also have group readings (first row).
+
+      | pulse, recovery, release | same-group, 200 ms / 1 s | other-group, 200 ms / 1 s | wires kept, 200 ms / 1 s (of 8) | chosen wires inside one group, 200 ms / 1 s | electrode Hz, seeds 0 and 1 | spontaneous in range (of 5) | rule parts met | original readings passed | verdict |
+      |---|---|---|---|---|---|---|---|---|---|
+      | cell bodies, fitted (stored) | 1.02 / 0.42 | 0.82 / 1.12 | 4 / 6 | 6 of 16 / 0 of 16 | 1.30, 1.57 | 4 | 2 | groups, wires, calm | yardstick |
+      | axons 15 µm, fitted (stored) | 0.04 / 0.81 | 0.00 / 0.07 | 0 / 3 | none chosen / 15 of 16 | 1.30, 1.57 | 4 | 2 | groups, calm | tires |
+      | axons 15 µm, 0.8 s, 0.53 | 0.88 / 2.44 | 0.05 / 0.19 | 0 / 7 | none chosen / 15 of 16 | 1.23, 1.47 | 4 | 3 | groups, replies | tires |
+      | axons 15 µm, 0.8 s, 0.25 | 3.86 / 6.20 | 0.24 / 0.43 | 8 / 7 | 16 of 16 / 15 of 16 | 2.75, 3.29 | 4 | 3 | all four | steady |
+      | axons 15 µm, 0.3 s, 0.53 | 4.00 / 2.17 | 0.31 / 0.14 | 8 / 7 | 15 of 16 / 15 of 16 | 1.20, 1.53 | 5 | 4 | groups, wires | steady |
+      | axons 15 µm, 0.3 s, 0.25 | 3.89 / 6.77 | 0.37 / 0.56 | 5 / 6 | 8 of 10 / 16 of 16 | 4.11, 4.80 | 2 | 3 | groups, wires, calm | steady |
+      | real, fs369 (2 organoids) | 1.4–1.9 / 1.6–1.7 | 0.04–0.10 / 0.04–0.09 | | | | | | | |
+
+      - Faster recovery ends the tiring. With 0.3 s and fitted release the group's excitatory reply window gets 222, 213, 300 and 348 spikes at the first, second, 3rd–5th and later stimuli 0.2 s apart, and 199, 174, 174 and 168
+        1 s apart; the fired neurons keep about half their synapse resources (0.49, 0.46, 0.48; arithmetic 0.55 of output). Real organoids also do not fade over a run. With 0.8 s and fitted release the fired neurons keep 0.21–0.27
+        and replies 0.2 s apart are irregular (100 spikes from the sixth on, 0 of 8 organoids keep wires): "tires", as expected.
+      - Replies are now too strong: 3.9–4.0 at 200 ms against real 1.4–1.9. With release 0.25 the group fires long bursts after each pulse (3,600–3,700 spikes 60–200 ms after a first stimulus), and 1 s replies reach 6.2–6.8.
+      - The leak came back with the strong replies, and only from border electrodes: 3 of 64 electrodes fire another group's neurons directly, and each of their stimuli brings 360–1,510 spikes from the other group in the
+        reply window; the other 61 bring about 1 (−6 to 4). Not expected: I wrote 0.1 or less.
+      - Quiet phase: recovery 0.3 s with fitted release keeps the rate (1.20 and 1.53 Hz) and has all 5 spontaneous measures in range; it misses calm only by the rate ratio to the base (0.498, at least 0.5 needed), as gaps of 100
+        and 150 µm did. Release 0.25 raises the rate (2.75–3.29 Hz at 0.8 s, 4.11–4.80 Hz at 0.3 s, where only 2 measures stay in range), as expected for that arm.
+      - What it means: with the axon pulse, recovery near 0.3 s gives replies that hold over repeated pulses as real ones do, wires inside one group in 8 of 8 organoids, and a quiet phase in range. What remains is the
+        strength: replies about twice the real ones, and the few border electrodes then set off their neighbour group. Whether replies at real strength stop that leak is not measured. Not started.
   - Electrodes: a mapping pass with plasticity off stimulates each electrode 38 times, 200 ms apart, with the task
     pulse (2 pulses 10 ms apart, 4 µA × 200 µs). In each organoid two inputs and two outputs are chosen. Both own
     pairs must respond (≥ 0.1 spikes per pulse and > 3 SE), each own gain must be ≥ 2× either crossed gain, and

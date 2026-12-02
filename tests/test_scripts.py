@@ -1248,3 +1248,17 @@ def test_structure_trace_counts_each_pulse_and_leaves_the_run_unchanged():
     stored = {"replies": [1], "wires": [2], "spikes_quiet": 3}
     assert so.replay_check(stored | {"trace": {}}, stored) == {"same": True, "keys": ["spikes_quiet", "replies", "wires"]}
     assert not so.replay_check(stored | {"wires": [9]}, stored)["same"] and so.replay_check(stored, None) is None
+
+
+def test_structure_recovery_arms_change_only_the_synapses_and_trace_grouped_runs():
+    so = load("structure_organoid")
+    arms, smoke, out = so.SETS["recovery"]
+    assert out == "recovery.json" and smoke in so.RECOVERY and set(arms) - set(so.RECOVERY) == {"base", "g3_l0", "g3_l0_axon15"}
+    assert {(c["stp_tau_rec_ms"], c.get("stp_u")) for c in so.RECOVERY.values()} == {(800.0, None), (800.0, 0.25), (300.0, None), (300.0, 0.25)}
+    base = {"k_pc": 0.25, "w_inh": -10.0, "stp_u": 0.5, "stp_tau_rec_ms": 2700.0}
+    for n in so.RECOVERY:
+        p = so.params_for(n, base)
+        assert {k for k in p if p[k] != so.params_for("g3_l0_axon15", base).get(k)} <= {"stp_tau_rec_ms", "stp_u"}
+    pz = dict(so.PROTO)
+    assert so.proto_for("base", base, pz, True) is pz and so.proto_for("g3_l0", base, pz, False) is pz
+    assert so.proto_for("g3_l0_axon15_rec300", base, pz, True) == pz | {"trace": True}

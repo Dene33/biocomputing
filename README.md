@@ -184,6 +184,8 @@ uv run scripts/launch.py --mps --unit bio-structure5 --log outputs/structure_org
     python -I scripts/structure_organoid.py --fifth --workers 3                       # pulse that fires axons, 12 runs (~65 min)
 uv run scripts/launch.py --mps --unit bio-trace --log outputs/structure_organoid/trace.log -- \
     python -I scripts/structure_organoid.py --trace --workers 3                       # replies per pulse, 6 replayed runs (~35 min)
+uv run scripts/launch.py --mps --unit bio-recovery --log outputs/structure_organoid/recovery.log -- \
+    python -I scripts/structure_organoid.py --recovery --workers 3                    # synapse recovery and release, 8 runs (~50 min)
 uv run python -I scripts/structure_organoid.py --score-only                          # its readings from the stored runs
 ```
 
@@ -217,7 +219,7 @@ It also responds to single-electrode stimulation. Bursts end because short-term 
 
 ## Status and findings (26 November 2026)
 
-Built: everything in the layout above, with 114 passing tests. Teacher parity with cyclotron is exact.
+Built: everything in the layout above, with 115 passing tests. Teacher parity with cyclotron is exact.
 
 **Baselines** (`scripts/baselines.py`, 5 seeds, 20 s, 1-step latency):
 
@@ -400,7 +402,10 @@ replies 0.01 or less) but the pulsed group hardly answers (0.04–0.35 at 200 ms
 fires the weaker the reply. Replies per pulse (`--trace`) show why: a fresh axon pulse sets off the group strongly, but
 the same neurons fire at every pulse and their synapses stay spent for seconds (release 0.53, recovery 2.8 s, fitted with
 the old pulse), so from the third pulse 0.2 s apart the group is silent; real organoids answer 6 or more pulses in a row
-on one electrode without fading. No refit has been started.
+on one electrode without fading. With synapse recovery of 0.3 s instead of the fitted 2.8 s (`--recovery`, 2 December) the
+axon pulse's replies hold over repeated pulses, 8 of 8 organoids keep wires inside one group and all 5 spontaneous measures
+are in range, but replies are about twice the real ones and 3 of 64 electrodes on group borders leak into the next group
+(other-group 0.31 at 200 ms). No refit has been started.
 
 ## Limits of the simulation
 
