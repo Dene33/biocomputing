@@ -82,6 +82,7 @@ SETS = {
     "third": (["base", "g3_l0", "g5_l0", *THIRD], "g3_l0_gap100", "structure3.json"),
     "fourth": (["base", "g3_l0_gap100", "g3_l0_gap100_inh70", "g3_l0_gap100_reach70", *FOURTH], "g3_l0_gap100_reach60_inh70", "structure4.json"),
     "fifth": (["base", "g3_l0", "g3_l0_gap100", "g3_l0_gap100_reach70_inh85", *FIFTH], "g3_l0_axon15", "structure5.json"),
+    "trace": (["g3_l0", "g3_l0_axon15", "g3_l0_axon30"], "g3_l0_axon15", "trace.json"),
 }
 GATE = dict(grouped_min=4, whole_max=2, within_min=0.57, between_max=0.23, near_min=0.3, far_share=0.1, spont_slack=1,
             rate_ratio=(0.5, 2.0), wires_min=4)
@@ -252,13 +253,15 @@ def quiet_labels(t_s: np.ndarray, ch: np.ndarray, dur: float, n_ch: int = 8) -> 
     return lab
 
 
-def real_group_replies(quiet_h: float = 19.0, bands=((150, 300), (300, 700), (700, 1500))) -> dict:
+def real_group_replies(quiet_h: float = 19.0, bands=((150, 300), (300, 700), (700, 1500)), runs: bool = False) -> dict:
     rec = FD.load_record(FD.FS["fs369"], "fs369")
     ev = FD.stim_events(rec["st"])
     keep = np.abs(rec["amp"]) <= ART_UV
     t, e = rec["t"][keep], rec["e"][keep]
     n_pulse = ev["keys"].index("nb_stim_pulse")
     out: dict[str, dict[str, list]] = {k: {f"{a}-{b}": [] for a, b in bands} for k in ("same", "cross")}
+    by_run: dict[str, list] = {name: [] for name, _, _ in TRACE_BINS}
+    n_run = dict.fromkeys(by_run, 0)
     used, dist = 0, pair_dist(FS_XY)
     for g in range(4):
         loc = np.right_shift(ev["mask"], 8 * g) & 0xFF
@@ -272,9 +275,9 @@ def real_group_replies(quiet_h: float = 19.0, bands=((150, 300), (300, 700), (70
         gap = np.r_[np.inf, np.diff(tt) / FD.MS]
         after = np.r_[np.diff(tt) / FD.MS, np.inf]
         one = (loc[touch] & (loc[touch] - 1)) == 0
-        def pulses(lo, up):
+        def pulses(lo, up, sel=None):
             use = [j for j, i in enumerate(touch) if one[j] and ev["setting"][i] is not None and after[j] >= 100
-                   and lo <= gap[j] < up and int(ev["setting"][i][n_pulse]) == 2]
+                   and lo <= gap[j] < up and int(ev["setting"][i][n_pulse]) == 2 and (sel is None or sel[j])]
             src = np.array([int(loc[touch[j]]).bit_length() - 1 for j in use], int)
             times, d = tt[use], np.zeros((len(use), 8))
             for r in range(8):
@@ -297,10 +300,26 @@ def real_group_replies(quiet_h: float = 19.0, bands=((150, 300), (300, 700), (70
             for kind in ("same", "cross"):
                 if (v := group_mean(G, n, kind)) is not None:
                     out[kind][f"{a}-{b}"].append(v)
-    return {"source": "FinalSpark (fs369, confidential, finalspark.com, Jordan et al. 2024); groups from the first 19 h before any "
+        if runs:
+            src = np.array([int(x).bit_length() - 1 for x in loc[touch]])
+            pos = np.zeros(len(tt), int)
+            for j in range(1, len(tt)):
+                pos[j] = pos[j - 1] + 1 if gap[j] < 300 and one[j] and one[j - 1] and src[j] == src[j - 1] else 0
+            for name, lo, up in TRACE_BINS:
+                G, _, n = pulses(*bands[0], (pos >= lo) & (pos <= up))
+                n_run[name] += int(n.sum())
+                if (v := group_mean(G, n, "same")) is not None:
+                    by_run[name].append(v)
+    extra = {"same_by_run": {k: [round(min(v), 2), round(max(v), 2)] for k, v in by_run.items() if v},
+             "stimuli_by_run": n_run} if runs else {}
+    return {**extra, "source": "FinalSpark (fs369, confidential, finalspark.com, Jordan et al. 2024); groups from the first 19 h before any "
                       "stimulus, replies 14-60 ms after the pulse minus the 46 ms before, two-pulse stimuli; "
                       "mean over pairs, range over organoids", "organoids": used,
             **{k: {b: [round(min(v), 2), round(max(v), 2)] for b, v in d.items() if v} for k, d in out.items()}}
+
+
+def proto_for(name: str, base: dict, pz: dict, trace: bool) -> dict:
+    return pz | {"trace": True} if trace and params_for(name, base).get("groups", 1) > 1 else pz
 
 
 def params_for(name: str, base: dict) -> dict:
@@ -379,6 +398,116 @@ def direct_reading(rows: list[dict]) -> dict | None:
             "other_max": int(pairs[:, 1].max()), "with_other": int((pairs[:, 1] > 0).sum())}
 
 
+TRACE_WINDOWS = ("pre", "direct", "early", "main", "late")
+TRACE_FIELDS = ("electrode", "stim", "well", "group", "run", *(f"{w}_{p}" for w in TRACE_WINDOWS for p in ("E", "I", "other")),
+                "fired_E", "fired_I", "x_E", "release_E", "adapt_E")
+TRACE_BINS = (("first", 0, 0), ("second", 1, 1), ("3rd-5th", 2, 4), ("6th on", 5, 10**9))
+
+
+class Trace:
+    def __init__(self, dev, lab: np.ndarray, pulse_gap_ms: float):
+        import torch
+
+        c = dev.culture
+        dev.keep_raster = True
+        self.dev, self.c, self.lab, self.G = dev, c, lab, c.cfg.groups
+        well = torch.arange(c.n, device=c.device) // c.cfg.n_neurons
+        self.pop = (well * self.G + c.group.to(c.device).long()) * 2 + (~c.excitatory.bool()).long()
+        self.P = c.cfg.wells * self.G * 2
+        dt = c.cfg.dt_ms
+        self.pulse_steps = [0, int(pulse_gap_ms / dt)]
+        self.ends = [int(round(ms / dt)) for ms in (14.0, 60.0, 200.0)]
+        self.pre_n = int(round(46.0 / dt))
+        self.spans = {"pre": self.pre_n, "early": self.ends[0] - 2, "main": self.ends[1] - self.ends[0], "late": self.ends[2] - self.ends[1]}
+        self.last, self.run, self.maps, self.tail = {}, {}, {}, None
+
+    def _counts(self, raster):
+        import torch
+
+        t, i = raster.nonzero(as_tuple=True)
+        win = torch.full((raster.shape[0],), 4, dtype=torch.long, device=raster.device)
+        win[:self.ends[2]] = 3
+        win[:self.ends[1]] = 2
+        win[:self.ends[0]] = 1
+        win[self.pulse_steps] = 0
+        cnt = torch.bincount(win[t] * self.P + self.pop[i], minlength=5 * self.P).reshape(5, self.P)[:4]
+        return cnt, torch.bincount(self.pop[i[t >= raster.shape[0] - self.pre_n]], minlength=self.P)
+
+    def tail_from(self, raster) -> None:
+        self.tail = self._counts(raster)[1]
+
+    def before(self) -> None:
+        import torch
+
+        c = self.c
+        rel = c.stp_uf if c.cfg.stf_tau_ms else torch.full_like(c.stp_x, c.cfg.stp_u)
+        self.state = (c.stp_x.clone(), rel * c.stp_x, c.i_adapt.clone())
+
+    def after(self, isi: float, s_: int, k: int) -> None:
+        raster = self.dev.last_raster
+        cnt, tail = self._counts(raster)
+        fired = raster[0]
+        fp = self.pop[fired].cpu().numpy()
+        sums = [np.bincount(fp, weights=v[fired].double().cpu().numpy(), minlength=self.P) for v in self.state]
+        nf = np.bincount(fp, minlength=self.P)
+        cnt, pre = cnt.cpu().numpy(), self.tail.cpu().numpy()
+        rows = self.maps.setdefault(f"{isi:.0f}", [])
+        for w in range(self.c.cfg.wells):
+            g = int(self.lab[w, s_])
+            self.run[w] = self.run[w] + 1 if g >= 0 and self.last.get(w) == g else 0
+            self.last[w] = g
+            if g < 0:
+                continue
+            e, i = (w * self.G + g) * 2, (w * self.G + g) * 2 + 1
+            other = [(w * self.G + h) * 2 + x for h in range(self.G) if h != g for x in (0, 1)]
+            three = lambda v: [int(v[e]), int(v[i]), int(v[other].sum())]  # noqa: E731
+            mean = [round(float(s[e] / nf[e]), 4) if nf[e] else None for s in sums]
+            rows.append([s_, k, w, g, self.run[w], *three(pre), *(x for win in range(4) for x in three(cnt[win])),
+                         int(nf[e]), int(nf[i]), *mean])
+        self.tail = tail
+
+    def result(self) -> dict:
+        return {"spans": self.spans, "maps": self.maps}
+
+
+def trace_reading(rows: list[dict]) -> dict | None:
+    if not all("trace" in r for r in rows):
+        return None
+    ix = {k: i for i, k in enumerate(TRACE_FIELDS)}
+    out = {}
+    for isi in rows[0]["trace"]["maps"]:
+        out[isi] = {}
+        for name, lo, hi in TRACE_BINS:
+            es = [(e, r["trace"]["spans"]) for r in rows for e in r["trace"]["maps"][isi] if lo <= e[ix["run"]] <= hi]
+            if not es:
+                continue
+            rep = lambda w, p: round(float(np.mean([e[ix[f"{w}_{p}"]] - e[ix[f"pre_{p}"]] * sp[w] / sp["pre"] for e, sp in es])), 2)  # noqa: E731
+            avg = lambda k: (round(float(np.mean(v)), 4) if (v := [e[ix[k]] for e, _ in es if e[ix[k]] is not None]) else None)  # noqa: E731
+            out[isi][name] = {"n": len(es), **{f"{w}_{p}": rep(w, p) for w in ("early", "main", "late") for p in ("E", "I", "other")},
+                              **{k: avg(k) for k in ("direct_E", "direct_I", "fired_E", "fired_I", "x_E", "release_E", "adapt_E")}}
+    return out
+
+
+def trace_verdict(arm: dict, soma: dict) -> str:
+    a, s = arm["200"], soma["200"]
+    first, first_s = a["first"]["main_E"], s["first"]["main_E"]
+    if first_s <= 0:
+        return "void"
+    if first >= 0.5 * first_s:
+        return "tires" if a["6th on"]["main_E"] <= first / 3 else "steady"
+    return "held down" if a["first"]["early_E"] >= 0.5 * s["first"]["early_E"] else "too weak"
+
+
+REPLAY_KEYS = ("spikes_quiet", "electrode_hz", "wells", "structure", "replies", "wires", "group_replies", "wire_kinds", "direct")
+
+
+def replay_check(row: dict, stored: dict | None) -> dict | None:
+    if stored is None:
+        return None
+    keys = [k for k in REPLAY_KEYS if k in row and k in stored]
+    return {"same": all(row[k] == stored[k] for k in keys), "keys": keys}
+
+
 def wire_kinds(G: np.ndarray, SE: np.ndarray, lab: np.ndarray) -> list[str] | None:
     q = D.choose_quad(G, SE)
     return None if q is None else ["same" if lab[q["enc"][k]] == lab[q["dec"][k]] else "cross" for k in (0, 1)]
@@ -410,6 +539,7 @@ def job_run(job):
     lab = electrode_groups(dev) if grouped else None
     if grouped and dev.mea.axon_dist3 is not None:
         row["direct"] = direct_fired(dev, lab, pz["amp"])
+    tracer = Trace(dev, lab, pz["pulse_gap_ms"]) if grouped and pz.get("trace") else None
     for _ in range(int(round(pz["warm_s"] * 10))):
         dev.step(100.0)
     n_q, t0_ms, ts, chs = int(round(pz["quiet_s"] * 10)), float(c.t_ms), [], []
@@ -439,6 +569,8 @@ def job_run(job):
         row["wires"] = {}
         if grouped:
             row["group_replies"], row["wire_kinds"], row["electrode_groups"] = {}, {}, lab.tolist()
+        if tracer:
+            tracer.tail_from(dev.last_raster)
         for isi, stims in pz["maps"]:
             st_t, st_in, et, ec = [], [], [], []
             for s_ in range(8):
@@ -448,7 +580,11 @@ def job_run(job):
                     at = float(c.t_ms)
                     chans = np.array([8 * w + s_ for w in range(4)] * 2)
                     dev.stimulate(chans, np.array([0.0] * 4 + [pz["pulse_gap_ms"]] * 4), np.full(8, pz["amp"]))
+                    if tracer:
+                        tracer.before()
                     b = dev.step(isi)
+                    if tracer:
+                        tracer.after(isi, s_, k)
                     st_t.append(at)
                     st_in.append(s_)
                     et.append(at + b.times_ms)
@@ -471,6 +607,8 @@ def job_run(job):
             row["replies"][f"{isi:.0f}"], row["wires"][f"{isi:.0f}"] = reps, wires
             if grouped:
                 row["group_replies"][f"{isi:.0f}"], row["wire_kinds"][f"{isi:.0f}"] = by_group, kinds
+        if tracer:
+            row["trace"] = tracer.result()
     g.check(bool(torch.equal(c.w, w_ref)), "weights moved with plasticity off")
     row["wall_s"] = round(time.time() - t_wall, 1)
     p = out / "jobs" / f"{stem}.json"
@@ -530,12 +668,13 @@ def arm_reading(rows: list[dict], base: dict | None, targets: dict, g=GATE) -> d
     return out
 
 
-def run(out: Path, workers: int, smoke: bool, score_only: bool, arms: list[str]) -> dict:
-    pz = PROTO | SMOKE_PROTO if smoke else dict(PROTO)
+def run(out: Path, workers: int, smoke: bool, score_only: bool, arms: list[str], trace: bool = False) -> dict:
+    plain = PROTO | SMOKE_PROTO if smoke else dict(PROTO)
+    pz = plain | {"trace": True} if trace else plain
     model = dict(D.SMOKE_MODEL) if smoke else {}
     seeds = SEEDS[:1] if smoke else SEEDS
     base = dict(D.candidates(False))[BASE]
-    jobs = {(n, s_): (n, params_for(n, base), s_, pz, model, out) for n in arms for s_ in seeds}
+    jobs = {(n, s_): (n, params_for(n, base), s_, proto_for(n, base, plain, trace), model, out) for n in arms for s_ in seeds}
     if not score_only:
         todo = [j for j in jobs.values() if load_row(j) is None]
         if todo:
@@ -556,7 +695,14 @@ def run(out: Path, workers: int, smoke: bool, score_only: bool, arms: list[str])
     real = {"spontaneous": real_spontaneous(), "evoked": real_evoked()} if not smoke else {}
     by_group = {n: r for n, v in done.items() if (r := group_reading(v))}
     direct = {n: r for n, v in done.items() if (r := direct_reading(v))}
-    return {**({"group_readings": by_group} if by_group else {}), **({"direct": direct} if direct else {}), "proto": pz, "seeds": seeds, "gate": GATE,
+    traced = {}
+    if trace:
+        traced["trace"] = {n: r for n, v in done.items() if (r := trace_reading(v))}
+        traced["replay"] = {f"{n}_s{s_}": replay_check(rows[n][i], load_row((n, *jobs[(n, s_)][1:3], plain, *jobs[(n, s_)][4:])))
+                            for n in done if "trace" in jobs[(n, seeds[0])][3] for i, s_ in enumerate(seeds)}
+        soma = traced["trace"].get("g3_l0")
+        traced["verdict"] = {n: trace_verdict(r, soma) for n, r in traced["trace"].items() if soma and n != "g3_l0"}
+    return {**traced, **({"group_readings": by_group} if by_group else {}), **({"direct": direct} if direct else {}), "proto": pz, "seeds": seeds, "gate": GATE,
             "arms": {n: ALL_ARMS[n] for n in arms}, "base": BASE, "real": real,
             "missing": sorted(set(arms) - set(done)), "readings": readings, "order": order,
             "wall_s": {n: [r["wall_s"] for r in v] for n, v in done.items()}}
@@ -590,6 +736,17 @@ def table(res: dict) -> str:
     return "\n".join(lines)
 
 
+def trace_table(res: dict) -> str:
+    cols = ("n", "fired_E", "fired_I", "x_E", "adapt_E", "early_E", "early_I", "main_E", "main_I", "main_other", "late_E")
+    lines = [json.dumps({"replay": res["replay"], "verdict": res["verdict"]})]
+    for n, r in res["trace"].items():
+        for isi, bins in r.items():
+            lines.append(f"{n} {isi} ms  " + " ".join(f"{c:>10s}" for c in cols))
+            for b, v in bins.items():
+                lines.append(f"  {b:12s}" + " ".join(f"{'-' if v[c] is None else round(v[c], 2):>10}" for c in cols))
+    return "\n".join(lines)
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--out", default="outputs/structure_organoid")
@@ -601,31 +758,35 @@ def main():
     ap.add_argument("--third", action="store_true")
     ap.add_argument("--fourth", action="store_true")
     ap.add_argument("--fifth", action="store_true")
+    ap.add_argument("--trace", action="store_true")
     a = ap.parse_args()
-    which = next((k for k in ("second", "third", "fourth", "fifth") if getattr(a, k)), "first")
-    grouped = which in ("third", "fourth", "fifth")
+    which = next((k for k in ("second", "third", "fourth", "fifth", "trace") if getattr(a, k)), "first")
+    grouped = which in ("third", "fourth", "fifth", "trace")
+    trace = which in ("trace",)
     import faulthandler
 
     faulthandler.register(signal.SIGUSR1)
     out = Path(a.out)
     arms = a.arms or SETS[which][0]
     if a.smoke:
-        out, arms = out / "smoke", ["base", SETS[which][1]]
+        out, arms = out / "smoke", ["g3_l0" if trace else "base", SETS[which][1]]
         if not a.score_only:
             shutil.rmtree(out, ignore_errors=True)
     out.mkdir(parents=True, exist_ok=True)
     print(json.dumps({"start": time.strftime("%Y-%m-%d %H:%M:%S"), "smoke": a.smoke, "workers": a.workers}), flush=True)
-    res = run(out, a.workers, a.smoke, a.score_only, arms)
+    res = run(out, a.workers, a.smoke, a.score_only, arms, trace)
     if a.second:
         res["strict_replies"] = {n: strict_replies(r) for n, r in res["readings"].items()}
     if grouped:
-        res["real_group_replies"] = real_group_replies() if not a.smoke else {}
+        res["real_group_replies"] = real_group_replies(runs=trace) if not a.smoke else {}
     (out / SETS[which][2]).write_text(json.dumps(res, indent=1, default=str))
     print(table(res), flush=True)
     if a.second:
         print(json.dumps({"strict_replies": res["strict_replies"]}), flush=True)
     if grouped:
         print(json.dumps({"group_readings": res.get("group_readings", {}), "real": res["real_group_replies"]}, indent=1), flush=True)
+    if trace:
+        print(trace_table(res), flush=True)
     print(json.dumps({"real": res["real"], "missing": res["missing"], "order": res["order"][:6]}, indent=1), flush=True)
 
 

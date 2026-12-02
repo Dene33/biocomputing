@@ -990,6 +990,42 @@ above:
       - Why is not measured. The model was fitted (F3, F3b) with the pulse on cell bodies, so its slow adaptation (1.9 s) and synapse recovery (2.8 s) were tuned to that pulse; with the axon pulse the same neurons fire, all or
         none, at every pulse, a third of their group at 30 µm, inhibitory ones among them. Replies per pulse are not stored, so whether the group answers the first pulses and then tires, or is held down from the start, is not known.
       - What it means: the axon pulse removes the leak, the fault the cell-body pulse could not avoid, but with today's fitted settings the group does not answer it. Nothing further started.
+  - **Why the group does not answer the axon pulse: replies per pulse (written on 2 December before its first seed; the user's decision of 2 December to run the check).**
+    `scripts/structure_organoid.py --trace` replays three stored runs exactly (same settings, seeds 0 and 1, same protocol) and records, for every stimulus and every organoid, what the stimulated electrode's group does: spikes of
+    its excitatory and inhibitory neurons and of the other groups in the 46 ms before, at the two pulses, 0–14 ms after (pulses left out), 14–60 ms after (the reply window) and 60–200 ms after; and, for the excitatory neurons the
+    pulse fires, their synapse resources, release and adaptation just before it. Each stimulus is numbered by its place in a run of stimuli on the same group (the first after a stimulus on another group is the first). 6 runs,
+    about 35 minutes. Arms: the cell-body pulse with 3 closed groups (the yardstick) and axon pulses of 15 and 30 µm, normal inhibition.
+    - Check: the replay must give the stored runs' readings exactly (quiet phase, replies, wires, group replies); the recording only reads. If one differs, nothing else is read.
+    - Rule, on the 200 ms map, own group's excitatory reply 14–60 ms minus the 46 ms before, F at the first stimulus of a run, L from the sixth on, and the cell-body pulse's F as yardstick:
+      - tires: F at least half the yardstick and L at most F/3; the group answers a fresh pulse and then stops, so a refit of the short-term settings with this pulse may help;
+      - held down: F below half the yardstick, but the group's excitatory firing 0–14 ms after the first stimulus at least half the yardstick's; the volley sets the group off at once and silences its reply window, so the pulse must change;
+      - too weak: both below half the yardstick; the volley is too small to set the group off;
+      - steady: F at least half and L above F/3; this contradicts the stored result and would point to an error;
+      - void: the cell-body pulse has no positive first reply.
+    - Expected, from the fitted settings (release 0.53, synapse recovery 2.8 s, facilitation 0.63 s, two pulses 10 ms apart): the fired neurons' synapse resources fall from about 1 to 0.16 before the second stimulus and 0.07 from the
+      third on at 200 ms (release 0.53, 0.13, 0.06), and to 0.37 and then 0.32 at 1 s. So wherever a first reply exists, later ones fall at least threefold. At 30 µm, which fires about 1,450 neurons, a first reply is likely:
+      "tires" (or "held down" if the volley silences the group at once). At 15 µm the volley is a sixth as large: "tires" or "too weak".
+    - Result (2 December; 6 runs, 33 minutes; `outputs/structure_organoid/trace.json`, repeated exactly by `--trace --score-only`). The check passed: all six replays give the stored readings exactly. Verdicts: 15 µm **tires**,
+      30 µm **held down**. Spikes of the pulsed group's excitatory neurons per stimulus, summed over the group, 200 ms map, 8 organoids (first of a run: 37 stimuli; sixth on: 2,247):
+
+      | pulse | fired at each pulse | synapse resources of the fired, before 1st / 2nd / 3rd–5th / 6th on | 0–14 ms, 1st / 2nd / 3rd–5th / 6th on | 14–60 ms (reply window), same | 60–200 ms, 1st |
+      |---|---|---|---|---|---|
+      | cell bodies (yardstick) | 3 or fewer (most of its firing comes 0.5–14 ms later) | not meaningful | 3,240 / 2,222 / 1,143 / 924 | 89 / 142 / 42 / 59 | 272 |
+      | axons 15 µm | 220 | 0.99 / 0.13 / 0.07 / 0.08 | 2,026 / 28 / 0.1 / 22 | 293 / 14 / 0.0 / 4 | 1,067 |
+      | axons 30 µm | 1,100 | 0.99 / 0.12 / 0.07 / 0.07 | 3,875 / 334 / 0.8 / 62 | 17 / 47 / 0.0 / 1 | 1,351 |
+
+      - Between pulses the group's excitatory neurons are silent (0.0–3.2 spikes in the 46 ms before, except just after a first reply), so these counts are the replies themselves.
+      - A fresh axon pulse sets off the whole group. At 15 µm its reply window gets 3.3 times the yardstick's; at 30 µm the group fires at once and again after 60 ms, and the window between is nearly empty (inhibitory neurons 74).
+      - From the third stimulus 0.2 s apart the group is silent: the same neurons still fire at each pulse, but their synapses hold 7% of their resources, as the fitted settings predicted (1, 0.16, 0.07), and no other neuron
+        of the group fires. 1 s apart a third of the resources returns (0.35, then 0.33; predicted 0.37, 0.32) and the reply window gets 27–60 spikes at 15 µm and 9–19 at 30 µm (first 301 and 18).
+      - The cell-body pulse escapes this: it pushes thousands of neurons weakly, and the group fires 924 or more times in the first 14 ms of every stimulus.
+      - Real organoids do not tire this way. In fs369 (FinalSpark), stimuli on the same electrode 150–300 ms after the last one, the 2nd, 3rd–5th and 6th-or-later in a row, get same-group replies of 1.44–1.84, 1.41–1.98 and
+        1.26–1.66 (2 organoids; 3,470, 3,039 and 413 stimuli; the first of a run has too few stimuli to read). This reading was added after the run, not pre-registered; it is computed by `real_group_replies(runs=True)`.
+      - The recorder's float sums were moved from the GPU to the CPU (fixed order) after the run, for the guard test on atomic sums; the smoke runs repeat exactly with the change, and the synapse resources and release are
+        summed exactly in any order.
+      - What it means: with the axon pulse the model's short-term settings decide everything after the first pulse, and the fitted ones (release 0.53, recovery 2.8 s, chosen with the cell-body pulse) leave the fired
+        neurons spent for seconds, while real organoids keep answering the same electrode. A refit with the axon pulse would have to fit release and recovery against replies to repeated pulses (real: no fade through
+        6 or more in a row); a reach near 15 µm puts the first reply in the window, 30 µm does not. Not started.
   - Electrodes: a mapping pass with plasticity off stimulates each electrode 38 times, 200 ms apart, with the task
     pulse (2 pulses 10 ms apart, 4 µA × 200 µs). In each organoid two inputs and two outputs are chosen. Both own
     pairs must respond (≥ 0.1 spikes per pulse and > 3 SE), each own gain must be ≥ 2× either crossed gain, and

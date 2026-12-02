@@ -118,7 +118,8 @@ def test_no_atomic_float_sums_outside_the_reviewed_places():
 
     reviewed = {"src/biocompute/culture/network.py": "the CPU branch of substep (no atomics on the CPU)",
                 "src/biocompute/mea/electrodes.py": "integer spike counts, exact in any order",
-                "scripts/takeover_rerun.py": "numpy on the CPU (bincount with weights): sums in a fixed order"}
+                "scripts/takeover_rerun.py": "numpy on the CPU (bincount with weights): sums in a fixed order",
+                "scripts/structure_organoid.py": "numpy on the CPU (bincount with weights): sums in a fixed order"}
     pat = re.compile(r"index_add_|scatter_add|scatter_reduce|index_reduce|accumulate=True|bincount\([^)]*weights")
     root = SCRIPTS.parent
     found = {str(p.relative_to(root)) for p in [*root.glob("src/**/*.py"), *SCRIPTS.glob("*.py")]
@@ -1186,3 +1187,64 @@ def test_structure_axon_arms_route_the_pulse_setting_to_the_electrodes():
                 assert sum(direct[w][e]) == int(fired[w, e].sum())
     reading = so.direct_reading([{"direct": direct}])
     assert reading["electrodes"] == int((lab >= 0).sum()) and so.direct_reading([{"direct": direct}, {}]) is None
+
+
+def test_structure_trace_counts_each_pulse_and_leaves_the_run_unchanged():
+    import numpy as np
+
+    from biocompute.culture.network import make_config
+    from biocompute.device import SimulatedBiocomputer
+    from biocompute.mea.electrodes import make_mea_config
+
+    so = load("structure_organoid")
+    arms, smoke, out = so.SETS["trace"]
+    assert arms == ["g3_l0", "g3_l0_axon15", "g3_l0_axon30"] and smoke in so.FIFTH and out == "trace.json"
+
+    def build():
+        return SimulatedBiocomputer(make_config("fs_organoid", n_neurons=900, synapses_per_neuron=30, device="cpu", seed=2,
+                                                groups=3, group_link=0.0),
+                                    make_mea_config("fs8", seed=2, stim_mode="axon", axon_reach_um=30.0, stim_current=224.0))
+
+    a, b = build(), build()
+    lab = so.electrode_groups(a)
+    e = next(i for i in range(8) if lab[0, i] >= 0)
+    f = next(i for i in range(8) if lab[0, i] >= 0 and lab[0, i] != lab[0, e])
+    tr = so.Trace(a, lab, 10.0)
+    for d in (a, b):
+        d.step(50.0)
+    tr.tail_from(a.last_raster)
+    c, ix = a.culture, {k: i for i, k in enumerate(so.TRACE_FIELDS)}
+    well = np.arange(c.n) // c.cfg.n_neurons
+    grp, exc = c.group.numpy(), c.excitatory.numpy().astype(bool)
+    for k, s_ in enumerate((e, e, f)):
+        prev = a.last_raster.numpy().copy()
+        x0, a0 = c.stp_x.numpy().copy(), c.i_adapt.numpy().copy()
+        for d in (a, b):
+            d.stimulate(np.array([8 * w + s_ for w in range(4)] * 2), np.array([0.0] * 4 + [10.0] * 4), np.ones(8))
+        tr.before()
+        ba = a.step(200.0)
+        tr.after(200.0, s_, k)
+        bb = b.step(200.0)
+        assert np.array_equal(ba.channels, bb.channels) and np.array_equal(ba.times_ms, bb.times_ms)
+        r = a.last_raster.numpy()
+        row = next(x for x in tr.maps["200"] if x[ix["stim"]] == k and x[ix["well"]] == 0)
+        g = lab[0, s_]
+        own_e, own_i, other = (well == 0) & (grp == g) & exc, (well == 0) & (grp == g) & ~exc, (well == 0) & (grp != g)
+        assert row[ix["group"]] == g and row[ix["run"]] == [0, 1, 0][k]
+        assert row[ix["pre_E"]] == prev[-92:, own_e].sum() and row[ix["pre_other"]] == prev[-92:, other].sum()
+        assert row[ix["direct_E"]] == r[[0, 20]][:, own_e].sum() and row[ix["direct_I"]] == r[[0, 20]][:, own_i].sum()
+        early = np.r_[1:20, 21:28]
+        assert row[ix["early_E"]] == r[early][:, own_e].sum() and row[ix["main_I"]] == r[28:120][:, own_i].sum()
+        assert row[ix["main_other"]] == r[28:120][:, other].sum() and row[ix["late_E"]] == r[120:400][:, own_e].sum()
+        fired = r[0] & own_e
+        assert row[ix["fired_E"]] == fired.sum() > 0
+        assert abs(row[ix["x_E"]] - x0[fired].mean()) < 1e-4 and abs(row[ix["adapt_E"]] - a0[fired].mean()) < 1e-4
+    reading = so.trace_reading([{"trace": tr.result()}])
+    assert {"first", "second"} <= set(reading["200"]) and reading["200"]["second"]["x_E"] < reading["200"]["first"]["x_E"]
+    bins = lambda first, early, late: {"200": {"first": {"main_E": first, "early_E": early}, "6th on": {"main_E": late}}}  # noqa: E731
+    soma = bins(10.0, 20.0, 5.0)
+    assert [so.trace_verdict(bins(*x), soma) for x in ((8, 5, 2), (8, 5, 4), (2, 15, 0), (2, 5, 0))] == ["tires", "steady", "held down", "too weak"]
+    assert so.trace_verdict(soma, bins(0.0, 20.0, 0.0)) == "void"
+    stored = {"replies": [1], "wires": [2], "spikes_quiet": 3}
+    assert so.replay_check(stored | {"trace": {}}, stored) == {"same": True, "keys": ["spikes_quiet", "replies", "wires"]}
+    assert not so.replay_check(stored | {"wires": [9]}, stored)["same"] and so.replay_check(stored, None) is None
