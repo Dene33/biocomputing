@@ -615,3 +615,69 @@ From Liu et al. 2026 (Bristol, run on the Neuroplatform):
 | M1 | Brakes: a heterosynaptic term and a transmitter-induced term (Zenke et al. 2015), rate homeostasis acting within minutes (Zenke et al. 2013), and the human timing rule as an alternative STDP window (Verhoog et al. 2013), on top of B2's untried list | Q3, Q4 | F2, F4 |
 | M2 | Burst machinery: NMDA (exists, off), short-term facilitation and slow adaptation (new), each off by default | Q5 | F2, F3 |
 | S1 | STDP step size near 0.5% per pairing (×0.1 of today's), as the starting range | Verhoog et al. 2013, derived | F4 |
+
+## 6. How an electrode pulse activates neurons
+
+2 December 2026. Read because the structure pre-tests ([route doc](route-to-computation.md#track-f-a-finalspark-shaped-model-whose-connections-change-like-real-ones))
+found the model's pulse leaking into neighbouring groups: it pushes every neuron near the electrode by an amount that
+falls smoothly with distance, and the weak push on hundreds of a neighbouring group's neurons sets that group off.
+Nothing was simulated; one count on the model's wiring is marked **derived**. Where only an abstract or part of a full
+text could be read, the row says so.
+
+**In short.**
+1. **A short pulse fires axons, not cell bodies.** Cell bodies are far harder to fire with short pulses: their chronaxie
+   is about 40 times that of axons (Nowak & Bullier 1998). A 200 µs pulse fires the axons that pass within roughly 15–60 µm of the tip, and their cell bodies, wherever
+   they sit, fire through them.
+2. **So the neurons a pulse fires are sparse and scattered**, up to hundreds of µm away, with no strong preference for
+   those nearest the tip (Histed et al. 2009). More current fills in more of them rather than reaching farther.
+3. **Nothing suggests a weak, wide push on cell bodies.** That push is what makes the model leak, and none of these
+   papers shows it.
+4. **What follows the direct spikes is the network:** in human organoids a reply starts about 20 ms after the pulse and
+   lasts about 100 ms, and some units are suppressed (Seseri et al. 2025). In rat cortex a fast excitation is followed by
+   over 100 ms of inhibition (Butovas & Schwarz 2003). Some suppression after a pulse is real; the model's is too strong at
+   1 s gaps (route doc, reply fade).
+5. **No study tested this in organoids.** Whether axons or cell bodies are fired by a pulse has been measured in cortex
+   and dissociated cultures only.
+
+| Source | System | What it shows | Read |
+|---|---|---|---|
+| [Histed, Bonin & Reid, *Neuron* 63:508, 2009](https://pmc.ncbi.nlm.nih.gov/articles/PMC2874753/) | Rat, mouse and cat visual cortex, layer 2/3, two-photon calcium imaging; biphasic pulses, 200 µs per phase, cathode first, 250 Hz trains of 0.1–0.8 s, mostly ≤ 10 µA | Stimulation "reliably activated a sparse, distributed set of neurons", some "hundreds of microns away from the tip", with "no strong bias for neurons near the tip". Raising the current "fills in a large sphere of activated cells" instead of reaching farther. Responses survive synaptic blockers (CNQX, APV), so they are direct. Moving the tip 30 µm almost removes the overlap between activated sets, "indicating that stimulation excited neural processes within a radius of 15 μm". "Impossible to activate a set of cells restricted to a small spatial volume" | Full text in part; the rest from a summary |
+| [Nowak & Bullier, *Exp Brain Res* 118:489, 1998](https://link.springer.com/article/10.1007/s002210050305) and its part I | Rat visual cortex slices | Responses to grey-matter stimulation "result almost exclusively from the activation of axonal branches"; with cell bodies and initial segments blocked they fall by only 15–20%. The chronaxie of cell bodies is 40 times that of axons | Abstracts |
+| [Stieger, Eles, Ludwig & Kozai, *J Neural Eng* 19(2), 2022](https://pmc.ncbi.nlm.nih.gov/articles/PMC9171725/) | Mouse somatosensory cortex, Thy1-GCaMP6s, 12.5 µA, 200 µs, 10 and 100 Hz trains of 30 s | "Neurons within 40–60 µm of the electrode display stable stimulation-induced activity indicative of direct activation"; farther responses are trans-synaptic, followed by inhibition. Activity is "strongly elevated within 400 µm" | Methods and early results in full; the rest from a summary |
+| Stoney, Thompson & Asanuma, *J Neurophysiol* 31:659, 1968 ([PubMed](https://pubmed.ncbi.nlm.nih.gov/5711137/)) | Cat motor cortex, pyramidal tract cells | Threshold rises with the square of distance, I = K·r²; K ranges 100–4,000 µA/mm² by element (Tehovnik 1996). At 200 µs, 10 µA reaches about 100 µm and 100 µA about 450 µm. The square law is an approximation, and Histed et al. challenge the sphere picture | Secondary sources only |
+| [Ronchi et al., *Front Neurosci* 13:208, 2019](https://pmc.ncbi.nlm.nih.gov/articles/PMC6424875/) | Rat cortex, dissociated, 10–30 days, CMOS array, 17.5 µm pitch | The axon initial segment is the easiest site to fire; "individual neurons could be stimulated without eliciting EAPs in neighboring neurons" | Full text |
+| [Seseri et al., bioRxiv 2025.09.01.673532](https://www.biorxiv.org/content/10.1101/2025.09.01.673532v1.full) (preprint) | 7 human cortical organoids, 310 ± 67 days, 4,096-electrode array, 60 µm pitch, bipolar biphasic 30–150 µA, 200 µs, with 4-aminopyridine | Of 417 units, 39% excited, 12% inhibited, 17% both, 32% none. Onset 20 ± 33 ms, duration about 100 ms. Responses weaken with distance (Spearman r = −0.24) and are gone by 2 mm. Lower currents gave more spikes than higher ones. What the pulse fires was not tested | Full text |
+| [Butovas & Schwarz, *J Neurophysiol* 90:3024, 2003](https://scilit.com/publications/2cd85f4446a0450757062a12e12edf19) | Rat somatosensory cortex in vivo, multielectrode recordings | Near-threshold pulses give a fast excitation followed by inhibition lasting over 100 ms, spread over about 1,350 µm | Abstract |
+| Wagenaar, Pine & Potter, *J Neurosci Methods* 138:27, 2004 ([abstract](https://people.biology.ucsd.edu/dwagenaa/abstracts/04-WPP.html)); early and late responses after Jimbo et al. 2000 and Marom & Shahaf 2002, as cited by reviews | Rat cortex, dissociated, MEA | Positive-then-negative biphasic voltage pulses work best at equal peak voltage (FinalSpark's pulses are positive first). Direct replies come within ~20 ms with low jitter; network replies follow with variable latency | Abstract; the full text was unreachable |
+
+### What the model does instead
+
+The model's pulse (`MEA.drive3`) adds to every neuron a current of `stim_current · exp(−d/stim_length_um)`, cut at 5%
+of the peak, for one substep, where d is the distance from the electrode to the cell body. With the fitted reach of
+95 µm this reaches 285 µm. A neighbouring pair across a border gives a median of 438 neurons of the other group more
+than 7% of the peak (route doc, gap test). **Expected** from the chronaxies above, not measured: a 200 µs pulse leaves a cell body it
+does not fire nearly untouched, so this weak push has no real counterpart.
+
+**Derived (CPU count on the model's wiring, seed 0, 3 closed groups, base r059_04; scratch script, not in the repo).**
+If each axon is taken as straight lines from the cell body to its ~100 targets, and a pulse fires the neurons whose axon
+passes within r of the electrode:
+
+| r | own group fired (median per electrode, of ~4,170) | other groups fired, gap 100 µm | other groups fired, no gap | median distance of the fired cell bodies from the electrode |
+|---|---|---|---|---|
+| 15 µm | 227 (5%) | 0 at all 32 electrodes | 0 at 31 of 32 (one: 95) | 168 µm |
+| 30 µm | 1,246 (30%) | 0 at all 32 | 0 at 28 of 32 | 186 µm |
+| 60 µm | 3,370 (81%) | 0 at all 32 | 0 at 23 of 32 | 210 µm |
+
+Because each group's neurons connect only inside the group, and each group's region is convex, its straight axons stay
+inside it. A pulse that fires axons would therefore follow the wiring: it fires scattered neurons of the electrode's own
+group and, unless the electrode sits on a border, none of another. At r = 15 µm the share fired (5%) is close to the
+5–10% Histed et al. saw (7–14 of 136 imaged cells at one site). Straight lines are a crude axon; real axons branch,
+and an organoid is 3D.
+
+### What it hands to the model (proposals; nothing is built)
+
+| # | Item | Source |
+|---|---|---|
+| M3 | A pulse mode that fires, all or none, the neurons whose axon passes within r of the electrode, with r = r₁·√(amplitude) (the square law), a fixed set per electrode, and no push on any other neuron. r₁ fitted in 10–60 µm; optionally a share of those axons, for sparseness. Off by default, so today's model is unchanged bit for bit | Histed 2009, Nowak & Bullier 1998, Stieger 2022, Stoney 1968 |
+| M4 | Keep the post-pulse suppression but judge it in the real window: replies from ~20 ms, lasting ~100 ms | Seseri 2025, Butovas & Schwarz 2003 |
+| R1 | Readings to add: the share of a group fired directly per pulse (a few per cent at threshold), and replies that do not depend on distance within a group | Histed 2009; fs369 replies by group (route doc) |
