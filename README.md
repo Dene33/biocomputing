@@ -178,6 +178,8 @@ uv run scripts/launch.py --mps --unit bio-fade --log outputs/reply_fade/run.log 
     python -I scripts/reply_fade.py --workers 3                                       # reply fade, 18 runs (~35 min)
 uv run scripts/launch.py --mps --unit bio-structure3 --log outputs/structure_organoid/run3.log -- \
     python -I scripts/structure_organoid.py --third --workers 3                       # gap between groups, 14 runs (~1.3 h)
+uv run scripts/launch.py --mps --unit bio-structure4 --log outputs/structure_organoid/run4.log -- \
+    python -I scripts/structure_organoid.py --fourth --workers 3                      # smaller reach, weaker inhibition, 12 runs (~65 min)
 uv run python -I scripts/structure_organoid.py --score-only                          # its readings from the stored runs
 ```
 
@@ -211,7 +213,7 @@ It also responds to single-electrode stimulation. Bursts end because short-term 
 
 ## Status and findings (26 November 2026)
 
-Built: everything in the layout above, with 108 passing tests. Teacher parity with cyclotron is exact.
+Built: everything in the layout above, with 109 passing tests. Teacher parity with cyclotron is exact.
 
 **Baselines** (`scripts/baselines.py`, 5 seeds, 20 s, 1-step latency):
 
@@ -386,7 +388,9 @@ in between (links of 1% and 2% between groups, medium pulses) also found none: e
 network again. Two checks followed (1–2 December). Replies to pulses 1 s apart are too weak because they come too early: the
 group fires three times harder in the first 14 ms, then inhibition and adaptation silence it (`scripts/reply_fade.py`).
 A gap of 50–150 µm between groups (`group_gap_um`) does not stop the leak (other-group replies at 200 ms 0.48–0.71, real
-0.04–0.10), since the pulse's reach still drives hundreds of neurons of a neighbouring group weakly.
+0.04–0.10), since the pulse's reach still drives hundreds of neurons of a neighbouring group weakly. A smaller reach with
+weaker inhibition (2 December) trades one fault for the other: reach 70 µm with 0.85× inhibition passes all four readings
+but still leaks (0.27–0.46), and reaches of 50–60 µm stop the leak but make replies to pulses 200 ms apart unreliable.
 
 ## Limits of the simulation
 

@@ -1142,3 +1142,17 @@ def test_structure_gap_arms_are_new_and_named_for_what_they_change():
         got = so.params_for(name, {"k_pc": 1.0, "w_inh": -10.0, "stim_length_um": 95.0})
         assert got["group_gap_um"] == change["group_gap_um"]
         assert got["w_inh"] == -10.0 * change.get("w_inh", 1.0)
+
+
+def test_structure_reach_inhibition_arms_cover_the_grid_and_reuse_stored_references():
+    so = load("structure_organoid")
+    assert not set(so.FOURTH) & set(so.ARMS | so.SECOND | so.THIRD)
+    grid = {(c["stim_length_um"], c["w_inh"]) for c in so.FOURTH.values()}
+    assert grid == {(r, i) for r in (50.0, 60.0, 70.0) for i in (0.7, 0.85)}
+    for name, change in so.FOURTH.items():
+        assert change["groups"] == 3 and change["group_link"] == 0.0 and change["group_gap_um"] == 100.0
+        got = so.params_for(name, {"k_pc": 1.0, "w_inh": -10.0, "stim_length_um": 95.0})
+        assert got["stim_length_um"] == change["stim_length_um"] and abs(got["w_inh"] + 10.0 * change["w_inh"]) < 1e-9
+    arms, smoke, out = so.SETS["fourth"]
+    assert set(arms) - set(so.FOURTH) <= set(so.ARMS) | set(so.THIRD) and smoke in so.FOURTH and out == "structure4.json"
+    assert len({v[2] for v in so.SETS.values()}) == len(so.SETS)

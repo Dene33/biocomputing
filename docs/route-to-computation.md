@@ -912,6 +912,43 @@ above:
       - Calm: closed groups halve the rate (1.36 Hz against the base's 2.73); the reading asks for at least half, so gaps of 100 and 150 µm miss it narrowly (0.499 and 0.498 of the base).
       - What it means for a refit: in this model, replies follow the group only if the pulse stays inside one group (isolated electrodes) or its reach is small, and with a small reach the group's own reply becomes too weak. A refit would have to fit
         the pulse reach and the strength of a group's reply together, against same-group and other-group replies. Not started.
+  - **Smaller reach with weaker inhibition (written on 2 December before its first seed; the user's decision of 2 December to run this short test).**
+    `scripts/structure_organoid.py --fourth`, base r059_04 with 3 closed groups and a gap of 100 µm, the same protocol, seeds 0 and 1; 6 new arms, 12 runs, about 1 hour; the stored runs of base, gap 100 µm, gap 100 µm with 0.7× inhibition
+    and gap 100 µm with reach 70 µm are reused for reference.
+    - Arms: pulse reach 50, 60 and 70 µm, each with 0.7 and 0.85 times the inhibition. Why: in the gap test a reach of 70 µm kept replies inside the group but too weak, and 0.7× inhibition made them stronger but leaked; in the fade test half
+      the inhibition overshot and made the rate unsteady between seeds.
+    - CPU count, seed 0, no runs: a typical neighbouring pair across a border pushes about 600, 97, 28 and 0 neurons of the other group above 7% of the peak at reaches of 95, 70, 60 and 50 µm (medians); an electrode's own group
+      gets about 2,490, 1,440, 1,000 and 600.
+    - Rule: the gap test's, unchanged (other-group reply at most 0.2 at 200 ms and at 1 s, same-group reply at 200 ms at least 0.8, at least 4 of 8 organoids keep held-out wires at 200 ms, at least 75% of the chosen wires at 200 ms inside
+      one group). Reported beside it, not part of the rule: the same-group reply at 1 s against 0.8 (the fade), wires at 1 s and how many lie inside one group, the electrode rate per seed (flagged unsteady if the two seeds differ by
+      more than 2×), and the four original readings.
+    - Expected: the other-group reply falls with the reach, to 0.1 or less at 50 µm and 0.2 or less at 60 µm, and stays above 0.2 at 70 µm with 0.7× inhibition at 1 s; weaker inhibition raises the same-group reply and the rate;
+      with a reach of 50 µm the same-group reply may fall below 0.8 even with 0.7× inhibition. One or two arms meet the rule, most likely 60 µm with 0.7×; none may.
+    - Result (2 December; 12 runs, 65 minutes; `outputs/structure_organoid/structure4.json`, repeated exactly by `--fourth --score-only`; 8 organoids per arm). No arm meets the rule; three meet 3 of its 5 parts.
+
+      | reach, inhibition | same-group, 200 ms / 1 s | other-group, 200 ms / 1 s | wires kept, 200 ms / 1 s (of 8) | chosen wires inside one group, 200 ms / 1 s | electrode Hz, seeds 0 and 1 | rule parts met | original readings passed |
+      |---|---|---|---|---|---|---|---|
+      | 95 µm, 1× (stored) | 1.00 / 0.38 | 0.58 / 0.83 | 4 / 4 | 6 of 16 / 2 of 14 | 1.31, 1.42 | 2 | groups, wires |
+      | 95 µm, 0.7× (stored) | 1.59 / 1.12 | 0.74 / 1.55 | 5 / 5 | 12 of 16 / 6 of 16 | 1.82, 1.74 | 3 | groups, wires, calm |
+      | 70 µm, 1× (stored) | 0.88 / 1.35 | 0.26 / 0.39 | 2 / 6 | 14 of 14 / 10 of 16 | 1.31, 1.42 | 2 | groups, replies |
+      | 70 µm, 0.85× | 1.18 / 1.82 | 0.27 / 0.46 | 5 / 7 | 11 of 12 / 11 of 16 | 1.47, 1.53 | 3 | all four |
+      | 70 µm, 0.7× | 1.16 / 2.93 | 0.34 / 0.64 | 2 / 8 | 10 of 10 / 14 of 16 | 1.82, 1.74 | 2 | groups, replies, calm |
+      | 60 µm, 0.85× | 0.90 / 2.13 | 0.16 / 0.26 | 0 / 8 | 2 of 2 / 15 of 16 | 1.47, 1.53 | 3 | groups, replies, calm |
+      | 60 µm, 0.7× | 1.14 / 3.56 | 0.15 / 0.39 | 0 / 8 | none chosen / 14 of 14 | 1.82, 1.74 | 2 | groups, replies, calm |
+      | 50 µm, 0.85× | 0.78 / 2.08 | 0.11 / 0.13 | 0 / 7 | none chosen / 14 of 14 | 1.47, 1.53 | 2 | groups, replies, calm |
+      | 50 µm, 0.7× | 1.05 / 3.44 | −0.02 / 0.15 | 0 / 3 | none chosen / 10 of 10 | 1.82, 1.74 | 3 | groups, replies, calm |
+      | real, fs369 (2 organoids) | 1.4–1.9 / 1.6–1.7 | 0.04–0.10 / 0.04–0.09 | | | | | |
+
+      - The expectation was partly wrong: no arm meets the rule, and 60 µm with 0.7× meets 2 of 5. As expected, the other-group reply at 200 ms falls with the reach (0.58–0.74 at 95 µm, 0.26–0.34 at 70, 0.15–0.16 at 60, 0.11 or less at 50), but at 1 s it
+        stays above 0.2 except at 50 µm.
+      - Not expected: with a reach of 50–60 µm no organoid keeps wires at 200 ms, and almost no pair counts as responding (0–1.3% of pairs; 23% at 95 µm), although the mean same-group reply is 0.8–1.1. A pair counts only if its mean is above 3 SE;
+        a mean near 1 below 3 SE over 38 pulses means a spread of at least 2 spikes from pulse to pulse, so the group answers some pulses strongly and others hardly at all. Replies per pulse are not stored, so the exact pattern is not known.
+      - At 1 s the fade is reversed: same-group replies 1.8–3.6 (real 1.6–1.7), and wires are kept in 3–8 of 8 organoids, with a reach of 50–60 µm almost all inside one group.
+      - Closest to real: reach 70 µm with 0.85× inhibition, the first arm in these pre-tests to pass all four original readings. Same-group 1.18 / 1.82, wires at 200 ms in 5 of 8 organoids (own 1.95, crossed 0.06), 11 of 12 chosen wires inside one
+        group, rate 1.47 and 1.53 Hz. It misses the rule on the leak: other-group 0.27 at 200 ms and 0.46 at 1 s.
+      - The rate depends on the inhibition only, since the quiet phase comes before any pulse: 1.31–1.42 Hz at 1×, 1.47–1.53 at 0.85×, 1.74–1.82 at 0.7×; no pair of seeds differs by 2×.
+      - What it means: with a smooth pulse the model trades one fault for the other. A reach that gives reliable replies at 200 ms leaks into the neighbouring group; a reach that does not leak gives unreliable replies. Real organoids have
+        reliable replies and no leak. That is a reason to look at how a real pulse reaches neurons (literature first) before a refit. Not started.
   - Electrodes: a mapping pass with plasticity off stimulates each electrode 38 times, 200 ms apart, with the task
     pulse (2 pulses 10 ms apart, 4 µA × 200 µs). In each organoid two inputs and two outputs are chosen. Both own
     pairs must respond (≥ 0.1 spikes per pulse and > 3 SE), each own gain must be ≥ 2× either crossed gain, and

@@ -66,12 +66,17 @@ THIRD = {
     "g3_l0_gap100_inh70": {"groups": 3, "group_link": 0.0, "group_gap_um": 100.0, "w_inh": 0.7},
     "g3_l0_gap100_reach70": {"groups": 3, "group_link": 0.0, "group_gap_um": 100.0, "stim_length_um": 70.0},
 }
-ALL_ARMS = ARMS | SECOND | THIRD
+FOURTH = {
+    f"g3_l0_gap100_reach{r}_inh{i}": {"groups": 3, "group_link": 0.0, "group_gap_um": 100.0, "stim_length_um": float(r), "w_inh": i / 100}
+    for r in (50, 60, 70) for i in (70, 85)
+}
+ALL_ARMS = ARMS | SECOND | THIRD | FOURTH
 FIRST_KEPT = ("base", "g3_l0", "g5_l0", "g3_l0_reach40_x2", "g5_l0_reach40")
 SETS = {
     "first": (list(ARMS), "g5_l05_reach40_x2", "structure.json"),
     "second": ([*FIRST_KEPT, *SECOND], "g3_l01_reach55_x2", "structure2.json"),
     "third": (["base", "g3_l0", "g5_l0", *THIRD], "g3_l0_gap100", "structure3.json"),
+    "fourth": (["base", "g3_l0_gap100", "g3_l0_gap100_inh70", "g3_l0_gap100_reach70", *FOURTH], "g3_l0_gap100_reach60_inh70", "structure4.json"),
 }
 GATE = dict(grouped_min=4, whole_max=2, within_min=0.57, between_max=0.23, near_min=0.3, far_share=0.1, spont_slack=1,
             rate_ratio=(0.5, 2.0), wires_min=4)
@@ -562,9 +567,10 @@ def main():
     ap.add_argument("--arms", nargs="*", default=None)
     ap.add_argument("--second", action="store_true")
     ap.add_argument("--third", action="store_true")
+    ap.add_argument("--fourth", action="store_true")
     a = ap.parse_args()
-    which = next((k for k in ("second", "third") if getattr(a, k)), "first")
-    grouped = which in ("third",)
+    which = next((k for k in ("second", "third", "fourth") if getattr(a, k)), "first")
+    grouped = which in ("third", "fourth")
     import faulthandler
 
     faulthandler.register(signal.SIGUSR1)
