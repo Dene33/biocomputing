@@ -1156,3 +1156,33 @@ def test_structure_reach_inhibition_arms_cover_the_grid_and_reuse_stored_referen
     arms, smoke, out = so.SETS["fourth"]
     assert set(arms) - set(so.FOURTH) <= set(so.ARMS) | set(so.THIRD) and smoke in so.FOURTH and out == "structure4.json"
     assert len({v[2] for v in so.SETS.values()}) == len(so.SETS)
+
+
+def test_structure_axon_arms_route_the_pulse_setting_to_the_electrodes():
+    import torch
+
+    from biocompute.culture.network import make_config
+    from biocompute.device import SimulatedBiocomputer
+    from biocompute.mea.electrodes import make_mea_config
+
+    so, F = load("structure_organoid"), load("fit_organoid")
+    assert not set(so.FIFTH) & set(so.ARMS | so.SECOND | so.THIRD | so.FOURTH)
+    assert {(c["axon_reach_um"], c.get("w_inh", 1.0)) for c in so.FIFTH.values()} == {(r, i) for r in (10.0, 15.0, 30.0) for i in (1.0, 0.85)}
+    arms, smoke, out = so.SETS["fifth"]
+    assert smoke in so.FIFTH and out == "structure5.json" and set(arms) - set(so.FIFTH) <= set(so.ARMS) | set(so.THIRD) | set(so.FOURTH)
+    base = {"k_pc": 0.25, "stim_length_um": 90.0, "w_inh": -10.0, "groups": 3}
+    assert F.configs_of(base) == ({"w_inh": -10.0, "groups": 3}, {"stim_current": 200.0, "stim_length_um": 90.0})
+    culture, mea = F.configs_of(so.params_for("g3_l0_axon15", base))
+    assert "stim_mode" not in culture and mea["stim_mode"] == "axon" and mea["axon_reach_um"] == 15.0
+    dev = SimulatedBiocomputer(make_config("fs_organoid", n_neurons=900, synapses_per_neuron=30, device="cpu", seed=2,
+                                           groups=3, group_link=0.0),
+                               make_mea_config("fs8", seed=2, stim_mode="axon", axon_reach_um=30.0))
+    lab = so.electrode_groups(dev)
+    direct = so.direct_fired(dev, lab, 1.0)
+    fired = dev.mea.axon_fired(torch.ones(32))
+    for w in range(4):
+        for e in range(8):
+            if direct[w][e] is not None:
+                assert sum(direct[w][e]) == int(fired[w, e].sum())
+    reading = so.direct_reading([{"direct": direct}])
+    assert reading["electrodes"] == int((lab >= 0).sum()) and so.direct_reading([{"direct": direct}, {}]) is None

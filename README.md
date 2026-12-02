@@ -15,7 +15,7 @@ The culture drives **all 23 joints of Asimov 1 at 50 Hz** in MuJoCo. Two ways to
 | `src/biocompute/culture/network.py` | `OrganoidCulture`: Izhikevich neurons (Izhikevich 2003; 80 % excitatory RS/IB/CH, 20 % inhibitory FS/LTS), a flattened organoid lying on the array, distance-dependent sparse connectivity with axonal delays, Tsodyks–Markram short-term depression, Poisson background, optional slow NMDA-type excitation (`nmda_ratio`, gated by the magnesium block, Jahr & Stevens 1990), optional short-term facilitation (`stf_tau_ms`; a rested synapse still releases U, as in Markram et al. 1998) and slow spike-frequency adaptation (`adapt_inc`, `tau_adapt_ms`). Preset `fs_organoid`: 4 organoids of 10,000 neurons, each a 350 µm disc 150 µm thick (a ~500 µm ball flattened on the array), like one FinalSpark MEA. `wells=K`: K independent organoids, as on a multi-well plate. Torch, CPU or GPU (synaptic delivery as one sparse matrix–vector product per 0.5 ms substep, 32-bit indices; on the GPU the neuron update is one Triton kernel, `culture/fused.py`, equal bit for bit to the torch step, which `fused = False` restores), seeded. |
 | `src/biocompute/culture/plasticity.py` | `STDP` (additive, or weight-dependent with `multiplicative=True`; optional inhibitory plasticity with `istdp_eta`, Vogels et al. 2011), `RewardSTDP` (eligibility trace plus a global reward, Izhikevich 2007: an in-silico upper bound, since no such signal can be delivered through electrodes), forgetting towards baseline weights, `SynapticScaling` (per-neuron homeostatic scaling, Turrigiano 2008, bl1's rule with two fixes: each neuron's own resting rate as target, and the exact exponential step instead of bl1's Euler step, which goes negative far above target), `Chain` (several rules in order), rest. Track F's options, all off by default: on `STDP`, a triplet term (`triplet_tau_ms`, Pfister & Gerstner 2006), depression scaled by (rate / target)^p (`bcm_tau_ms`, `bcm_power`, their BCM form), the reversed window of adult human cortex (`reversed`, Verhoog et al. 2013) with an optional fast potentiation term (`fast_a`, `fast_tau_ms`), and inhibitory plasticity on I→E synapses only (`istdp_ie_only`). As separate rules: `Heterosynaptic` (on a neuron's spike, its excitatory inputs move toward their starting weights by β·z³, z its own trace, as in Zenke et al. 2015), `TransmitterInduced` (each presynaptic spike adds δ to its excitatory outputs, Zenke et al. 2015) and `IntrinsicHomeostasis` (each neuron's excitability moves toward its target rate, within ± `max_shift`) |
 | `src/biocompute/culture/aging.py` | Excitability drift and cell loss over days |
-| `src/biocompute/mea/electrodes.py` | MEA: multi-unit detection with distance-dependent probability, false positives, dead channels, stimulation that falls off with distance, rate and amplitude limits, artifact blanking. Presets `mcs60` (60 channels, 200 µm), `grid256`, `hd1024` (MaxWell-like), `fs8` (FinalSpark: 8 electrodes per organoid at 200 µm in rows of 2, 4 and 2, 30 µm across, 4 wells, as the TU Munich record of FinalSpark organoids describes the chips). One grid per well. |
+| `src/biocompute/mea/electrodes.py` | MEA: multi-unit detection with distance-dependent probability, false positives, dead channels, stimulation that falls off with distance (or, with `stim_mode="axon"`, fires every neuron whose axon passes within `axon_reach_um`·√amplitude of the electrode, as short pulses do in cortex; off by default), rate and amplitude limits, artifact blanking. Presets `mcs60` (60 channels, 200 µm), `grid256`, `hd1024` (MaxWell-like), `fs8` (FinalSpark: 8 electrodes per organoid at 200 µm in rows of 2, 4 and 2, 30 µm across, 4 wells, as the TU Munich record of FinalSpark organoids describes the chips). One grid per well. |
 | `src/biocompute/interface/` | Encoders (observation → pulses; amplitude or rate coding; identity, PCA, supervised or random projection), spike features, ridge readout (`LinearReadout`, GPU for thousands of features), trained nonlinear decoder (`MLPReadout`), the fixed motor-map decoder, DishBrain feedback (Kagan et al. 2022: predictable stimulation, 100 Hz for 100 ms on every sensory electrode, for staying up; unpredictable, 5 Hz for 4 s at random electrodes, for a fall) |
 | `src/biocompute/robot/asimov.py` | `AsimovEnv`: Asimov 1 stepped one 20 ms control step at a time, built on cyclotron's `sim2sim` |
 | `src/biocompute/robot/teacher.py` | The trained walking policy (ONNX): the teacher and the ceiling |
@@ -180,6 +180,8 @@ uv run scripts/launch.py --mps --unit bio-structure3 --log outputs/structure_org
     python -I scripts/structure_organoid.py --third --workers 3                       # gap between groups, 14 runs (~1.3 h)
 uv run scripts/launch.py --mps --unit bio-structure4 --log outputs/structure_organoid/run4.log -- \
     python -I scripts/structure_organoid.py --fourth --workers 3                      # smaller reach, weaker inhibition, 12 runs (~65 min)
+uv run scripts/launch.py --mps --unit bio-structure5 --log outputs/structure_organoid/run5.log -- \
+    python -I scripts/structure_organoid.py --fifth --workers 3                       # pulse that fires axons, 12 runs (~65 min)
 uv run python -I scripts/structure_organoid.py --score-only                          # its readings from the stored runs
 ```
 
@@ -213,7 +215,7 @@ It also responds to single-electrode stimulation. Bursts end because short-term 
 
 ## Status and findings (26 November 2026)
 
-Built: everything in the layout above, with 109 passing tests. Teacher parity with cyclotron is exact.
+Built: everything in the layout above, with 113 passing tests. Teacher parity with cyclotron is exact.
 
 **Baselines** (`scripts/baselines.py`, 5 seeds, 20 s, 1-step latency):
 
@@ -391,6 +393,9 @@ A gap of 50–150 µm between groups (`group_gap_um`) does not stop the leak (ot
 0.04–0.10), since the pulse's reach still drives hundreds of neurons of a neighbouring group weakly. A smaller reach with
 weaker inhibition (2 December) trades one fault for the other: reach 70 µm with 0.85× inhibition passes all four readings
 but still leaks (0.27–0.46), and reaches of 50–60 µm stop the leak but make replies to pulses 200 ms apart unreliable.
+A pulse that fires axons, as short pulses do in real tissue (`stim_mode="axon"`, 2 December), stops the leak (other-group
+replies 0.01 or less) but the pulsed group hardly answers (0.04–0.35 at 200 ms, real 1.4–1.9), and the more neurons a pulse
+fires the weaker the reply; the fitted settings were tuned to the old pulse. No refit has been started.
 
 ## Limits of the simulation
 

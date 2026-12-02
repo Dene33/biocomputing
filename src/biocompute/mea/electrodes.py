@@ -24,6 +24,8 @@ class MEAConfig:
     stim_length_um: float = 60.0
     max_amplitude: float = 1.0
     max_rate_hz: float = 200.0
+    stim_mode: str = "soma"
+    axon_reach_um: float = 15.0
 
     dead_fraction: float = 0.0
     seed: int = 0
@@ -47,7 +49,8 @@ def make_mea_config(preset: str = "mcs60", **overrides) -> MEAConfig:
 
 
 class MEA:
-    def __init__(self, cfg: MEAConfig, neuron_pos: torch.Tensor, device: torch.device):
+    def __init__(self, cfg: MEAConfig, neuron_pos: torch.Tensor, device: torch.device,
+                 axons: tuple[torch.Tensor, torch.Tensor] | None = None):
         self.cfg, self.device = cfg, device
         xs = (np.arange(cfg.cols) - (cfg.cols - 1) / 2) * cfg.pitch_um
         ys = (np.arange(cfg.rows) - (cfg.rows - 1) / 2) * cfg.pitch_um
@@ -78,6 +81,13 @@ class MEA:
         drive[drive < 0.05 * cfg.stim_current] = 0.0
         drive[dead] = 0.0
         self.drive3 = drive.to(device)
+        self.axon_dist3 = None
+        if cfg.stim_mode == "axon":
+            if axons is None:
+                raise ValueError("stim_mode 'axon' needs the culture's connections")
+            self.axon_dist3 = self._axon_dist(e, neuron_pos, *axons, dead)
+        elif cfg.stim_mode != "soma":
+            raise ValueError(f"unknown stim_mode {cfg.stim_mode!r}")
         self.gen = torch.Generator(device=device).manual_seed(cfg.seed + 2000)
 
     @property
@@ -92,7 +102,32 @@ class MEA:
     def alive_channels(self) -> np.ndarray:
         return np.flatnonzero(~self.dead)
 
+    def _axon_dist(self, e: torch.Tensor, pos: torch.Tensor, pre: torch.Tensor, post: torch.Tensor,
+                   dead: torch.Tensor) -> torch.Tensor:
+        K, C, N = e.shape[0], e.shape[1], self.neurons_per_well
+        dev = pre.device
+        pos, e = pos.float().to(dev), e.to(dev)
+        out = torch.empty(K, C, N, device=dev)
+        for w in range(K):
+            m = (pre >= w * N) & (pre < (w + 1) * N)
+            src, dst = pre[m].long(), post[m].long()
+            p, v = pos[src], pos[dst] - pos[src]
+            vv = (v * v).sum(1).clamp_min(1e-12)
+            for c in range(C):
+                t = (((e[w, c] - p) * v).sum(1) / vv).clamp(0.0, 1.0)
+                d = (p + t[:, None] * v - e[w, c]).norm(dim=1)
+                soma = (pos[w * N : (w + 1) * N] - e[w, c]).norm(dim=1)
+                out[w, c] = soma.scatter_reduce(0, src - w * N, d, "amin")
+        out[dead.to(dev)] = math.inf
+        return out.to(self.device)
+
+    def axon_fired(self, amplitudes: torch.Tensor) -> torch.Tensor:
+        amps = amplitudes.clamp(0.0, self.cfg.max_amplitude).reshape(self.wells, -1, 1)
+        return self.axon_dist3 < self.cfg.axon_reach_um * amps.sqrt()
+
     def stim_current(self, amplitudes: torch.Tensor) -> torch.Tensor:
+        if self.axon_dist3 is not None:
+            return (self.cfg.stim_current * self.axon_fired(amplitudes).any(1)).reshape(-1).float()
         amps = amplitudes.clamp(0.0, self.cfg.max_amplitude).reshape(self.wells, 1, -1)
         return torch.bmm(amps, self.drive3).reshape(-1)
 

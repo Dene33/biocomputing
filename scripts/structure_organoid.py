@@ -70,13 +70,18 @@ FOURTH = {
     f"g3_l0_gap100_reach{r}_inh{i}": {"groups": 3, "group_link": 0.0, "group_gap_um": 100.0, "stim_length_um": float(r), "w_inh": i / 100}
     for r in (50, 60, 70) for i in (70, 85)
 }
-ALL_ARMS = ARMS | SECOND | THIRD | FOURTH
+FIFTH = {
+    f"g3_l0_axon{r}{tag}": {"groups": 3, "group_link": 0.0, "stim_mode": "axon", "axon_reach_um": float(r)} | inh
+    for r in (10, 15, 30) for tag, inh in (("", {}), ("_inh85", {"w_inh": 0.85}))
+}
+ALL_ARMS = ARMS | SECOND | THIRD | FOURTH | FIFTH
 FIRST_KEPT = ("base", "g3_l0", "g5_l0", "g3_l0_reach40_x2", "g5_l0_reach40")
 SETS = {
     "first": (list(ARMS), "g5_l05_reach40_x2", "structure.json"),
     "second": ([*FIRST_KEPT, *SECOND], "g3_l01_reach55_x2", "structure2.json"),
     "third": (["base", "g3_l0", "g5_l0", *THIRD], "g3_l0_gap100", "structure3.json"),
     "fourth": (["base", "g3_l0_gap100", "g3_l0_gap100_inh70", "g3_l0_gap100_reach70", *FOURTH], "g3_l0_gap100_reach60_inh70", "structure4.json"),
+    "fifth": (["base", "g3_l0", "g3_l0_gap100", "g3_l0_gap100_reach70_inh85", *FIFTH], "g3_l0_axon15", "structure5.json"),
 }
 GATE = dict(grouped_min=4, whole_max=2, within_min=0.57, between_max=0.23, near_min=0.3, far_share=0.1, spont_slack=1,
             rate_ratio=(0.5, 2.0), wires_min=4)
@@ -350,6 +355,30 @@ def replies_by_group(G: np.ndarray, lab: np.ndarray, dist: np.ndarray) -> dict:
     return out
 
 
+def direct_fired(dev, lab: np.ndarray, amp: float) -> list[list[list[int]]]:
+    import torch
+
+    c, m = dev.culture, dev.mea
+    n, k = c.cfg.n_neurons, m.channels_per_well
+    grp = c.group.cpu().numpy().reshape(c.cfg.wells, n)
+    out = []
+    for w in range(c.cfg.wells):
+        amps = torch.zeros(m.n_channels, device=m.axon_dist3.device)
+        amps[w * k:(w + 1) * k] = amp
+        fired = m.axon_fired(amps)[w].cpu().numpy()
+        out.append([[int((fired[e] & (grp[w] == lab[w, e])).sum()), int((fired[e] & (grp[w] != lab[w, e])).sum())]
+                    if lab[w, e] >= 0 else None for e in range(k)])
+    return out
+
+
+def direct_reading(rows: list[dict]) -> dict | None:
+    if not all("direct" in r for r in rows):
+        return None
+    pairs = np.array([e for r in rows for w in r["direct"] for e in w if e is not None])
+    return {"electrodes": len(pairs), "own_median": float(np.median(pairs[:, 0])), "other_mean": round(float(pairs[:, 1].mean()), 2),
+            "other_max": int(pairs[:, 1].max()), "with_other": int((pairs[:, 1] > 0).sum())}
+
+
 def wire_kinds(G: np.ndarray, SE: np.ndarray, lab: np.ndarray) -> list[str] | None:
     q = D.choose_quad(G, SE)
     return None if q is None else ["same" if lab[q["enc"][k]] == lab[q["dec"][k]] else "cross" for k in (0, 1)]
@@ -379,6 +408,8 @@ def job_run(job):
     row = {"name": name, "key": stem, "seed": seed, "params": params, "proto": pz, "rejected": None}
     grouped = c.cfg.groups > 1 and c.cfg.wells == 4
     lab = electrode_groups(dev) if grouped else None
+    if grouped and dev.mea.axon_dist3 is not None:
+        row["direct"] = direct_fired(dev, lab, pz["amp"])
     for _ in range(int(round(pz["warm_s"] * 10))):
         dev.step(100.0)
     n_q, t0_ms, ts, chs = int(round(pz["quiet_s"] * 10)), float(c.t_ms), [], []
@@ -524,7 +555,8 @@ def run(out: Path, workers: int, smoke: bool, score_only: bool, arms: list[str])
     order = sorted((n for n in readings if "checks" in readings[n]), key=lambda n: -len(readings[n]["passes"]))
     real = {"spontaneous": real_spontaneous(), "evoked": real_evoked()} if not smoke else {}
     by_group = {n: r for n, v in done.items() if (r := group_reading(v))}
-    return {**({"group_readings": by_group} if by_group else {}), "proto": pz, "seeds": seeds, "gate": GATE,
+    direct = {n: r for n, v in done.items() if (r := direct_reading(v))}
+    return {**({"group_readings": by_group} if by_group else {}), **({"direct": direct} if direct else {}), "proto": pz, "seeds": seeds, "gate": GATE,
             "arms": {n: ALL_ARMS[n] for n in arms}, "base": BASE, "real": real,
             "missing": sorted(set(arms) - set(done)), "readings": readings, "order": order,
             "wall_s": {n: [r["wall_s"] for r in v] for n, v in done.items()}}
@@ -568,9 +600,10 @@ def main():
     ap.add_argument("--second", action="store_true")
     ap.add_argument("--third", action="store_true")
     ap.add_argument("--fourth", action="store_true")
+    ap.add_argument("--fifth", action="store_true")
     a = ap.parse_args()
-    which = next((k for k in ("second", "third", "fourth") if getattr(a, k)), "first")
-    grouped = which in ("third", "fourth")
+    which = next((k for k in ("second", "third", "fourth", "fifth") if getattr(a, k)), "first")
+    grouped = which in ("third", "fourth", "fifth")
     import faulthandler
 
     faulthandler.register(signal.SIGUSR1)

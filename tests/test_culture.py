@@ -630,6 +630,59 @@ def test_group_gap_keeps_neurons_away_from_the_border_and_changes_nothing_else()
         _organoid(groups=3, group_gap_um=2000.0)
 
 
+def _one_electrode(**kw):
+    from biocompute.mea.electrodes import MEA, MEAConfig
+
+    pos = torch.tensor([[-300.0, 0.0, 10.0], [300.0, 0.0, 10.0], [0.0, 100.0, 0.0], [0.0, 200.0, 0.0], [12.0, 0.0, 0.0]])
+    pre, post = torch.tensor([0, 2], dtype=torch.int32), torch.tensor([1, 3], dtype=torch.int32)
+    cfg = MEAConfig(rows=1, cols=1, skip_corners=False, stim_current=100.0, **kw)
+    return MEA(cfg, pos, torch.device("cpu"), axons=(pre, post))
+
+
+def test_axon_pulse_fires_the_neurons_whose_axon_or_body_passes_the_electrode():
+    m = _one_electrode(stim_mode="axon", axon_reach_um=15.0)
+    assert torch.allclose(m.axon_dist3[0, 0], torch.tensor([10.0, 300.17, 100.0, 200.0, 12.0]), atol=0.01)
+    fired = lambda a: m.stim_current(torch.tensor([a])).tolist()  # noqa: E731
+    assert fired(1.0) == [100.0, 0.0, 0.0, 0.0, 100.0]
+    assert fired(0.5) == [100.0, 0.0, 0.0, 0.0, 0.0]
+    assert fired(0.25) == [0.0] * 5 and fired(0.0) == [0.0] * 5
+
+
+def test_axon_pulse_is_off_by_default_and_refuses_bad_settings():
+    from biocompute.mea.electrodes import MEAConfig
+
+    assert MEAConfig().stim_mode == "soma"
+    m = _one_electrode()
+    assert m.axon_dist3 is None and m.stim_current(torch.tensor([1.0]))[4] > 0
+    with pytest.raises(ValueError):
+        _one_electrode(stim_mode="axons")
+    from biocompute.mea.electrodes import MEA
+
+    with pytest.raises(ValueError):
+        MEA(MEAConfig(rows=1, cols=1, skip_corners=False, stim_mode="axon"), torch.zeros(3, 3), torch.device("cpu"))
+
+
+def test_axon_pulse_stays_inside_closed_groups_with_a_gap():
+    dev = SimulatedBiocomputer(make_config("fs_organoid", n_neurons=1500, synapses_per_neuron=40, device="cpu", seed=5,
+                                           groups=3, group_link=0.0, group_gap_um=100.0),
+                               make_mea_config("fs8", seed=5, stim_mode="axon", axon_reach_um=30.0))
+    c, m, n = dev.culture, dev.mea, dev.culture.cfg.n_neurons
+    used = 0
+    for ch in range(m.n_channels):
+        amps = torch.zeros(m.n_channels)
+        amps[ch] = 1.0
+        hit = m.stim_current(amps).nonzero(as_tuple=True)[0]
+        assert ((hit // n) == ch // 8).all()
+        assert len(c.group[hit].unique()) <= 1
+        used += bool(len(hit))
+        amps[ch] = 0.25
+        assert set(m.stim_current(amps).nonzero(as_tuple=True)[0].tolist()) <= set(hit.tolist())
+    assert used >= 24
+    soma = SimulatedBiocomputer(make_config("fs_organoid", n_neurons=1500, synapses_per_neuron=40, device="cpu", seed=5,
+                                            groups=3, group_link=0.0, group_gap_um=100.0), make_mea_config("fs8", seed=5))
+    assert soma.mea.axon_dist3 is None and torch.equal(soma.mea.drive3, m.drive3)
+
+
 def test_group_link_sets_how_many_connections_cross():
     cross = []
     for link in (0.05, 0.3, 1.0):

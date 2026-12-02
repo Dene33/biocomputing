@@ -1,0 +1,1221 @@
+{
+ "group_readings": {
+  "g3_l0_gap100": {
+   "200": {
+    "same_near": 1.091,
+    "same_mid": 0.802,
+    "same_far": 0.625,
+    "cross_near": 1.399,
+    "cross_mid": 0.811,
+    "cross_far": 0.147,
+    "wires_same_group": "6/16"
+   },
+   "1000": {
+    "same_near": 0.306,
+    "same_mid": 0.536,
+    "same_far": 0.525,
+    "cross_near": 1.37,
+    "cross_mid": 1.355,
+    "cross_far": 0.346,
+    "wires_same_group": "2/14"
+   }
+  },
+  "g3_l0_gap100_reach70_inh85": {
+   "200": {
+    "same_near": 1.2,
+    "same_mid": 1.188,
+    "same_far": 0.711,
+    "cross_near": 0.618,
+    "cross_mid": 0.476,
+    "cross_far": 0.032,
+    "wires_same_group": "11/12"
+   },
+   "1000": {
+    "same_near": 1.804,
+    "same_mid": 1.911,
+    "same_far": 1.462,
+    "cross_near": 1.083,
+    "cross_mid": 0.692,
+    "cross_far": 0.105,
+    "wires_same_group": "11/16"
+   }
+  },
+  "g3_l0_axon10": {
+   "200": {
+    "same_near": 0.215,
+    "same_mid": 0.188,
+    "same_far": -0.164,
+    "cross_near": 0.005,
+    "cross_mid": 0.004,
+    "cross_far": 0.007,
+    "wires_same_group": "0/0"
+   },
+   "1000": {
+    "same_near": 0.695,
+    "same_mid": 0.594,
+    "same_far": 0.3,
+    "cross_near": 0.046,
+    "cross_mid": 0.031,
+    "cross_far": 0.015,
+    "wires_same_group": "3/4"
+   }
+  },
+  "g3_l0_axon10_inh85": {
+   "200": {
+    "same_near": 0.37,
+    "same_mid": 0.284,
+    "same_far": 0.539,
+    "cross_near": -0.002,
+    "cross_mid": -0.005,
+    "cross_far": -0.017,
+    "wires_same_group": "0/0"
+   },
+   "1000": {
+    "same_near": 0.937,
+    "same_mid": 0.872,
+    "same_far": 0.425,
+    "cross_near": 0.082,
+    "cross_mid": 0.046,
+    "cross_far": 0.022,
+    "wires_same_group": "2/2"
+   }
+  },
+  "g3_l0_axon15": {
+   "200": {
+    "same_near": 0.025,
+    "same_mid": 0.056,
+    "same_far": 0.092,
+    "cross_near": 0.013,
+    "cross_mid": 0.004,
+    "cross_far": -0.006,
+    "wires_same_group": "0/0"
+   },
+   "1000": {
+    "same_near": 0.82,
+    "same_mid": 0.822,
+    "same_far": 0.375,
+    "cross_near": 0.158,
+    "cross_mid": 0.082,
+    "cross_far": 0.036,
+    "wires_same_group": "15/16"
+   }
+  },
+  "g3_l0_axon15_inh85": {
+   "200": {
+    "same_near": 0.162,
+    "same_mid": 0.148,
+    "same_far": 0.105,
+    "cross_near": -0.001,
+    "cross_mid": 0.004,
+    "cross_far": -0.029,
+    "wires_same_group": "0/0"
+   },
+   "1000": {
+    "same_near": 1.115,
+    "same_mid": 1.055,
+    "same_far": 0.525,
+    "cross_near": 0.131,
+    "cross_mid": 0.096,
+    "cross_far": 0.028,
+    "wires_same_group": "13/14"
+   }
+  },
+  "g3_l0_axon30": {
+   "200": {
+    "same_near": 0.04,
+    "same_mid": 0.042,
+    "same_far": 0.0,
+    "cross_near": 0.017,
+    "cross_mid": 0.014,
+    "cross_far": 0.0,
+    "wires_same_group": "0/0"
+   },
+   "1000": {
+    "same_near": 0.217,
+    "same_mid": 0.222,
+    "same_far": 0.5,
+    "cross_near": 0.169,
+    "cross_mid": 0.099,
+    "cross_far": 0.042,
+    "wires_same_group": "6/8"
+   }
+  },
+  "g3_l0_axon30_inh85": {
+   "200": {
+    "same_near": 0.043,
+    "same_mid": 0.044,
+    "same_far": 0.033,
+    "cross_near": -0.013,
+    "cross_mid": -0.009,
+    "cross_far": -0.018,
+    "wires_same_group": "0/0"
+   },
+   "1000": {
+    "same_near": 0.288,
+    "same_mid": 0.291,
+    "same_far": 0.475,
+    "cross_near": 0.129,
+    "cross_mid": 0.071,
+    "cross_far": 0.02,
+    "wires_same_group": "5/6"
+   }
+  }
+ },
+ "direct": {
+  "g3_l0_axon10": {
+   "electrodes": 64,
+   "own_median": 79.5,
+   "other_mean": 0.16,
+   "other_max": 6,
+   "with_other": 2
+  },
+  "g3_l0_axon10_inh85": {
+   "electrodes": 64,
+   "own_median": 79.5,
+   "other_mean": 0.16,
+   "other_max": 6,
+   "with_other": 2
+  },
+  "g3_l0_axon15": {
+   "electrodes": 64,
+   "own_median": 255.0,
+   "other_mean": 5.83,
+   "other_max": 198,
+   "with_other": 3
+  },
+  "g3_l0_axon15_inh85": {
+   "electrodes": 64,
+   "own_median": 255.0,
+   "other_mean": 5.83,
+   "other_max": 198,
+   "with_other": 3
+  },
+  "g3_l0_axon30": {
+   "electrodes": 64,
+   "own_median": 1454.5,
+   "other_mean": 33.2,
+   "other_max": 457,
+   "with_other": 9
+  },
+  "g3_l0_axon30_inh85": {
+   "electrodes": 64,
+   "own_median": 1454.5,
+   "other_mean": 33.2,
+   "other_max": 457,
+   "with_other": 9
+  }
+ },
+ "proto": {
+  "warm_s": 30.0,
+  "quiet_s": 600.0,
+  "check_s": 60.0,
+  "maps": [
+   [
+    200.0,
+    38
+   ],
+   [
+    1000.0,
+    20
+   ]
+  ],
+  "pulse_gap_ms": 10.0,
+  "amp": 1.0
+ },
+ "seeds": [
+  0,
+  1
+ ],
+ "gate": {
+  "grouped_min": 4,
+  "whole_max": 2,
+  "within_min": 0.57,
+  "between_max": 0.23,
+  "near_min": 0.3,
+  "far_share": 0.1,
+  "spont_slack": 1,
+  "rate_ratio": [
+   0.5,
+   2.0
+  ],
+  "wires_min": 4
+ },
+ "arms": {
+  "base": {},
+  "g3_l0": {
+   "groups": 3,
+   "group_link": 0.0
+  },
+  "g3_l0_gap100": {
+   "groups": 3,
+   "group_link": 0.0,
+   "group_gap_um": 100.0
+  },
+  "g3_l0_gap100_reach70_inh85": {
+   "groups": 3,
+   "group_link": 0.0,
+   "group_gap_um": 100.0,
+   "stim_length_um": 70.0,
+   "w_inh": 0.85
+  },
+  "g3_l0_axon10": {
+   "groups": 3,
+   "group_link": 0.0,
+   "stim_mode": "axon",
+   "axon_reach_um": 10.0
+  },
+  "g3_l0_axon10_inh85": {
+   "groups": 3,
+   "group_link": 0.0,
+   "stim_mode": "axon",
+   "axon_reach_um": 10.0,
+   "w_inh": 0.85
+  },
+  "g3_l0_axon15": {
+   "groups": 3,
+   "group_link": 0.0,
+   "stim_mode": "axon",
+   "axon_reach_um": 15.0
+  },
+  "g3_l0_axon15_inh85": {
+   "groups": 3,
+   "group_link": 0.0,
+   "stim_mode": "axon",
+   "axon_reach_um": 15.0,
+   "w_inh": 0.85
+  },
+  "g3_l0_axon30": {
+   "groups": 3,
+   "group_link": 0.0,
+   "stim_mode": "axon",
+   "axon_reach_um": 30.0
+  },
+  "g3_l0_axon30_inh85": {
+   "groups": 3,
+   "group_link": 0.0,
+   "stim_mode": "axon",
+   "axon_reach_um": 30.0,
+   "w_inh": 0.85
+  }
+ },
+ "base": "r059_04",
+ "real": {
+  "spontaneous": {
+   "source": "TU Munich organoids, Zenodo 10.5281/zenodo.22755004 (CC-BY 4.0), recorded on FinalSpark's Neuroplatform",
+   "organoids": 44,
+   "too_few_live": 1,
+   "with_groups": 38,
+   "with_two_or_more": 27,
+   "one_whole": 1,
+   "largest_median": 4.0,
+   "within": 0.715,
+   "between": 0.027,
+   "groups": 70,
+   "groups_of_neighbours": 70,
+   "by_distance": {
+    "200": {
+     "mean": 0.377,
+     "n": 320
+    },
+    "283": {
+     "mean": 0.254,
+     "n": 283
+    },
+    "400": {
+     "mean": 0.109,
+     "n": 138
+    },
+    "447": {
+     "mean": 0.087,
+     "n": 210
+    },
+    "600": {
+     "mean": 0.03,
+     "n": 34
+    }
+   }
+  },
+  "evoked": {
+   "source": "FinalSpark (fs369, confidential, finalspark.com, Jordan et al. 2024), two-pulse stimuli at gaps of 150-1500 ms, replies 14-60 ms after the pulse minus the 46 ms before; organoids with a responding share of at least 0.1",
+   "organoids_with_replies": 2,
+   "organoids_stimulated": 4,
+   "near": 0.795,
+   "near_share": 0.527,
+   "mid": 0.477,
+   "mid_share": 0.281,
+   "far": 0.005,
+   "far_share": 0.0
+  }
+ },
+ "missing": [],
+ "readings": {
+  "base": {
+   "structure": {
+    "organoids": 8,
+    "too_few_live": 0,
+    "with_groups": 8,
+    "with_two_or_more": 0,
+    "one_whole": 8,
+    "largest_median": 8.0,
+    "within": 0.962,
+    "between": null,
+    "groups": 8,
+    "groups_of_neighbours": 8
+   },
+   "by_distance": {
+    "200": {
+     "mean": 0.962,
+     "n": 72
+    },
+    "283": {
+     "mean": 0.96,
+     "n": 64
+    },
+    "400": {
+     "mean": 0.959,
+     "n": 32
+    },
+    "447": {
+     "mean": 0.959,
+     "n": 48
+    },
+    "600": {
+     "mean": 0.96,
+     "n": 8
+    }
+   },
+   "replies": {
+    "200": {
+     "near": 1.569,
+     "mid": 0.962,
+     "far": 0.968,
+     "far_share": 0.96,
+     "responding": 0.409
+    },
+    "1000": {
+     "near": 0.72,
+     "mid": 1.178,
+     "far": 2.103,
+     "far_share": 1.0,
+     "responding": 0.781
+    }
+   },
+   "wires": {
+    "200": {
+     "keeps": 1,
+     "found_halves": 11,
+     "own": 1.911,
+     "cross": 1.063
+    },
+    "1000": {
+     "keeps": 2,
+     "found_halves": 16,
+     "own": 2.206,
+     "cross": 0.753
+    }
+   },
+   "electrode_hz": 2.732,
+   "spont_in_range": 3,
+   "checks": {
+    "groups": false,
+    "replies": false,
+    "wires": false,
+    "calm": true
+   },
+   "passes": [
+    "calm"
+   ]
+  },
+  "g3_l0": {
+   "structure": {
+    "organoids": 8,
+    "too_few_live": 0,
+    "with_groups": 8,
+    "with_two_or_more": 8,
+    "one_whole": 0,
+    "largest_median": 3.0,
+    "within": 0.822,
+    "between": 0.035,
+    "groups": 23,
+    "groups_of_neighbours": 23
+   },
+   "by_distance": {
+    "200": {
+     "mean": 0.466,
+     "n": 72
+    },
+    "283": {
+     "mean": 0.244,
+     "n": 64
+    },
+    "400": {
+     "mean": 0.003,
+     "n": 32
+    },
+    "447": {
+     "mean": 0.049,
+     "n": 48
+    },
+    "600": {
+     "mean": -0.003,
+     "n": 8
+    }
+   },
+   "replies": {
+    "200": {
+     "near": 1.474,
+     "mid": 0.927,
+     "far": 0.348,
+     "far_share": 0.398,
+     "responding": 0.31
+    },
+    "1000": {
+     "near": 0.898,
+     "mid": 1.288,
+     "far": 0.716,
+     "far_share": 0.494,
+     "responding": 0.321
+    }
+   },
+   "wires": {
+    "200": {
+     "keeps": 4,
+     "found_halves": 16,
+     "own": 2.003,
+     "cross": 0.692
+    },
+    "1000": {
+     "keeps": 6,
+     "found_halves": 15,
+     "own": 2.541,
+     "cross": 0.244
+    }
+   },
+   "electrode_hz": 1.433,
+   "spont_in_range": 4,
+   "checks": {
+    "groups": true,
+    "replies": false,
+    "wires": true,
+    "calm": true
+   },
+   "passes": [
+    "groups",
+    "wires",
+    "calm"
+   ]
+  },
+  "g3_l0_gap100": {
+   "structure": {
+    "organoids": 8,
+    "too_few_live": 0,
+    "with_groups": 8,
+    "with_two_or_more": 8,
+    "one_whole": 0,
+    "largest_median": 3.0,
+    "within": 0.752,
+    "between": 0.002,
+    "groups": 22,
+    "groups_of_neighbours": 22
+   },
+   "by_distance": {
+    "200": {
+     "mean": 0.378,
+     "n": 72
+    },
+    "283": {
+     "mean": 0.177,
+     "n": 64
+    },
+    "400": {
+     "mean": 0.0,
+     "n": 32
+    },
+    "447": {
+     "mean": 0.03,
+     "n": 48
+    },
+    "600": {
+     "mean": -0.0,
+     "n": 8
+    }
+   },
+   "replies": {
+    "200": {
+     "near": 1.228,
+     "mid": 0.809,
+     "far": 0.158,
+     "far_share": 0.227,
+     "responding": 0.234
+    },
+    "1000": {
+     "near": 0.779,
+     "mid": 1.15,
+     "far": 0.35,
+     "far_share": 0.364,
+     "responding": 0.223
+    }
+   },
+   "wires": {
+    "200": {
+     "keeps": 4,
+     "found_halves": 14,
+     "own": 2.005,
+     "cross": 0.771
+    },
+    "1000": {
+     "keeps": 4,
+     "found_halves": 13,
+     "own": 2.964,
+     "cross": 0.243
+    }
+   },
+   "electrode_hz": 1.363,
+   "spont_in_range": 4,
+   "checks": {
+    "groups": true,
+    "replies": false,
+    "wires": true,
+    "calm": false
+   },
+   "passes": [
+    "groups",
+    "wires"
+   ]
+  },
+  "g3_l0_gap100_reach70_inh85": {
+   "structure": {
+    "organoids": 8,
+    "too_few_live": 0,
+    "with_groups": 8,
+    "with_two_or_more": 8,
+    "one_whole": 0,
+    "largest_median": 3.0,
+    "within": 0.811,
+    "between": 0.01,
+    "groups": 22,
+    "groups_of_neighbours": 22
+   },
+   "by_distance": {
+    "200": {
+     "mean": 0.418,
+     "n": 72
+    },
+    "283": {
+     "mean": 0.198,
+     "n": 64
+    },
+    "400": {
+     "mean": 0.001,
+     "n": 32
+    },
+    "447": {
+     "mean": 0.035,
+     "n": 48
+    },
+    "600": {
+     "mean": 0.003,
+     "n": 8
+    }
+   },
+   "replies": {
+    "200": {
+     "near": 0.941,
+     "mid": 0.654,
+     "far": 0.048,
+     "far_share": 0.131,
+     "responding": 0.053
+    },
+    "1000": {
+     "near": 1.484,
+     "mid": 0.997,
+     "far": 0.136,
+     "far_share": 0.239,
+     "responding": 0.167
+    }
+   },
+   "wires": {
+    "200": {
+     "keeps": 5,
+     "found_halves": 5,
+     "own": 1.947,
+     "cross": 0.063
+    },
+    "1000": {
+     "keeps": 7,
+     "found_halves": 14,
+     "own": 3.066,
+     "cross": 0.141
+    }
+   },
+   "electrode_hz": 1.499,
+   "spont_in_range": 4,
+   "checks": {
+    "groups": true,
+    "replies": true,
+    "wires": true,
+    "calm": true
+   },
+   "passes": [
+    "groups",
+    "replies",
+    "wires",
+    "calm"
+   ]
+  },
+  "g3_l0_axon10": {
+   "structure": {
+    "organoids": 8,
+    "too_few_live": 0,
+    "with_groups": 8,
+    "with_two_or_more": 8,
+    "one_whole": 0,
+    "largest_median": 3.0,
+    "within": 0.822,
+    "between": 0.035,
+    "groups": 23,
+    "groups_of_neighbours": 23
+   },
+   "by_distance": {
+    "200": {
+     "mean": 0.466,
+     "n": 72
+    },
+    "283": {
+     "mean": 0.244,
+     "n": 64
+    },
+    "400": {
+     "mean": 0.003,
+     "n": 32
+    },
+    "447": {
+     "mean": 0.049,
+     "n": 48
+    },
+    "600": {
+     "mean": -0.003,
+     "n": 8
+    }
+   },
+   "replies": {
+    "200": {
+     "near": 0.121,
+     "mid": 0.05,
+     "far": 0.003,
+     "far_share": 0.045,
+     "responding": 0.0
+    },
+    "1000": {
+     "near": 0.407,
+     "mid": 0.171,
+     "far": 0.022,
+     "far_share": 0.165,
+     "responding": 0.029
+    }
+   },
+   "wires": {
+    "200": {
+     "keeps": 0,
+     "found_halves": 0,
+     "own": null,
+     "cross": null
+    },
+    "1000": {
+     "keeps": 0,
+     "found_halves": 0,
+     "own": null,
+     "cross": null
+    }
+   },
+   "electrode_hz": 1.433,
+   "spont_in_range": 4,
+   "checks": {
+    "groups": true,
+    "replies": false,
+    "wires": false,
+    "calm": true
+   },
+   "passes": [
+    "groups",
+    "calm"
+   ]
+  },
+  "g3_l0_axon10_inh85": {
+   "structure": {
+    "organoids": 8,
+    "too_few_live": 0,
+    "with_groups": 8,
+    "with_two_or_more": 8,
+    "one_whole": 0,
+    "largest_median": 3.0,
+    "within": 0.879,
+    "between": 0.058,
+    "groups": 22,
+    "groups_of_neighbours": 22
+   },
+   "by_distance": {
+    "200": {
+     "mean": 0.508,
+     "n": 72
+    },
+    "283": {
+     "mean": 0.279,
+     "n": 64
+    },
+    "400": {
+     "mean": 0.007,
+     "n": 32
+    },
+    "447": {
+     "mean": 0.048,
+     "n": 48
+    },
+    "600": {
+     "mean": 0.001,
+     "n": 8
+    }
+   },
+   "replies": {
+    "200": {
+     "near": 0.205,
+     "mid": 0.067,
+     "far": -0.004,
+     "far_share": 0.068,
+     "responding": 0.0
+    },
+    "1000": {
+     "near": 0.557,
+     "mid": 0.253,
+     "far": 0.031,
+     "far_share": 0.17,
+     "responding": 0.02
+    }
+   },
+   "wires": {
+    "200": {
+     "keeps": 0,
+     "found_halves": 0,
+     "own": null,
+     "cross": null
+    },
+    "1000": {
+     "keeps": 1,
+     "found_halves": 1,
+     "own": 1.6,
+     "cross": 0.1
+    }
+   },
+   "electrode_hz": 1.571,
+   "spont_in_range": 4,
+   "checks": {
+    "groups": true,
+    "replies": false,
+    "wires": false,
+    "calm": true
+   },
+   "passes": [
+    "groups",
+    "calm"
+   ]
+  },
+  "g3_l0_axon15": {
+   "structure": {
+    "organoids": 8,
+    "too_few_live": 0,
+    "with_groups": 8,
+    "with_two_or_more": 8,
+    "one_whole": 0,
+    "largest_median": 3.0,
+    "within": 0.822,
+    "between": 0.035,
+    "groups": 23,
+    "groups_of_neighbours": 23
+   },
+   "by_distance": {
+    "200": {
+     "mean": 0.466,
+     "n": 72
+    },
+    "283": {
+     "mean": 0.244,
+     "n": 64
+    },
+    "400": {
+     "mean": 0.003,
+     "n": 32
+    },
+    "447": {
+     "mean": 0.049,
+     "n": 48
+    },
+    "600": {
+     "mean": -0.003,
+     "n": 8
+    }
+   },
+   "replies": {
+    "200": {
+     "near": 0.02,
+     "mid": 0.017,
+     "far": -0.004,
+     "far_share": 0.068,
+     "responding": 0.0
+    },
+    "1000": {
+     "near": 0.526,
+     "mid": 0.267,
+     "far": 0.044,
+     "far_share": 0.193,
+     "responding": 0.127
+    }
+   },
+   "wires": {
+    "200": {
+     "keeps": 0,
+     "found_halves": 0,
+     "own": null,
+     "cross": null
+    },
+    "1000": {
+     "keeps": 3,
+     "found_halves": 9,
+     "own": 1.113,
+     "cross": 0.263
+    }
+   },
+   "electrode_hz": 1.433,
+   "spont_in_range": 4,
+   "checks": {
+    "groups": true,
+    "replies": false,
+    "wires": false,
+    "calm": true
+   },
+   "passes": [
+    "groups",
+    "calm"
+   ]
+  },
+  "g3_l0_axon15_inh85": {
+   "structure": {
+    "organoids": 8,
+    "too_few_live": 0,
+    "with_groups": 8,
+    "with_two_or_more": 8,
+    "one_whole": 0,
+    "largest_median": 3.0,
+    "within": 0.879,
+    "between": 0.058,
+    "groups": 22,
+    "groups_of_neighbours": 22
+   },
+   "by_distance": {
+    "200": {
+     "mean": 0.508,
+     "n": 72
+    },
+    "283": {
+     "mean": 0.279,
+     "n": 64
+    },
+    "400": {
+     "mean": 0.007,
+     "n": 32
+    },
+    "447": {
+     "mean": 0.048,
+     "n": 48
+    },
+    "600": {
+     "mean": 0.001,
+     "n": 8
+    }
+   },
+   "replies": {
+    "200": {
+     "near": 0.089,
+     "mid": 0.04,
+     "far": -0.026,
+     "far_share": 0.062,
+     "responding": 0.0
+    },
+    "1000": {
+     "near": 0.678,
+     "mid": 0.336,
+     "far": 0.039,
+     "far_share": 0.188,
+     "responding": 0.089
+    }
+   },
+   "wires": {
+    "200": {
+     "keeps": 0,
+     "found_halves": 0,
+     "own": null,
+     "cross": null
+    },
+    "1000": {
+     "keeps": 4,
+     "found_halves": 8,
+     "own": 1.37,
+     "cross": 0.08
+    }
+   },
+   "electrode_hz": 1.571,
+   "spont_in_range": 4,
+   "checks": {
+    "groups": true,
+    "replies": false,
+    "wires": false,
+    "calm": true
+   },
+   "passes": [
+    "groups",
+    "calm"
+   ]
+  },
+  "g3_l0_axon30": {
+   "structure": {
+    "organoids": 8,
+    "too_few_live": 0,
+    "with_groups": 8,
+    "with_two_or_more": 8,
+    "one_whole": 0,
+    "largest_median": 3.0,
+    "within": 0.822,
+    "between": 0.035,
+    "groups": 23,
+    "groups_of_neighbours": 23
+   },
+   "by_distance": {
+    "200": {
+     "mean": 0.466,
+     "n": 72
+    },
+    "283": {
+     "mean": 0.244,
+     "n": 64
+    },
+    "400": {
+     "mean": 0.003,
+     "n": 32
+    },
+    "447": {
+     "mean": 0.049,
+     "n": 48
+    },
+    "600": {
+     "mean": -0.003,
+     "n": 8
+    }
+   },
+   "replies": {
+    "200": {
+     "near": 0.03,
+     "mid": 0.021,
+     "far": 0.0,
+     "far_share": 0.051,
+     "responding": 0.0
+    },
+    "1000": {
+     "near": 0.195,
+     "mid": 0.13,
+     "far": 0.052,
+     "far_share": 0.21,
+     "responding": 0.074
+    }
+   },
+   "wires": {
+    "200": {
+     "keeps": 0,
+     "found_halves": 0,
+     "own": null,
+     "cross": null
+    },
+    "1000": {
+     "keeps": 2,
+     "found_halves": 3,
+     "own": 0.963,
+     "cross": 0.075
+    }
+   },
+   "electrode_hz": 1.433,
+   "spont_in_range": 4,
+   "checks": {
+    "groups": true,
+    "replies": false,
+    "wires": false,
+    "calm": true
+   },
+   "passes": [
+    "groups",
+    "calm"
+   ]
+  },
+  "g3_l0_axon30_inh85": {
+   "structure": {
+    "organoids": 8,
+    "too_few_live": 0,
+    "with_groups": 8,
+    "with_two_or_more": 8,
+    "one_whole": 0,
+    "largest_median": 3.0,
+    "within": 0.879,
+    "between": 0.058,
+    "groups": 22,
+    "groups_of_neighbours": 22
+   },
+   "by_distance": {
+    "200": {
+     "mean": 0.508,
+     "n": 72
+    },
+    "283": {
+     "mean": 0.279,
+     "n": 64
+    },
+    "400": {
+     "mean": 0.007,
+     "n": 32
+    },
+    "447": {
+     "mean": 0.048,
+     "n": 48
+    },
+    "600": {
+     "mean": 0.001,
+     "n": 8
+    }
+   },
+   "replies": {
+    "200": {
+     "near": 0.018,
+     "mid": 0.004,
+     "far": -0.016,
+     "far_share": 0.062,
+     "responding": 0.0
+    },
+    "1000": {
+     "near": 0.217,
+     "mid": 0.126,
+     "far": 0.03,
+     "far_share": 0.205,
+     "responding": 0.065
+    }
+   },
+   "wires": {
+    "200": {
+     "keeps": 0,
+     "found_halves": 0,
+     "own": null,
+     "cross": null
+    },
+    "1000": {
+     "keeps": 2,
+     "found_halves": 3,
+     "own": 1.225,
+     "cross": 0.1
+    }
+   },
+   "electrode_hz": 1.571,
+   "spont_in_range": 4,
+   "checks": {
+    "groups": true,
+    "replies": false,
+    "wires": false,
+    "calm": true
+   },
+   "passes": [
+    "groups",
+    "calm"
+   ]
+  }
+ },
+ "order": [
+  "g3_l0_gap100_reach70_inh85",
+  "g3_l0",
+  "g3_l0_gap100",
+  "g3_l0_axon10",
+  "g3_l0_axon10_inh85",
+  "g3_l0_axon15",
+  "g3_l0_axon15_inh85",
+  "g3_l0_axon30",
+  "g3_l0_axon30_inh85",
+  "base"
+ ],
+ "wall_s": {
+  "base": [
+   990.5,
+   957.7
+  ],
+  "g3_l0": [
+   967.7,
+   994.9
+  ],
+  "g3_l0_gap100": [
+   977.8,
+   971.8
+  ],
+  "g3_l0_gap100_reach70_inh85": [
+   953.3,
+   952.6
+  ],
+  "g3_l0_axon10": [
+   997.2,
+   998.2
+  ],
+  "g3_l0_axon10_inh85": [
+   983.4,
+   978.0
+  ],
+  "g3_l0_axon15": [
+   998.7,
+   998.8
+  ],
+  "g3_l0_axon15_inh85": [
+   992.8,
+   1009.2
+  ],
+  "g3_l0_axon30": [
+   1008.4,
+   992.8
+  ],
+  "g3_l0_axon30_inh85": [
+   989.5,
+   989.2
+  ]
+ },
+ "real_group_replies": {
+  "source": "FinalSpark (fs369, confidential, finalspark.com, Jordan et al. 2024); groups from the first 19 h before any stimulus, replies 14-60 ms after the pulse minus the 46 ms before, two-pulse stimuli; mean over pairs, range over organoids",
+  "organoids": 2,
+  "same": {
+   "150-300": [
+    1.43,
+    1.88
+   ],
+   "300-700": [
+    1.5,
+    1.78
+   ],
+   "700-1500": [
+    1.6,
+    1.72
+   ]
+  },
+  "cross": {
+   "150-300": [
+    0.04,
+    0.1
+   ],
+   "300-700": [
+    0.04,
+    0.08
+   ],
+   "700-1500": [
+    0.04,
+    0.09
+   ]
+  }
+ }
+}

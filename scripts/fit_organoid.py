@@ -45,6 +45,7 @@ SPACE = (
 )
 MEA_KEYS = ("k_pc", "stim_length_um")
 MAX_PC = 800.0
+PULSE_KEYS = ("stim_mode", "axon_reach_um")
 CYCLES = ((2.0, 100.0), (2.0, 200.0), (4.0, 100.0), (4.0, 200.0))
 PROTO = dict(warm_s=10.0, spont_s=600.0, check_s=60.0, isi_ms=200.0, stims=38, pulse_gap_ms=10.0)
 REJECT_HZ = (0.05, 50.0)
@@ -68,8 +69,9 @@ def params_of(u, space=SPACE) -> dict:
 
 
 def configs_of(params: dict) -> tuple[dict, dict]:
-    culture = {k: v for k, v in params.items() if k not in MEA_KEYS}
-    mea = {"stim_current": params["k_pc"] * MAX_PC, "stim_length_um": params["stim_length_um"]}
+    culture = {k: v for k, v in params.items() if k not in MEA_KEYS + PULSE_KEYS}
+    mea = {"stim_current": params["k_pc"] * MAX_PC, "stim_length_um": params["stim_length_um"],
+           **{k: params[k] for k in PULSE_KEYS if k in params}}
     return culture, mea
 
 

@@ -949,6 +949,47 @@ above:
       - The rate depends on the inhibition only, since the quiet phase comes before any pulse: 1.31–1.42 Hz at 1×, 1.47–1.53 at 0.85×, 1.74–1.82 at 0.7×; no pair of seeds differs by 2×.
       - What it means: with a smooth pulse the model trades one fault for the other. A reach that gives reliable replies at 200 ms leaks into the neighbouring group; a reach that does not leak gives unreliable replies. Real organoids have
         reliable replies and no leak. That is a reason to look at how a real pulse reaches neurons (literature first) before a refit. Not started.
+  - **A pulse that fires axons (written on 2 December before its first seed; the user's decision of 2 December to build it and run a short test).**
+    New pulse option `stim_mode="axon"` on the electrodes (default `"soma"`, so today's model is unchanged bit for bit; the five stored results re-score to identical files). A pulse fires, all or none, every neuron whose cell body or
+    axon passes within r = `axon_reach_um`·√amplitude of the electrode, each axon taken as straight lines from the cell body to its targets. A fired neuron gets the fitted peak current (`k_pc`·800) for one substep; no other neuron
+    gets anything. Why: [literature notes, section 6](literature-notes.md#6-how-an-electrode-pulse-activates-neurons).
+    `scripts/structure_organoid.py --fifth`, base r059_04 with 3 closed groups and no gap, the same protocol, seeds 0 and 1; 6 new arms, 12 runs, about 65 minutes. Stored for reference: base, 3 closed groups (pulse on cell bodies, no
+    group readings), gap 100 µm, and gap 100 µm with reach 70 µm and 0.85× inhibition.
+    - Arms: r = 10, 15 and 30 µm, each with normal and 0.85× inhibition.
+    - CPU count, no runs: neurons fired per electrode in its own group, median 91 and 77, 235 and 271, 1,464 and 1,452 at r = 10, 15 and 30 µm (seeds 0 and 1); other groups fired at 0 and 2, 1 and 2, 4 and 5 of 32 electrodes
+      (at most 6, 198 and 457 neurons).
+    - New reading, stored per run: neurons fired directly per electrode, own group and other groups.
+    - Check: the option changes nothing before the first pulse, so the quiet phase of the arms with normal inhibition must repeat the stored 3-group runs exactly (same spike count per seed).
+    - Rule: the gap test's, unchanged (other-group reply at most 0.2 at 200 ms and at 1 s, same-group reply at 200 ms at least 0.8, at least 4 of 8 organoids keep held-out wires at 200 ms, at least 75% of the chosen wires at 200 ms
+      inside one group). Reported beside it: the same-group reply at 1 s against 0.8, wires at 1 s and how many lie inside one group, the electrode rate per seed (flagged if the seeds differ by more than 2×), and the four original
+      readings.
+    - Expected: other-group replies 0.1 or less in every arm, apart from the few electrodes on a border; same-group replies at 200 ms reliable at r = 15 and 30 µm, weaker and less reliable at 10 µm; at 30 µm the first discharge is
+      large, so the 1 s reply may fade again, less so with 0.85× inhibition. Most likely to meet the rule: r = 15 µm with 0.85× inhibition. This is a first try of a new mechanism; none may meet it.
+    - Result (2 December; 12 runs, 66 minutes; `outputs/structure_organoid/structure5.json`, repeated exactly by `--fifth --score-only`; 8 organoids per arm). No arm meets the rule; each meets 2 of its 5 parts, the two on the leak.
+      The check passed: with normal inhibition the quiet phase repeats the stored 3-group runs exactly at every reach (24,969 and 30,065 spikes, seeds 0 and 1; the same well and group readings).
+
+      | pulse, inhibition | same-group, 200 ms / 1 s | other-group, 200 ms / 1 s | wires kept, 200 ms / 1 s (of 8) | chosen wires inside one group, 200 ms / 1 s | electrode Hz, seeds 0 and 1 | rule parts met | original readings passed |
+      |---|---|---|---|---|---|---|---|
+      | cell bodies 95 µm, 1× (stored, no gap) | not read | not read | 4 / 6 | not read | 1.30, 1.57 | | groups, wires, calm |
+      | cell bodies 95 µm, 1×, gap 100 µm (stored) | 1.00 / 0.38 | 0.58 / 0.83 | 4 / 4 | 6 of 16 / 2 of 14 | 1.31, 1.42 | 2 | groups, wires |
+      | cell bodies 70 µm, 0.85×, gap 100 µm (stored) | 1.18 / 1.82 | 0.27 / 0.46 | 5 / 7 | 11 of 12 / 11 of 16 | 1.47, 1.53 | 3 | all four |
+      | axons 10 µm, 1× | 0.19 / 0.65 | 0.01 / 0.03 | 0 / 0 | none chosen / 3 of 4 | 1.30, 1.57 | 2 | groups, calm |
+      | axons 10 µm, 0.85× | 0.35 / 0.90 | −0.01 / 0.04 | 0 / 1 | none chosen / 2 of 2 | 1.39, 1.76 | 2 | groups, calm |
+      | axons 15 µm, 1× | 0.04 / 0.81 | 0.00 / 0.07 | 0 / 3 | none chosen / 15 of 16 | 1.30, 1.57 | 2 | groups, calm |
+      | axons 15 µm, 0.85× | 0.16 / 1.08 | −0.01 / 0.07 | 0 / 4 | none chosen / 13 of 14 | 1.39, 1.76 | 2 | groups, calm |
+      | axons 30 µm, 1× | 0.04 / 0.23 | 0.01 / 0.08 | 0 / 2 | none chosen / 6 of 8 | 1.30, 1.57 | 2 | groups, calm |
+      | axons 30 µm, 0.85× | 0.04 / 0.30 | −0.01 / 0.06 | 0 / 2 | none chosen / 5 of 6 | 1.39, 1.76 | 2 | groups, calm |
+      | real, fs369 (2 organoids) | 1.4–1.9 / 1.6–1.7 | 0.04–0.10 / 0.04–0.09 | | | | | |
+
+      - Neurons fired directly per electrode, both seeds (64 electrodes): own group, median 80, 255 and 1,455 at r = 10, 15 and 30 µm; another group at 2, 3 and 9 electrodes (at most 6, 198 and 457 neurons), as the CPU count said.
+      - As expected, the leak is gone: other-group replies 0.01 or less at 200 ms and 0.08 or less at 1 s, inside the real range.
+      - Not expected, so the expectation was wrong on the main point: the group's own reply nearly vanishes at 200 ms (0.04–0.35; real 1.4–1.9), no pair counts as responding, and no organoid keeps wires. At 1 s it partly returns
+        (0.23–1.08; real 1.6–1.7) and wires, when kept (0–4 of 8 organoids), lie inside one group (2 of 2 to 15 of 16).
+      - The more neurons a pulse fires, the weaker the reply: r = 30 µm fires about 18 times as many as 10 µm and gets the weakest reply at both spacings. So the reply is not missing for lack of fired neurons. 0.85× inhibition helps
+        a little at 10 and 15 µm.
+      - Why is not measured. The model was fitted (F3, F3b) with the pulse on cell bodies, so its slow adaptation (1.9 s) and synapse recovery (2.8 s) were tuned to that pulse; with the axon pulse the same neurons fire, all or
+        none, at every pulse, a third of their group at 30 µm, inhibitory ones among them. Replies per pulse are not stored, so whether the group answers the first pulses and then tires, or is held down from the start, is not known.
+      - What it means: the axon pulse removes the leak, the fault the cell-body pulse could not avoid, but with today's fitted settings the group does not answer it. Nothing further started.
   - Electrodes: a mapping pass with plasticity off stimulates each electrode 38 times, 200 ms apart, with the task
     pulse (2 pulses 10 ms apart, 4 µA × 200 µs). In each organoid two inputs and two outputs are chosen. Both own
     pairs must respond (≥ 0.1 spikes per pulse and > 3 SE), each own gain must be ≥ 2× either crossed gain, and

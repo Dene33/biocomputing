@@ -37,7 +37,7 @@ class Biocomputer(Protocol):
 class SimulatedBiocomputer:
     def __init__(self, culture_cfg: CultureConfig, mea_cfg: MEAConfig, keep_raster: bool = False):
         self.culture = OrganoidCulture(culture_cfg)
-        self.mea = MEA(mea_cfg, self.culture.pos, self.culture.device)
+        self.mea = MEA(mea_cfg, self.culture.pos, self.culture.device, axons=(self.culture.pre, self.culture.post))
         self.n_channels = self.mea.n_channels
         self.dt = culture_cfg.dt_ms
         self.keep_raster = keep_raster
