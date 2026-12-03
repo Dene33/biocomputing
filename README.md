@@ -449,7 +449,9 @@ facilitation), a region never tried and outside the refit's ranges. No arm answe
 reading. The early jump went (replies after 0.3-0.7 s equal those after 0-0.3 s, as in real organoids), but replies
 still climb from 0.7 s and are 5-23 times larger after 5 s, while the synapse store refills by at most 1.7 times: a
 rested group sets itself off as a whole. Every setting in either pre-test does this, bursting or not (4.8-23
-times after 5 s; real 1.25-2.06). Refit not started; by the rule written before the run, none is proposed on this basis.
+times after 5 s; real 1.25-2.06). Refit not started; by the rule written before the run, none is proposed on this basis. A desk check and a
+search of the model for something that would cap a rested group's reply (3 December, no runs) ruled out adaptation
+and found no untried setting; no run is proposed. Track F is paused (the user's decision of 3 December).
 
 ## Limits of the simulation
 

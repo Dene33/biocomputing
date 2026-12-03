@@ -1322,6 +1322,43 @@ above:
       - What it means, by the rule written before the run: no arm answers yes or points the way, the store follows the arithmetic, and the reply still climbs after 0.7 s. So the group's own ignition, not
         the pulsed neurons' store, makes the jump, and no refit is proposed on this basis. A rested group fires as a whole where a real one answers at most twice as strongly. In all 12 arms of the two
         pre-tests, bursting on their own or not, the reply after 5 s is 4.8–23 times the 0–0.3 s reply (the first pre-test's arms, read the same way in a scratch script: 4.8–10.4).
+  - **Desk check after the second pre-test (3 December; stored runs and fs369 only, no new run; the user's choice of 3 December).** Three questions: does the climb after a rest follow the fired
+    neurons' adaptation or their store, do real organoids start more bursts after a rest, and what did earlier tests show about adaptation. All numbers below come from scratch scripts and are not
+    committed; the real ones are from FinalSpark's fs369 (organoids 1 and 2, 400 pC).
+    - Earlier tests touched adaptation only with the cell-body pulse or without groups: in the fade test, no adaptation and adaptation of 300 ms changed the 1 s to 200 ms ratio (1.21 and 0.76 against
+      0.35); in F3b, adaptation step 0 → 1.39 raised burst excess 4.2 → 5.9. Never under the replay with the axon pulse.
+    - Adaptation is not what makes the climb. In the slow-store arms the fired neurons' store and adaptation move together (correlation −0.95 to −0.98 per stimulus), so those runs cannot tell them apart.
+      In the first pre-test's arms they come apart (store back in 0.3 s, adaptation in 1.9 s): from 0.3 s to 5 s+ the adaptation falls from 5.1 to 0 while the reply stays flat (1×: 633, 647, 625),
+      and among pulses at a full store (0.97 or more) those with adaptation about 0.4 and about 3.6 get the same reply (1×: 628 and 644; 0.95×: 485 and 430; 0.9×: 313 and 304).
+    - Real organoids answer a rest in two ways, both flat up to 1.5 s. Burst starts within 200 ms of the pulse: 7.1, 7.2, 6.9% up to 1.5 s and 14–18% after (organoid 1); 3.5, 2.8, 3.0, 2.6% and 13% after 5 s
+      (organoid 2). Replies to pulses without a burst start: 1.25, 1.15, 1.10, 0.92, 1.60 (organoid 1) and 1.48, 1.61, 1.68, 1.86, 2.99 (organoid 2) across the five rest bins, so 1.3 and 2.0 times after
+      5 s. A burst start makes the reply 2.7–4.5 times larger.
+    - The model's climb is mostly in pulses that set off no later activity (at most 300 group spikes 60–200 ms after the pulse, a stand-in for a burst start, not the real detector): their reply after
+      5 s is 5.8–53 times the 0–0.3 s one in the slow-store arms, and 6–10 times from 0.3 s on with the old store. Pulses followed by later activity: 1.7–11% at 0–0.3 s, 15–70% after 5 s (real burst starts 13–18%).
+    - Against charge the model is not steep. At the same store (gaps of 150–300 ms), the pulse fires about 21, 48 and 122 excitatory neurons at 200, 400 and 800 pC, and the group's reply grows
+      1.3–2.6 times per step, about in proportion or less. From 400 to 800 pC the model's same-group reply grows 1.46–2.56 times in all 12 arms and the real one does not (0.92–1.94 against
+      1.55–2.09; the two organoids disagree at 800 pC, about 420 stimuli), so at 800 pC the gap is in how many neurons the pulse fires (reach grows with the square root of the charge, so 2.5 times the
+      neurons), not in the group.
+    - The group's inhibitory spikes grow with its excitatory ones but fall behind in the largest replies (slow-store arms: inhibitory over excitatory spikes in the first 14 ms 0.45–0.76 up to 5 s of rest, 0.37–0.42 after), so inhibition scales the
+      reply but does not cap it.
+    - What it means: the model's group amplifies a rest steeply, since the store refills in every neuron of the group and so raises the group's own recurrent strength, while a real group's reply
+      hardly changes with rest. A rested real group starts a burst somewhat more often and answers up to twice as strongly without one. Adaptation is ruled out as the cause on the stored runs. No
+      untried setting is singled out by these data: every strength setting tried so far moves replies and bursts together. No run is proposed.
+  - **Search for a cap (3 December; the model's code, earlier tests and stored runs; no new run; the user's choice of 3 December).** Wanted: something that limits a group's reply while the group
+    still bursts on its own, never tried, and supported by the stored runs. In the model (`culture/network.py`) synapses add currents with no ceiling, inhibition decays in 10 ms against 5 ms for
+    excitation, and every neuron, inhibitory ones included, has one synapse store with the same release and recovery. Five candidates, none qualifies:
+    - Inhibitory strength and reach: tried (strength 0.5–0.85× in the fade, gap, reach-and-inhibition and axon tests; inhibitory reach in the structure pre-test).
+    - Inhibition that does not tire: in effect present in the second pre-test, where release 0.05–0.10 costs an inhibitory neuron's synapses 5–10% per spike; replies still climbed 5–23 times.
+    - Faster inhibition (`tau_inh_ms`, never varied): inhibitory currents rise at once in this model, so a shorter decay gives less inhibition per spike, not earlier inhibition; the shortfall in the
+      largest replies is in inhibitory spikes, not their timing. No support in the stored runs.
+    - Release below 0.05: halving release (0.10 → 0.05) cut the reply after 5 s by 2–4 times at each excitation (14.9 → 7.2, 14.8 → 5.1, 22.8 → 5.2), but a fuller store also strengthens every
+      synapse, so excitation has to come down, and at roughly equal transmitted strength the lower release bursts less (release 0.10 at 1×, excitation × store about 0.42: 8 of 8 organoids; release
+      0.05 at 0.8×, about 0.49: none). The same trade-off as the excitation tests, not a cap.
+    - Conductance-based synapses (input that saturates and inhibition that divides): not in the model, a change of model class that would need fitting again from F3 on, and the comparison of the two
+      kinds of network (Cavallari, Panzeri and Mazzoni 2014, Frontiers in Neural Circuits 8:12) found more synchrony with conductance-based synapses, not less. No support.
+    - Result: no small pre-test is proposed.
+    - **The user's decision of 3 December: track F is paused here.** The refit (step 4) and F4 wait until the user decides otherwise; the reasons are the two pre-tests, the desk check
+      and this search above.
   - **Refit with the grouped structure, step 4 (written on 3 December before its first seed and revised the same day after the second look, still before any seed; the user's decisions of 3 December: real
     charges, the settings below, the rate judged against fs369's range, a pause after 24 GPU-hours for a review).** `scripts/refit_grouped.py`. Base r059_04's size and wiring (12,519 neurons per organoid,
     radius 435 µm, 101 synapses per neuron, reach 255 µm), plasticity off.
