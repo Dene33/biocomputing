@@ -1,4 +1,5 @@
 import importlib.util
+import json
 from pathlib import Path
 
 import numpy as np
@@ -1318,3 +1319,208 @@ def test_structure_fine_excitation_arms_scale_only_excitation_and_are_ruled():
     for n in so.FINE:
         p = so.params_for(n, base)
         assert set(p) == set(ref) and {k for k in p if p[k] != ref[k]} == {"w_exc"}
+
+
+def test_structure_maps_carry_their_own_charge_and_old_keys_hold():
+    so = load("structure_organoid")
+    assert [so.map_key(m) for m in so.PROTO["maps"]] == ["200", "1000"]
+    assert [so.map_key(m) for m in ((200.0, 38, 0.5), (1000.0, 20, 0.5), (200.0, 38, 0.25), (200.0, 38, 1.0))] == [
+        "200@400", "1000@400", "200@200", "200@800"]
+    well = {"same_near": [3.6, 2], "cross_near": [0.2, 4]}
+    rows = [{"group_replies": {"200@400": [well], "1000@400": [well]}, "wire_kinds": {"200@400": [["same"]]}}]
+    r = so.group_rule(rows, {"wires": {"200@400": {"keeps": 4}}}, keys=("200@400", "1000@400"))
+    assert set(r["parts"]) == {"other_200@400", "other_1000@400", "same_200@400", "wires_200@400", "in_group_200@400"}
+    assert r["same"] == {"200@400": 1.8, "1000@400": 1.8} and r["met"] == 5
+
+
+def _grouped_targets():
+    band = lambda a, b, c, d: {"150-300": [a, b], "700-1500": [c, d]}  # noqa: E731
+    return {"replies": {"main": {"same": band(1.55, 2.09, 1.79, 1.93), "cross": band(0.04, 0.11, 0.04, 0.09)},
+                        "low": {"same": band(1.03, 1.33, 0.58, 1.4)}, "high": {"same": band(0.92, 1.94, 0.89, 2.2)}},
+            "excess_pct": [5.2, 2.45]}
+
+
+def _grouped_row(G, params, spont, same, other, excess, keeps=True, kinds=("same", "same"), whole=False):
+    well = lambda s, c: {"same_near": [2 * s, 2], "same_far": [0.0, 0], "cross_near": [4 * c, 4]}  # noqa: E731
+    reps = {G.FAST: well(same[0], other[0]), G.SLOW: well(same[1], other[1]), G.LOW: well(same[2], 0.0), G.HIGH: well(same[3], 0.0),
+            G.WIRE: well(2 * same[0], 0.0)}
+    st = {"live": 8, "groups": 2, "largest": 8 if whole else 4, "whole": whole, "neighbours": 2, "within": 0.7, "between": 0.1,
+          "pairs": {"d": [200.0], "r": [0.5]}}
+    return {"params": params, "seed": 0, "rejected": None, "electrode_hz": 2.0, "wells": [spont] * 4,
+            "group_replies": {k: [v] * 4 for k, v in reps.items()}, "wire_kinds": {G.WIRE: [list(kinds)] * 4},
+            "wires": {G.WIRE: [{"keeps": keeps}] * 4}, "evoked": {"replay": [{"excess_pct": excess}] * 4}, "structure": [st] * 4,
+            "replay_counts": {k: 100 for k in (G.FAST, G.SLOW, G.LOW, G.HIGH)}}
+
+
+def test_refit_grouped_space_fixes_the_structure_and_round_trips():
+    G, so = load("refit_grouped"), load("structure_organoid")
+    rng = np.random.default_rng(0)
+    for u in rng.random((20, len(G.SPACE))):
+        p = G.params_of(u, {"w_exc": 9.0, "groups": 1, "n_neurons": 100})
+        assert all(p[k] == v for k, v in G.FIXED.items()) and p["n_neurons"] == 100
+        assert np.allclose(G.unit_of(p), u, atol=1e-5)
+    base = {"k_pc": 0.25, "w_inh": -10.0, "w_exc": 2.0, "stp_u": 0.5, "stp_tau_rec_ms": 2700.0, "nmda_ratio": 0.2,
+            "background_rate_hz": 2.0, "noise_std": 1.0, "stf_tau_ms": 0.0, "adapt_inc": 0.0, "tau_adapt_ms": 1000.0}
+    ref = so.params_for(G.CONTROL, base)
+    assert all(ref[k] == v for k, v in G.FIXED.items() if k in ref)
+    u = G.unit_of(ref)
+    assert u[4] == 0.5 and np.isclose(u[10], np.log(2) / np.log(8))
+    assert (G.FAST, G.SLOW, G.LOW, G.HIGH, G.WIRE) == ("150-300@400", "700-1500@400", "150-300@200", "150-300@800", "200")
+    assert G.PROTO["maps"] == ((200.0, 38),) and G.PROTO["amp"] == 1.0 and G.PROTO["quiet_s"] == so.PROTO["quiet_s"]
+    assert G.PROTO["excess"] and G.PROTO["trace"] and "replay" not in G.PROTO
+    assert G.SEARCH_SEEDS == (0, 1, 2, 3, 4) and set(G.STAGES["confirm_seeds"]).isdisjoint(range(5))
+    assert not any(G.LOW in m or G.HIGH in m for m in G.MEASURES)
+
+
+def test_refit_grouped_pretest_arms_change_only_what_they_name():
+    G, so = load("refit_grouped"), load("structure_organoid")
+    base = {"k_pc": 0.25, "w_inh": -10.0, "w_exc": 2.0, "stp_u": 0.5, "stp_tau_rec_ms": 2700.0, "background_rate_hz": 3.2,
+            "nmda_ratio": 0.22}
+    assert set(G.STORED) <= set(G.PRETEST) and set(G.SMOKE_PRETEST) <= set(G.PRETEST)
+    assert G.pretest_params("exc100", base) == so.params_for(G.CONTROL, base)
+    ref = G.pretest_params("exc90", base)
+    assert ref == so.params_for(f"{G.CONTROL}_exc90", base) and ref["w_exc"] == 1.8
+    changed = {a: {k for k in set(G.pretest_params(a, base)) | set(ref) if G.pretest_params(a, base).get(k) != ref.get(k)}
+               for a in ("exc90_nmda45", "exc90_bg2", "exc90_tnmda300")}
+    assert changed == {"exc90_nmda45": {"nmda_ratio"}, "exc90_bg2": {"background_rate_hz"}, "exc90_tnmda300": {"tau_nmda_ms"}}
+    assert G.pretest_params("exc90_bg2", base)["background_rate_hz"] == 6.4
+    jobs = G.pretest_jobs(base, {"x": 1}, {}, Path("out"), False)
+    assert len(jobs) == 12 and len({j[0] for j in jobs.values()}) == 6 and all(j[0].startswith("p_") for j in jobs.values())
+    assert len(G.pretest_jobs(base, {}, {}, Path("out"), True)) == 2
+    old = {"spikes_quiet": 5, "electrode_hz": 1.0, "wells": [1], "structure": [2], "direct": [3],
+           **{k: {"200": [k], "1000": [0]} for k in G.GUARD_MAP_KEYS}, "trace": {"maps": {"200": [[1]], "1000": [[2]]}}}
+    new = old | {k: {"200": [k], "150-300@400": [9]} for k in G.GUARD_MAP_KEYS} | {"trace": {"maps": {"200": [[1]], "replay@400": []}}}
+    assert G.repeats(new, old) and not G.repeats(new | {"wells": [2]}, old) and not G.repeats(new, None)
+    assert not G.repeats(new | {"trace": {"maps": {"200": [[0]]}}}, old)
+    pz = {"replay": [[0, 400, None], [1, 200, 200], [1, 800, 1000]], "amp": 1.0}
+    summ = G.proto_summary(pz)["replay"]
+    assert summ["stimuli"] == 3 and summ["by_charge_pc"] == {"400": 1, "200": 1, "800": 1} and summ["span_s"] == 1.2
+    assert "[" not in json.dumps(summ)
+
+
+def test_structure_replay_runs_the_real_gaps_and_scores_like_the_real_side():
+    from biocompute.culture.network import make_config
+    from biocompute.device import SimulatedBiocomputer
+    from biocompute.mea.electrodes import make_mea_config
+
+    so = load("structure_organoid")
+
+    def build():
+        return SimulatedBiocomputer(make_config("fs_organoid", n_neurons=600, synapses_per_neuron=20, device="cpu", seed=3, groups=3,
+                                                group_link=0.0),
+                                    make_mea_config("fs8", seed=3, stim_mode="axon", axon_reach_um=30.0, stim_current=224.0))
+
+    dev, seen = build(), build()
+    events = [[0, 400, None], [1, 800, 1001], [1, 800, 2600], [2, 200, 700]]
+    pz = {"replay": events, "replay_pause_s": 1.0, "replay_tail_ms": 300.0, "pulse_gap_ms": 10.0}
+
+    class Quiet:
+        def due(self):
+            return False
+
+    t0 = float(dev.culture.t_ms)
+    T, CH, st_t, st_e, st_q, gap, after = so.run_replay(dev, pz, None, Quiet(), "test")
+    tr = so.Trace(seen, so.electrode_groups(seen), 10.0)
+    T2, CH2, *_ = so.run_replay(seen, pz | {"replay": events[:1] + [[0, 400, 200]] + events[1:]}, tr, Quiet(), "test")
+    assert set(tr.maps) == {"replay@400", "replay@800", "replay@200"}
+    runs = {(x[1], x[2]): x[4] for rows in tr.maps.values() for x in rows}
+    assert runs[(1, 0)] in (0, 1) and runs[(2, 0)] == 0 and runs[(3, 0)] == 0 and runs[(4, 0)] == 0
+    T3, CH3, *_ = so.run_replay(build(), pz | {"replay": events[:1] + [[0, 400, 200]] + events[1:]}, None, Quiet(), "test")
+    assert np.array_equal(T2, T3) and np.array_equal(CH2, CH3)
+    assert np.allclose(np.diff(st_t), [1001, 2600, 700]) and st_t[0] == t0 + 1000.0
+    assert float(dev.culture.t_ms) == t0 + 1000.0 + 4301.0 + 300.0
+    assert dev.pulses_delivered == 32 and list(st_e) == [0, 1, 1, 2] and list(st_q) == [400, 800, 800, 200]
+    assert np.isinf(gap[0]) and list(gap[1:]) == [1001, 2600, 700] and list(after) == [1001, 2600, 700, 300]
+    assert np.all(np.diff(T) >= 0) and len(T) == len(CH)
+    rng = np.random.default_rng(0)
+    n = 60
+    e = np.repeat(np.arange(4), 15)
+    gap = np.where(np.arange(n) % 3 == 0, 1000.0, 200.0)
+    q = np.where(e == 3, 800, 400)
+    d = rng.normal(0, 0.1, (n, 8))
+    d[:, 1] += np.where(gap < 300, 2.0, 1.0)
+    lab = np.array([[0, 0, 1, 1, 0, 1, -1, -1]] * 4)
+    groups, counts = so.replay_replies([d] * 4, e, q, gap, np.full(n, 500.0), lab, np.full((8, 8), 200.0))
+    assert counts == {"150-300@400": 30, "150-300@200": 0, "150-300@800": 10, "700-1500@400": 15, "700-1500@200": 0, "700-1500@800": 5}
+    g = groups["150-300@400"][0]
+    assert g["same_near"][1] == 6 and np.isclose(g["same_near"][0], 2.0, atol=0.3)
+    assert groups["700-1500@800"][0]["same_near"][1] == 0 and groups["150-300@800"][0]["same_near"][1] == 2
+    assert so.replies_by_group(np.ones((8, 8)), lab[0], np.full((8, 8), 200.0))["same_near"][1] == 12
+
+
+def test_refit_grouped_loss_from_measures_equals_the_observed_loss():
+    F, G = load("fit_organoid"), load("refit_grouped")
+    fit, tg = _fit_refs(F)[0], _grouped_targets()
+    spont = {"rate_hz_median": 3.1, "burst_rate_per_min": 0.95, "burst_duration_ms_median": 335.0, "ibi_cv": 0.67, "spikes_in_bursts": 0.4}
+    for same, other, excess in (((1.8, 1.86, 1.18, 1.43), (0.05, 0.05), 3.8), ((4.0, 0.2, -0.05, 2.5), (0.3, 0.02), -1.0)):
+        row = _grouped_row(G, {}, spont, same, other, excess)
+        m = {k: np.array([G.measure_of(row, k)]) for k in G.MEASURES}
+        s_, ev = G.loss_parts(m, fit, tg)
+        assert np.isclose(s_[0] + ev[0], G.observed_loss([row], fit, tg)["loss"], atol=1e-4)
+    mid = G.observed_loss([_grouped_row(G, {}, spont, (1.82, 1.86, 9.0, 9.0), (0.1, 0.0), 3.825)], fit, tg)
+    assert max(mid["evoked_terms"]) < 1e-6 and len(mid["evoked_terms"]) == 5 and mid["times_real"][G.FAST] == 1.0
+    assert np.isclose(G.ratio_term(1.82 * 1.5, 1.55, 2.09), 0.25) and np.isclose(G.ratio_term(1.82 / 1.5, 1.55, 2.09), 0.25)
+    assert G.other_term(0.1) == 0.0 and np.isclose(G.other_term(0.2), 1.0) and G.other_term(0.9) == F.MISSING
+    assert G.ratio_term(-0.5, 1.55, 2.09) == F.MISSING and G.ratio_term(1.82 * 5.5, 1.55, 2.09) == F.MISSING
+    assert G.ratio_term(1.82 * 4.5, 1.55, 2.09) < F.MISSING
+    quiet = {k: np.array([G.measure_of(_grouped_row(G, {}, spont, (1.8,) * 4, (0.05,) * 2, 3.8), k)]) for k in G.MEASURES}
+    quiet["burst_rate_per_min"] = np.array([np.log(0.0 + G.R.SHIFT["burst_rate_per_min"])])
+    assert G.loss_parts(quiet, fit, tg)[0][0] > 2 * F.MISSING / 5
+    assert G.measure_of({"rejected": "x", "check_hz": 60.0}, "electrode_rate") == np.log(60.0)
+    assert G.measure_of({"rejected": "x", "check_hz": 60.0}, f"same_{G.FAST}") is None
+
+
+def test_refit_grouped_gate_and_pretest_answer_need_every_part():
+    F, G = load("fit_organoid"), load("refit_grouped")
+    fit, tg = _fit_refs(F)[0], _grouped_targets()
+    good = {k: v["median"] for k, v in fit.items()}
+
+    def runs(n_bad=5, spont=good, same=(1.8, 1.86, 1.2, 1.4), other=(0.05, 0.05), **kw):
+        ok = [_grouped_row(G, {}, good, (1.8, 1.86, 1.2, 1.4), (0.05, 0.05), 3.8) | {"seed": s_} for s_ in range(5 - n_bad)]
+        return ok + [_grouped_row(G, {}, spont, same, other, 3.8, **kw) | {"seed": s_} for s_ in range(5 - n_bad, 5)]
+
+    r = G.gate(runs(), fit, tg)
+    assert r["pass"] and r["organoids"] == 20 and r["wires_kept"] == 20 and r["rule"]["met"] == 5
+    assert set(r["rule"]["parts"]) == {f"other_{G.FAST}", f"other_{G.SLOW}", f"same_{G.FAST}", "wires_200", "in_group_200"}
+    assert not G.gate(runs(other=(0.15, 0.05)), fit, tg)["parts"]["structure_rule"]
+    bad = G.gate(runs(same=(3.0, 1.86, 1.2, 1.4)), fit, tg)
+    assert bad["parts"]["structure_rule"] and not bad["parts"]["real_strength"] and not bad["pass"]
+    assert not G.gate(runs(3, spont=good | {"spikes_in_bursts": 0.9}), fit, tg)["parts"]["spontaneous"]
+    assert G.gate(runs(2, spont=good | {"spikes_in_bursts": 0.9}), fit, tg)["parts"]["spontaneous"]
+    assert not G.gate(runs(1, spont=good | {"burst_rate_per_min": 0.0}), fit, tg)["parts"]["spontaneous"]
+    two = G.gate(runs(2, keeps=False), fit, tg)
+    assert two["wires_kept"] == 12 and not two["parts"]["wires"] and two["rule"]["parts"]["wires_200"]
+    assert not G.gate(runs(2, whole=True), fit, tg)["parts"]["groups"]
+    assert not G.gate(runs(kinds=("same", "cross")), fit, tg)["parts"]["structure_rule"]
+    assert not G.gate(runs() + [{"rejected": "rate"}], fit, tg)["pass"]
+    assert G.strength_of({"same": {G.FAST: None, G.SLOW: 1.8}}, tg) == {"ratio": None, "real": False}
+    two_runs = runs()[:2]
+    a = G.arm_reading(two_runs, fit, tg)
+    assert a["answer"] and a["bursting_organoids"] == 8 and a["replay_vs_train_800pc"] == 0.389 and a["counts"][G.FAST] == 200
+    quiet = [_grouped_row(G, {}, good | {"burst_rate_per_min": 0.0}, (1.8, 1.86, 1.2, 1.4), (0.05, 0.05), 3.8)] * 2
+    assert not G.arm_reading(quiet, fit, tg)["answer"]
+    assert not G.arm_reading([_grouped_row(G, {}, good, (1.8, 1.86, 1.2, 1.4), (0.12, 0.05), 3.8)] * 2, fit, tg)["answer"]
+
+
+def test_refit_grouped_proposals_are_spaced_and_one_leaves_the_best_family():
+    F, G = load("fit_organoid"), load("refit_grouped")
+    fit, tg = _fit_refs(F)[0], _grouped_targets()
+    rng = np.random.default_rng(2)
+    rows = []
+    for u in rng.random((60, len(G.SPACE))):
+        d = np.linalg.norm(u - 0.5)
+        spont = {k: v["median"] * (1 + d) for k, v in fit.items()}
+        rows.append(_grouped_row(G, G.params_of(u, {}), spont, (1.8 * (1 + d), 1.86, 1.2, 1.4), (0.05 * (1 + d), 0.05), 3.8)
+                    | {"name": f"s{len(rows):03d}"})
+    st = G.SMOKE | dict(per_round=4, explore=1)
+    models = G.fit_models(rows, 40, {})
+    assert set(models) == set(G.MEASURES)
+    pts = G.propose(models, rows, st, 0, fit, tg)
+    assert pts.shape == (4, len(G.SPACE)) and pts.min() >= 0 and pts.max() <= 1
+    assert min(np.linalg.norm(a - b) for i, a in enumerate(pts) for b in pts[i + 1:]) >= st["spacing"]
+    assert np.array_equal(pts, G.propose(models, rows, st, 0, fit, tg))
+    seen = np.array([G.unit_of(r["params"]) for r in rows])
+    best = seen[np.argmin(np.linalg.norm(seen - 0.5, axis=1))]
+    assert np.linalg.norm(pts[-1] - best) >= st["family"]
+    top = G.choose_confirm(models, rows, st | {"confirm": 3}, fit, tg)
+    assert len(top) == 3 and top[0]["posterior_loss"] <= top[-1]["posterior_loss"]

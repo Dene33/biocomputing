@@ -111,9 +111,13 @@ FRESH = {"excitation": (["g3_l0_axon12_rec300"], (2, 3))}
 RULED = ("excitation", "excitation_fine")
 GATE = dict(grouped_min=4, whole_max=2, within_min=0.57, between_max=0.23, near_min=0.3, far_share=0.1, spont_slack=1,
             rate_ratio=(0.5, 2.0), wires_min=4)
+EVOKED_KEYS = ("responding_share", "median_responding_gain", "after_stim_pct", "chance_pct", "excess_pct")
 GROUP_RULE = dict(other_max=0.2, same_min=0.8, wires_min=4, in_group_min=0.75)
 REAL_GAPS = {"200": "150-300", "1000": "700-1500"}
 REAL_BAND = (2 / 3, 1.5)
+REPLAY_BANDS = ((150, 300), (700, 1500))
+REPLAY_CHARGES = (400, 200, 800)
+REPLAY_CHUNK_MS = 1000.0
 
 
 def pair_dist(xy: np.ndarray) -> np.ndarray:
@@ -281,12 +285,14 @@ def quiet_labels(t_s: np.ndarray, ch: np.ndarray, dur: float, n_ch: int = 8) -> 
     return lab
 
 
-def real_group_replies(quiet_h: float = 19.0, bands=((150, 300), (300, 700), (700, 1500)), runs: bool = False) -> dict:
+def real_group_replies(quiet_h: float = 19.0, bands=((150, 300), (300, 700), (700, 1500)), runs: bool = False,
+                       charge: float | None = None) -> dict:
     rec = FD.load_record(FD.FS["fs369"], "fs369")
     ev = FD.stim_events(rec["st"])
     keep = np.abs(rec["amp"]) <= ART_UV
     t, e = rec["t"][keep], rec["e"][keep]
     n_pulse = ev["keys"].index("nb_stim_pulse")
+    a1, d1 = ev["keys"].index("a1"), ev["keys"].index("d1")
     out: dict[str, dict[str, list]] = {k: {f"{a}-{b}": [] for a, b in bands} for k in ("same", "cross")}
     by_run: dict[str, list] = {name: [] for name, _, _ in TRACE_BINS}
     n_run = dict.fromkeys(by_run, 0)
@@ -303,9 +309,10 @@ def real_group_replies(quiet_h: float = 19.0, bands=((150, 300), (300, 700), (70
         gap = np.r_[np.inf, np.diff(tt) / FD.MS]
         after = np.r_[np.diff(tt) / FD.MS, np.inf]
         one = (loc[touch] & (loc[touch] - 1)) == 0
-        def pulses(lo, up, sel=None):
+        def pulses(lo, up, sel=None, q=None):
             use = [j for j, i in enumerate(touch) if one[j] and ev["setting"][i] is not None and after[j] >= 100
-                   and lo <= gap[j] < up and int(ev["setting"][i][n_pulse]) == 2 and (sel is None or sel[j])]
+                   and lo <= gap[j] < up and int(ev["setting"][i][n_pulse]) == 2 and (sel is None or sel[j])
+                   and (q is None or ev["setting"][i][a1] * ev["setting"][i][d1] == q)]
             src = np.array([int(loc[touch[j]]).bit_length() - 1 for j in use], int)
             times, d = tt[use], np.zeros((len(use), 8))
             for r in range(8):
@@ -324,7 +331,7 @@ def real_group_replies(quiet_h: float = 19.0, bands=((150, 300), (300, 700), (70
             continue
         used += 1
         for a, b in bands:
-            G, _, n = pulses(a, b)
+            G, _, n = pulses(a, b, q=charge)
             for kind in ("same", "cross"):
                 if (v := group_mean(G, n, kind)) is not None:
                     out[kind][f"{a}-{b}"].append(v)
@@ -340,10 +347,100 @@ def real_group_replies(quiet_h: float = 19.0, bands=((150, 300), (300, 700), (70
                     by_run[name].append(v)
     extra = {"same_by_run": {k: [round(min(v), 2), round(max(v), 2)] for k, v in by_run.items() if v},
              "stimuli_by_run": n_run} if runs else {}
-    return {**extra, "source": "FinalSpark (fs369, confidential, finalspark.com, Jordan et al. 2024); groups from the first 19 h before any "
+    return {**extra, **({"charge_pc": charge} if charge is not None else {}), "source": "FinalSpark (fs369, confidential, finalspark.com, Jordan et al. 2024); groups from the first 19 h before any "
                       "stimulus, replies 14-60 ms after the pulse minus the 46 ms before, two-pulse stimuli; "
                       "mean over pairs, range over organoids", "organoids": used,
             **{k: {b: [round(min(v), 2), round(max(v), 2)] for b, v in d.items() if v} for k, d in out.items()}}
+
+
+def real_replay(blocks: dict, cap: int | None = None) -> list[list]:
+    import real_pathways as RP
+
+    rec = FD.load_record(FD.FS["fs369"], "fs369")
+    ev = FD.stim_events(rec["st"])
+    a1, d1 = ev["keys"].index("a1"), ev["keys"].index("d1")
+    idx = RP.find_mapping_session(ev)
+    el = [int(int(ev["mask"][i]) & 0xFF).bit_length() - 1 for i in idx]
+    q = [int(round(ev["setting"][i][a1] * ev["setting"][i][d1])) for i in idx]
+    gap = np.r_[np.inf, np.diff(ev["t"][idx]) / FD.MS]
+    out, seen, a = [], {}, 0
+    for j in range(1, len(idx) + 1):
+        if j < len(idx) and el[j] == el[a] and q[j] == q[a]:
+            continue
+        seen[(el[a], q[a])] = seen.get((el[a], q[a]), 0) + 1
+        if seen[(el[a], q[a])] <= blocks.get(q[a], 0):
+            out += [[el[i], q[i], None if not np.isfinite(gap[i]) else round(float(gap[i]))] for i in range(a, j if cap is None else min(j, a + cap))]
+        a = j
+    return out
+
+
+def replay_key(band, q) -> str:
+    return f"{band[0]}-{band[1]}@{q:.0f}"
+
+
+def replay_replies(d_by_well: list, st_e: np.ndarray, st_q: np.ndarray, gap: np.ndarray, after: np.ndarray, lab, dist) -> tuple[dict, dict]:
+    by_group, counts = {}, {}
+    for band in REPLAY_BANDS:
+        for q in REPLAY_CHARGES:
+            key = replay_key(band, q)
+            sel = (gap >= band[0]) & (gap < band[1]) & (st_q == q) & (after >= 100)
+            counts[key] = int(sel.sum())
+            by_group[key] = []
+            for w, d in enumerate(d_by_well):
+                G, _, n = gain_map(d[sel], st_e[sel], 8)
+                by_group[key].append(replies_by_group(G, lab[w], dist, n >= REAL_MIN_N))
+    return by_group, counts
+
+
+def run_replay(dev, pz: dict, tracer, g, stem: str):
+    import torch
+
+    c, events = dev.culture, pz["replay"]
+    pause = int(round(pz["replay_pause_s"] * 1000 / REPLAY_CHUNK_MS))
+    et, ec = [], []
+
+    def advance(ms):
+        at = float(c.t_ms)
+        b = dev.step(ms)
+        et.append(at + b.times_ms)
+        ec.append(b.channels.astype(np.int16))
+
+    for _ in range(pause):
+        advance(REPLAY_CHUNK_MS)
+    if tracer:
+        tracer.tail_from(dev.last_raster)
+    st_t = []
+    for i, (e, q, _) in enumerate(events):
+        if clv.stop_requested():
+            raise clv.Stopped(f"{stem} at replay stimulus {i}/{len(events)} (redone on resume)")
+        nxt = events[i + 1][2] if i + 1 < len(events) else pz["replay_tail_ms"]
+        st_t.append(float(c.t_ms))
+        dev.stimulate(np.array([8 * w + e for w in range(4)] * 2), np.array([0.0] * 4 + [pz["pulse_gap_ms"]] * 4),
+                      np.full(8, q / F.MAX_PC))
+        if tracer:
+            tracer.before()
+        k = max(1, math.ceil(nxt / REPLAY_CHUNK_MS))
+        pieces = [math.floor(nxt / k)] * (k - 1)
+        pieces.append(nxt - sum(pieces))
+        advance(pieces[0])
+        if tracer:
+            tracer.after(pieces[0], e, i, f"replay@{q}", fresh=events[i][2] is None or events[i][2] >= 300)
+        for x in pieces[1:]:
+            advance(x)
+        if len(pieces) > 1 and tracer:
+            tracer.tail_from(dev.last_raster)
+        if g.due():
+            g.check(bool(torch.isfinite(c.v).all()), "culture.v has NaN/Inf")
+            g.beat(i, len(events), phase="replay")
+    T, CH = np.concatenate(et), np.concatenate(ec).astype(int)
+    o = np.argsort(T, kind="stable")
+    gap = np.array([np.inf if x[2] is None else x[2] for x in events], float)
+    after = np.r_[gap[1:], pz["replay_tail_ms"]]
+    return T[o], CH[o], np.array(st_t), np.array([x[0] for x in events]), np.array([x[1] for x in events]), gap, after
+
+
+def map_key(m) -> str:
+    return f"{m[0]:.0f}" if len(m) < 3 else f"{m[0]:.0f}@{round(m[2] * F.MAX_PC)}"
 
 
 def proto_for(name: str, base: dict, pz: dict, trace: bool) -> dict:
@@ -392,12 +489,14 @@ def electrode_groups(dev, radius_um: float = 60.0) -> np.ndarray:
     return out
 
 
-def replies_by_group(G: np.ndarray, lab: np.ndarray, dist: np.ndarray) -> dict:
+def replies_by_group(G: np.ndarray, lab: np.ndarray, dist: np.ndarray, src_ok: np.ndarray | None = None) -> dict:
     out = {}
     for kind in ("same", "cross"):
         for band, m in (("near", dist <= NEAR), ("mid", (dist > NEAR) & (dist <= MID)), ("far", dist > MID)):
             ok = m & (lab[:, None] == lab[None, :] if kind == "same" else lab[:, None] != lab[None, :])
             ok &= ~np.eye(len(lab), dtype=bool) & (lab >= 0)[:, None] & (lab >= 0)[None, :]
+            if src_ok is not None:
+                ok &= src_ok[:, None]
             out[f"{kind}_{band}"] = [round(float(G[ok].sum()), 4), int(ok.sum())]
     return out
 
@@ -471,7 +570,9 @@ class Trace:
         rel = c.stp_uf if c.cfg.stf_tau_ms else torch.full_like(c.stp_x, c.cfg.stp_u)
         self.state = (c.stp_x.clone(), rel * c.stp_x, c.i_adapt.clone())
 
-    def after(self, isi: float, s_: int, k: int) -> None:
+    def after(self, isi: float, s_: int, k: int, key: str | None = None, fresh: bool = False) -> None:
+        if fresh:
+            self.last = {}
         raster = self.dev.last_raster
         cnt, tail = self._counts(raster)
         fired = raster[0]
@@ -479,7 +580,7 @@ class Trace:
         sums = [np.bincount(fp, weights=v[fired].double().cpu().numpy(), minlength=self.P) for v in self.state]
         nf = np.bincount(fp, minlength=self.P)
         cnt, pre = cnt.cpu().numpy(), self.tail.cpu().numpy()
-        rows = self.maps.setdefault(f"{isi:.0f}", [])
+        rows = self.maps.setdefault(key or f"{isi:.0f}", [])
         for w in range(self.c.cfg.wells):
             g = int(self.lab[w, s_])
             self.run[w] = self.run[w] + 1 if g >= 0 and self.last.get(w) == g else 0
@@ -582,6 +683,8 @@ def job_run(job):
             hz = sum(map(len, chs)) / pz["check_s"] / dev.n_channels
             if not F.REJECT_HZ[0] <= hz <= F.REJECT_HZ[1]:
                 row["rejected"] = f"electrode rate {hz:.3g} Hz outside {F.REJECT_HZ} after {pz['check_s']} s"
+                if pz.get("excess"):
+                    row["check_hz"] = round(hz, 3)
                 break
         if g.due():
             g.check(bool(torch.isfinite(c.v).all()), "culture.v has NaN/Inf")
@@ -599,7 +702,8 @@ def job_run(job):
             row["group_replies"], row["wire_kinds"], row["electrode_groups"] = {}, {}, lab.tolist()
         if tracer:
             tracer.tail_from(dev.last_raster)
-        for isi, stims in pz["maps"]:
+        for m in pz["maps"]:
+            isi, stims, amp, key = m[0], m[1], (m[2] if len(m) > 2 else pz["amp"]), map_key(m)
             st_t, st_in, et, ec = [], [], [], []
             for s_ in range(8):
                 for k in range(stims):
@@ -607,19 +711,19 @@ def job_run(job):
                         raise clv.Stopped(f"{stem} at {isi} ms pulse {s_}/{k} (redone on resume)")
                     at = float(c.t_ms)
                     chans = np.array([8 * w + s_ for w in range(4)] * 2)
-                    dev.stimulate(chans, np.array([0.0] * 4 + [pz["pulse_gap_ms"]] * 4), np.full(8, pz["amp"]))
+                    dev.stimulate(chans, np.array([0.0] * 4 + [pz["pulse_gap_ms"]] * 4), np.full(8, amp))
                     if tracer:
                         tracer.before()
                     b = dev.step(isi)
                     if tracer:
-                        tracer.after(isi, s_, k)
+                        tracer.after(isi, s_, k, key)
                     st_t.append(at)
                     st_in.append(s_)
                     et.append(at + b.times_ms)
                     ec.append(b.channels.astype(np.int16))
                     if g.due():
                         g.check(bool(torch.isfinite(c.v).all()), "culture.v has NaN/Inf")
-                        g.beat(s_, 8, phase=f"map {isi:.0f} ms")
+                        g.beat(s_, 8, phase=f"map {key} ms")
             T, CH, st_t, st_in = np.concatenate(et), np.concatenate(ec).astype(int), np.array(st_t), np.array(st_in)
             o = np.argsort(T, kind="stable")
             T, CH = T[o], CH[o]
@@ -632,9 +736,21 @@ def job_run(job):
                 if grouped:
                     by_group.append(replies_by_group(G, lab[w], dist))
                     kinds.append(wire_kinds(G, SE, lab[w]))
-            row["replies"][f"{isi:.0f}"], row["wires"][f"{isi:.0f}"] = reps, wires
+            row["replies"][key], row["wires"][key] = reps, wires
             if grouped:
-                row["group_replies"][f"{isi:.0f}"], row["wire_kinds"][f"{isi:.0f}"] = by_group, kinds
+                row["group_replies"][key], row["wire_kinds"][key] = by_group, kinds
+            if pz.get("excess"):
+                row.setdefault("evoked", {})[key] = [
+                    {k: v for k, v in F.OS.map_measures(T, CH, st_t, st_in, list(range(8 * w, 8 * w + 8)), (t, ch, pz["quiet_s"])).items()
+                     if k in EVOKED_KEYS} for w in range(4)]
+        if pz.get("replay"):
+            T, CH, st_t, st_e, st_q, gap, after = run_replay(dev, pz, tracer, g, stem)
+            d_by_well = [np.stack([D.evoked(T, CH, st_t, 8 * w + r) for r in range(8)], 1) for w in range(4)]
+            by_group, row["replay_counts"] = replay_replies(d_by_well, st_e, st_q, gap, after, lab, dist)
+            row["group_replies"] |= by_group
+            row.setdefault("evoked", {})["replay"] = [
+                {k: v for k, v in F.OS.map_measures(T, CH, st_t, st_e, list(range(8 * w, 8 * w + 8)), (t, ch, pz["quiet_s"])).items()
+                 if k in EVOKED_KEYS} for w in range(4)]
         if tracer:
             row["trace"] = tracer.result()
     g.check(bool(torch.equal(c.w, w_ref)), "weights moved with plasticity off")
@@ -763,14 +879,16 @@ def group_reading(rows: list[dict]) -> dict | None:
     out = {}
     for isi in rows[0]["group_replies"]:
         wells = [w for r in rows for w in r["group_replies"][isi]]
-        kinds = [k for r in rows for q in r["wire_kinds"][isi] if q for k in q]
+        kinds = [k for r in rows for q in r["wire_kinds"].get(isi, []) if q for k in q]
         out[isi] = pooled_replies(wells) | {"wires_same_group": f"{kinds.count('same')}/{len(kinds)}"}
     return out
 
 
-def group_rule(rows: list[dict], reading: dict, g=GROUP_RULE) -> dict:
+def group_rule(rows: list[dict], reading: dict, g=GROUP_RULE, keys=("200", "1000"), wire_key: str | None = None) -> dict:
+    fast, slow = keys
+    wk = wire_key or fast
     pooled = {}
-    for isi in ("200", "1000"):
+    for isi in keys:
         s = {"same": [0.0, 0], "cross": [0.0, 0]}
         for r in rows:
             for w in r["group_replies"][isi]:
@@ -778,18 +896,18 @@ def group_rule(rows: list[dict], reading: dict, g=GROUP_RULE) -> dict:
                     s[k.split("_")[0]][0] += v
                     s[k.split("_")[0]][1] += n
         pooled[isi] = {k: v / n if n else None for k, (v, n) in s.items()}
-    kinds = [k for r in rows for q in r["wire_kinds"]["200"] if q for k in q]
+    kinds = [k for r in rows for q in r["wire_kinds"][wk] if q for k in q]
     same, other = {k: v["same"] for k, v in pooled.items()}, {k: v["cross"] for k, v in pooled.items()}
-    parts = {"other_200": other["200"] is not None and other["200"] <= g["other_max"],
-             "other_1000": other["1000"] is not None and other["1000"] <= g["other_max"],
-             "same_200": same["200"] is not None and same["200"] >= g["same_min"],
-             "wires_200": reading["wires"]["200"]["keeps"] >= g["wires_min"],
-             "in_group_200": bool(kinds) and kinds.count("same") / len(kinds) >= g["in_group_min"]}
-    return {"same": same, "other": other, "in_group_200": f"{kinds.count('same')}/{len(kinds)}", "parts": parts, "met": sum(parts.values())}
+    parts = {f"other_{fast}": other[fast] is not None and other[fast] <= g["other_max"],
+             f"other_{slow}": other[slow] is not None and other[slow] <= g["other_max"],
+             f"same_{fast}": same[fast] is not None and same[fast] >= g["same_min"],
+             f"wires_{wk}": reading["wires"][wk]["keeps"] >= g["wires_min"],
+             f"in_group_{wk}": bool(kinds) and kinds.count("same") / len(kinds) >= g["in_group_min"]}
+    return {"same": same, "other": other, f"in_group_{wk}": f"{kinds.count('same')}/{len(kinds)}", "parts": parts, "met": sum(parts.values())}
 
 
-def strength(rule: dict, real: dict, band=REAL_BAND) -> dict:
-    ratio = {isi: rule["same"][isi] / (sum(real["same"][gap]) / 2) for isi, gap in REAL_GAPS.items()}
+def strength(rule: dict, real: dict, band=REAL_BAND, gaps=REAL_GAPS) -> dict:
+    ratio = {isi: rule["same"][isi] / (sum(real["same"][gap]) / 2) for isi, gap in gaps.items()}
     return {"ratio": {k: round(v, 3) for k, v in ratio.items()}, "real": all(band[0] <= v <= band[1] for v in ratio.values())}
 
 

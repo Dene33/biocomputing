@@ -1178,6 +1178,109 @@ above:
       - What it means: in this model, with the other settings as fitted, a pulse sets a group off at a lower excitation than chance does, so no excitation strength gives spontaneous bursts and replies of real
         size together. Real organoids have both, so something besides excitation has to change: either spontaneous bursts must start more easily (for example stronger background input, slower NMDA
         excitation), or a pulse must set off less (for example stronger adaptation of the fired neurons). That is a search over several settings at once, which is what the refit was meant to be. Not started.
+  - **Second look before the refit (3 December; stored data only, no new run; the user asked for evidence before spending 24 GPU-hours).**
+    - The model was stimulated differently from the real organoids. fs369's mapping session (day 13; organoids 1 and 2, since organoid 3 shows groups but answers no pulse) works through one electrode at
+      a time in blocks of about 37 stimuli at one charge, 181 blocks in all, with gaps that are random multiples of 200 ms (51% 200 ms, 36% 400–600 ms, 12% 800–1,200 ms). So a real "200 ms" reply is mostly
+      the 2nd or 3rd pulse of a short run: 49% second, 43% third to fifth, 6% sixth or later. The structure tests gave each electrode 38 pulses in a row 200 ms apart, so 90% of the model's pulses were sixth
+      or later, and the recorder shows its reply dipping after the first pulse and building to about twice by the sixth (at 0.85×: 156, 83, 97 and 165 excitatory spikes for the first, second, third to
+      fifth, and sixth on). Real replies stay flat (second 1.44–1.84, sixth on 1.26–1.66). Reweighted to the real mix of positions, the stored replies shrink to 0.59–0.74 of what was reported, about 1.1
+      times real at 0.9× and 1.6 times at 0.95× (rough: neuron spikes rather than electrode replies, at 800 pC). The excitation tests' conclusion may partly come from the protocol.
+    - F3b's stand-in models (1,030 runs without groups, cell-body pulse), each setting moved by a quarter of its range around r059_04: NMDA share 0.075 → 0.375 raises bursts per minute 0.47 → 1.69 and burst
+      length 238 → 349 ms while burst excess stays at 4.5–4.3; background rate 1.4 → 5 Hz raises bursts 0.05 → 3.4 while excess falls 5.3 → 4.0; noise raises bursts but shortens them (419 → 134 ms);
+      synapse recovery sets excess (10.6 at 1.5 s, 3.7 at 4.9 s); facilitation and adaptation time leave the spontaneous phase flat.
+    - The 400 pC targets rest on about 2,400 stimuli per organoid; the 200 and 800 pC ones on about 620 and 420, and the two organoids disagree at 800 pC (1.94 against 0.92 at 200 ms).
+    - Burst excess (2.45 and 5.2 points) comes from the same session, organoids and charge mix as the replies.
+    - The NMDA decay time (`tau_nmda_ms`, 100 ms) was never searched. Receptors with the NR2B subunit close far more slowly than those with NR2A (about 400 against 50 ms in recombinant receptors, Vicini et
+      al. 1998, as cited by later reviews); NR2A shortens NMDA currents during development (Flint et al. 1997); cortical organoids switch from NR2B to NR2A around 250–300 days (Gordon et al. 2021). The age
+      of FinalSpark's organoids at recording is not known here.
+
+    The user's decisions of 3 December: replay the real sequence, run a short pre-test first, keep the 200 and 800 pC replies out of the loss, and search the NMDA decay time.
+  - **Protocol of the pre-test and the refit (written on 3 December before their first seed).** 30 s warm-up and 10 minutes quiet, as before. Then F4's mapping train: 38 stimuli per electrode at 800 pC,
+    200 ms apart, the structure tests' first map, so a stored setting must repeat it exactly. Then 10 s of rest and a shortened replay of fs369's mapping session: its first three blocks per electrode at
+    400 pC and its first block per electrode at 200 and 800 pC, in the session's order and with the session's gaps (rounded to 1 ms; a gap over 1 s is stepped in equal pieces of at most 1 s, the longest the GPU has run with 3 workers), 1,502 stimuli (900 at
+    400 pC, 305 at 200, 297 at 800) over 641 s. Each stimulus is two pulses 10 ms apart on the same electrode in all four organoids, as in the session. The sequence is built from the local recording at run
+    time and stays out of git; outputs record its size and sha256. Replies are read as the real ones are: gap to the previous stimulus 150–300 ms or 700–1,500 ms, by charge, the next stimulus at least
+    100 ms later, an electrode counted only with at least 10 such stimuli, same- and other-group pairs pooled. Burst excess is read over all replay stimuli. The recorder starts a new run after a gap of
+    300 ms or more, as the real count does. About 1,340 simulated seconds per run (was 970), about 25 minutes with 3 workers.
+  - **Pre-test (written on 3 December before its first seed; the user's yes of 3 December).** `scripts/refit_grouped.py --pretest`, 12 runs, seeds 0 and 1, about 100 minutes.
+    - Arms: the 12 µm arm (3 closed groups, axon pulse 12 µm, recovery 0.3 s, plasticity off) at excitation 1×, 0.95× and 0.9×, stored, so their quiet phase and the 800 pC train must repeat the stored runs
+      exactly or the run stops (checked after the first three runs and again at the end); and three levers at 0.9×: NMDA share 0.45 (2×), background rate 6.4 Hz (2×), NMDA decay 300 ms (3×).
+    - Questions: under the real sequence, how large are the replies? Does any lever bring spontaneous bursts back at 0.9× while replies stay at real size?
+    - Readings per arm, 8 organoids: same- and other-group replies at 400 pC in both gap bands and their ratio to the real midpoints (1.82 and 1.86); the 200 and 800 pC replies; the replay's 800 pC reply
+      over the train's (the protocol's effect at equal charge); organoids bursting on their own; the five spontaneous measures; burst excess; the structure rule with the other-group reply at most 0.1;
+      the refit's loss; the recorder by position.
+    - An arm answers yes if at least 4 of 8 organoids burst on their own, same-group replies are 2/3–1.5× real in both bands, and other-group replies are at most 0.1 in both.
+    - Expected (low confidence): the replay's 800 pC reply is 0.6–0.75 of the train's. At 400 pC under the replay, 0.9× is at real strength and 0.95× near the top of the band; no organoid bursts on its
+      own at 0.9×. NMDA 0.45 and background 2× bring bursts back in some organoids while replies rise by less than a third; NMDA decay 300 ms raises replies as much as bursts. Most likely one or two arms
+      answer yes.
+    - Use: the 12 runs are the refit's controls and its first data, and their hours count toward its budget. The result goes to the user before the refit's yes, with any proposed change to its ranges.
+    - **Result (3 December, 12:05–13:50, 1.73 GPU-hours; `outputs/refit_grouped/pretest.json`, sha256 91af1afc).** The six stored runs repeat their quiet phase and 800 pC train exactly. No arm answers yes.
+
+      | arm | same-group at 400 pC, 150–300 / 700–1,500 ms (times real) | other-group, 150–300 / 700–1,500 ms | burst excess, points | organoids bursting on their own (of 8) | spontaneous in range (of 5) | wires kept on the train (of 8) | replay ÷ train at 800 pC | loss | answer |
+      |---|---|---|---|---|---|---|---|---|---|
+      | excitation 1× | 1.68 / 8.40 (0.92 / 4.52) | 0.04 / 0.23 | 31.3 | 8 | 5 | 8 | 0.57 | 2.50 | no |
+      | excitation 0.95× | 0.94 / 6.04 (0.51 / 3.25) | 0.04 / 0.15 | 20.7 | 5 | 4 | 8 | 0.52 | 2.14 | no |
+      | excitation 0.9× | 0.49 / 4.09 (0.27 / 2.20) | 0.02 / 0.12 | 11.5 | 0 | 2 | 8 | 0.43 | 3.31 | no |
+      | 0.9×, NMDA share 0.45 | 0.56 / 5.81 (0.31 / 3.12) | 0.02 / 0.16 | 24.3 | 1 | 4 | 6 | 0.47 | 2.63 | no |
+      | 0.9×, background 6.4 Hz | 0.70 / 4.59 (0.39 / 2.47) | 0.03 / 0.13 | 14.6 | 1 | 4 | 8 | 0.50 | 1.78 | no |
+      | 0.9×, NMDA decay 300 ms | 0.37 / 3.86 (0.20 / 2.07) | 0.02 / 0.11 | 21.8 | 0 | 2 | 2 | 0.65 | 4.03 | no |
+      | real, fs369 (2 organoids) | 1.55–2.09 / 1.79–1.93 | 0.04–0.11 / 0.04–0.09 | 2.45, 5.2 | | | | | | |
+
+      - Real replies hardly depend on the gap before the pulse (700–1,500 ms over 150–300 ms: about 1.0). The model's do: 5.0, 6.4 and 8.4 from 1× to 0.9×, 6.5 with more background, 10.4 with more
+        NMDA, 10.5 with slower NMDA decay; per run 4.6–18.3, every run of both seeds. Burst excess is 8–33 points in every run, against 2.45 and 5.2 real.
+      - At 1× the short-gap reply is at real size (0.92×) with bursts in all 8 organoids, all five spontaneous measures in range and other-group replies at 0.04; it fails on the long-gap reply (4.5×), its
+        other-group reply (0.23) and burst excess (31). The 700–1,500 ms band rests on 110 stimuli per run (465 in the 150–300 ms band).
+      - The recorder (replay at 400 pC, by position in a run, which restarts after a gap of 300 ms or more): the pulse fires the same neurons at every position (about 48 excitatory), but the stimulated
+        group's excitatory spikes 14–60 ms later are 625 on a run's first pulse and 120, 135 and 175 on the second, third to fifth, and sixth on (1×; 298, 34, 38 and 65 at 0.9×). The fired neurons'
+        synapses hold 0.83 of their store on a run's first pulse and 0.47–0.49 after it. So after a long gap a pulse sets the whole group off, and 150–300 ms later the store has not refilled and the
+        group barely answers: the reply's size is set by the 0.3 s recovery, not by the pulse.
+      - Expected against found: the replay's 800 pC reply is 0.43–0.65 of the train's, mostly below 0.6–0.75. 0.9× is not at real strength (0.27× and 2.2×), and 1× is at real strength in the short-gap
+        band only. No organoid bursts at 0.9×, as expected. NMDA 0.45 and background 2× bring bursts back in 1 of 8 organoids each, not "some"; replies rise by 15–44%. NMDA decay 300 ms brings no bursts,
+        lowers the replies and keeps wires in only 2 of 8 organoids. None answers yes, against the expected one or two.
+      - What it means: the protocol was part of the earlier gap (the short-gap reply is real at 1×, where trains made it 3×), but under the real sequence a second mismatch shows. A pulse after a full
+        store sets off a group burst, which real organoids rarely do. Excitation, NMDA share, NMDA decay and background move the short-gap reply and the bursts, not the gap ratio below 4.6. The refit
+        as written keeps recovery fixed at 0.3 s, the setting the recorder points at.
+  - **Refit with the grouped structure, step 4 (written on 3 December before its first seed and revised the same day after the second look, still before any seed; the user's decisions of 3 December: real
+    charges, the settings below, the rate judged against fs369's range, a pause after 24 GPU-hours for a review).** `scripts/refit_grouped.py`. Base r059_04's size and wiring (12,519 neurons per organoid,
+    radius 435 µm, 101 synapses per neuron, reach 255 µm), plasticity off.
+    - Why: wherever organoids burst on their own in the excitation tests, a pulse set off twice the real reply. Real organoids have both, so several settings have to move together.
+    - Fixed: 3 closed groups, the axon pulse at 12 µm for 800 pC (reach grows with the square root of the charge: 8.5 µm at 400 pC, 6 µm at 200 pC), synapse recovery 0.3 s.
+    - Searched (fitted value in brackets): excitatory strength 1.66–2.32 (2.21; 0.75–1.05×), inhibitory strength −16.7 to −8.9 (−11.15; 0.8–1.5×), NMDA share 0–0.8 (0.22), background input rate
+      0.5–8 Hz on a log scale (3.2), background kick strength 6–24 on a log scale (12, the default), noise 0.25–5 (1.0), release 0.25–0.8 (0.53), facilitation 0–1,000 ms (629), adaptation step 0–3 (0.64),
+      adaptation time 300–5,000 ms on a log scale (1,903), NMDA decay 50–400 ms on a log scale (100, the default). Kick strength and NMDA decay are new to a search. Inhibition and noise are wider because
+      the fits sat at their edges; NMDA is wider because organoid bursts depend on it.
+    - Each run: the protocol above. A run whose electrode rate is outside 0.05–50 Hz after 60 s is rejected; its rate still trains the stand-in.
+    - Targets (fs369, FinalSpark, over the 2 organoids whose quiet activity shows groups): the five spontaneous measures in fs369's 5–95% range, F3b's terms, with its penalty when a run has (almost) no
+      bursts; same-group reply at 400 pC 1.55–2.09 in the 150–300 ms band and 1.79–1.93 in the 700–1,500 ms band; other-group reply at 400 pC at most 0.1 in both (real 0.04–0.11 and 0.04–0.09); burst
+      excess, real 2.45 and 5.2 points. The 200 and 800 pC replies are reported, not fitted.
+    - Loss: the mean of the five spontaneous terms plus the mean of five evoked terms. A same-group term is (log(model ÷ real midpoint) ÷ log 2.25)², so the edge of the 2/3–1.5× band costs 0.25; an
+      other-group term is ((reply − 0.1) ÷ 0.1)² above 0.1 and 0 below; burst excess is ((x − 3.83) ÷ 10.4)². A measure that cannot be read costs 4, as in F3, and no reply term costs more (about 5× off
+      real), so a missing reply weighs as much as a missing burst (added after the first smoke test: uncapped, a run with no reply cost up to 86 per term).
+    - Search:
+      1. Controls: the pre-test's 12 runs; its stored arms must repeat exactly. They also count as data.
+      2. 64 Sobol points (scrambled, seed 31), seeds 0–4 in rotation.
+      3. Rounds of 6 with F3b's machinery: one Gaussian process per measure (Matérn 5/2, one length per setting, a noise term) on all eleven settings, for the five spontaneous measures, the same- and
+         other-group replies at 400 pC in both bands, burst excess and the electrode rate. Candidates: 1,024 Sobol points and 1,024 near the 16 best by expected loss (σ 0.05), less those likely (p > 0.5)
+         to be rejected. Each pick minimises the loss under one joint draw and lies at least 0.15 from the round's other picks; the sixth lies at least 0.6 from the current best. F3b's paired candidates
+         are dropped, since no pulse setting is searched. Seeds rotate through 0–4.
+      4. Budget 48 GPU-hours, resumable, the pre-test's included. **Pause after 24 hours**: no new round starts after 24 hours; the run then lists the 10 best settings by observed loss and the 10 best by
+         expected loss among those eligible for confirmation, and stops. The second half needs the user's yes (`--until-h 48`): rounds until 80% of 48 hours, then the confirmation.
+    - Confirmation: the 3 distinct settings with the lowest expected loss among those whose runs kept wires on F4's train in at least 3 of 4 organoids on average, each on seeds 5–9, never used in track F:
+      15 runs, 20 organoids per setting.
+    - Gate, for the confirmed setting with the lowest observed loss over its 5 runs, none rejected. All five must hold:
+      1. the structure rule's five parts over 20 organoids: other-group replies at 400 pC at most 0.1 in both bands (was 0.2), same-group at least 0.8 in the 150–300 ms band, and from F4's train wires kept
+         in at least 10 of 20 organoids with at least 75% of them inside one group;
+      2. real strength: same-group replies at 400 pC 2/3–1.5× the real midpoints (1.82 and 1.86);
+      3. all five spontaneous measures in range in at least 3 of 5 runs (F3b's level), and every run bursting on its own (median bursts per minute above 0);
+      4. groups visible in quiet activity, the structure pre-test's reading scaled to 20 organoids: two or more groups in at least 10, one whole-organoid group in at most 5, within-group correlation at
+         least 0.57, between-group at most 0.23;
+      5. ready for F4: wires kept on F4's train in at least 15 of 20 organoids.
+
+      Reported, not gated: the TU Munich and fs437 ranges, the 200 and 800 pC replies, burst excess, replies by position in a run (the recorder).
+    - Outcome: pass, F4 can run on this setting after a new yes. Fail, a write-up, and track F stops unless the user decides otherwise.
+    - Expected (low confidence): the best settings sit near 0.9× excitation with more NMDA or background input. Burst length stays the hardest measure, as in every fit so far. Most likely the gate fails on
+      part 3 (bursts too short or too few in most runs) while parts 1, 2, 4 and 5 hold; less likely it passes.
+    - Cost: about 7 runs an hour, so about 160 runs in the first 24 hours: the 12 pre-test runs, 64 points and about 14 rounds.
   - Electrodes: a mapping pass with plasticity off stimulates each electrode 38 times, 200 ms apart, with the task
     pulse (2 pulses 10 ms apart, 4 µA × 200 µs). In each organoid two inputs and two outputs are chosen. Both own
     pairs must respond (≥ 0.1 spikes per pulse and > 3 SE), each own gain must be ≥ 2× either crossed gain, and

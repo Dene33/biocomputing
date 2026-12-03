@@ -138,27 +138,32 @@ class GP:
         return norm.cdf((hi - m) / s) - norm.cdf((lo - m) / s)
 
 
-def loss_parts(m: dict, fit: dict, ref: dict) -> tuple[np.ndarray, np.ndarray]:
-    def term(k, centre, lo, hi):
-        e = SHIFT[k]
-        return ((m[k] - math.log(centre + e)) / (math.log(hi + e) - math.log(lo + e))) ** 2
+def log_term(m: dict, k: str, centre: float, lo: float, hi: float):
+    e = SHIFT[k]
+    return ((m[k] - math.log(centre + e)) / (math.log(hi + e) - math.log(lo + e))) ** 2
 
+
+def spont_loss(m: dict, fit: dict) -> np.ndarray:
     bursts = np.exp(m["burst_rate_per_min"]) - SHIFT["burst_rate_per_min"]
     spont = []
     for k in SPONT:
-        t = term(k, fit[k]["median"], *fit[k]["p5_p95"])
+        t = log_term(m, k, fit[k]["median"], *fit[k]["p5_p95"])
         if k in ("burst_duration_ms_median", "spikes_in_bursts"):
             t = np.where(bursts < NO_BURSTS, F.MISSING, t)
         if k == "ibi_cv":
             t = np.where(bursts < FEW_BURSTS, F.MISSING, t)
         spont.append(t)
+    return np.mean(spont, axis=0)
+
+
+def loss_parts(m: dict, fit: dict, ref: dict) -> tuple[np.ndarray, np.ndarray]:
     share = np.exp(m["responding_share"]) - SHIFT["responding_share"]
     silent = share < NO_PAIRS
-    ev = [term("responding_share", *ref["share"]),
-          np.where(silent, F.MISSING, term("median_responding_gain", *ref["gain"])),
+    ev = [log_term(m, "responding_share", *ref["share"]),
+          np.where(silent, F.MISSING, log_term(m, "median_responding_gain", *ref["gain"])),
           ((m["excess_pct"] - ref["excess"][0]) / ref["excess"][1]) ** 2,
           np.where(silent, F.MISSING, ((m["dose_ratio"] - math.log(ref["dose_ratio"])) / math.log(2.0)) ** 2)]
-    return np.mean(spont, axis=0), np.mean(ev, axis=0)
+    return spont_loss(m, fit), np.mean(ev, axis=0)
 
 
 def loss_from(m: dict, fit: dict, ref: dict) -> np.ndarray:

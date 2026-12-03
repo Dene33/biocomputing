@@ -193,6 +193,14 @@ uv run scripts/launch.py --mps --unit bio-excitation --log outputs/structure_org
 uv run scripts/launch.py --mps --unit bio-excitation-fine --log outputs/structure_organoid/excitation_fine.log -- \
     python -I scripts/structure_organoid.py --excitation-fine --workers 3             # excitation 0.85-0.95x at 12 µm, 6 runs (~35 min)
 uv run python -I scripts/structure_organoid.py --score-only                          # its readings from the stored runs
+uv run scripts/launch.py --mps --unit bio-pretest --log outputs/refit_grouped/pretest.log -- \
+    python -I scripts/refit_grouped.py --pretest --workers 3                          # pre-test under the replayed real sequence, 12 runs (~100 min)
+uv run scripts/launch.py --mps --unit bio-refit-grouped --log outputs/refit_grouped/run.log -- \
+    python -I scripts/refit_grouped.py --workers 3                                    # step 4 refit, first 24 of 48 GPU-hours, then a review
+uv run scripts/launch.py --mps --unit bio-refit-grouped2 --log outputs/refit_grouped/run2.log -- \
+    python -I scripts/refit_grouped.py --workers 3 --until-h 48                       # its second half and confirmation, only on a new yes
+uv run python -I scripts/refit_grouped.py --score-only                               # its readings from the stored runs
+uv run python -I scripts/refit_grouped.py --pretest --score-only                     # the pre-test's readings from the stored runs
 ```
 
 Tasks (`src/biocompute/train/tasks.py`):
@@ -225,7 +233,7 @@ It also responds to single-electrode stimulation. Bursts end because short-term 
 
 ## Status and findings (26 November 2026)
 
-Built: everything in the layout above, with 119 passing tests. Teacher parity with cyclotron is exact.
+Built: everything in the layout above, with 126 passing tests. Teacher parity with cyclotron is exact.
 
 **Baselines** (`scripts/baselines.py`, 5 seeds, 20 s, 1-step latency):
 
@@ -421,7 +429,17 @@ more, so its quiet phase no longer looks real and shows no groups; at 0.6× repl
 together. A finer sweep (`--excitation-fine`, 0.85–0.95×) found no strength with both: replies are of real size up to
 0.85× (2.06 at 200 ms, 1.72 at 1 s), but organoids burst on their own again only at 0.95×, and rarely, where replies are
 already twice real; a pulse sets a group off at a lower excitation than chance does. Something besides excitation has to
-change, which is a search over several settings. No refit has been started.
+change, which is a search over several settings. A second look at stored data before that refit (3 December) found that
+the model was stimulated differently from the real organoids: the real session gives each electrode short runs with
+random gaps of 200-1,200 ms, so a real "200 ms" reply is mostly a run's 2nd or 3rd pulse, while the model got 38 pulses in
+a row and its reply builds up to about twice by the 6th. Reweighted to the real mix, 0.9x would be about real strength.
+The refit (`refit_grouped.py`, step 4) and a 12-run pre-test therefore replay the real session's own sequence (its first
+blocks per electrode at 400, 200 and 800 pC, with its gaps) and read replies as the real ones are read; eleven settings
+are searched, the NMDA decay time among them; a pause after 24 of 48 GPU-hours for a review. The pre-test (3 December)
+answered no in all six arms. Under the real sequence the 200 ms reply is of real size at full excitation, with bursts in
+all 8 organoids, but a pulse after a long gap sets the whole group off: replies after 0.7-1.5 s are 2-4.5 times real and
+4.6-18 times the 200 ms reply (real: about equal), and pulses start 8-33% extra bursts (real 2.5-5%). The recorder ties
+this to the synapses' 0.3 s recovery, which the refit keeps fixed. Refit not started.
 
 ## Limits of the simulation
 
