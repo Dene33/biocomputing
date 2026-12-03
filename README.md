@@ -190,6 +190,8 @@ uv run scripts/launch.py --mps --unit bio-reach --log outputs/structure_organoid
     python -I scripts/structure_organoid.py --reach --workers 3                       # smaller axon reach, recovery 0.3 s, 6 runs (~35 min)
 uv run scripts/launch.py --mps --unit bio-excitation --log outputs/structure_organoid/excitation.log -- \
     python -I scripts/structure_organoid.py --excitation --workers 3                  # weaker excitation at 12 µm, 12 µm on seeds 2-3, 6 runs (~35 min)
+uv run scripts/launch.py --mps --unit bio-excitation-fine --log outputs/structure_organoid/excitation_fine.log -- \
+    python -I scripts/structure_organoid.py --excitation-fine --workers 3             # excitation 0.85-0.95x at 12 µm, 6 runs (~35 min)
 uv run python -I scripts/structure_organoid.py --score-only                          # its readings from the stored runs
 ```
 
@@ -223,7 +225,7 @@ It also responds to single-electrode stimulation. Bursts end because short-term 
 
 ## Status and findings (26 November 2026)
 
-Built: everything in the layout above, with 118 passing tests. Teacher parity with cyclotron is exact.
+Built: everything in the layout above, with 119 passing tests. Teacher parity with cyclotron is exact.
 
 **Baselines** (`scripts/baselines.py`, 5 seeds, 20 s, 1-step latency):
 
@@ -416,7 +418,10 @@ a smaller pulse only sets the group's burst off later, into the counted window. 
 (3 December). Weaker excitatory links (`--excitation`, 3 December) show the trade-off: at 0.8× the pulse sets off a short
 local reply of real size (1.31 at 200 ms, 1.21 at 1 s; other-group 0.04–0.06, as real), but no organoid bursts on its own any
 more, so its quiet phase no longer looks real and shows no groups; at 0.6× replies are too weak. One setting moves both
-together, and the switch lies between 0.8× and 1×. No refit has been started.
+together. A finer sweep (`--excitation-fine`, 0.85–0.95×) found no strength with both: replies are of real size up to
+0.85× (2.06 at 200 ms, 1.72 at 1 s), but organoids burst on their own again only at 0.95×, and rarely, where replies are
+already twice real; a pulse sets a group off at a lower excitation than chance does. Something besides excitation has to
+change, which is a search over several settings. No refit has been started.
 
 ## Limits of the simulation
 

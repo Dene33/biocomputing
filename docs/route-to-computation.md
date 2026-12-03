@@ -1141,6 +1141,43 @@ above:
       - What it means: in this model one dial moves the spontaneous bursts and the pulse's reply together. Between 0.8× and 1× it switches from no bursts with replies of real size to bursts with replies 2–4 times
         real. Whether a value in between keeps spontaneous bursts while a pulse sets off only a short reply is not measured. By the rule written above, no arm is the refit's starting point; the refit's range
         for excitation is 0.8–1× (`w_exc` 1.77–2.21). Not started.
+  - **Excitation between 0.8× and 1× (written on 3 December before its first seed; the user's decision of 3 December to run this sweep).**
+    `scripts/structure_organoid.py --excitation-fine`, the same model and protocol as the excitation test (3 closed groups, axon pulse 12 µm, recovery 0.3 s, fitted release, normal inhibition, recorder on), seeds 0 and 1;
+    3 new arms, 6 runs, about 35 minutes. Stored for reference: base, the cell-body pulse with 3 closed groups (the yardstick), excitation 1× and 0.8×.
+    - Arms: every excitatory link at 0.85×, 0.9× and 0.95× its fitted strength (`w_exc` 1.88, 1.99 and 2.10). Only the strength changes.
+    - Question: is there a strength at which organoids still burst on their own while a pulse sets off only a reply of real size?
+    - Rule and readings: those of the excitation test, unchanged (`group_rule`, `strength`, the five spontaneous measures pooled and per seed, bursts per minute per organoid, the recorder's windows). An arm answers
+      yes if it meets all five parts, is at real strength (same-group reply 2/3–1.5× real at 200 ms and at 1 s) and has at least 4 of 5 spontaneous measures in range, which needs bursts. Such an arm would be
+      the refit's starting point only after it is confirmed on seeds 2 and 3, which needs a new yes.
+    - Reported beside: per arm, how many of 8 organoids burst in the quiet phase, and the recorder's late window (60–200 ms), which shows whether a pulse sets off the group's burst.
+    - Expected (low confidence; the last guesses were wrong in size): replies rise steeply between 0.85× and 0.95×, and bursts come back somewhere in that range. Most likely a pulse sets the group off at a lower
+      strength than chance does, since about 130 neurons fired at once are a stronger trigger than background firing; then wherever bursts come back, replies are already above real strength, and no arm
+      answers yes. Less likely: near the switch a pulse sets off the group only sometimes, giving a mean reply of real size, with some spontaneous bursts; then their duration may still be below range (from
+      304 ms). The other-group reply stays at 0.2 or less, and calm is missed in every arm (rate ratio below 0.5).
+    - Result (3 December; 6 runs, 33 minutes; `outputs/structure_organoid/excitation_fine.json`, repeated exactly by `--excitation-fine --score-only`; 8 organoids per arm). No arm answers yes: where organoids
+      burst on their own again, replies are twice real.
+
+      | axon pulse 12 µm, recovery 0.3 s | same-group, 200 ms / 1 s | other-group, 200 ms / 1 s | wires kept, 200 ms / 1 s (of 8) | real strength (times real, 200 ms / 1 s) | organoids bursting on their own (of 8) | bursts per minute | burst duration, ms | spontaneous in range (of 5) | rule parts met | verdict |
+      |---|---|---|---|---|---|---|---|---|---|---|
+      | excitation 0.8× (stored) | 1.31 / 1.21 | 0.04 / 0.06 | 8 / 8 | yes (0.79 / 0.73) | 0 | 0 | – | 2 | 5 | steady |
+      | excitation 0.85× | 2.06 / 1.72 | 0.06 / 0.07 | 8 / 8 | yes (1.25 / 1.03) | 0 | 0 | – | 2 | 5 | steady |
+      | excitation 0.9× | 2.87 / 2.41 | 0.10 / 0.09 | 8 / 8 | no (1.74 / 1.45) | 0 | 0 | – | 2 | 5 | steady |
+      | excitation 0.95× | 3.97 / 3.27 | 0.13 / 0.11 | 8 / 8 | no (2.40 / 1.97) | 5 | 0–0.2 | 373 | 4 | 5 | steady |
+      | excitation 1× (stored) | 5.12 / 4.45 | 0.16 / 0.17 | 8 / 7 | no (3.09 / 2.68) | 8 | 0.3–1.5 | 317 | 5 | 5 | steady |
+      | real, fs369 (2 organoids) | 1.4–1.9 / 1.6–1.7 | 0.04–0.10 / 0.04–0.09 | | | | | 304–2,410 (range) | | | |
+
+      - Every arm meets the five rule parts, with all chosen wires inside one group. Replies rise steadily with excitation, not in one jump: 1.3, 2.1, 2.9, 4.0 and 5.1 at 200 ms from 0.8× to 1×.
+      - Real strength at both spacings holds up to 0.85×; at 0.9× the 200 ms reply is 1.74 times real (limit 1.5).
+      - Organoids burst on their own only from 0.95× on, and rarely there (0.05–0.1 per minute, in 5 of 8 organoids). Too few bursts to measure the interval CV, so 4 of 5 spontaneous measures are in range. With so few
+        bursts the quiet minutes show groups in 1 of 8 organoids (within-group correlation 0.45). From 0.8× to 0.95× the electrode rate barely changes (1.03–1.06 and 1.20–1.22 Hz by seed); calm is missed in every
+        arm (rate ratio 0.41–0.42).
+      - The recorder shows the pulse setting the group off before chance does: after 60 ms the first stimulus brings 0, 4, 82, 93 and 207 excitatory spikes from 0.8× to 1×, so from 0.9× a pulse starts a longer
+        group reply while no organoid yet bursts on its own.
+      - As expected (the most likely case): replies rise steeply, bursts come back inside the range, and wherever they come back replies are above real strength. Not expected: the burst duration is in range when
+        they come back (373 ms), and the rise is gradual (0.75–1.15 per 0.05× at 200 ms).
+      - What it means: in this model, with the other settings as fitted, a pulse sets a group off at a lower excitation than chance does, so no excitation strength gives spontaneous bursts and replies of real
+        size together. Real organoids have both, so something besides excitation has to change: either spontaneous bursts must start more easily (for example stronger background input, slower NMDA
+        excitation), or a pulse must set off less (for example stronger adaptation of the fired neurons). That is a search over several settings at once, which is what the refit was meant to be. Not started.
   - Electrodes: a mapping pass with plasticity off stimulates each electrode 38 times, 200 ms apart, with the task
     pulse (2 pulses 10 ms apart, 4 µA × 200 µs). In each organoid two inputs and two outputs are chosen. Both own
     pairs must respond (≥ 0.1 spikes per pulse and > 3 SE), each own gain must be ≥ 2× either crossed gain, and

@@ -87,7 +87,12 @@ EXCITATION = {
                                     "w_exc": e / 100}
     for e in (80, 60)
 }
-ALL_ARMS = ARMS | SECOND | THIRD | FOURTH | FIFTH | RECOVERY | REACH | EXCITATION
+FINE = {
+    f"g3_l0_axon12_rec300_exc{e}": {"groups": 3, "group_link": 0.0, "stim_mode": "axon", "axon_reach_um": 12.0, "stp_tau_rec_ms": 300.0,
+                                    "w_exc": e / 100}
+    for e in (85, 90, 95)
+}
+ALL_ARMS = ARMS | SECOND | THIRD | FOURTH | FIFTH | RECOVERY | REACH | EXCITATION | FINE
 FIRST_KEPT = ("base", "g3_l0", "g5_l0", "g3_l0_reach40_x2", "g5_l0_reach40")
 SETS = {
     "first": (list(ARMS), "g5_l05_reach40_x2", "structure.json"),
@@ -99,8 +104,11 @@ SETS = {
     "recovery": (["base", "g3_l0", "g3_l0_axon15", *RECOVERY], "g3_l0_axon15_rec300_u25", "recovery.json"),
     "reach": (["base", "g3_l0", "g3_l0_axon15_rec300", *REACH], "g3_l0_axon10_rec300", "reach.json"),
     "excitation": (["base", "g3_l0", "g3_l0_axon12_rec300", *EXCITATION], "g3_l0_axon12_rec300_exc60", "excitation.json"),
+    "excitation_fine": (["base", "g3_l0", "g3_l0_axon12_rec300", "g3_l0_axon12_rec300_exc80", *FINE], "g3_l0_axon12_rec300_exc90",
+                        "excitation_fine.json"),
 }
 FRESH = {"excitation": (["g3_l0_axon12_rec300"], (2, 3))}
+RULED = ("excitation", "excitation_fine")
 GATE = dict(grouped_min=4, whole_max=2, within_min=0.57, between_max=0.23, near_min=0.3, far_share=0.1, spont_slack=1,
             rate_ratio=(0.5, 2.0), wires_min=4)
 GROUP_RULE = dict(other_max=0.2, same_min=0.8, wires_min=4, in_group_min=0.75)
@@ -689,7 +697,7 @@ def arm_reading(rows: list[dict], base: dict | None, targets: dict, g=GATE) -> d
 
 
 def run(out: Path, workers: int, smoke: bool, score_only: bool, arms: list[str], trace: bool = False,
-        fresh: tuple[list[str], tuple[int, ...]] | None = None) -> dict:
+        fresh: tuple[list[str], tuple[int, ...]] | None = None, ruled: bool = False) -> dict:
     plain = PROTO | SMOKE_PROTO if smoke else dict(PROTO)
     pz = plain | {"trace": True} if trace else plain
     model = dict(D.SMOKE_MODEL) if smoke else {}
@@ -729,9 +737,10 @@ def run(out: Path, workers: int, smoke: bool, score_only: bool, arms: list[str],
            "arms": {n: ALL_ARMS[n] for n in arms}, "base": BASE, "real": real,
            "missing": sorted(set(arms) - set(done)), "readings": readings, "order": order,
            "wall_s": {n: [r["wall_s"] for r in v] for n, v in done.items()}}
-    if fresh:
+    if ruled:
         res["rule"] = {n: group_rule(done[n], readings[n]) for n in by_group}
         res["spontaneous"] = {n: spont_medians(v) for n, v in done.items()}
+    if fresh:
         f_rows = {n: [load_row(jobs[(n, s_)]) for s_ in f_seeds] for n in f_arms}
         f_done = {n: v for n, v in f_rows.items() if all(r is not None for r in v)}
         f_read = {n: arm_reading(v, base_reading, targets) for n, v in f_done.items()}
@@ -832,10 +841,12 @@ def main():
     ap.add_argument("--recovery", action="store_true")
     ap.add_argument("--reach", action="store_true")
     ap.add_argument("--excitation", action="store_true")
+    ap.add_argument("--excitation-fine", action="store_true")
     a = ap.parse_args()
-    which = next((k for k in ("second", "third", "fourth", "fifth", "trace", "recovery", "reach", "excitation") if getattr(a, k)), "first")
-    grouped = which in ("third", "fourth", "fifth", "trace", "recovery", "reach", "excitation")
-    trace = which in ("trace", "recovery", "reach", "excitation")
+    which = next((k for k in ("second", "third", "fourth", "fifth", "trace", "recovery", "reach", "excitation", "excitation_fine") if getattr(a, k)),
+                 "first")
+    grouped = which in ("third", "fourth", "fifth", "trace", "recovery", "reach", "excitation", "excitation_fine")
+    trace = which in ("trace", "recovery", "reach", "excitation", "excitation_fine")
     import faulthandler
 
     faulthandler.register(signal.SIGUSR1)
@@ -847,7 +858,7 @@ def main():
             shutil.rmtree(out, ignore_errors=True)
     out.mkdir(parents=True, exist_ok=True)
     print(json.dumps({"start": time.strftime("%Y-%m-%d %H:%M:%S"), "smoke": a.smoke, "workers": a.workers}), flush=True)
-    res = run(out, a.workers, a.smoke, a.score_only, arms, trace, FRESH.get(which))
+    res = run(out, a.workers, a.smoke, a.score_only, arms, trace, FRESH.get(which), which in RULED)
     if a.second:
         res["strict_replies"] = {n: strict_replies(r) for n, r in res["readings"].items()}
     if grouped:
@@ -864,7 +875,7 @@ def main():
         print(json.dumps({"group_readings": res.get("group_readings", {}), "real": res["real_group_replies"]}, indent=1), flush=True)
     if trace:
         print(trace_table(res), flush=True)
-    if "fresh" in res:
+    if "rule" in res:
         print(json.dumps({k: res.get(k) for k in ("rule", "strength", "spontaneous", "fresh")}, indent=1, default=str), flush=True)
     print(json.dumps({"real": res["real"], "missing": res["missing"], "order": res["order"][:6]}, indent=1), flush=True)
 

@@ -1305,3 +1305,16 @@ def test_structure_group_rule_pools_pairs_and_keeps_its_edges():
     real = {"same": {"150-300": [1.0, 2.0], "700-1500": [1.0, 2.0]}}
     assert so.strength(r, real) == {"ratio": {"200": 0.667, "1000": 1.0}, "real": True}
     assert not so.strength({"same": {"200": 1.0, "1000": 2.3}}, real)["real"]
+
+
+def test_structure_fine_excitation_arms_scale_only_excitation_and_are_ruled():
+    so = load("structure_organoid")
+    arms, smoke, out = so.SETS["excitation_fine"]
+    assert out == "excitation_fine.json" and smoke in so.FINE and "excitation_fine" in so.RULED and "excitation_fine" not in so.FRESH
+    assert set(arms) - set(so.FINE) == {"base", "g3_l0", "g3_l0_axon12_rec300", "g3_l0_axon12_rec300_exc80"}
+    base = {"k_pc": 0.25, "w_inh": -10.0, "w_exc": 2.0, "stp_u": 0.5, "stp_tau_rec_ms": 2700.0}
+    ref = so.params_for("g3_l0_axon12_rec300", base)
+    assert sorted(so.params_for(n, base)["w_exc"] for n in so.FINE) == [1.7, 1.8, 1.9]
+    for n in so.FINE:
+        p = so.params_for(n, base)
+        assert set(p) == set(ref) and {k for k in p if p[k] != ref[k]} == {"w_exc"}
