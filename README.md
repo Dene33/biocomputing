@@ -24,6 +24,7 @@ The culture drives **all 23 joints of Asimov 1 at 50 Hz** in MuJoCo. Two ways to
 | `scripts/` | `characterise_culture.py`, `baselines.py`, `train_reservoir.py`, `train_dagger.py` (parallel DAgger, ridge or MLP decoder), `eval_readout.py` (many seeds, ablations), `train_feedback.py`, `evaluate.py`, `view.py`, `train_expert.py` / `program_expert.py` (stance-only balance experts: they cannot pass `stand_push`), `run_suite.sh` (the reservoir comparison: every readout source and MEA size in parallel) |
 | `scripts/` (experiments) | `reflex_oracle.py`, `blind_teacher.py`, `no_imu_student.py`, `vestibular_probe.py`, `trigger_probe.py`, `adaptation_slot.py`, `struggle_signal.py`, `coach_probe.py`, `dish_regimes.py`, `burst_probe.py`, `cartpole_replication.py`, `cebra_probe.py`, `bl1_drift.py` (with `bl1_checks.py`, `bl1_rep_analysis.py`; runs in bl1's own venv), `closed_loop_vestibular.py` (with `closed_loop_falls.py`), `closed_loop_sessions.py`, `public_data_targets.py`, `real_drift.py`, `realism_scorecard.py` (with `burst_spread.py`), `takeover_rerun.py`, `weak_synapses.py`, `day_drift.py`, `real_pathways.py`, `organoid_scorecard.py` (the last three on FinalSpark's exports, read by `finalspark_data.py`): one experiment each; results in [docs/route-to-computation.md](docs/route-to-computation.md) and the commit log |
 | `scripts/launch.py`, `scripts/watch.py`, `src/biocompute/runguard.py` | Guarded long runs: smoke test, detached systemd unit, in-run checks, watchdog, result files named by their settings (`job_key`) |
+| `scripts/ledger.py` | The experiment ledger: every experiment arm by arm (question, settings changed, outcome, verdict, commit, result files) and the findings drawn from them (works / dead end / open, with their evidence). A test fails on a setting name the model doesn't have, a missing commit or result file, or a tracked result no record cites |
 | `src/biocompute/eval/dish_channel.py` | A dish as a statistical channel (delay, update rate, noise, gain), the stand-in for the culture in Phases 2 and 3.1 |
 | `wsp/controller/` | Weight-space programming of the robot-side controller (Phase 2). `track_a.py` needs `teacher_weights.npz`, written from the teacher's ONNX by `export_teacher.py` |
 
@@ -100,6 +101,15 @@ seed gives the same result on the GPU, also across a stop and resume. Sums go th
 The code carries no docstrings or prose comments: facts live in the code, the commit messages and these .md
 files, and no new .md file is added. A test fails on any docstring, on any comment other than `# noqa` or a reviewed
 one-line warning (`REVIEWED_COMMENTS` in `tests/test_scripts.py`), and on any .md file beyond the existing ones.
+
+What was tried and what came of it is in `scripts/ledger.py`. Query it before proposing a run, and commit a new
+result together with its record (a new record may leave its commit empty: the query finds the commit that added it).
+
+```sh
+uv run python -I scripts/ledger.py                            # findings by status, then one line per experiment
+uv run python -I scripts/ledger.py stp_tau_rec_ms w_exc       # findings and every arm that changes these settings
+uv run python -I scripts/ledger.py --full F-pretest-2         # one whole record; --json for everything
+```
 
 The commands behind the committed experiment results. Each run's numbers are in its commit, cited in the route doc's
 results table. Each script's original description (design, gates, controls, results) was taken out of the code
@@ -236,7 +246,7 @@ It also responds to single-electrode stimulation. Bursts end because short-term 
 
 ## Status and findings (26 November 2026)
 
-Built: everything in the layout above, with 127 passing tests. Teacher parity with cyclotron is exact.
+Built: everything in the layout above, with 130 passing tests. Teacher parity with cyclotron is exact.
 
 **Baselines** (`scripts/baselines.py`, 5 seeds, 20 s, 1-step latency):
 

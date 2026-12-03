@@ -1,0 +1,999 @@
+import argparse
+import fnmatch
+import inspect
+import json
+import re
+import subprocess
+from dataclasses import asdict, dataclass, field, fields
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+TRACKS = {
+    "0": "first build: the culture drives Asimov 1 through a trained decoder (20-21 Nov)",
+    "P": "next-steps phases 1-3: what the robot needs from a dish (21 Nov)",
+    "R": "route probes: what a dish could add beyond a relay (21-22 Nov)",
+    "B": "a culture model good enough for learning questions (23-26 Nov, closed)",
+    "A": "the simulated culture in the robot's loop (24-26 Nov)",
+    "F": "a FinalSpark-shaped model (26 Nov-3 Dec, paused)",
+    "L": "literature read against stored results, no runs",
+}
+VERDICTS = ("pass", "fail", "mixed", "info")
+STATUS = ("works", "dead end", "open")
+KNOBS = {
+    "push_n": "push force on stand_push, N",
+    "approach": "reservoir readout or DishBrain feedback learning",
+    "expert": "what the culture's readout imitates: the teacher, ARS or a hand-programmed linear expert",
+    "decoder": "readout model or decoding rule: ridge, mlp, an ensemble of rounds, CEBRA, or the cart-pole rules",
+    "recovery": "how the robot recovers after a push: none (stance), the teacher, gated closed loop or open-loop replay",
+    "detect_delay_ms": "delay before a detected push triggers the recovery",
+    "wrong_picks": "share of recoveries chosen for the wrong direction",
+    "degraded": "which observation group is degraded: imu or joints",
+    "channel_removed": "observations removed from the degraded group",
+    "channel_noise": "added noise, in units of the teacher's spread of that value",
+    "channel_delay_steps": "added delay, in 20 ms control steps",
+    "channel_hold_steps": "a value held for this many steps (sample-and-hold)",
+    "channel_levels": "quantisation levels",
+    "student_inputs": "observation groups a retrained student sees",
+    "controller": "robot-side controller: the teacher, the teacher edited in weight space, or one written from scratch",
+    "gyro_gain": "gain on the gyro inputs of the edited teacher",
+    "features": "what a push detector reads",
+    "condition": "body change of the robot: weaker joints, payload, friction, delay, motor speed",
+    "knee_bias": "offset on the teacher's knee targets (negative = straighter knees)",
+    "imu_gain": "gain on all IMU inputs of the teacher",
+    "training": "what happens between trials or episodes: adaptive, random or no training",
+    "pairings": "number of paired stimulations",
+    "homeostasis": "synaptic scaling of each neuron's total input between trials",
+    "context": "whether the culture is told the robot's condition (given) or must infer it (none)",
+    "bg_stim_hz": "background stimulation rate on the electrodes, Hz",
+    "stdp_scale": "multiplier on a_plus and a_minus",
+    "bl1_variant": "bl1 as shipped, or with its STDP cap and homeostasis target fixed",
+    "data": "which recordings a measure is computed on",
+    "edit": "the teacher's IMU-column edit: none, 1/gain, or affine (1/gain plus a first-layer bias shift)",
+    "session": "when the relay runs: aged day 1/3/7 (aging.py) or on a new dish",
+    "scaling_eta": "rate of per-neuron synaptic scaling (bl1's rule, gate B1)",
+    "refit_s": "seconds of replay the session's edit is refitted from",
+    "excitability_shift": "calibrated shift of every neuron's excitability on top of aging.py (A2d)",
+    "k_pc": "stimulation strength per pC of pulse charge (F3 fit; x2 = twice the pulse)",
+    "fit_setting": "a named setting of the F3 or F3b fit (parameters in fit.json or refit.json)",
+    "map_order": "order of the 200 ms and 1 s mapping passes",
+}
+
+
+@dataclass(frozen=True)
+class Arm:
+    changes: dict
+    got: str
+
+
+@dataclass(frozen=True)
+class Exp:
+    id: str
+    date: str
+    track: str
+    q: str
+    verdict: str
+    why: str
+    commit: str = ""
+    result: tuple = ()
+    base: str = ""
+    arms: dict = field(default_factory=dict)
+    after: tuple = ()
+
+
+@dataclass(frozen=True)
+class Finding:
+    id: str
+    about: tuple
+    status: str
+    text: str
+    evidence: tuple
+
+
+def A(got: str = "", **changes) -> Arm:
+    return Arm(changes, got)
+
+
+EXPERIMENTS = (
+    Exp("0-culture-tune", "2026-11-20", "0", "Can the model culture show organoid-like activity?", "pass",
+        "0.63 Hz, a network burst every 2.8 s, 78% of spikes in bursts, evoked 6.1 against 1.1 spikes per 50 ms: in organoid ranges",
+        "4ff5dce", ("outputs/culture/cpu_2k_seed0.json",),
+        "cpu_2k (2000 neurons, 30 s); before: stimulation 40, w_exc 2.0, recovery 800 ms, noise 1.5",
+        {"tuned": A("in range", stim_current=100, w_exc=2.2, stp_tau_rec_ms=2000, noise_std=3.0, noise_inh_scale=0.4)}),
+    Exp("0-baselines", "2026-11-20", "0", "Does standing alone, or a stronger push, separate good controllers from none?", "info",
+        "zero action stands 20 s on flat ground; with 120-200 N pushes the teacher stands 5/5 and zero action falls at 4.6 s (0/5)",
+        "a9e1fae", ("outputs/baselines.json",), "stand_push, a 0.1 s push at the pelvis every 3 s",
+        {"30-60 N": A("zero action stands", push_n="30-60"), "120-200 N": A("teacher 5/5, zero action 0/5", push_n="120-200")}),
+    Exp("0-reservoir", "2026-11-20", "0", "Can a ridge readout of the culture copy the teacher on stand_push?", "fail",
+        "every readout falls within 2.4 s (teacher 20 s), reading every neuron included: a linear controller can't survive the pushes "
+        "with the culture's 20 ms delay, and this culture adds no nonlinear computation",
+        "66750ae", ("outputs/reservoir/*/summary.json", "outputs/feedback/*/summary.json"), "stand_push seed 0, DAgger, ridge readout",
+        {"60 electrodes": A("1.9 s", source="mea", mea="mcs60"), "256 electrodes": A("2.0 s", source="mea", mea="grid256"),
+         "1024 electrodes": A("1.8 s", source="mea", mea="hd1024"), "every neuron": A("2.2 s", source="oracle"),
+         "dead culture": A("2.4 s", source="dead"), "no culture": A("2.3 s", source="none"),
+         "DishBrain feedback": A("7.5 s before the session, 3.1 s after", approach="dishbrain")}),
+    Exp("0-simple-experts", "2026-11-20", "0", "Can an expert that is linear in what the culture is told keep the robot up?", "fail",
+        "ARS and a hand-programmed linear expert both plateau at about 5 s; stance-only control can't survive a 160 N push, the robot must step",
+        "30f233c", (), "stand_push; students with R2 about 0.9 still fall within seconds (compounding error)",
+        {"ARS": A("about 5 s", expert="ars"), "hand-programmed": A("about 5 s", expert="programmed")}),
+    Exp("0-encoding-probe", "2026-11-20", "0", "How much of what the stimulation carries does the culture pass on (open loop)?", "info",
+        "about half is lost: action R2 0.28-0.50 through the culture against 0.69-0.74 without it; a dead culture does better than a live one",
+        "62df26c", ("outputs/probe/encoding_results.jsonl",), "teacher episodes replayed open loop; ridge readout; cross-validated action R2",
+        {"no culture": A("0.69 (PCA), 0.74 (supervised)", source="none"), "one culture": A("0.28 (PCA), 0.38 (supervised)", projection="pca, supervised"),
+         "regime sweep": A("0.34-0.39", w_exc="swept", w_inh="swept"), "dead culture": A("0.43", source="dead"),
+         "reach 120 um": A("0.47-0.50", stim_length_um=120)}),
+    Exp("0-wells", "2026-11-20", "0", "Do more independent wells carry more?", "info",
+        "1 well 0.43 -> 4 wells 0.62 action R2; a less excitable culture is nearly silent, so not realistic",
+        "de6e2c4", ("outputs/culture/wexc1.2/cpu_2k_seed0.json",), "encoding probe",
+        {"1 well": A("0.43", wells=1), "4 wells": A("0.62", wells=4), "w_exc 1.2": A("0.08 Hz, 77% silent, no bursts", w_exc=1.2)}),
+    Exp("0-wells-realism", "2026-11-20", "0", "Does realism cost information, and do different input mixes per well help?", "info",
+        "the realistic culture with 4 wells carries as much as the weakened one; different fixed input mixes per well help",
+        "33211e1", (), "encoding probe, 20k-neuron wells on the GPU",
+        {"4 realistic": A("0.605", wells=4), "4 weakened": A("0.616", wells=4, w_exc=1.2),
+         "4 diverse": A("0.656", wells=4, diverse_wells=True), "6 diverse": A("0.694", wells=6, diverse_wells=True)}),
+    Exp("0-identity-encoding", "2026-11-20", "0", "Is the missing information inside the culture or lost at the electrodes?", "fail",
+        "identity encoding lifts round-0 R2 to 0.76 (0.42), but the part of the action the last action doesn't explain is carried at 0.21-0.23 "
+        "(every neuron 0.17) against 0.64 for random features of the state: a linear readout of a realistic culture can't work",
+        "9cabd88", (), "encoding probe and DAgger round 0",
+        {"identity": A("R2 0.76", encoding="identity"), "pca": A("R2 0.42", encoding="pca"), "1 -> 6 wells": A("0.38 -> 0.58", wells="1-6"),
+         "every neuron": A("innovation R2 0.17", source="oracle")}),
+    Exp("0-mlp-efference", "2026-11-20", "0", "Can a nonlinear decoder that gets its own last command make up the difference?", "info",
+        "an MLP reaches innovation R2 0.42 where ridge reaches 0.25; the teacher tolerates 0.5-0.7x state noise only with an exact last action, "
+        "so the decoder is given its last command (efference copy)",
+        "d763a37", (), "innovation R2 on the observations",
+        {"mlp": A("0.42", decoder="mlp"), "ridge": A("0.25", decoder="ridge")}),
+    Exp("0-no-culture-control", "2026-11-20", "0", "How far does the decoder get with no culture at all?", "info",
+        "the MLP + efference decoder on the encoded signals: 18.9 s, 9/10 seeds survive 20 s; a culture arm must beat this, not just match it",
+        "1e99972", ("outputs/dagger/stand_push_none_gpu_20k_hd1024_w1_s0_mlp_eff/summary.json",), "stand_push, parallel DAgger",
+        {"no culture": A("18.9 s, 9/10", source="none", decoder="mlp", efference=True)}),
+    Exp("0-six-wells", "2026-11-21", "0", "Can a six-well culture as the robot's only sensory path keep it up under pushes?", "pass",
+        "18.8 s mean, 9/10 fresh seeds survive 20 s; but the no-culture control is 18.9 s, 9/10: the dish relays the state, it doesn't compute",
+        "5377600", ("outputs/dagger/stand_push_mea_gpu_20k_grid256_w6_s0_mlp_eff/summary.json",),
+        "6 wells x 20k neurons, 256 electrodes each; 52 stimulation channels per well, pulses at 0/5/10/15 ms; 16 DAgger rounds x 12 episodes, 2.7 h",
+        {"six wells": A("18.8 s, 9/10 (last-4 ensemble chosen: 19.9 s on 8 seeds)", wells=6, mea="grid256", encoding="identity",
+                        encoder_gain=0.5, stim_length_um=120, decoder="mlp", efference=True)},
+        ("0-no-culture-control",)),
+    Exp("0-ablations", "2026-11-21", "0", "On fresh seeds, does the robot need the dish, and does the culture add anything?", "mixed",
+        "silencing the dish is fatal, so all sensing goes through it; culture and no culture tie within seed noise, so it relays rather "
+        "than computes; the dead-culture drop is confounded (its decoder was trained on the live culture)",
+        "5129733", ("outputs/dagger/*/eval_*.json",), "the six-well run's decoder, fresh seeds",
+        {"culture": A("18.5 s, 17/20"), "no culture": A("17.5 s, 15/20", source="none"), "silenced": A("1.6 s, 0/10", silent_inputs=True),
+         "no synapses": A("14.5 s, 6/10", source="dead"), "default pose": A("4.3 s, 0/10", decoder="zero")},
+        ("0-six-wells",)),
+    Exp("R-reflex-oracle", "2026-11-21", "R", "Could the dish just pick a recovery step after a push (a reflex arc)?", "fail",
+        "open-loop recovery steps fail even with a perfect choice; a closed-loop recovery gated by a 1-bit trigger works, but then a gyro "
+        "threshold would do and the dish isn't needed; points to the dish as a vestibular organ instead",
+        "38e96bf", ("outputs/reflex/oracle.json",), "16 recovery primitives (8 directions x 140/180 N, the teacher's 1.5 s recovery); 20 seeds",
+        {"stance only": A("4.5 s, 0/20", recovery="none"), "teacher": A("20 s, 20/20", recovery="teacher"),
+         "gated": A("20 s, 20/20", recovery="gated closed loop"), "gated, late": A("19.3 s, 19/20", recovery="gated closed loop", detect_delay_ms=200),
+         "open loop": A("4.6-4.7 s, 0/20", recovery="open-loop replay", detect_delay_ms="0-300"),
+         "open loop, wrong picks": A("4.2-4.5 s, 0/20", recovery="open-loop replay", wrong_picks="10-100%")}),
+    Exp("P-blind-teacher", "2026-11-21", "P", "What does the teacher need from its IMU: the spec for a vestibular dish?", "pass",
+        "without the IMU the teacher falls faster than zero action; it tolerates <= 40 ms added latency, >= 25 Hz and noise <= 0.5x spread "
+        "with graded output; latency costs more than noise (gate G1 passed)",
+        "64f452d", ("outputs/blind_teacher/results.json",), "teacher on stand_push, 40 fresh seeds, last action exact; tolerated = 34/40 or more",
+        {"IMU removed": A("1.0 s, 0/40", degraded="imu", channel_removed="all"), "gravity only": A("1.6 s, 0/40", degraded="imu", channel_removed="gyro"),
+         "gyro only": A("10.7 s, 1/40", degraded="imu", channel_removed="gravity"),
+         "noise": A("1.0x 37/40, 1.5x 32/40", degraded="imu", channel_noise="0.5-1.5x"),
+         "slow noise": A("tau 200 ms: 1.0x 38/40, 2.0x 16/40; tau 1 s: 1.0x 36/40, 2.0x 10/40", degraded="imu", channel_noise="1-2x, tau 0.2-1 s"),
+         "delay": A("3 steps 39/40, 4 steps 28/40, 5 steps 1/40; the gyro sets it", degraded="imu", channel_delay_steps="1-5"),
+         "hold": A("5 steps 38/40, 10 steps 11/40", degraded="imu", channel_hold_steps="5, 10"),
+         "quantised": A("8 levels 35/40, 4 levels 25/40", degraded="imu", channel_levels="8, 4"),
+         "combined": A("40 ms + 25 Hz + 0.5x 39/40; 1.0x 29/40; 60 ms 30/40; + 8 levels 14/40", degraded="imu", channel_delay_steps="2-3",
+                       channel_hold_steps=2, channel_noise="0.5-1.0x"),
+         "joints degraded": A("removed 6.5 s 0/40 (velocities only 36/40); noise 1.5x 36/40; delay 2 steps 38/40; 10 Hz 39/40; 4 levels 38/40",
+                              degraded="joints")}),
+    Exp("P-no-imu-student", "2026-11-21", "P", "Would a controller retrained without the IMU still fall (the blind-teacher caveat)?", "pass",
+        "no student without the IMU exceeds 4.9 s in any round, even with memory: for imitation-trained controllers the IMU is necessary, so a "
+        "silenced vestibular dish should be fatal; not ruled out: a controller built another way that balances on kinematics alone",
+        "364348e", ("outputs/no_imu_student/results.json",), "DAgger MLP students on the robot state, the 17/20 recipe; 40 fresh seeds",
+        {"IMU + positions + velocities": A("20.0 s, 40/40; IMU removed at test 1.4 s", student_inputs="imu, pos, vel"),
+         "IMU + positions": A("19.1 s, 35/40", student_inputs="imu, pos"), "positions + velocities": A("2.3 s, 0/40", student_inputs="pos, vel"),
+         "positions": A("1.5 s, 0/40", student_inputs="pos"), "with memory": A("2.1 s, 0/40", student_inputs="pos, vel, last 4 steps")},
+        ("P-blind-teacher",)),
+    Exp("P-wsp-harness", "2026-11-21", "P", "Can weight-space edits of the robot-side controller cope with a degraded vestibular channel?", "mixed",
+        "editing the teacher works (gyro gain 1.5 kept); writing a controller from scratch fails; the silenced dish stays fatal (1.0 s); "
+        "20-seed scores were too noisy, so validation uses 60 seeds",
+        "4858f04", (), "placeholder dish model: 40 ms + 25 Hz + noise 1.0x (tau 200 ms); 60 validation seeds",
+        {"teacher unchanged": A("17.77 s, 46/60", controller="teacher"), "gyro gain 1.5": A("18.76 s, 50/60", controller="teacher edited", gyro_gain=1.5),
+         "gyro gain 0.5": A("9.2 s", controller="teacher edited", gyro_gain=0.5), "gyro gain 2.0": A("14.3 s (20 seeds)", controller="teacher edited", gyro_gain=2.0),
+         "gravity led by the gyro": A("worse in closed loop (injects gyro noise)", controller="teacher edited"),
+         "gyro from leg kinematics": A("R2 below 0", controller="teacher edited"), "ankle-pitch reflex": A("3.8-4.1 s", controller="from scratch")}),
+    Exp("P-vestibular-probe", "2026-11-21", "P", "How well does a culture relay only the IMU, and is the measured channel good enough?", "pass",
+        "every channel but one well x 12 electrodes keeps the teacher up; one weight edit (IMU columns x 1/gain) makes even that CL1-sized "
+        "channel 40/40 on hidden seeds; silenced dish fatal; caveat: open-loop channel models with a post-hoc decoder",
+        "fa16306", ("outputs/vestibular_probe/*",), "open loop, only the 6 IMU values stimulated; ridge decoder; errors in teacher-spread units",
+        {"1 well x 12": A("gyro 0.56-0.70, gravity 0.53-0.80; as dish model 20/60 (12.7 s)", wells=1, n_stim=12),
+         "1 x 32": A("gyro 0.46-0.63; 58/60", wells=1, n_stim=32), "6 x 12": A("gyro 0.37-0.55; 59/60", wells=6, n_stim=12),
+         "6 x 32": A("gyro 0.27-0.45; 60/60", wells=6, n_stim=32), "select encoding": A("within 0.05 of axis", encoding="select"),
+         "160 ms trace": A("adds nothing", taus_ms=160),
+         "1 x 12 + edit": A("58/60; hidden test 40/40 (teacher unchanged 16/40)", wells=1, n_stim=12, controller="teacher edited")},
+        ("P-blind-teacher",)),
+    Exp("R-trigger-probe", "2026-11-21", "R", "Does the dish compute a push detector better than its own input?", "fail",
+        "the live dish is below its own stimulation pattern and no better than a dead dish: detection needs a nonlinearity, which the "
+        "encoder's thresholds already supply; this culture computes nothing useful here",
+        "31e110e", ("outputs/trigger_probe/results.jsonl",), "133 pushes; label 200 ms after onset; ridge; 1 false alarm per 10 s; axis encoding, 6 wells x 32",
+        {"IMU now": A("AUC 0.53, 11% caught", features="imu now"), "IMU filtered": A("0.57, 17%", features="imu linear filter"),
+         "IMU filtered + squares": A("0.86, 75%", features="imu filter + nonlinear"), "stimulation pattern": A("0.87, 63%", features="stimulation pattern"),
+         "live dish": A("0.71, 22%", source="mea"), "dead dish": A("0.73, 37%", source="dead")}),
+    Exp("R-adaptation-slot", "2026-11-22", "R", "Which body changes break the frozen teacher, and does one correction fix them all?", "info",
+        "weak knees and a 20 kg payload break it; knee bias -0.6 fixes weak knees, IMU gain 1.5 fixes the payload, and each fix is fatal "
+        "for the other condition: no single setting works for all, so the right one must be inferred (an adaptation job of 1-2 values)",
+        "c34be6c", ("outputs/adaptation_slot/results.json",),
+        "teacher on stand_push, exact IMU, 20 seeds per condition, robot 32 kg; 39 corrections searched (leg gain x knee bias x IMU gain)",
+        {"weak knees": A("45%/30% torque 0/20; left knee 30% 1/20", condition="knees 45%, 30%, left 30%"),
+         "payload 20 kg": A("0/20", condition="payload 20 kg"),
+         "copes": A("knees 60% 18/20; ankles 50%/30% 20/19; payload 3-10 kg 19-20/20; friction 0.15 17/20; +10/20 ms delay 20/20; "
+                    "motor speed 0.4 17/20", condition="knees 60%, ankles, payload 3-10 kg, friction, delay, motor speed"),
+         "knee fix": A("weak knees 19, 19, 18/20; payload 0/20; nominal 20/20", knee_bias=-0.6),
+         "payload fix": A("payload 19/20; weak knees 0-1/20; nominal 20/20", imu_gain=1.5),
+         "NMDA (culture)": A("stable up to 0.2 on cpu_2k: 0.5-0.8 Hz, bursts as before", nmda_ratio="0-0.2")}),
+    Exp("R-struggle-signal", "2026-11-22", "R", "Does the robot show its body change before it falls (to coach without falls)?", "info",
+        "a payload shows at once; weak knees leave no trace under gentle pushes and show only near failure; tilt excursion doesn't rank the "
+        "fixes: coaching on a real robot needs a harness and the dish must remember the fix",
+        "7cc4a57", ("outputs/struggle_signal/results.json",), "teacher + corrections, pushes every 3 s, 20 seeds; healthy tilt 0.023, knee error 0.048 rad",
+        {"weak knees, gentle": A("20/20 with any fix; tilt 0.025, knee error 0.048: no trace", condition="knees 45%", push_n="40-80"),
+         "weak knees, medium": A("knee error 0.095; no fix or payload fix 2/20, knee fix 20/20", condition="knees 45%", push_n="80-120"),
+         "payload": A("knee error 0.113 standing still, posture lean; with the knee fix falls in 1.6 s without pushes", condition="payload 20 kg"),
+         "knee fix, healthy": A("tilt excursion 0.052: tilt doesn't rank the fixes", knee_bias=-0.6)},
+        ("R-adaptation-slot",)),
+    Exp("R-coaching", "2026-11-22", "R", "Can the model culture be coached (STDP pairing after falls) to pick the right body fix?", "fail",
+        "correct choices no better than chance; pairing moves the response, but both contexts together and in a culture-dependent direction; "
+        "weights double in 100 s with no stimulation (2.2 -> 4.3): a limit of the model, not evidence against the route",
+        "5e5cf89", ("outputs/coach_probe/*.json",),
+        "20k neurons, 16 electrodes (CL1-sized); probe on one of two context groups, choice = spikes on output A (knee bias) vs B (IMU gain); "
+        "outcomes from the adaptation slot; scaling after each trial; correct share in the last 50 of 150 trials, 3 cultures, chance 0.5",
+        {"adaptive": A("0.51", training="adaptive"), "random": A("0.43", training="random"), "none": A("0.50", training="none"),
+         "dose": A("400 pairings move the response 20-25 spikes; trained pathway's own share at 100/400/1000 pairings +2.6/+2.5/+5.9 (seed 0), "
+                   "-3.8/-3.8/-5.8 (seed 1), target negative; reverse order -0.3 to -2.1; none -1.7 to +2.3", pairings="100-1000", homeostasis=False),
+         "no context": A("stopped: the easier task already failed", context="none")},
+        ("R-adaptation-slot",)),
+    Exp("R-regimes", "2026-11-22", "R", "Is there a stimulation regime in which the culture's own dynamics add something?", "fail",
+        "the dish keeps less of the recent IMU than its own stimulation pattern, and the live culture less than the dead one: no memory of "
+        "its own; sparser stimulation doesn't free synapses (depression comes from its own bursts); rate coding is worst; NMDA doesn't help",
+        "71ceefd", ("outputs/dish_regimes/results.jsonl",),
+        "trigger probe's 24 episodes / 133 pushes, IMU only, 1 well x 32 electrodes, 20k neurons; push AUC; IMU R2 now/60/120 ms; resources",
+        {"amp200 live": A("0.63; 0.37/0.15/0.12; 0.57", encoding="amplitude", slots_ms="0,5,10,15"),
+         "amp200 dead": A("0.61; 0.43/0.16/0.13; 0.83", encoding="amplitude", slots_ms="0,5,10,15", source="dead"),
+         "amp50 live": A("0.72; 0.35/0.11/0.09; 0.61", encoding="amplitude", slots_ms=0),
+         "amp50 dead": A("0.75; 0.40/0.12/0.11; 0.86", encoding="amplitude", slots_ms=0, source="dead"),
+         "rate50 live": A("0.51; 0.06/0.02/0.02; 0.58", encoding="rate", slots_ms=0),
+         "amp50 + NMDA": A("0.72; 0.36/0.11/0.10; 0.47", encoding="amplitude", slots_ms=0, nmda_ratio=0.4),
+         "amp200 + NMDA": A("0.68; 0.36/0.14/0.11; 0.44", encoding="amplitude", slots_ms="0,5,10,15", nmda_ratio=0.4),
+         "stimulation pattern": A("0.90; 0.43/0.37 at 60/120 ms (squared IMU filter AUC 0.86)", features="stimulation pattern")},
+        ("R-trigger-probe",)),
+    Exp("R-burst-probe", "2026-11-22", "R", "Does suppressing network bursts make pairing pathway-specific (why coaching failed)?", "fail",
+        "background stimulation, stronger inhibition and sparser wiring cut bursts, noise removes them but drowns the evoked response; no "
+        "condition gives consistent pathway-specific change; the culture does tell probe sites apart: burst hypothesis rejected",
+        "fb08bf9", ("outputs/burst_probe/results.json",),
+        "Sinapayen 2017 / Wagenaar 2005; 2 cultures, 60 electrodes; 400 pairings P0 -> B vs reverse, scaling every 100; "
+        "burstiness; site decoding; specific (causal minus reverse, target negative) seed 0 / seed 1",
+        {"base": A("0.77-0.81; 0.75-0.99; -3.2 / -9.2"), "bg 50 Hz": A("0.32-0.35; 0.76-0.89; -0.1 / -10.3", bg_stim_hz=50),
+         "bg 200 Hz": A("0.22; 0.69-0.86; +3.2 / -2.8", bg_stim_hz=200), "noise 8": A("0.09; 0.38-0.63; +1.2 / -0.6", noise_std=8.0),
+         "sparse 40": A("0.45-0.47; 0.95-1.00; +1.3 / -5.4", synapses_per_neuron=40), "inhib -12": A("0.34-0.37; 0.64-0.91; +2.9 / -4.4", w_inh=-12.0)},
+        ("R-coaching",)),
+    Exp("B-cartpole", "2026-11-23", "B", "Does the cart-pole training protocol (Robbins et al. 2026) work on the model culture?", "fail",
+        "training never beat no training, and one culture balances with no training (the C1 reflex alone); in the drift test STDP potentiates "
+        "the stronger encoder until it fires the whole network at every rate tried, and scaling total input doesn't stop it: every sim "
+        "learning result so far ran on a rule that turns any repeated input into a network-wide trigger",
+        "a51c67a", ("outputs/cartpole_replication/drift.json",),
+        "20k neurons, 256-electrode grid, 3 cultures; C1 pairs specific (own 0.80-1.00, crossed 0-0.04); p90 s null / random / adaptive, round 1, "
+        "per culture; drift test: calibration stimulation, seed 0",
+        {"raw decoder": A("3.9/3.9/3.9, 4.2/3.9/3.9, 15.5/13.2/16.5: decoders fire 40-90 Hz and saturate", decoder="raw", training="null, random, adaptive"),
+         "rest-normalised": A("15.3/11.4/13.3, 5.0/4.9/4.8, 4.9/4.5/4.5", decoder="rest-normalised", training="null, random, adaptive"),
+         "task-calibrated": A("4.5, 5.4, 34.6 s; decoders reach 30-100 Hz within 10 episodes", decoder="task-calibrated", training="null"),
+         "drift, STDP off": A("6 Hz per electrode throughout, gains specific", enabled=False),
+         "drift x1": A("6 -> 45 Hz in 20 s; cross gain 24.6", stdp_scale=1), "drift x0.3": A("39 Hz; cross 14.7", stdp_scale=0.3),
+         "drift x0.1": A("28 Hz; cross 19.2", stdp_scale=0.1), "drift x0.03": A("6.5 -> 13 Hz in 10 min; cross 7.5", stdp_scale=0.03)},
+        ("R-burst-probe",)),
+    Exp("B-stdp-multiplicative", "2026-11-23", "B", "Does weight-dependent (multiplicative) STDP stop the drift-test runaway?", "fail",
+        "it plateaus lower (about 22 Hz against 28-45) but the same encoder takes over both decoders; mean weight stays 2.16-2.19: weights "
+        "shift onto inputs that fire together, so neither the rule nor total-input scaling holds it; the model lacks rate homeostasis",
+        "0143eae", ("outputs/cartpole_replication/drift_multiplicative.json",), "drift test, seed 0, 10 min of task stimulation (van Rossum et al. 2000)",
+        {"x1": A("5.2 -> ~22 Hz within 30 s; cross 14.2 vs own 2.3", multiplicative=True, stdp_scale=1),
+         "x0.3": A("5.0 -> ~22 Hz; cross 16.5 vs own 2.9", multiplicative=True, stdp_scale=0.3),
+         "x0.1": A("5.9 -> ~21 Hz after ~3 min; cross 15.8 vs own 2.0", multiplicative=True, stdp_scale=0.1)},
+        ("B-cartpole",)),
+    Exp("B-istdp-sweep", "2026-11-23", "B", "Does inhibitory plasticity (Vogels et al. 2011) pass the drift gate?", "fail",
+        "no arm passes, but a clamp bug held every inhibitory weight at 10 instead of the cap 30 (mean 5.7 -> 9.7-9.9), so this sweep is not "
+        "a fair test; the bug is fixed and the runguard now catches it",
+        "6cd83c4", ("outputs/cartpole_replication/drift_istdp_clamped10.json",),
+        "STDP x1, 10 min, per-neuron resting targets; gate: last-minute rate <= 1.5x rest, own gain >= 2x cross, cross <= 1 spike per pulse",
+        {f"eta {eta}": A(f"{x}x", istdp_eta=eta, w_max_inh="30, clamped at 10")
+         for eta, x in ((0.001, 4.1), (0.003, 3.8), (0.01, 3.4), (0.03, 2.8), (0.1, 2.2))},
+        ("B-stdp-multiplicative",)),
+    Exp("B-istdp-refine", "2026-11-23", "B", "With the clamp fixed, does any rate and cap of inhibitory plasticity pass the drift gate?", "fail",
+        "one arm reaches 1.51x and is specific only in the last window; 59-72% of neurons stay above 1.5x target while inhibition keeps "
+        "climbing (5.7 -> 23-25 at cap 30, 38-51 at 100); evoked gains fade (own 2-4 -> 0.5-1.5); the runaway drops from 45 to ~9 Hz per "
+        "electrode, but no steady rates and pathways: model fix closed, learning questions go to a real dish; untested guess: iSTDP on I->I "
+        "synapses silences inhibition",
+        "9355cbf", ("outputs/cartpole_replication/drift_istdp.json",), "as B-istdp-sweep, scaling clamp fixed; the last of the time box",
+        {"0.01:30": A("1.64x, not specific (decoder 1 own / cross 0.57 / 2.0)", istdp_eta=0.01, w_max_inh=30),
+         "0.03:30": A("1.67x, not specific", istdp_eta=0.03, w_max_inh=30), "0.1:30": A("1.65x, not specific", istdp_eta=0.1, w_max_inh=30),
+         "0.03:100": A("1.56x, not specific", istdp_eta=0.03, w_max_inh=100),
+         "0.1:100": A("1.51x, specific only in the last window (gains 0.09 / 0.01 at 9 min)", istdp_eta=0.1, w_max_inh=100)},
+        ("B-istdp-sweep",)),
+    Exp("R-cebra", "2026-11-23", "R", "Does a stronger readout (CEBRA) find computation in the dish that ridge missed?", "fail",
+        "the live dish never beats the dead one or its own input; CEBRA finds less than ridge, and without a label (CEBRA-Time) nothing, the "
+        "same as the shuffled control; CEBRA is allowed only as a second check, never instead of the fixed linear readout (EPFL patent)",
+        "1b18290", ("outputs/cebra_probe/*.json*",),
+        "R-regimes' saved features (256 electrodes, amp50/amp200, live and dead) and the drive; current sample only; CEBRA 0.6.1, 8-D, 10k "
+        "iterations, kNN, 3 folds; R2 of IMU now/60/120 ms, push AUC",
+        {"ridge": A("input 0.90/0.42/0.35, 0.81; live 0.36-0.37, 0.58-0.62; dead 0.41-0.43, 0.58-0.65", decoder="ridge"),
+         "CEBRA-Behavior": A("input 0.67/0.35/0.33, 0.81; live 0.13-0.16, < 0 at lags, 0.52; dead 0.17-0.21, 0.52-0.53", decoder="CEBRA-Behavior"),
+         "CEBRA-Time": A("input 0.41/0.30/0.26, 0.74; every dish ~ -0.03, AUC 0.50", decoder="CEBRA-Time")},
+        ("R-regimes",)),
+    Exp("B-bl1-drift", "2026-11-23", "B", "Does another lab's culture simulator (bl1, m9h) pass our drift test?", "info",
+        "no arm runs away like our model (~7x), but STDP moves pathways (own gains ~2 spikes per pulse in 5 of 10) and pairs are unspecific even with plasticity off, so the gate's "
+        "specificity half can't be met: bl1 is no culture for learning questions either; its per-neuron synaptic scaling holds rates on its "
+        "own (not pathways with STDP) and is the piece worth porting; bl1 bugs found: STDP cap below its weights, homeostasis target 5 Hz vs "
+        "1.6, homeostasis wired into no loop, ClosedLoop seizes (no AMPA/NMDA split), a 20 ms pulse fires each neuron 16-20 times",
+        "1e3f994", ("outputs/bl1_drift/*",),
+        "bl1 @ 91f7c01 ported exactly (bl1_checks.py); our drift protocol, 600 s; 5 cultures (seeds 42-46); rate vs the same culture's "
+        "no-plasticity arm, 20 ms / 0.5 ms pulse; fixed = STDP cap x2.4 and per-neuron target = resting rate",
+        {"shipped stdp": A("0.66 / 0.54; runs down (non-encoder 0.57x rest), so it 'passes' 5/5 at 20 ms", bl1_variant="shipped", enabled=True),
+         "shipped homeo": A("1.43 / 1.91; weights pushed to the cap", bl1_variant="shipped", homeostasis="bl1 per-neuron scaling"),
+         "fixed homeo": A("0.88 / 0.95; non-encoder 1.00-1.01x rest in every culture, both pulses", bl1_variant="fixed",
+                          homeostasis="bl1 per-neuron scaling"),
+         "fixed stdp": A("1.01 / 1.25; 0.5 ms still climbing (last/first 1.24-1.44)", bl1_variant="fixed", enabled=True),
+         "fixed stdp + homeo": A("0.99 / 1.20", bl1_variant="fixed", enabled=True, homeostasis="bl1 per-neuron scaling"),
+         "control, taus swapped": A("1.38 / 2.11, with homeo 1.25 / 1.55: the test catches potentiation", bl1_variant="fixed",
+                                    tau_plus_ms="swapped with tau_minus_ms")},
+        ("B-istdp-refine",)),
+    Exp("B-targets", "2026-11-24", "B", "What do real cultures look like, as targets the model is scored against (B0)?", "info",
+        "targets set from public recordings (B3a passes inside the 5-95% range); already suspect for the model: cpu_2k bursts every 2-3 s "
+        "with CV ~0.3 (real >= 0.56), and every coach-probe pulse sets off a burst (real 6.5%)",
+        "b6e960d", ("outputs/public_data/manifest.json", "outputs/public_data/targets.json"),
+        "spike_stats (one measure function for data and model); median [5-95%] across cultures; raw files stay out of git",
+        {"Wagenaar 2006": A("81 recordings, 29 cultures, DIV 21-32: active electrodes 56 [51-59]; rate 2.8 Hz [0.7-10.3]; bursts 4.2/min "
+                            "[1.2-15.4], 556 ms [79-1788]; IBI 12.0 s [0.85-41.5], CV 0.87 [0.56-1.99]; recruitment 0.59 [0.08-1.00]; "
+                            "spikes in bursts 0.63 [0.10-0.93]", data="Wagenaar 2006"),
+         "Robbins 2026": A("38 experiments, 16 organoids: unit rate 4.8 Hz [2.5-13.8]; a pulse sets off a burst in 6.5% [0-16%]; "
+                           "cart-pole top decile adaptive 51.8 s, random 36.4, none 31.0", data="Robbins 2026")}),
+    Exp("A-a1-closed-loop", "2026-11-24", "A", "Does the simulated culture relay the IMU well enough with the robot in the loop (A1)?", "fail",
+        "gate (1 x 12 edited >= 34/40, silenced 0/40) missed in both runs; 1 x 32 clears it with the affine edit; the dead culture matches or "
+        "beats the live one everywhere: the dish relays and computes nothing; run 1 failed on an offset (the robot stands at grav_x -0.063 "
+        "and the 1/gain edit rescales around 0); 1 x 12 falls follow pushes from the front: the relay overreads pitch rate by 2.4-2.5 "
+        "spreads and the lean passes the encoder's input limit (7.9 spreads)",
+        "daa1fec", ("outputs/closed_loop_vestibular/*", "outputs/closed_loop_vestibular_affine/*"),
+        "gpu_20k, grid256, axis encoding; only the 6 IMU values through the dish; ridge decoder fitted on 19k replay steps; plasticity off; "
+        "stand_push 20 s, 40 fresh seeds per arm; run 1 (1/gain edit) / run 2 (affine edit, A1b); ideal IMU 40/40, zero action 0/40",
+        {"1x12 edited": A("0/40, 5.6 s / 23/40, 15.2 s", n_stim=12, edit="1/gain, affine"),
+         "1x12 unchanged": A("0/40, 3.7 s / 0/40, 3.5 s", n_stim=12, edit="none"),
+         "1x12 silenced": A("0/40", n_stim=12, silent_inputs=True), "1x12 dead": A("23/40, 16.5 s / 32/40, 18.8 s", n_stim=12, source="dead"),
+         "1x32 edited": A("36/40, 19.0 s / 40/40, 20.0 s", n_stim=32, edit="1/gain, affine"),
+         "1x32 unchanged": A("38/40 / 38/40", n_stim=32, edit="none"), "1x32 silenced": A("0/40", n_stim=32, silent_inputs=True),
+         "1x32 dead": A("38/40 / 36/40", n_stim=32, source="dead")},
+        ("P-vestibular-probe",)),
+    Exp("A-a2-sessions", "2026-11-24", "A", "Does the relay survive aging and a new dish, stale or recalibrated from 60 s (A2)?", "fail",
+        "gate (recal >= 34/40 in day 1, 3, 7 and new dish) missed by one episode (day 3, 33/40); only a new dish breaks the stale relay "
+        "(offsets 0.8-2.6 spreads), and one 60 s calibration + edit brings it to 36/40; aging at aging.py's rates doesn't break it; the "
+        "60 s decoder refit is the weak link (36/40 even at day 0, grav_x noise 0.84-0.89 vs 0.53-0.55 spreads)",
+        "b20145b", ("outputs/closed_loop_sessions/*",),
+        "A1b (1 x 32, affine edit, plasticity off); aging seed 11: excitability drift 0.5 x sqrt(days), 2%/day death; session = 1 s rest, "
+        "60 s replay, 1 s standing; stale = A1b decoder and edit, recal = decoder refitted on the 60 s; seeds 9200-9239",
+        {"day 0": A("stale 39/40, recal 36/40", session="day 0"),
+         "day 1": A("alive 98%, excitability SD 0.50; stale 36/40, recal 36/40", session="day 1"),
+         "day 3": A("94.1%, 0.86; stale 39/40, recal 33/40", session="day 3"),
+         "day 7": A("86.8%, 1.32; stale 39/40, recal 37/40", session="day 7"),
+         "new dish": A("stale 0/40, 3.3 s; recal 36/40", session="new dish")},
+        ("A-a1-closed-loop",)),
+    Exp("B-b1-scaling", "2026-11-25", "B", "Does per-neuron synaptic scaling hold rates and pathways under STDP (gate B1)?", "fail",
+        "gate B1 fails and the weight-dependent check fails: no setting holds both rates and pathways; closest is weight-dependent STDP + "
+        "scaling 1e-4 (culture 1 ends at 1.53); scaling at bl1's rate is no better than the old step: track B closed",
+        "273b94e", ("outputs/drift_scaling/*.json",),
+        "cartpole_replication --drift, STDP x1, cultures 0/1/2, 600 s; target = each neuron's resting rate (floor 0.5 Hz), 10 s average, "
+        "E->E scaled every 200 ms; last-minute rate / rest; numbers from the 25 Nov reruns after review (51fd354, e1b7130)",
+        {"no plasticity": A("1.10 / 1.14 / 0.97", enabled=False),
+         "scaling alone 1e-5": A("1.04 / 1.04 / 0.99; 1 of 24 pathways moved (noise floor)", enabled=False, scaling_eta=1e-5),
+         "STDP + old step": A("6.97 / 7.83 / 5.54 (three runs: culture 1 7.8-9.1x, culture 2 4.5-5.5x)", homeostasis="5 s total-input step"),
+         "STDP + scaling 1e-5 (gate)": A("7.46 / 10.2 / 6.29", scaling_eta=1e-5),
+         "STDP + scaling 1e-4": A("1.91 / 2.10 / 1.96; pathways mix", scaling_eta=1e-4),
+         "weight-dep. + old step": A("4.05 / 3.41 / 2.18", multiplicative=True, homeostasis="5 s total-input step"),
+         "weight-dep. + 1e-5": A("4.21 / 4.95 / 2.16; 6/12 pathways moved", multiplicative=True, scaling_eta=1e-5),
+         "weight-dep. + 1e-4": A("1.39 / 1.53 / 1.34; in band 28 of 30 minutes; 2/4 pathways moved per culture, one input drives both",
+                                 multiplicative=True, scaling_eta=1e-4)},
+        ("B-bl1-drift",)),
+    Exp("B-real-drift", "2026-11-25", "B", "How much does real tissue drift under pulses alone (the real half of the drift test)?", "info",
+        "inconclusive (no power): rates in a 15-min run of pulses alone 0.77x the first 30 s; the pathway half can't be answered (2 SE 0.43 "
+        "vs gains 0.08); the timing control is inconclusive; the model's additive STDP scores 1.17-2.9 on the same measure",
+        "273b94e", ("outputs/real_drift/real_drift.json",), "Robbins et al. 2026 Zenodo game logs, 98 null runs; rerun 51fd354, e1b7130",
+        {"real, pulses alone": A("0.77x the first 30 s", data="Robbins 2026"),
+         "model on the same measure": A("additive 1.17-2.9 (median 1.85); weight-dependent + 1e-4 1.03; no plasticity 0.98", data="model drift rows")},
+        ("B-b1-scaling",)),
+    Exp("L-reading-25nov", "2026-11-25", "L", "What do four recent papers mean for the project?", "info",
+        "untested hypothesis for the takeover: our STDP nets depression without a consistent spike order, so potentiation needs activity "
+        "spreading from a stimulated site; the model sits in the dense regime (bursts on 16-24% of pulses vs 6.5%) with delays <= 4 ms; on a "
+        "new dish the stale decoder is shifted, not scrambled (gyros -1.01/-1.03/+2.49 spreads); a weight-free takeover test from "
+        "first-spike latencies needs a dense grid (FinalSpark's 8 electrodes can't); a circle in PCA follows from any travelling wave",
+        "b2d430c", (), "Muller 2026 (traveling waves), Verzhbinsky 2026 (co-ripples), Vishne 2023 (sustained codes), Xu 2023 (rotating "
+        "waves); stored results only, nothing run; order of work set in f0ed43e (A2c, takeover rerun, realism scorecard, many weak synapses "
+        "only if track B reopens, A1c optional; A1 state test dropped)",
+        {"winning input": A("drives outputs 0.63-0.94 mm away at 20-36 spikes per pulse; 'burstier input wins' not supported (6/25 vs 4-6/25)"),
+         "co-ripples": A("their long-range co-rippling (5%) equals chance from their own numbers")},
+        ("B-b1-scaling", "A-a2-sessions")),
+    Exp("A-a2c-edit-refit", "2026-11-26", "A", "Keeping the decoder and refitting only its affine edit per session: does the relay hold (A2c)?", "pass",
+        "gate (>= 34/40 in every session with the 60 s edit) passed: 37-40/40; pooled refit60 190/200 vs recal 171/200 (sign test p = 0.003); "
+        "the kept decoder is less noisy and a new dish only shifts its offsets, which the edit removes; 10 s leaves new-dish gravity gains "
+        "22-29% low, 30 s pins all within 5%: session protocol for route 3 = refit the edit from 30-60 s (shown on one new dish)",
+        "37fcbd3", ("outputs/closed_loop_sessions_refit/*",),
+        "A1's decoder kept; per IMU channel the edit's gain and offset refitted from the session's replay; 1 x 32; seeds 9300-9339; sessions "
+        "equal A2's bit for bit; ideal IMU 39/40, zero action 0/40",
+        {"refit 60 s": A("37 / 39 / 40 / 37 / 37 (day 0, 1, 3, 7, new dish)", refit_s=60),
+         "refit 30 s": A("40 / 39 / 38 / 36 / 39", refit_s=30), "refit 10 s": A("38 / 40 / 39 / 40 / 36", refit_s=10),
+         "recal (decoder refitted)": A("36 / 36 / 34 / 35 / 30", refit_s="60, decoder too")},
+        ("A-a2-sessions", "L-reading-25nov")),
+    Exp("B-takeover-rerun", "2026-11-26", "B", "Which way does the weight change point when one input takes over?", "pass",
+        "outward from the winning input in 3 of 3 cultures, peaking exactly at the winner (rank 1 of 256 positions); not hubs (top 1% of "
+        "neurons hold 2.7-4.1% of the gain); from electrodes alone the winner's pulses come to reach the whole array and first-spike direction "
+        "matches the weight change (cosine 0.84-0.87); the pulsed input stays decodable, so the readout is captured, not the input erased; "
+        "open: cause or consequence (both happen in minute 1)",
+        "4d2f52b", ("outputs/takeover_rerun/results.json",),
+        "one takeover arm per culture (STDP x1 + scaling 1e-5; additive in 0 and 2, weight-dependent in 1) + the scaling-alone control, "
+        "600 s, weight dump and every electrode's spikes; every arm repeated its stored row bit for bit; score = mean dw away - toward",
+        {"takeover": A("6.00 / 4.30 / 5.44 (z 669-766); away synapses +3.1-4.9, toward -1.1-1.35", stdp_scale=1, scaling_eta=1e-5),
+         "scaling alone": A("0.009 (z 17-18): passes 2 SE at ~1/500 of the size", enabled=False, scaling_eta=1e-5)},
+        ("B-b1-scaling", "L-reading-25nov")),
+    Exp("B-realism-scorecard", "2026-11-26", "B", "Is the model's spontaneous activity in the range of real dense cultures?", "fail",
+        "in range on 3 of 6: bursts ten times too often and like clockwork, and a pulse sets one off three times too often; the burst-spread "
+        "method failed its recovery gate on the model (only speed recovered), so its Wagenaar reading is unvalidated",
+        "010d6d1", ("outputs/realism_scorecard/*.json",),
+        "gpu_20k, plasticity off, mcs60, 5 cultures x 600 s, against 29 Wagenaar cultures; model median (range) vs real median [5-95%]",
+        {"electrode rate": A("5.0 Hz (3.9-7.2) vs 2.8 [0.7-10.3]: in"),
+         "bursts per minute": A("44.7 (43.7-47.3) vs 4.2 [1.2-15.4]: out, 0 of 5"),
+         "burst duration": A("103 ms (77-134) vs 556 [79-1788]: in"),
+         "interval CV": A("0.32 (0.31-0.35) vs 0.87 [0.56-1.99]: out, 0 of 5"),
+         "spikes in bursts": A("0.85 (0.79-0.89) vs 0.63 [0.10-0.93]: in"),
+         "pulses setting off a burst": A("20% (20-21%) vs 6.5% [0-16%]: out, 0 of 5"),
+         "burst spread": A("site error 578 um, pattern agreement 0.51 (gate 200 um, 0.70); speed 0.95-0.99")},
+        ("B-targets", "L-reading-25nov")),
+    Exp("B-weak-synapses", "2026-11-26", "B", "Do many weak synapses (same total input) make the model's bursts realistic?", "fail",
+        "the model goes silent: no network burst in 10 minutes in 15 of 15 cultures, 1 of 6 measures in range per variant; the drift gate "
+        "(part 2) didn't run; track B closed for good; reading, not tested: the model's bursts need strong single inputs to coincide",
+        "d55805f", ("outputs/weak_synapses/*.json",),
+        "each neuron k times the synapses at 1/k the weight and cap; smallest reach that fits; 5 cultures each; electrode rate, bursts per "
+        "minute, evoked share, neuron rate; total input kept within 1%; one time-boxed round by decision",
+        {"unchanged": A("5.0 Hz; 44.7; 20%; 1.47 Hz"),
+         "s190": A("0.56; 0; 0%; 0.08", synapses_per_neuron="x1.9", w_exc="/1.9"),
+         "s400": A("0.55; 0; 4%; 0.064", synapses_per_neuron="x4", w_exc="/4", length_um=225),
+         "s1000": A("0.54; 0; 2%; 0.053", synapses_per_neuron="x10", w_exc="/10", length_um=370)},
+        ("B-takeover-rerun", "B-realism-scorecard")),
+    Exp("A-day-drift", "2026-11-26", "A", "How much does a real organoid change day to day, and does aging.py change the model as much?", "fail",
+        "all three gated measures too gentle: real organoids change 2.4-4.5x more; the model's change stops growing after a day and goes the "
+        "wrong way (rate rises, real groups mostly decline); independent per-neuron drift averages out over 20,000 neurons; part 2 calibrates "
+        "an excitability shift to the real evoked change, which sizes A2d",
+        "e729e72", ("outputs/day_drift/calibration.json",),
+        "median |log2 change| over 1 / 3 / 7 days, real 25-75% in brackets; real: FinalSpark fs369 (fs437 reported only), usable time only; "
+        "model: A2's s32 sessions, aging seeds 11-15; the real table stays local (FinalSpark, confidential)",
+        {"spontaneous, electrode": A("0.26 / 0.36 / 0.43 vs [0.18-0.96] / [0.46-2.2] / [0.73-4.8]"),
+         "spontaneous, group": A("0.27 / 0.39 / 0.40 vs [0.14-0.73] / [0.45-1.6] / [0.68-4.0]; signed real -0.16 / -0.72 / -1.56"),
+         "evoked, electrode": A("~1 d 0.05 vs [0.07-0.31]; ~7 d 0.22 vs [0.34-2.0]"),
+         "calibrated shift": A("down -0.597 / -1.003 / -1.583, up +0.734 / +1.626 / +2.0, stress -3.0; day 7 up and stress not reached "
+                               "(0.353 of 0.659, 1.217 of 1.99)", excitability_shift="-3 to +2")},
+        ("A-a2-sessions",)),
+    Exp("A-a2d-real-drift", "2026-11-26", "A", "Does the 60 s edit refit hold the relay under real-sized day-to-day change (A2d)?", "pass",
+        "refit60 35-40/40 in every session; the gate bites only at day7_up, where stale drops to 19/40 and the edit brings every offset "
+        "within 0.09 spreads; stale holds in every down session, the stress dose included (offsets of one sign are tolerated); limits: one "
+        "culture, one aging seed, a coherent shift only, two targets not reached",
+        "eb61e58", ("outputs/closed_loop_sessions_a2d/*",),
+        "A2c on s32 with A2's aged state (seed 11) + the calibrated shift; seeds 9400-9439; realized evoked change (target); refit60 / stale; "
+        "ideal IMU 40/40, zero action 0/40",
+        {"day 0": A("40 / 38", excitability_shift=0), "day1_down": A("0.181 (0.174); 39 / 40", excitability_shift=-0.597),
+         "day1_up": A("0.175 (0.174); 39 / 39", excitability_shift=0.734), "day3_down": A("0.339 (0.336); 40 / 38", excitability_shift=-1.003),
+         "day3_up": A("0.336 (0.336); 37 / 37", excitability_shift=1.626), "day7_down": A("0.629 (0.659); 37 / 38", excitability_shift=-1.583),
+         "day7_up": A("0.351 (0.659, not reached); 35 / 19, 14.1 s", excitability_shift=2.0),
+         "day7_stress": A("1.212 (1.99, not reached); 39 / 37", excitability_shift=-3.0)},
+        ("A-a2c-edit-refit", "A-day-drift")),
+    Exp("B-real-pathways", "2026-11-26", "B", "Can FinalSpark's records show whether real pathways hold under repeated stimulation?", "info",
+        "no: fs369's mapping session is a dose sweep (no setting recurs), its only repeated series fails the delivery check, and fs437's "
+        "delivered series have no responding output, so the pathway half of the drift test stays open; the map (not a test): groups 1 and 2 "
+        "respond on 11 and 17 of 56 pathways, median gain 1.29 / 1.52 spikes per stimulation at 2 / 4 uA",
+        "05a8b07", (), "FinalSpark fs369 mapping session and fs437; pre-registered; tables stay local (FinalSpark, confidential)", {},
+        ("B-real-drift",)),
+    Exp("B-organoid-scorecard", "2026-11-26", "B", "Is the model in the range of FinalSpark's organoids, spontaneous and evoked?", "fail",
+        "0 of 5 spontaneous measures in range (real bursts 18x longer and 46x rarer); no model pathway responds to the mapping protocol; a "
+        "model pulse drives only its own electrode (700-800 Hz, back by ~14 ms), real organoids carry it to 2-3 neighbours; the replication's "
+        "'20% evoked bursts' doesn't subtract chance (12-14% at 39-45 bursts per minute)",
+        "9433ad7", ("outputs/organoid_scorecard/evoked.json",),
+        "spike_stats on 10-min windows of organoid groups (FinalSpark fs369 60 + fs437 4 group-days) vs the 5 scorecard recordings on every "
+        "2 x 4 electrode block; evoked on fs369's mapping protocol; real tables stay local (FinalSpark, confidential)",
+        {"electrode rate": A("5.31 Hz (4.42-8.93) vs 1.61 [0.43-4.64]: 1 of 5"),
+         "bursts per minute": A("39.3 (36.7-42.9) vs 0.85 [0-4.9]: 0 of 5"),
+         "burst duration": A("41 ms (36-54) vs 752 [305-2398]: 0 of 5"),
+         "interval CV": A("0.32 (0.31-0.38) vs 1.08 [0.58-2.55]: 0 of 5"),
+         "spikes in bursts": A("0.80 (0.68-0.88) vs 0.35 [0.02-0.59]: 0 of 5"),
+         "evoked": A("0 of 56 pathways respond (real groups 20% / 30%, gain 1.40 / 1.39); burst excess -0.1 to +0.9 points (real 5.2 / 2.5)")},
+        ("B-realism-scorecard",)),
+    Exp("F-literature", "2026-11-26", "F", "How do real connections change under repeated pulses, and which brakes and burst machinery are supported (F1)?", "pass",
+        "gate passed (a quantitative target): T1 le Feber 2010, 1 h of 0.2-0.33 Hz pulses changed 23 +- 9% of connections vs 16 +- 14% without, "
+        "mean absolute change 41 +- 4% vs 32 +- 21%, signed mean ~0, network-wide; T2 no study reports one input taking over; T3 repeated "
+        "pulses depress the evoked burst within a session (preprint, 2 + 1 organoids); brakes: homeostasis within minutes and a heterosynaptic "
+        "term (Zenke 2013, 2015); adult human timing rule reversed, ~0.5% per pairing, about a ninth of our step (Verhoog 2013); NMDA sustains "
+        "organoid bursts; FinalSpark: 200 um pitch, 4-20 uA, 25-300 us per phase, replies over within 60-100 ms",
+        "9121d53", (), "reading, no runs (literature-notes section 5); the user reopened simulated learning as track F on 26 Nov", {},
+        ("B-weak-synapses", "B-organoid-scorecard")),
+    Exp("F-f3-fit", "2026-11-28", "F", "Can the FinalSpark-shaped model be fitted to FinalSpark's organoids with plasticity off (F3)?", "pass",
+        "all three confirmed settings pass; gen3_002 chosen (5-run loss 0.144): spontaneous 4, 3, 4, 4, 4 of 5 in range (spikes in bursts out "
+        "every run), evoked like real (responding share 0.107, gain 1.66 vs 1.39, burst excess 4.9%), held-out TU Munich 4 of 5; fs437 0 of 5 "
+        "(quieter); the fit needs the burst machinery and burst length stays the hardest measure; noise at its lower bound, radius and "
+        "reach near their upper bounds",
+        "86b78af", ("outputs/fit_organoid/fit.json", "outputs/public_data/tum_targets.json"),
+        "fs_organoid (4 organoids) and fs8 (2-4-2 electrodes at 200 um); 16 parameters, 256 Sobol + 4 generations of 32, the 3 best on "
+        "seeds 1-4; 600 s spontaneous + fs369's mapping protocol; 384 runs, 46.7 of 48 GPU-hours, 84 stopped early; targets FinalSpark "
+        "fs369 (confidential); hold-out TU Munich, 44 organoids (CC-BY): 1.33 Hz, 0.9 bursts/min, 789 ms, CV 1.05, spikes in bursts 0.27",
+        {"gen3_002 (chosen)": A("3.13 Hz (fs369 1.67), 0.95 bursts/min (1.0), 335 ms (874), CV 0.67 (1.13), spikes in bursts 0.68 (0.46); "
+                                "dose ratio 1.07 (1.18)", n_neurons=9442, radius_um=419, synapses_per_neuron=89, length_um=238, w_exc=2.47,
+                                w_inh=-10.3, background_rate_hz=2.22, noise_std=1.01, stp_u=0.45, stp_tau_rec_ms=3420, nmda_ratio=0.205,
+                                stf_tau_ms=681, adapt_inc=0.697, tau_adapt_ms=1090, k_pc=0.423, stim_length_um=93.8),
+         "gen3_014": A("loss 0.155; spontaneous 5, 5, 5, 5, 4; TU Munich 4 of 5; share 0.42; dose ratio 0.86", fit_setting="gen3_014"),
+         "gen3_011": A("loss 0.191; spontaneous 4, 5, 5, 5, 5; TU Munich 3 of 5; share 0.116; dose ratio 0.81", fit_setting="gen3_011")},
+        ("F-literature",)),
+    Exp("F-f3b-refit", "2026-11-30", "F", "Does a guided refit get closer and give F4 two separate pairs in >= 6 of 8 organoids (F3b)?", "fail",
+        "the fit is much closer (loss 0.044 vs 0.144, responding share in the real band) but one of four conditions fails: the gated setting "
+        "has two separate pairs in 5 of 8 organoids; burst length stays the largest miss; 7 of the 20 best runs sit at the 450 um radius "
+        "limit; the settings explain about a quarter of the pairs' variation (held-out R2 0.28), so they could be searched for; the user put "
+        "r059_04 first for F4 (30 Nov)",
+        "5a2a5cb", ("outputs/refit_organoid/refit.json",),
+        "a Gaussian process per measure, Thompson sampling in rounds of 6; 634 runs, 39.4 of 48 GPU-hours; wider ranges (noise 0.25-5, release "
+        "0.1-0.8, reach 50-400 um); gate: F3's gate, all 5 spontaneous in range in >= 3 of 5 runs, pairs in >= 6 of 8, loss < 0.144; "
+        "runs with all 5 in range; organoids with pairs; loss; burst ms; CV; responding share; dose ratio; TU Munich; fs437",
+        {"gen3_002 (F3)": A("0; 5; 0.144; 335; 0.67; 0.107; 1.07; 4 of 5; 0 of 5", fit_setting="gen3_002"),
+         "r099_00 (gated)": A("4; 5; 0.044; 389; 0.87; 0.223; 1.23; 4; 2", fit_setting="r099_00"),
+         "r051_00": A("4; 4; 0.067; 423; 0.64; 0.259; 1.34; 5; 1", fit_setting="r051_00"),
+         "r059_04": A("2; 8; 0.065; 420; 0.66; 0.286; 1.11; 5; 1", n_neurons=12519, radius_um=435, synapses_per_neuron=101, length_um=255,
+                      w_exc=2.21, w_inh=-11.15, background_rate_hz=3.20, noise_std=1.01, stp_u=0.534, stp_tau_rec_ms=2760, nmda_ratio=0.225,
+                      stf_tau_ms=629, adapt_inc=0.64, tau_adapt_ms=1900, k_pc=0.28, stim_length_um=95),
+         "gen3_014": A("pairs in 6 of 8; all 5 in range in 4 of 5 runs", fit_setting="gen3_014")},
+        ("F-f3-fit",)),
+    Exp("F-f4-check", "2026-12-01", "F", "Do the fitted models give F4 eligible organoids (plasticity off)?", "fail",
+        "0 eligible organoids in all three models (none in band, none separate), so F4 did not start; the cause is structure: real organoids "
+        "are split into local groups and the model is one network; F3's responding share matched by coincidence (the model replies nearly "
+        "everywhere, too noisily to count)",
+        "42f8ef6", ("outputs/drift_organoid/check.json",),
+        "F4 as changed before its first seed (rest 10 min, rate in 10-min blocks); exploratory comparison from one-off scripts, not "
+        "regenerable: real wires apart at every gap vs 0 of 6; local groups in 38 of 44 TU Munich organoids vs 0 of 12; correlation within "
+        "/ between groups 0.72 / 0.03 vs 0.94-0.97 with no groups; pulse reply beyond 283 um 0.00-0.01 vs 0.7-1.3; predicted from F3/F3b "
+        "runs: best crossed / own 0.28 at loss <= 0.10 (real 0.02), longer adaptation moves it most (0.42 -> 0.20); F4 would take ~36 h "
+        "(gen3_002) or ~41 h (r059_04) at 0.52 / 0.69 s per simulated second, 4 brakes, 3 workers + MPS",
+        {"r059_04": A("with pairs 6 of 8; in band 0; separate 0; eligible 0", fit_setting="r059_04"),
+         "gen3_002": A("1; 0; 0; 0", fit_setting="gen3_002"), "gen3_014": A("5; 0; 0; 0", fit_setting="gen3_014")},
+        ("F-f3b-refit",)),
+    Exp("F-structure-1", "2026-12-01", "F", "Which structure gives local groups, local replies, separate wires and calm (structure pre-test)?", "fail",
+        "closed groups give local groups in 8 of 8 organoids; short connections or wider inhibition give none, and a link of 0.05 joins the "
+        "groups into one network; closed groups cut far replies, but at the fitted reach replies still leak into neighbour groups, and at 40 um "
+        "they are too weak to keep wires; best 3 groups at link 0 (3 of 4 readings); step 4 (refit) not approved",
+        "2df0a92", ("outputs/structure_organoid/structure.json",),
+        "r059_04, plasticity off, seeds 0-1, 8 organoids per arm; reply near / far at 200 ms; organoids keeping held-out wires at 200 ms / "
+        "1 s (of 8); readings passed of groups, replies, wires, calm",
+        {"base": A("1.57 / 0.97; 1 / 2; calm"), "short60": A("0.95 / 0.38; 0 / 1; calm", length_um=60),
+         "short120": A("1.33 / 0.91; 0 / 4; calm", length_um=120),
+         "g3_l0": A("1.47 / 0.35; 4 / 6; groups, wires, calm (rate 0.53)", groups=3, group_link=0),
+         "g5_l0": A("1.52 / 0.21; 6 / 6; groups, wires (calm missed, 0.49)", groups=5, group_link=0),
+         "g5_l05": A("1.20 / 0.37; 1 / 2; calm", groups=5, group_link=0.05), "g5_l20": A("1.41 / 0.75; 0 / 2; calm", groups=5, group_link=0.2),
+         "reach40": A("0.59 / 0.72; 0 / 0; calm", stim_length_um=40), "reach40_x2": A("0.29 / 0.43; 0 / 0; calm", stim_length_um=40, k_pc="x2"),
+         "g5_l0_reach40": A("0.47 / -0.01; 0 / 4; groups, replies", groups=5, group_link=0, stim_length_um=40),
+         "g5_l05_reach40_x2": A("0.28 / 0.42; 0 / 2; calm", groups=5, group_link=0.05, stim_length_um=40, k_pc="x2"),
+         "g3_l0_reach40_x2": A("0.39 / 0.02; 0 / 8; groups, replies, calm", groups=3, group_link=0, stim_length_um=40, k_pc="x2"),
+         "short60_reach40": A("0.51 / 0.55; 0 / 0; calm", length_um=60, stim_length_um=40),
+         "inh_100_300": A("2.33 / 0.27; 0 / 3; calm; 4.18 Hz", length_um=100, length_inh_um=300),
+         "inh_60_250": A("3.21 / 1.50; 0 / 2; none; 6.67 Hz", length_um=60, length_inh_um=250),
+         "inh_60_250_reach40": A("2.25 / -0.63; 0 / 1; replies; 6.67 Hz", length_um=60, length_inh_um=250, stim_length_um=40)},
+        ("F-f4-check",)),
+    Exp("F-structure-2", "2026-12-01", "F", "Between the first test's best arms: do weak links (1-2%) or reaches of 55-70 um pass all four readings?", "fail",
+        "links of 0.01-0.02 (0.9-1.8% of connections crossing) join the groups: the edge must be closed; nearest miss 3 groups at reach 70 um "
+        "(far 11% of near, limit 10%; wires 3 of 8, limit 4); exploratory, not regenerable: real groups couple weakly (~0.6% of bursts within "
+        "0.3 s), real replies follow the group rather than distance, and in the closed-group model the leak comes from the pulse",
+        "aa12d97", ("outputs/structure_organoid/structure2.json",), "as F-structure-1; extra reading: strict replies (near >= 0.3, |far| <= 10% of near)",
+        {"g3_l0_reach70": A("0.87 / 0.10; 3 / 3; groups, calm", groups=3, group_link=0, stim_length_um=70),
+         "g3_l0_reach55_x2": A("0.52 / 0.11; 3 / 5; groups, calm", groups=3, group_link=0, stim_length_um=55, k_pc="x2"),
+         "g3_l01": A("1.33 / 0.56; 1 / 2; calm; groups merged (0 of 8)", groups=3, group_link=0.01),
+         "g3_l02": A("1.30 / 0.42; 0 / 1; calm; groups merged (0 of 8)", groups=3, group_link=0.02),
+         "g3_l01_reach55_x2": A("0.49 / 0.31; 1 / 2; calm", groups=3, group_link=0.01, stim_length_um=55, k_pc="x2"),
+         "g5_l01_reach55_x2": A("0.45 / 0.19; 0 / 1; calm", groups=5, group_link=0.01, stim_length_um=55, k_pc="x2")},
+        ("F-structure-1",)),
+    Exp("F-reply-fade", "2026-12-01", "F", "Why does the model's same-group reply fade at 1 s gaps when real replies don't?", "info",
+        "the reply comes early, not lost: at 1 s the group fires 3x harder in the first 14 ms, then goes quiet, so the 14-60 ms window (the only "
+        "one recordings give) holds 0.36 against 1.0; it is held down by inhibition and adaptation; map order, facilitation and NMDA change "
+        "nothing; only half the inhibition passes the rule, and it overshoots (3-4x real): a pointer, not a fix; real same-group replies are "
+        "1.6-1.7 in 14-60 ms at every gap",
+        "14e3969", ("outputs/reply_fade/fade.json",),
+        "3 closed groups, electrodes touching only their own group, one change each, seeds 0-1; rate; same group at 200 ms 0-14 / 14-60 / "
+        "60-200 ms; same at 1 s; ratio 1 s / 200 ms in 14-60 ms",
+        {"base": A("1.26 Hz; 4.1 / 1.02 / 0.19; 12.5 / 0.36 / 0.55; 0.35"),
+         "order reversed": A("1.26 Hz; 4.2 / 0.97 / 0.11; 12.6 / 0.35 / 0.38; 0.36", map_order="1 s first"),
+         "no facilitation": A("1.07 Hz; 4.1 / 0.97 / 0.08; 12.2 / 0.36 / 0.28; 0.37", stf_tau_ms=0),
+         "recovery 300 ms": A("1.35 Hz; 11.0 / 0.89 / 0.13; 21.0 / 0.47 / 4.35; 0.52", stp_tau_rec_ms=300),
+         "no adaptation": A("2.81 Hz; 11.6 / 0.43 / -0.04; 16.9 / 0.52 / 0.97; 1.21", adapt_inc=0),
+         "adaptation 300 ms": A("1.95 Hz; 9.8 / 0.50 / 0.13; 15.4 / 0.38 / 0.51; 0.76", tau_adapt_ms=300),
+         "no NMDA": A("1.07 Hz; 4.0 / 0.80 / 0.02; 11.6 / 0.26 / 0.05; 0.32", nmda_ratio=0),
+         "half the inhibition": A("2.17 Hz (seeds 1.0, 3.3); 5.1 / 3.26 / 1.08; 27.0 / 4.90 / 0.57; 1.50", w_inh="x0.5"),
+         "twice the pulse": A("1.26 Hz; 17.2 / 0.46 / 0.07; 20.9 / 0.14 / 0.47; 0.30", k_pc="x2")},
+        ("F-structure-2",)),
+    Exp("F-gap", "2026-12-02", "F", "Does a gap between closed groups stop the pulse leaking into neighbour groups?", "fail",
+        "no: a 50-150 um gap lowers the other-group reply only from 0.71 to 0.48; no links cross and recording doesn't leak: the fitted pulse "
+        "(95 um, cut at 285 um) drives a median of 438 neurons of the neighbour group; reach 70 um leaks least, all chosen wires inside one "
+        "group, but is too weak for wires (2 of 8); gaps of 100-150 um miss calm narrowly (0.499, 0.498)",
+        "fc9b5b0", ("outputs/structure_organoid/structure3.json",),
+        "3 closed groups; new 5-part rule: other-group reply <= 0.2 at 200 ms and 1 s, same-group at 200 ms >= 0.8, wires in >= 4 of 8 at "
+        "200 ms, >= 75% of chosen wires inside one group; same / other group at 200 ms / 1 s; real fs369 1.4-1.9 / 1.6-1.7 and 0.04-0.10 / "
+        "0.04-0.09",
+        {"gap 50": A("1.01 / 0.40; 0.71 / 0.99; wires 5; 2 parts", groups=3, group_link=0, group_gap_um=50),
+         "gap 100": A("four readings passed: groups, wires", groups=3, group_link=0, group_gap_um=100),
+         "gap 150": A("0.97 / 0.42; 0.48 / 0.74; wires 5; 2 parts", groups=3, group_link=0, group_gap_um=150),
+         "gap 100, 0.7x inhibition": A("1.59 / 1.12; 0.74 / 1.55; 5; 3 parts", groups=3, group_link=0, group_gap_um=100, w_inh="x0.7"),
+         "gap 100, reach 70": A("0.88 / 1.35; 0.26 / 0.39; 2; 2 parts", groups=3, group_link=0, group_gap_um=100, stim_length_um=70),
+         "5 groups, gap 100": A("four readings passed: replies, wires", groups=5, group_link=0, group_gap_um=100),
+         "5 groups, gap 150": A("four readings passed: replies", groups=5, group_link=0, group_gap_um=150)},
+        ("F-structure-2", "F-reply-fade")),
+    Exp("F-reach-inhibition", "2026-12-02", "F", "Does a smaller pulse reach with weaker inhibition stop the leak and keep replies?", "fail",
+        "no arm meets the rule; 70 um at 0.85x inhibition is the first arm to pass all four original readings, but leaks (0.27 / 0.46); at "
+        "50-60 um the leak stops but no organoid keeps wires at 200 ms: the group answers some pulses strongly and others hardly at all; at "
+        "1 s the fade reverses (1.8-3.6, real 1.6-1.7); the rate depends on the inhibition only",
+        "6122cbb", ("outputs/structure_organoid/structure4.json",),
+        "3 closed groups, gap 100 um; same / other group at 200 ms / 1 s; wires 200 ms / 1 s; parts of the 5-part rule",
+        {"70 um, 0.85x": A("1.18 / 1.82; 0.27 / 0.46; 5 / 7; 3 parts; all four original readings", stim_length_um=70, w_inh="x0.85"),
+         "60 um, 0.85x": A("0.90 / 2.13; 0.16 / 0.26; 0 / 8; 3 parts", stim_length_um=60, w_inh="x0.85"),
+         "50 um, 0.85x": A("wires 0 / 7; groups, replies, calm", stim_length_um=50, w_inh="x0.85"),
+         "70 um, 0.7x": A("wires 2 / 8; groups, replies, calm", stim_length_um=70, w_inh="x0.7"),
+         "60 um, 0.7x": A("wires 0 / 8; groups, replies, calm", stim_length_um=60, w_inh="x0.7"),
+         "50 um, 0.7x": A("1.05 / 3.44; -0.02 / 0.15; 0 / 3; 3 parts", stim_length_um=50, w_inh="x0.7")},
+        ("F-gap",)),
+    Exp("F-literature-pulse", "2026-12-02", "F", "How does a short electrode pulse reach neurons?", "info",
+        "it fires axons passing within about 15-60 um (cell-body chronaxie ~40x that of axons) and their cell bodies through them; the fired "
+        "neurons are sparse and scattered, and more current fills in more of them rather than reaching farther; no study shows the weak, wide "
+        "push on cell bodies that makes the model leak; then the network: organoid replies start ~20 ms after the pulse and last ~100 ms; "
+        "derived: straight-line axons within 15 um fire ~5% of an electrode's own group and no neuron of another group at 31-32 of 32 electrodes",
+        "719a017", (), "reading, no runs (literature-notes section 6): Nowak & Bullier 1998, Histed 2009, Stieger 2022, Seseri 2025 (preprint), "
+        "Butovas & Schwarz 2003; no study tested axons against cell bodies in organoids", {},
+        ("F-reach-inhibition",)),
+    Exp("F-axon-pulse", "2026-12-02", "F", "Does a pulse that fires axons near the electrode stop the leak and keep replies?", "fail",
+        "the leak is gone, but the group's own reply nearly vanishes at 200 ms, and the more neurons a pulse fires the weaker the reply; fired "
+        "directly per electrode (own group) 80 / 255 / 1,455 at 10 / 15 / 30 um, another group's at 2 / 3 / 9 of 64 electrodes",
+        "fd518b0", ("outputs/structure_organoid/structure5.json",),
+        "3 closed groups, no gap; axon mode fires every neuron whose cell body or straight-line axon passes within reach x sqrt(amplitude); "
+        "same / other group at 200 ms / 1 s; wires 200 ms / 1 s",
+        {"axon 10 um": A("0.19 / 0.65; 0.01 / 0.03; 0 / 0", groups=3, group_link=0, stim_mode="axon", axon_reach_um=10),
+         "axon 15 um": A("0.04 / 0.81; 0.00 / 0.07; 0 / 3", groups=3, group_link=0, stim_mode="axon", axon_reach_um=15),
+         "axon 30 um": A("0.04 / 0.23; 0.01 / 0.08; 0 / 2", groups=3, group_link=0, stim_mode="axon", axon_reach_um=30),
+         "axon 10 um, 0.85x inhibition": A("wires 0 / 1; groups, calm", groups=3, group_link=0, stim_mode="axon", axon_reach_um=10, w_inh="x0.85"),
+         "axon 15 um, 0.85x inhibition": A("0.16 / 1.08; -0.01 / 0.07; 0 / 4", groups=3, group_link=0, stim_mode="axon", axon_reach_um=15,
+                                           w_inh="x0.85"),
+         "axon 30 um, 0.85x inhibition": A("wires 0 / 2; groups, calm", groups=3, group_link=0, stim_mode="axon", axon_reach_um=30, w_inh="x0.85")},
+        ("F-literature-pulse",)),
+    Exp("F-tiring", "2026-12-02", "F", "Why does the axon-pulsed group hardly answer: tired, held down, too weak or steady?", "info",
+        "15 um tires, 30 um is held down: a fresh axon pulse sets off the whole group, and from the 3rd stimulus 0.2 s apart it is silent: the "
+        "same neurons fire and their synapses hold 7% (release 0.53, recovery 2.8 s predict 1, 0.16, 0.07); real fs369 same-electrode replies "
+        "150-300 ms apart don't fade (1.44-1.84 2nd, 1.41-1.98 3rd-5th, 1.26-1.66 6th on)",
+        "33d4006", ("outputs/structure_organoid/trace.json",),
+        "traced runs replay the stored ones (6 of 6 identical); per stimulus 200 ms apart, 1st / 2nd / 3rd-5th / 6th on: neurons fired, their "
+        "synapse resources, group E spikes 14-60 ms",
+        {"cell-body pulse": A("<= 3 fired; reply 89 / 142 / 42 / 59", stim_mode="soma"),
+         "axon 15 um": A("220 fired; resources 0.99 / 0.13 / 0.07 / 0.08; reply 293 / 14 / 0.0 / 4", stim_mode="axon", axon_reach_um=15),
+         "axon 30 um": A("1,100 fired; resources 0.99 / 0.12 / 0.07 / 0.07; reply 17 / 47 / 0.0 / 1", stim_mode="axon", axon_reach_um=30)},
+        ("F-axon-pulse",)),
+    Exp("F-recovery", "2026-12-02", "F", "Does faster synapse recovery or lower release end the axon-pulsed group's tiring?", "fail",
+        "0.3 s recovery with the fitted release ends the tiring: replies hold (222 / 213 / 300 / 348 E spikes 0.2 s apart), wires in 8 of 8, "
+        "15 of 16 inside one group, all 5 spontaneous measures in range, calm missed only by the rate ratio (0.498); but replies are about 2x "
+        "real, and 3 of 64 border electrodes fire another group's neurons directly; release 0.25 gives long bursts and 2.75-4.80 Hz",
+        "9c892e6", ("outputs/structure_organoid/recovery.json",),
+        "3 closed groups, axon pulse 15 um; same / other group at 200 ms / 1 s; wires; spontaneous in range (of 5); rule parts; verdict",
+        {"0.8 s": A("0.88 / 2.44; 0.05 / 0.19; 0 / 7; 4; 3; tires", stim_mode="axon", axon_reach_um=15, stp_tau_rec_ms=800),
+         "0.8 s, release 0.25": A("3.86 / 6.20; 0.24 / 0.43; 8 / 7; 4; 3; steady", stim_mode="axon", axon_reach_um=15, stp_tau_rec_ms=800, stp_u=0.25),
+         "0.3 s": A("4.00 / 2.17; 0.31 / 0.14; 8 / 7; 5; 4; steady", stim_mode="axon", axon_reach_um=15, stp_tau_rec_ms=300),
+         "0.3 s, release 0.25": A("3.89 / 6.77; 0.37 / 0.56; 5 / 6; 2; 3; steady", stim_mode="axon", axon_reach_um=15, stp_tau_rec_ms=300, stp_u=0.25)},
+        ("F-tiring",)),
+    Exp("F-axon-reach", "2026-12-02", "F", "Does a smaller axon reach stop the border leak while replies hold?", "mixed",
+        "12 um is the first arm to meet the 5-part rule (3 separate groups, wires inside one group in 8 of 8, no leak at 200 ms), but replies "
+        "stay 2.4-4.8x real; they don't fall with the reach: a smaller pulse sets the group off later, so more of its burst lands in the "
+        "counted window; reply size is set by the group's burst (synapses, inhibition, adaptation, recovery), which also sets the quiet phase",
+        "a26510b", ("outputs/structure_organoid/reach.json",),
+        "3 closed groups, axon pulse, recovery 0.3 s, fitted release; neurons fired per pulse 42-43 / 77-91 / 133-136 / 235-271 at 8 / 10 / 12 "
+        "/ 15 um; same / other group at 200 ms / 1 s; wires; inside one group; rule parts; verdict",
+        {"15 um": A("4.00 / 2.17; 0.31 / 0.14; 8 / 7; 15 of 16; 4; steady", stim_mode="axon", axon_reach_um=15, stp_tau_rec_ms=300),
+         "12 um": A("5.12 / 4.45; 0.16 / 0.17; 8 / 7; 16 of 16; 5; steady", stim_mode="axon", axon_reach_um=12, stp_tau_rec_ms=300),
+         "10 um": A("4.61 / 5.77; 0.13 / 0.203; 8 / 8; 16 of 16; 4 (5 rounded); steady", stim_mode="axon", axon_reach_um=10, stp_tau_rec_ms=300),
+         "8 um": A("2.87 / 8.22; 0.09 / 0.22; 6 / 8; 16 of 16; 4; tires", stim_mode="axon", axon_reach_um=8, stp_tau_rec_ms=300)},
+        ("F-recovery",)),
+    Exp("F-excitation", "2026-12-03", "F", "Does weaker excitation bring replies to real size, and does 12 um hold on fresh seeds?", "mixed",
+        "12 um holds on seeds 2-3 (all five parts, calm passed at 0.54, replies 3.9x / 2.1x real); 0.8x is the first arm at real strength "
+        "(0.79x / 0.73x): a short local reply, not the group's burst; but at 0.8x and 0.6x no organoid bursts on its own (3 of 5 spontaneous "
+        "measures have no value, no groups in the quiet minutes): one setting moves the spontaneous bursts and the pulse reply together",
+        "34307d3", ("outputs/structure_organoid/excitation.json",),
+        "3 closed groups, axon 12 um, recovery 0.3 s; same / other group at 200 ms / 1 s; wires; organoids bursting on their own; spontaneous "
+        "in range; rule parts; verdict",
+        {"1x, seeds 0-1": A("5.12 / 4.45; 0.16 / 0.17; 8 / 7; 8 of 8; 5; 5; steady"),
+         "1x, seeds 2-3": A("6.49 / 3.45; 0.06 / 0.03; 8 / 8; 8 of 8; 5; 5; steady", seed="2-3"),
+         "0.8x": A("1.31 / 1.21; 0.04 / 0.06; 8 / 8; 0 of 8; 2; 5; steady; 1.03-1.21 Hz", w_exc="x0.8"),
+         "0.6x": A("0.24 / 0.48; 0.01 / 0.02; 4 / 7; 0 of 8; 2; 4; too weak", w_exc="x0.6")},
+        ("F-axon-reach",)),
+    Exp("F-excitation-fine", "2026-12-03", "F", "Does any excitation strength give spontaneous bursts and replies of real size together?", "fail",
+        "no: replies are of real size up to 0.85x, organoids burst on their own again only at 0.95x, where replies are already twice real; every "
+        "arm meets the 5-part rule (wires 8 of 8, steady); the rise is gradual (0.75-1.15 per 0.05x at 200 ms) and the bursts that come back "
+        "are of real length (373 ms); a pulse sets the group off before chance does (E spikes after 60 ms: 0 / 4 / 82 / 93 / 207 from 0.8x to "
+        "1x); needs a search over several settings at once (the refit), not started",
+        "a3c19a6", ("outputs/structure_organoid/excitation_fine.json",),
+        "as F-excitation, seeds 0-1; 1x and 0.8x reused; same / other group at 200 ms / 1 s (x real); bursting of 8; bursts per minute; "
+        "spontaneous in range",
+        {"0.85x": A("2.06 / 1.72 (1.25 / 1.03); 0.06 / 0.07; 0; 0; 2", w_exc="x0.85"),
+         "0.9x": A("2.87 / 2.41 (1.74 / 1.45); 0.10 / 0.09; 0; 0; 2", w_exc="x0.9"),
+         "0.95x": A("3.97 / 3.27 (2.40 / 1.97); 0.13 / 0.11; 5; 0-0.2; 4", w_exc="x0.95"),
+         "1x": A("5.12 / 4.45 (3.09 / 2.68); 0.16 / 0.17; 8; 0.3-1.5; 5", w_exc="x1")},
+        ("F-excitation",)),
+    Exp("F-second-look", "2026-12-03", "F", "Do the structure tests' trains of 38 pulses read replies the way fs369's mapping session gives them?", "info",
+        "no: the real session gives short runs at random gaps, so a real '200 ms' reply is mostly a run's 2nd or 3rd pulse; reweighted to the "
+        "real mix the stored replies shrink to 0.59-0.74 of what was reported; so the refit and a pre-test replay the session's own sequence "
+        "(1,502 stimuli at 400 / 200 / 800 pC with their gaps, kept local); the user's decisions: replay the real sequence, pre-test first, "
+        "200 and 800 pC reported not fitted, NMDA decay time searched; F3b's Gaussian processes (1,030 runs without groups; scratch, not "
+        "regenerable): NMDA and background raise spontaneous bursts without raising the pulse-triggered excess, NMDA also lengthens bursts, "
+        "noise raises bursts but shortens them (419 -> 134 ms), recovery sets the excess (10.6 at 1.5 s -> 3.7 at 4.9 s), facilitation and "
+        "adaptation time are flat",
+        "d4cea4e", (), "stored data only, no run", {},
+        ("F-excitation-fine",)),
+    Exp("F-pretest-1", "2026-12-03", "F", "Replaying the real sequence: does any arm give real replies at short and long gaps with bursts and wires?", "fail",
+        "no arm answers yes: real replies hardly depend on the gap (~1.0), the model's are 4.6-18x larger after the long gap in every run, and "
+        "burst excess is 8-33 points (real 2.45, 5.2); the pulse fires ~48 E neurons at every position, but the group answers 625 spikes on a "
+        "run's first pulse and 120-175 after (fired neurons' store 0.83 vs 0.47-0.49): a pulse after a full store sets the group off, its size "
+        "set by the 0.3 s recovery; NMDA, background and NMDA decay move the short-gap reply and the bursts, not the gap ratio",
+        "d4cea4e", ("outputs/refit_grouped/pretest.json",),
+        "3 closed groups, axon 12 um, recovery 0.3 s, seeds 0-1, 1.73 GPU-hours; same group at 400 pC, 150-300 / 700-1,500 ms (x real); other "
+        "group; burst excess; bursting of 8; spontaneous in range; wires of 8; loss; real fs369 1.55-2.09 / 1.79-1.93 and 0.04-0.11 / 0.04-0.09",
+        {"1x": A("1.68 / 8.40 (0.92 / 4.52); 0.04 / 0.23; 31.3; 8; 5; 8; 2.50"),
+         "0.95x": A("0.94 / 6.04 (0.51 / 3.25); 0.04 / 0.15; 20.7; 5; 4; 8; 2.14", w_exc="x0.95"),
+         "0.9x": A("0.49 / 4.09 (0.27 / 2.20); 0.02 / 0.12; 11.5; 0; 2; 8; 3.31", w_exc="x0.9"),
+         "0.9x, NMDA share 0.45": A("0.56 / 5.81 (0.31 / 3.12); 0.02 / 0.16; 24.3; 1; 4; 6; 2.63", w_exc="x0.9", nmda_ratio=0.45),
+         "0.9x, background 6.4 Hz": A("0.70 / 4.59 (0.39 / 2.47); 0.03 / 0.13; 14.6; 1; 4; 8; 1.78", w_exc="x0.9", background_rate_hz="x2 (6.4)"),
+         "0.9x, NMDA decay 300 ms": A("0.37 / 3.86 (0.20 / 2.07); 0.02 / 0.11; 21.8; 0; 2; 2; 4.03", w_exc="x0.9", tau_nmda_ms=300)},
+        ("F-second-look",)),
+    Exp("F-circle-check", "2026-12-03", "F", "Which proposed arms for the second pre-test were already tried or point the wrong way?", "info",
+        "5 of 6 dropped before any run, each already tried or pointing the wrong way in stored runs and F3b; new real reading: the reply by "
+        "time since the group's previous stimulus is flat up to 1.5 s and 1.25 / 2.06x after 5 s, while the model at 1x is 4.8x already at "
+        "0.3-0.7 s; store arithmetic pointed at recovery 3 s, release 0.05-0.1, facilitation off (never tried, outside the refit's ranges)",
+        "a65e9af", (), "stored runs, F3b and fs369 only; the user: ensure we're not repeating anything and don't go in circles",
+        {"inhibition 1.3x": A("dropped: the strength dial, tried 0.5-0.85x", w_inh="x1.3"),
+         "facilitation off": A("dropped: changed nothing in the fade test", stf_tau_ms=0),
+         "noise 2x": A("dropped: chance input like background 2x", noise_std="x2"),
+         "adaptation step 2x": A("dropped: raises the burst excess in F3b's runs", adapt_inc="x2"),
+         "recovery 0.15 s": A("dropped: the recovery circle (2.8 and 0.8 s tire, 0.3 s ignites)", stp_tau_rec_ms=150),
+         "slow shallow store": A("kept: pre-test 2", stp_tau_rec_ms=3000, stf_tau_ms=0, stp_u="0.05-0.1")},
+        ("F-pretest-1",)),
+    Exp("F-pretest-2", "2026-12-03", "F", "Does a slow, shallow synapse store keep a rested group's reply at real size?", "fail",
+        "no arm answers yes and none points the way: the jump at 0.3 s goes (0.85-1.02, real 0.93-1.08), but replies climb from 0.7 s (1.5-3.4 "
+        "at 0.7-1.5 s, 5-23 after 5 s) while the fired neurons' store rises at most 1.7x; all 12 arms of both pre-tests reach 4.8-23 after 5 s, "
+        "bursting or not: the group's own ignition, not the pulsed neurons' store; release 0.10 at 1x has the lowest loss (0.29) but a "
+        "short-gap reply of 0.52x and no wires; release 0.05 at 0.9x meets the structure rule at real strength (wires 8 of 8) but 2 of 8 burst",
+        "a65e9af", ("outputs/refit_grouped/pretest2.json",),
+        "as F-pretest-1 with recovery 3 s and facilitation off, seeds 0-1, 1.93 GPU-hours; + reply by rest 0.3-0.7 / 0.7-1.5 / 1.5-5 / 5+ s "
+        "(x 0-0.3 s), real 0.93, 1.08 / 0.93, 1.14 / 1.06 / 1.25, 2.06",
+        {"1x (pre-test 1)": A("1.68 / 8.40 (0.92 / 4.51); 0.04 / 0.23; 31.3; 8; 5; 8; rest 4.79 / 4.93 / 4.50 / 4.77; 2.50"),
+         "release 0.05, 1x": A("2.22 / 5.17 (1.22 / 2.78); 0.07 / 0.14; 20.9; 8; 5; 5; 1.02 / 2.23 / 4.22 / 7.24; 0.92",
+                               stp_tau_rec_ms=3000, stf_tau_ms=0, stp_u=0.05),
+         "release 0.05, 0.9x": A("1.48 / 2.47 (0.81 / 1.33); 0.05 / 0.07; 8.3; 2; 3; 8; 0.85 / 1.48 / 3.10 / 5.09; 1.20",
+                                 stp_tau_rec_ms=3000, stf_tau_ms=0, stp_u=0.05, w_exc="x0.9"),
+         "release 0.05, 0.8x": A("0.58 / 0.98 (0.32 / 0.53); 0.03 / 0.04; 1.4; 0; 2; 8; 0.96 / 1.50 / 2.13 / 5.23; 3.02",
+                                 stp_tau_rec_ms=3000, stf_tau_ms=0, stp_u=0.05, w_exc="x0.8"),
+         "release 0.10, 1x": A("0.95 / 2.60 (0.52 / 1.40); 0.04 / 0.08; 10.5; 8; 5; 0; 0.93 / 2.56 / 8.90 / 14.94; 0.29",
+                               stp_tau_rec_ms=3000, stf_tau_ms=0, stp_u=0.10),
+         "release 0.10, 0.9x": A("0.51 / 1.23 (0.28 / 0.66); 0.02 / 0.05; 3.0; 2; 3; 1; 0.96 / 2.22 / 6.52 / 14.80; 1.62",
+                                 stp_tau_rec_ms=3000, stf_tau_ms=0, stp_u=0.10, w_exc="x0.9"),
+         "release 0.10, 0.8x": A("0.16 / 0.46 (0.09 / 0.25); 0.00 / 0.02; 0.3; 0; 2; 0; 1.56 / 3.44 / 6.14 / 22.76; 3.90",
+                                 stp_tau_rec_ms=3000, stf_tau_ms=0, stp_u=0.10, w_exc="x0.8")},
+        ("F-circle-check",)),
+    Exp("F-desk-check", "2026-12-03", "F", "Is adaptation, the synapse store or the group's own gain behind the climb after a rest?", "info",
+        "adaptation is not the cause: where store and adaptation come apart the reply stays flat while adaptation falls from 5.1 to 0, and at a "
+        "full store pulses with adaptation ~0.4 and 3.6 get the same reply; real organoids answer a rest mildly (burst starts ~7% -> 14-18% and "
+        "3% -> 13%; replies without a burst 1.3 and 2.0x after 5 s); the model's climb is mostly in pulses with no later activity (5.8-53x "
+        "after 5 s in the slow-store arms): the store refills in every neuron of the group and raises its own recurrent strength; "
+        "inhibition grows in step with excitation, so it scales the reply but doesn't cap it; against "
+        "charge the model is not steep (21 / 48 / 122 at 200 / 400 / 800 pC): the 800 pC gap is how many neurons the pulse fires",
+        "45ba208", (), "stored runs and fs369 only, no new run; numbers from scratch scripts, not committed", {},
+        ("F-pretest-2",)),
+    Exp("F-cap-search", "2026-12-03", "F", "Is there an untried setting that caps a rested group's reply?", "info",
+        "none qualifies: inhibitory strength and reach were tried; inhibition that does not tire was in effect in pre-test 2; faster inhibition "
+        "decay has no support (currents rise at once, so a shorter decay is less inhibition); release below 0.05 trades bursts away again; "
+        "conductance-based synapses are a new model class, and Cavallari et al. 2014 found more synchrony with them; no small pre-test "
+        "proposed; the user paused track F (3 Dec): the refit (step 4) and F4 wait",
+        "45ba208", (), "code, earlier tests, stored runs; no new run", {},
+        ("F-desk-check",)),
+)
+
+FINDINGS = (
+    Finding("relay-not-compute", ("source", "decoder", "features", "encoding", "nmda_ratio"), "dead end",
+            "the simulated culture relays its input and computes nothing more: no culture or a dead culture matches or beats the live one "
+            "with every readout (ridge, MLP, CEBRA), regime and loop tried; CEBRA only as a second check (EPFL patent)",
+            ("0-reservoir", "0-encoding-probe", "0-identity-encoding", "0-no-culture-control", "0-six-wells", "0-ablations",
+             "R-trigger-probe", "R-regimes", "R-cebra", "A-a1-closed-loop")),
+    Finding("stand-push-test", ("push_n", "w_exc", "stp_tau_rec_ms", "noise_std"), "works",
+            "stand_push with 120-200 N pushes every 3 s separates the teacher (5/5) from zero action (0/5); the 20k culture tuned to organoid "
+            "ranges served the first build (later found unrealistic, see old-model-unrealistic)",
+            ("0-culture-tune", "0-baselines")),
+    Finding("more-wells", ("wells", "diverse_wells", "encoding"), "works",
+            "more independent wells and different input mixes per well carry more of the state (action R2 1 well 0.43 -> 6 diverse wells "
+            "0.69); identity encoding beats PCA; the six-well dish keeps the robot up as its only sensory path",
+            ("0-wells", "0-wells-realism", "0-identity-encoding", "0-six-wells")),
+    Finding("controller-needs", ("expert", "decoder", "recovery", "detect_delay_ms"), "dead end",
+            "linear controllers and ridge readouts can't survive 160 N pushes with a 20 ms delay (the robot must step); open-loop "
+            "recovery steps fail even when chosen perfectly; what works is an MLP decoder given its own last command",
+            ("0-reservoir", "0-simple-experts", "0-mlp-efference", "R-reflex-oracle")),
+    Finding("vestibular-relay", ("n_stim", "wells", "edit", "controller", "gyro_gain"), "works",
+            "the dish as the robot's inner ear works: the teacher needs the IMU (a silenced dish is fatal) and tolerates <= 40 ms, >= 25 Hz, "
+            "noise <= 0.5x; 1 well x 32 electrodes with the affine edit keeps the robot up 40/40; 1 x 12 misses the gate (A1c, a wider "
+            "encoder input limit for 1 x 12, never run)",
+            ("P-blind-teacher", "P-no-imu-student", "P-wsp-harness", "P-vestibular-probe", "A-a1-closed-loop")),
+    Finding("refit-the-edit", ("edit", "refit_s", "session", "excitability_shift"), "works",
+            "per session keep the decoder and refit only the affine edit from 30-60 s of replay: it holds aging, a new dish and real-sized "
+            "day-to-day change (35-40/40); refitting the decoder from 60 s is the weak link; shown on one culture and one aging seed",
+            ("A-a2-sessions", "A-a2c-edit-refit", "A-a2d-real-drift")),
+    Finding("aging-too-gentle", ("session", "excitability_shift"), "open",
+            "aging.py changes the model 2.4-4.5x less than FinalSpark's organoids change, and the wrong way; A2d uses a calibrated "
+            "excitability shift instead; electrode-specific change and an organoid losing its replies are not modelled",
+            ("A-day-drift", "A-a2d-real-drift")),
+    Finding("adaptation-job", ("condition", "knee_bias", "imu_gain"), "open",
+            "a dish job exists: weak knees and a 20 kg payload need opposite, mutually fatal corrections, so the right one must be inferred; "
+            "weak knees show only near failure; whether a real dish can learn it is open (the model can't)",
+            ("R-adaptation-slot", "R-struggle-signal", "R-coaching")),
+    Finding("model-cant-learn", ("training", "pairings", "homeostasis", "context", "bg_stim_hz", "noise_std", "synapses_per_neuron", "w_inh"),
+            "dead end",
+            "the 20k model culture can't be coached or trained: pairing moves both contexts together in a culture-dependent direction, "
+            "suppressing bursts doesn't make it pathway-specific, and the cart-pole protocol never beats no training",
+            ("R-coaching", "R-burst-probe", "B-cartpole")),
+    Finding("stdp-takeover", ("stdp_scale", "enabled", "multiplicative", "istdp_eta", "w_max_inh", "scaling_eta", "homeostasis"), "dead end",
+            "with STDP on, repeated input makes the stronger input take over the network; slower or weight-dependent STDP, inhibitory "
+            "plasticity and per-neuron scaling cut the rate rise, but none holds rates and pathways (closest: weight-dependent + scaling "
+            "1e-4, 1.34-1.53x); runs before 87fe87f (coach, burst, cart-pole, iSTDP) are not bit-repeatable",
+            ("B-cartpole", "B-stdp-multiplicative", "B-istdp-sweep", "B-istdp-refine", "B-b1-scaling")),
+    Finding("per-neuron-scaling", ("bl1_variant", "homeostasis", "scaling_eta"), "works",
+            "per-neuron synaptic scaling (bl1's rule) holds rates on its own (1.00-1.01x rest), but not pathways once STDP runs; bl1 itself "
+            "fails the specificity half too",
+            ("B-bl1-drift", "B-b1-scaling")),
+    Finding("takeover-from-electrodes", ("stdp_scale", "scaling_eta"), "works",
+            "the takeover is weight change pointing outward from the winning input (3 of 3 cultures), and first-spike direction on the "
+            "electrodes shows it (cosine 0.84-0.87): a weight-free test a real dish allows, if the grid is dense; cause or consequence open",
+            ("L-reading-25nov", "B-takeover-rerun")),
+    Finding("real-pathways-open", ("data",), "open",
+            "whether real pathways hold under repeated stimulation is unanswered: Robbins' game logs lack power and FinalSpark's records "
+            "have no readable repeated series; it needs a real dish",
+            ("B-real-drift", "B-real-pathways")),
+    Finding("old-model-unrealistic", ("synapses_per_neuron", "w_exc", "length_um"), "dead end",
+            "the 20k model bursts ten times too often and like clockwork, a pulse sets one off 3x too often, it scores 0 of 5 against "
+            "FinalSpark's organoids and its pulses don't spread; many weak synapses silence it; track B closed for good",
+            ("B-targets", "B-realism-scorecard", "B-organoid-scorecard", "B-weak-synapses")),
+    Finding("fs-fit", ("fit_setting", "n_neurons", "radius_um", "noise_std", "stp_u", "stp_tau_rec_ms", "k_pc", "stim_length_um"), "works",
+            "the FinalSpark-shaped model fits fs369 with plasticity off (F3 gen3_002; F3b r099_00, loss 0.044) and the TU Munich hold-out; "
+            "burst length stays the largest miss (335-423 ms vs 874); r059_04 is the base of the structure work",
+            ("F-f3-fit", "F-f3b-refit")),
+    Finding("closed-groups", ("groups", "group_link", "length_um", "length_inh_um"), "works",
+            "real organoids are split into local groups and need closed groups in the model: 3 groups at link 0 give them in 8 of 8 "
+            "organoids; shorter connections or wider inhibition give none, and even a 1% link merges them",
+            ("F-f4-check", "F-structure-1", "F-structure-2")),
+    Finding("soma-pulse-leak", ("stim_length_um", "k_pc", "group_gap_um", "w_inh"), "dead end",
+            "with the cell-body pulse the leak into neighbour groups is the pulse's wide weak reach: a 50-150 um gap doesn't stop it, a "
+            "smaller reach trades it for unreliable replies, weaker inhibition overshoots",
+            ("F-structure-1", "F-structure-2", "F-reply-fade", "F-gap", "F-reach-inhibition")),
+    Finding("axon-pulse", ("stim_mode", "axon_reach_um"), "works",
+            "an axon pulse (as the literature describes a short pulse) stops the leak; at 12 um with recovery 0.3 s it meets the 5-part "
+            "structure rule, confirmed on fresh seeds; replies stay 2-5x real",
+            ("F-literature-pulse", "F-axon-pulse", "F-axon-reach", "F-excitation")),
+    Finding("recovery-circle", ("stp_tau_rec_ms", "stp_u", "stf_tau_ms"), "dead end",
+            "no synapse recovery and release gives real replies at every gap: 2.8 s (fitted) tires the axon-pulsed group, 0.3 s ends that "
+            "but a pulse after a rest sets the whole group off, 3 s with release 0.05-0.1 removes only the early jump, release 0.25 gives "
+            "long bursts; tried 0.15 (dropped), 0.3, 0.8, 2.8, 3 s and release 0.05, 0.1, 0.25, 0.53",
+            ("F-tiring", "F-recovery", "F-pretest-1", "F-circle-check", "F-pretest-2")),
+    Finding("excitation-one-dial", ("w_exc", "nmda_ratio", "tau_nmda_ms", "background_rate_hz"), "dead end",
+            "excitation moves spontaneous bursts and pulse replies together: real-size replies at <= 0.85x come with no spontaneous "
+            "bursts, bursts return at 0.95x with replies 2x real; NMDA share, NMDA decay and background move the short-gap reply and the "
+            "bursts, not the gap ratio",
+            ("F-excitation", "F-excitation-fine", "F-pretest-1")),
+    Finding("real-sequence", ("data",), "works",
+            "read replies on fs369's own stimulation sequence: trains of 38 pulses overstate them (reweighted 0.59-0.74 of reported)",
+            ("F-second-look", "F-pretest-1")),
+    Finding("rested-group-ignites", ("adapt_inc", "tau_adapt_ms", "stp_tau_rec_ms", "w_inh"), "open",
+            "a rested group fires as a whole (replies 4.8-23x after 5 s, real 1.25-2.06x): the group's own ignition as its store refills, "
+            "not the pulsed neurons' store and not adaptation; the 800 pC gap is how many neurons the pulse fires; no untried setting caps "
+            "it; untested: conductance-based synapses (a new model class, may add synchrony)",
+            ("F-pretest-2", "F-desk-check", "F-cap-search")),
+    Finding("f4-waits", ("fit_setting",), "open",
+            "F4 (plasticity brakes on the fitted organoids, judged against le Feber's numbers) never ran: 0 eligible organoids on the fitted "
+            "models; the structure work aimed at that; track F paused 3 Dec, the refit (step 4) and F4 wait for the user",
+            ("F-literature", "F-f4-check", "F-cap-search")),
+)
+
+NOT_RESULTS = {
+    "outputs/report.json": "the report evaluate.py builds from the results",
+}
+
+
+def model_settings() -> set[str]:
+    from biocompute.culture.network import CultureConfig
+    from biocompute.culture.plasticity import STDP
+    from biocompute.mea.electrodes import MEAConfig
+    from biocompute.train.setup import Setup
+
+    names = {f.name for c in (CultureConfig, MEAConfig, Setup) for f in fields(c)}
+    return names | set(inspect.signature(STDP).parameters)
+
+
+def settings() -> set[str]:
+    return model_settings() | set(KNOBS)
+
+
+def git(*args: str) -> str:
+    return subprocess.run(["git", *args], cwd=ROOT, capture_output=True, text=True).stdout.strip()
+
+
+def commit_of(e: Exp) -> str:
+    if e.commit:
+        return e.commit
+    found = git("log", "--reverse", "--format=%h", "-S", f'Exp("{e.id}"', "--", "scripts/ledger.py").split()
+    return found[0] if found else "uncommitted"
+
+
+def tracked_results() -> list[str]:
+    return [p for p in git("ls-files", "outputs").splitlines() if p.endswith((".json", ".jsonl"))]
+
+
+def cited(path: str) -> bool:
+    pats = [p for e in EXPERIMENTS for p in e.result] + list(NOT_RESULTS)
+    return any(fnmatch.fnmatch(path, p) for p in pats)
+
+
+def arm_line(name: str, arm: Arm) -> str:
+    ch = ", ".join(f"{k}={v}" for k, v in arm.changes.items())
+    return f"{name}: " + " -> ".join(x for x in (ch, arm.got) if x)
+
+
+def one_line(e: Exp) -> str:
+    return f"{e.id:<26} {e.date[5:]} {e.track} {e.verdict:<5} {e.q}"
+
+
+def full(e: Exp) -> str:
+    out = [f"{e.id} ({e.date}; track {e.track}, {TRACKS[e.track]})", f"  question: {e.q}"]
+    out += [f"  base: {e.base}"] if e.base else []
+    out += [f"  arm {arm_line(n, a)}" for n, a in e.arms.items()]
+    out += [f"  verdict: {e.verdict}: {e.why}", f"  commit: {commit_of(e)}"]
+    out += [f"  result: {', '.join(e.result)}"] if e.result else []
+    out += [f"  after: {', '.join(e.after)}"] if e.after else []
+    return "\n".join(out)
+
+
+def finding_line(f: Finding) -> str:
+    return f"{f.id:<22} [{f.status}] {f.text} ({', '.join(f.evidence)}; about {', '.join(f.about)})"
+
+
+def search(term: str) -> list[str]:
+    if term in TRACKS:
+        return [one_line(e) for e in EXPERIMENTS if e.track == term]
+    word = re.compile(rf"(?<![\w-]){re.escape(term.lower())}")
+    out = [finding_line(f) for f in FINDINGS if term in f.about or term == f.id or word.search(f.text.lower())]
+    for e in EXPERIMENTS:
+        arms = {n: a for n, a in e.arms.items() if term in a.changes}
+        if arms:
+            out += [f"{e.id} {e.date[5:]} {e.verdict}: " + arm_line(n, a) for n, a in arms.items()]
+        elif term == e.id or word.search(f"{e.q} {e.why} {e.base}".lower()):
+            out.append(one_line(e))
+    return out
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("terms", nargs="*")
+    ap.add_argument("--full", action="store_true")
+    ap.add_argument("--json", action="store_true")
+    a = ap.parse_args()
+    if a.json:
+        print(json.dumps({"experiments": [asdict(e) | {"commit": commit_of(e)} for e in EXPERIMENTS],
+                          "findings": [asdict(f) for f in FINDINGS]}, indent=1, default=str))
+        return
+    ids = {e.id: e for e in EXPERIMENTS}
+    if not a.terms:
+        for s in STATUS:
+            print(f"== findings: {s}")
+            print("\n".join(finding_line(f) for f in FINDINGS if f.status == s))
+        print("== experiments")
+        print("\n".join(one_line(e) for e in EXPERIMENTS))
+        return
+    for term in a.terms:
+        print(f"== {term}")
+        print(full(ids[term]) if a.full and term in ids else "\n".join(search(term)) or "nothing recorded")
+
+
+if __name__ == "__main__":
+    main()

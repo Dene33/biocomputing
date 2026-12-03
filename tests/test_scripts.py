@@ -207,6 +207,68 @@ def test_finalspark_derived_tables_stay_out_of_git():
     assert ignored
 
 
+LEDGER = load("ledger")
+
+
+def test_ledger_records_are_consistent():
+    from datetime import date
+
+    L = LEDGER
+    ids = [e.id for e in L.EXPERIMENTS]
+    assert len(ids) == len(set(ids))
+    assert [e.date for e in L.EXPERIMENTS] == sorted(e.date for e in L.EXPERIMENTS)
+    known, used = L.settings(), set()
+    for i, e in enumerate(L.EXPERIMENTS):
+        date.fromisoformat(e.date)
+        assert e.track in L.TRACKS and e.verdict in L.VERDICTS and e.q and e.why, e.id
+        assert set(e.after) <= set(ids[:i]), e.id
+        used |= {k for a in e.arms.values() for k in a.changes}
+    fids = [f.id for f in L.FINDINGS]
+    assert len(fids) == len(set(fids))
+    for f in L.FINDINGS:
+        assert f.status in L.STATUS and f.evidence and set(f.evidence) <= set(ids), f.id
+        used |= set(f.about)
+    assert used <= known, used - known
+    assert set(L.KNOBS) <= used, set(L.KNOBS) - used
+    assert set(L.KNOBS).isdisjoint(L.model_settings())
+
+
+def test_ledger_commits_exist_and_every_tracked_result_is_cited():
+    import fnmatch
+    import subprocess
+
+    L = LEDGER
+    tracked = L.tracked_results()
+    for e in L.EXPERIMENTS:
+        if e.commit:
+            ok = subprocess.run(["git", "cat-file", "-e", f"{e.commit}^{{commit}}"], cwd=SCRIPTS.parent).returncode
+            assert ok == 0, (e.id, e.commit)
+        for pat in e.result:
+            assert any(fnmatch.fnmatch(p, pat) for p in tracked), (e.id, pat)
+    for pat in L.NOT_RESULTS:
+        assert any(fnmatch.fnmatch(p, pat) for p in tracked), pat
+    assert [p for p in tracked if not L.cited(p)] == []
+    assert not L.cited("outputs/new_probe/results.json")
+
+
+def test_ledger_query_finds_settings_records_and_nothing():
+    import subprocess
+    import sys
+
+    def run(*a):
+        return subprocess.run([sys.executable, "-I", str(SCRIPTS / "ledger.py"), *a], capture_output=True, text=True,
+                              check=True).stdout
+
+    assert "recovery-circle" in run("stp_tau_rec_ms") and "F-pretest-2" in run("stp_tau_rec_ms")
+    assert "commit: a26510b" in run("--full", "F-axon-reach")
+    assert "== findings: open" in run()
+    assert "nothing recorded" in run("no_such_setting")
+    track_f = run("F").splitlines()[1:]
+    assert track_f and len(track_f) == sum(e.track == "F" for e in LEDGER.EXPERIMENTS)
+    out = json.loads(run("--json"))
+    assert [e["id"] for e in out["experiments"]] == [e.id for e in LEDGER.EXPERIMENTS]
+
+
 def test_a2c_refit_edit_recovers_the_channel_and_scores_the_rest():
     from biocompute.eval.dish_channel import IMU_SPREAD
 
