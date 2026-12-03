@@ -58,6 +58,13 @@ PRETEST = {"exc100": (CONTROL, {}, {}), "exc95": (f"{CONTROL}_exc95", {}, {}), "
 STORED = ("exc100", "exc95", "exc90")
 PRETEST_SEEDS = (0, 1)
 SMOKE_PRETEST = ("exc100", "exc90_tnmda300")
+SLOW_STORE = {"stp_tau_rec_ms": 3000.0, "stf_tau_ms": 0.0}
+PRETEST2 = {"exc100": PRETEST["exc100"]} | {
+    f"r3_u{u:02d}{tag}": (name, SLOW_STORE | {"stp_u": u / 100}, {})
+    for u in (5, 10) for tag, name in (("", CONTROL), ("_exc90", f"{CONTROL}_exc90"), ("_exc80", f"{CONTROL}_exc80"))}
+SMOKE_PRETEST2 = ("r3_u05", "r3_u10_exc80")
+PRETESTS = {1: (PRETEST, SMOKE_PRETEST), 2: (PRETEST2, SMOKE_PRETEST2)}
+REST_KEYS = tuple(f"replay@{q}" for q in S.REPLAY_CHARGES)
 GUARD_KEYS = ("spikes_quiet", "electrode_hz", "wells", "structure", "direct")
 GUARD_MAP_KEYS = ("replies", "wires", "group_replies", "wire_kinds")
 ANSWER = dict(bursting_min=4)
@@ -240,19 +247,22 @@ def all_rows(out: Path) -> list[dict]:
     rows = []
     for p in sorted((out / "jobs").glob("*.json")):
         r = json.loads(p.read_text())
+        if any(r["params"].get(k) != v for k, v in FIXED.items()):
+            continue
         r.pop("trace", None)
         rows.append(r)
     return rows
 
 
 def pretest_params(arm: str, base: dict) -> dict:
-    name, fixed, scale = PRETEST[arm]
+    name, fixed, scale = (PRETEST | PRETEST2)[arm]
     p = S.params_for(name, base) | fixed
     return p | {k: round(p[k] * f, 6) for k, f in scale.items()}
 
 
-def pretest_jobs(base: dict, pz: dict, model: dict, out: Path, smoke: bool) -> dict:
-    arms, seeds = (SMOKE_PRETEST, PRETEST_SEEDS[:1]) if smoke else (tuple(PRETEST), PRETEST_SEEDS)
+def pretest_jobs(base: dict, pz: dict, model: dict, out: Path, smoke: bool, which: int = 1) -> dict:
+    arms, smoke_arms = PRETESTS[which]
+    arms, seeds = (smoke_arms, PRETEST_SEEDS[:1]) if smoke else (tuple(arms), PRETEST_SEEDS)
     return {(a, s_): (f"p_{a}", pretest_params(a, base), s_, pz, model, out) for a in arms for s_ in seeds}
 
 
@@ -269,8 +279,8 @@ def repeats(row: dict, old: dict | None) -> bool:
             and row["trace"]["maps"][WIRE] == old["trace"]["maps"][WIRE])
 
 
-def run_pretest(base, pz, model, out, workers, budget, score_only, smoke) -> tuple[dict, dict | None]:
-    jobs = pretest_jobs(base, pz, model, out, smoke)
+def run_pretest(base, pz, model, out, workers, budget, score_only, smoke, which: int = 1) -> tuple[dict, dict | None]:
+    jobs = pretest_jobs(base, pz, model, out, smoke, which)
     first = [j for (a, s_), j in jobs.items() if a in STORED and s_ == 0]
     run_jobs(first, workers, budget, score_only)
     guard = None
@@ -304,7 +314,32 @@ def rule_of(rows: list[dict]) -> dict:
     return S.group_rule(rows, {"wires": {WIRE: {"keeps": wires_kept(rows)}}}, g, keys=(FAST, SLOW), wire_key=WIRE)
 
 
-def arm_reading(rows: list[dict], fit: dict, tg: dict, a=ANSWER) -> dict:
+def rest_curve(rows: list[dict], events: list) -> dict:
+    times = np.cumsum([x[2] or 0.0 for x in events])
+    f = S.TRACE_FIELDS
+    main, pre, x = f.index("main_E"), f.index("pre_E"), f.index("x_E")
+    acc: dict = {b: ([], []) for b in S.REST_BINS}
+    for r in rows:
+        maps = r["trace"]["maps"]
+        seq = sorted(((key, row) for key in REST_KEYS for row in maps.get(key, [])), key=lambda kr: (kr[1][1], kr[1][2]))
+        since = S.since_last([times[row[1]] for _, row in seq], [(row[2], row[3]) for _, row in seq])
+        for (key, row), s_ in zip(seq, since, strict=True):
+            k = row[1]
+            if key != REST_KEYS[0] or (k + 1 < len(events) and events[k + 1][2] < 100):
+                continue
+            for b in S.REST_BINS:
+                if b[0] <= s_ and (s_ < b[1] or b[1] == math.inf):
+                    acc[b][0].append(row[main] - row[pre])
+                    if row[x] is not None:
+                        acc[b][1].append(row[x])
+    first = np.mean(acc[S.REST_BINS[0]][0]) if acc[S.REST_BINS[0]][0] else None
+    return {f"{lo}-{up}": {"n": len(v), "reply": round(float(np.mean(v)), 1) if v else None,
+                           "ratio": round(float(np.mean(v) / first), 2) if v and first else None,
+                           "store": round(float(np.mean(xs)), 3) if xs else None}
+            for (lo, up), (v, xs) in acc.items()}
+
+
+def arm_reading(rows: list[dict], fit: dict, tg: dict, a=ANSWER, events: list | None = None) -> dict:
     if any(r.get("rejected") for r in rows):
         return {"rejected": [r.get("rejected") for r in rows]}
     wells = [w for r in rows for w in r["wells"]]
@@ -321,7 +356,8 @@ def arm_reading(rows: list[dict], fit: dict, tg: dict, a=ANSWER) -> dict:
             "replay_vs_train_800pc": protocol_ratio, "electrode_hz": [r["electrode_hz"] for r in rows],
             "spontaneous": S.spont_medians(rows), "loss": lo,
             "counts": {k: sum(r["replay_counts"][k] for r in rows) for k in (FAST, SLOW, LOW, HIGH)},
-            "trace": {k: v for k, v in (tr or {}).items() if k in (WIRE, "replay@400")}}
+            "trace": {k: v for k, v in (tr or {}).items() if k in (WIRE, "replay@400")}} | (
+        {"rest": rest_curve(rows, events) if all("trace" in r for r in rows) else None} if events is not None else {})
 
 
 def gate(runs: list[dict], fit: dict, tg: dict, g=GATE) -> dict:
@@ -377,16 +413,20 @@ def setup(smoke: bool) -> tuple:
     return protocol(smoke), (dict(D.SMOKE_MODEL) if smoke else {}), targets, real_targets(), base
 
 
-def pretest(out: Path, workers: int, smoke: bool, score_only: bool) -> dict:
+def pretest(out: Path, workers: int, smoke: bool, score_only: bool, which: int = 1) -> dict:
     pz, model, targets, tg, base = setup(smoke)
     fit = targets["fs369"]["targets"]
     budget = F.Budget(out / "budget.json", BUDGET_H)
-    jobs, guard = run_pretest(base, pz, model, out, workers, budget, score_only, smoke)
+    jobs, guard = run_pretest(base, pz, model, out, workers, budget, score_only, smoke, which)
     arms = sorted({a for a, _ in jobs})
     rows = {a: [r for (b, _), j in jobs.items() if b == a and (r := S.load_row(j)) is not None] for a in arms}
+    events = pz["replay"] if which == 2 else None
+    real_rest = S.real_group_replies(charge=CHARGES["main"], rest=True)["same_by_rest"] if which == 2 else None
     return {"proto": proto_summary(pz), "arms": {a: pretest_params(a, base) for a in arms}, "seeds": sorted({s_ for _, s_ in jobs}),
-            "guard_stored_repeat": guard, "targets": tg, "budget_hours_used": round(budget.used_s / 3600, 2),
-            "readings": {a: arm_reading(v, fit, tg) for a, v in rows.items() if v}, "missing": [a for a, v in rows.items() if not v]}
+            "guard_stored_repeat": guard, "targets": tg | ({"rest_by_organoid": real_rest} if real_rest else {}),
+            "budget_hours_used": round(budget.used_s / 3600, 2),
+            "readings": {a: arm_reading(v, fit, tg, events=events) for a, v in rows.items() if v},
+            "missing": [a for a, v in rows.items() if not v]}
 
 
 def search(out: Path, workers: int, smoke: bool, score_only: bool, until_h: float) -> dict:
@@ -457,7 +497,7 @@ def main():
     ap.add_argument("--workers", type=int, default=3)
     ap.add_argument("--smoke", action="store_true")
     ap.add_argument("--score-only", action="store_true")
-    ap.add_argument("--pretest", action="store_true")
+    ap.add_argument("--pretest", type=int, nargs="?", const=1, choices=sorted(PRETESTS))
     ap.add_argument("--until-h", type=float, default=PAUSE_H)
     a = ap.parse_args()
     import faulthandler
@@ -467,17 +507,19 @@ def main():
     out = Path(a.out)
     until_h = BUDGET_H if a.smoke else a.until_h
     if a.smoke:
-        out = out / "smoke" / ("pretest" if a.pretest else "")
+        out = out / "smoke" / ({1: "pretest", 2: "pretest2"}.get(a.pretest, ""))
         if not a.score_only:
             shutil.rmtree(out, ignore_errors=True)
     out.mkdir(parents=True, exist_ok=True)
     print(json.dumps({"start": time.strftime("%Y-%m-%d %H:%M:%S"), "smoke": a.smoke, "pretest": a.pretest, "workers": a.workers,
                       "until_h": until_h}), flush=True)
     if a.pretest:
-        res = pretest(out, a.workers, a.smoke, a.score_only)
-        (out / "pretest.json").write_text(json.dumps(res, indent=1, default=str))
-        print(json.dumps({k: {x: v[x] for x in ("answer", "bursting_organoids", "strength", "replay_vs_train_800pc", "wires_kept")
-                              if x in v} for k, v in res["readings"].items()} | {"guard": res["guard_stored_repeat"]},
+        res = pretest(out, a.workers, a.smoke, a.score_only, a.pretest)
+        (out / ("pretest.json" if a.pretest == 1 else f"pretest{a.pretest}.json")).write_text(json.dumps(res, indent=1, default=str))
+        show = ("answer", "bursting_organoids", "strength", "replay_vs_train_800pc", "wires_kept")
+        print(json.dumps({k: {x: v[x] for x in show if x in v} | ({"rest_ratio": {b: c["ratio"] for b, c in v["rest"].items()}}
+                                                                  if v.get("rest") else {})
+                          for k, v in res["readings"].items()} | {"guard": res["guard_stored_repeat"]},
                          indent=1, default=str), flush=True)
         return
     res = search(out, a.workers, a.smoke, a.score_only, until_h)

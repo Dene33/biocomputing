@@ -195,12 +195,15 @@ uv run scripts/launch.py --mps --unit bio-excitation-fine --log outputs/structur
 uv run python -I scripts/structure_organoid.py --score-only                          # its readings from the stored runs
 uv run scripts/launch.py --mps --unit bio-pretest --log outputs/refit_grouped/pretest.log -- \
     python -I scripts/refit_grouped.py --pretest --workers 3                          # pre-test under the replayed real sequence, 12 runs (~100 min)
+uv run scripts/launch.py --mps --unit bio-pretest2 --log outputs/refit_grouped/pretest2.log -- \
+    python -I scripts/refit_grouped.py --pretest 2 --workers 3                        # second pre-test: slow, shallow synapse store, 12 runs (~105 min)
 uv run scripts/launch.py --mps --unit bio-refit-grouped --log outputs/refit_grouped/run.log -- \
     python -I scripts/refit_grouped.py --workers 3                                    # step 4 refit, first 24 of 48 GPU-hours, then a review
 uv run scripts/launch.py --mps --unit bio-refit-grouped2 --log outputs/refit_grouped/run2.log -- \
     python -I scripts/refit_grouped.py --workers 3 --until-h 48                       # its second half and confirmation, only on a new yes
 uv run python -I scripts/refit_grouped.py --score-only                               # its readings from the stored runs
 uv run python -I scripts/refit_grouped.py --pretest --score-only                     # the pre-test's readings from the stored runs
+uv run python -I scripts/refit_grouped.py --pretest 2 --score-only                   # the second pre-test's, with replies by rest time, real and model
 ```
 
 Tasks (`src/biocompute/train/tasks.py`):
@@ -233,7 +236,7 @@ It also responds to single-electrode stimulation. Bursts end because short-term 
 
 ## Status and findings (26 November 2026)
 
-Built: everything in the layout above, with 126 passing tests. Teacher parity with cyclotron is exact.
+Built: everything in the layout above, with 127 passing tests. Teacher parity with cyclotron is exact.
 
 **Baselines** (`scripts/baselines.py`, 5 seeds, 20 s, 1-step latency):
 
@@ -439,7 +442,14 @@ are searched, the NMDA decay time among them; a pause after 24 of 48 GPU-hours f
 answered no in all six arms. Under the real sequence the 200 ms reply is of real size at full excitation, with bursts in
 all 8 organoids, but a pulse after a long gap sets the whole group off: replies after 0.7-1.5 s are 2-4.5 times real and
 4.6-18 times the 200 ms reply (real: about equal), and pulses start 8-33% extra bursts (real 2.5-5%). The recorder ties
-this to the synapses' 0.3 s recovery, which the refit keeps fixed. Refit not started.
+this to the synapses' 0.3 s recovery, which the refit keeps fixed. Real groups also answer more after a rest, but
+over seconds and partly (1.25-2.06 times after 5 s, flat before 1.5 s), where the model's recover fully within 0.3-0.7 s.
+A second pre-test (`--pretest 2`, 3 December) tried a slow, shallow synapse store (recovery 3 s, release 0.05-0.1, no
+facilitation), a region never tried and outside the refit's ranges. No arm answered yes or came close on the rest
+reading. The early jump went (replies after 0.3-0.7 s equal those after 0-0.3 s, as in real organoids), but replies
+still climb from 0.7 s and are 5-23 times larger after 5 s, while the synapse store refills by at most 1.7 times: a
+rested group sets itself off as a whole. Every setting in either pre-test does this, bursting or not (4.8-23
+times after 5 s; real 1.25-2.06). Refit not started; by the rule written before the run, none is proposed on this basis.
 
 ## Limits of the simulation
 

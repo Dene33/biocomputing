@@ -1392,6 +1392,15 @@ def test_refit_grouped_pretest_arms_change_only_what_they_name():
     new = old | {k: {"200": [k], "150-300@400": [9]} for k in G.GUARD_MAP_KEYS} | {"trace": {"maps": {"200": [[1]], "replay@400": []}}}
     assert G.repeats(new, old) and not G.repeats(new | {"wells": [2]}, old) and not G.repeats(new, None)
     assert not G.repeats(new | {"trace": {"maps": {"200": [[0]]}}}, old)
+    for tag, name in (("", G.CONTROL), ("_exc90", f"{G.CONTROL}_exc90"), ("_exc80", f"{G.CONTROL}_exc80")):
+        ref2 = so.params_for(name, base)
+        for u in (5, 10):
+            p = G.pretest_params(f"r3_u{u:02d}{tag}", base)
+            assert {k for k in set(p) | set(ref2) if p.get(k) != ref2.get(k)} == {"stp_tau_rec_ms", "stp_u", "stf_tau_ms"}
+            assert (p["stp_tau_rec_ms"], p["stp_u"], p["stf_tau_ms"]) == (3000.0, u / 100, 0.0)
+    jobs2 = G.pretest_jobs(base, {"x": 1}, {}, Path("out"), False, 2)
+    assert len(jobs2) == 14 and len({j[0] for j in jobs2.values()}) == 7 and jobs2[("exc100", 0)] == jobs[("exc100", 0)]
+    assert len(G.pretest_jobs(base, {}, {}, Path("out"), True, 2)) == 2
     pz = {"replay": [[0, 400, None], [1, 200, 200], [1, 800, 1000]], "amp": 1.0}
     summ = G.proto_summary(pz)["replay"]
     assert summ["stimuli"] == 3 and summ["by_charge_pc"] == {"400": 1, "200": 1, "800": 1} and summ["span_s"] == 1.2
@@ -1446,6 +1455,34 @@ def test_structure_replay_runs_the_real_gaps_and_scores_like_the_real_side():
     assert g["same_near"][1] == 6 and np.isclose(g["same_near"][0], 2.0, atol=0.3)
     assert groups["700-1500@800"][0]["same_near"][1] == 0 and groups["150-300@800"][0]["same_near"][1] == 2
     assert so.replies_by_group(np.ones((8, 8)), lab[0], np.full((8, 8), 200.0))["same_near"][1] == 12
+
+
+def test_refit_grouped_rest_curve_counts_every_charge_but_bins_400pc(tmp_path):
+    G, so = load("refit_grouped"), load("structure_organoid")
+    s_ = so.since_last([0.0, 1.0, 5.0, 7.0], ["a", None, "a", "b"])
+    assert np.isinf(s_[0]) and np.isinf(s_[1]) and s_[2] == 5.0 and np.isinf(s_[3])
+    events = [[0, 400, None], [1, 400, 200], [0, 800, 250], [0, 400, 2000], [0, 400, 6000], [1, 400, 150], [1, 400, 120],
+              [1, 400, 40]]
+    f = so.TRACE_FIELDS
+
+    def row(e, k, g, reply, x=1.0):
+        r = [0] * len(f)
+        r[0], r[1], r[3], r[f.index("main_E")], r[f.index("pre_E")], r[f.index("x_E")] = e, k, g, reply + 2, 2, x
+        return r
+
+    maps = {"replay@400": [row(0, 0, 0, 50), row(1, 1, 1, 70), row(0, 3, 0, 30, None), row(0, 4, 0, 40), row(1, 5, 1, 60),
+                           row(1, 6, 1, 999), row(1, 7, 1, 10, 0.5)],
+            "replay@800": [row(0, 2, 0, 500)]}
+    rest = G.rest_curve([{"trace": {"maps": maps}}], events)
+    assert rest["0-300"] == {"n": 1, "reply": 10.0, "ratio": 1.0, "store": 0.5}
+    assert rest["1500-5000"] == {"n": 1, "reply": 30.0, "ratio": 3.0, "store": None}
+    assert rest["5000-inf"] == {"n": 4, "reply": 55.0, "ratio": 5.5, "store": 1.0}
+    assert rest["300-700"]["n"] == 0 and rest["300-700"]["reply"] is None
+    (tmp_path / "jobs").mkdir()
+    for i, extra in enumerate(({}, {"stp_tau_rec_ms": 3000.0})):
+        (tmp_path / "jobs" / f"j{i}.json").write_text(json.dumps({"params": G.FIXED | {"w_exc": 2.0} | extra, "trace": {}}))
+    rows = G.all_rows(tmp_path)
+    assert len(rows) == 1 and rows[0]["params"]["stp_tau_rec_ms"] == 300.0 and "trace" not in rows[0]
 
 
 def test_refit_grouped_loss_from_measures_equals_the_observed_loss():

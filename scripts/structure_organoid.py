@@ -118,6 +118,18 @@ REAL_BAND = (2 / 3, 1.5)
 REPLAY_BANDS = ((150, 300), (700, 1500))
 REPLAY_CHARGES = (400, 200, 800)
 REPLAY_CHUNK_MS = 1000.0
+REST_BINS = ((0, 300), (300, 700), (700, 1500), (1500, 5000), (5000, math.inf))
+
+
+def since_last(t, keys) -> np.ndarray:
+    out, last = np.full(len(t), math.inf), {}
+    for j, k in enumerate(keys):
+        if k is None:
+            continue
+        if k in last:
+            out[j] = t[j] - last[k]
+        last[k] = t[j]
+    return out
 
 
 def pair_dist(xy: np.ndarray) -> np.ndarray:
@@ -286,7 +298,7 @@ def quiet_labels(t_s: np.ndarray, ch: np.ndarray, dur: float, n_ch: int = 8) -> 
 
 
 def real_group_replies(quiet_h: float = 19.0, bands=((150, 300), (300, 700), (700, 1500)), runs: bool = False,
-                       charge: float | None = None) -> dict:
+                       charge: float | None = None, rest: bool = False) -> dict:
     rec = FD.load_record(FD.FS["fs369"], "fs369")
     ev = FD.stim_events(rec["st"])
     keep = np.abs(rec["amp"]) <= ART_UV
@@ -296,6 +308,7 @@ def real_group_replies(quiet_h: float = 19.0, bands=((150, 300), (300, 700), (70
     out: dict[str, dict[str, list]] = {k: {f"{a}-{b}": [] for a, b in bands} for k in ("same", "cross")}
     by_run: dict[str, list] = {name: [] for name, _, _ in TRACE_BINS}
     n_run = dict.fromkeys(by_run, 0)
+    by_rest: list[dict] = []
     used, dist = 0, pair_dist(FS_XY)
     for g in range(4):
         loc = np.right_shift(ev["mask"], 8 * g) & 0xFF
@@ -345,8 +358,21 @@ def real_group_replies(quiet_h: float = 19.0, bands=((150, 300), (300, 700), (70
                 n_run[name] += int(n.sum())
                 if (v := group_mean(G, n, "same")) is not None:
                     by_run[name].append(v)
+        if rest:
+            src = np.array([int(x).bit_length() - 1 for x in loc[touch]])
+            since = since_last(tt / FD.MS, [int(lab[s_]) if one[j] and lab[s_] >= 0 else None for j, s_ in enumerate(src)])
+            org = {}
+            for lo, up in REST_BINS:
+                G, _, n = pulses(0, math.inf, (since >= lo) & ((since < up) | (up == math.inf)), charge)
+                org[f"{lo}-{up}"] = {"same": group_mean(G, n, "same"), "stimuli": int(n[lab >= 0].sum())}
+            by_rest.append(org)
     extra = {"same_by_run": {k: [round(min(v), 2), round(max(v), 2)] for k, v in by_run.items() if v},
              "stimuli_by_run": n_run} if runs else {}
+    if rest:
+        first = f"{REST_BINS[0][0]}-{REST_BINS[0][1]}"
+        extra["same_by_rest"] = [{k: v | {"ratio": round(v["same"] / o[first]["same"], 2) if v["same"] is not None and o[first]["same"]
+                                          else None, "same": None if v["same"] is None else round(v["same"], 2)}
+                                  for k, v in o.items()} for o in by_rest]
     return {**extra, **({"charge_pc": charge} if charge is not None else {}), "source": "FinalSpark (fs369, confidential, finalspark.com, Jordan et al. 2024); groups from the first 19 h before any "
                       "stimulus, replies 14-60 ms after the pulse minus the 46 ms before, two-pulse stimuli; "
                       "mean over pairs, range over organoids", "organoids": used,
