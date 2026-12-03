@@ -188,6 +188,8 @@ uv run scripts/launch.py --mps --unit bio-recovery --log outputs/structure_organ
     python -I scripts/structure_organoid.py --recovery --workers 3                    # synapse recovery and release, 8 runs (~50 min)
 uv run scripts/launch.py --mps --unit bio-reach --log outputs/structure_organoid/reach.log -- \
     python -I scripts/structure_organoid.py --reach --workers 3                       # smaller axon reach, recovery 0.3 s, 6 runs (~35 min)
+uv run scripts/launch.py --mps --unit bio-excitation --log outputs/structure_organoid/excitation.log -- \
+    python -I scripts/structure_organoid.py --excitation --workers 3                  # weaker excitation at 12 µm, 12 µm on seeds 2-3, 6 runs (~35 min)
 uv run python -I scripts/structure_organoid.py --score-only                          # its readings from the stored runs
 ```
 
@@ -221,7 +223,7 @@ It also responds to single-electrode stimulation. Bursts end because short-term 
 
 ## Status and findings (26 November 2026)
 
-Built: everything in the layout above, with 116 passing tests. Teacher parity with cyclotron is exact.
+Built: everything in the layout above, with 118 passing tests. Teacher parity with cyclotron is exact.
 
 **Baselines** (`scripts/baselines.py`, 5 seeds, 20 s, 1-step latency):
 
@@ -410,7 +412,11 @@ are in range, but replies are about twice the real ones and 3 of 64 electrodes o
 (other-group 0.31 at 200 ms). A smaller reach (`--reach`, 2 December) stops that leak at 200 ms: at 12 µm the model meets the
 pre-registered rule for groups (other-group 0.16 at 200 ms and 0.17 at 1 s, same-group 5.1, wires kept in 8 of 8 organoids,
 all inside one group), but replies do not fall toward real strength (2.9–5.1 at 200 ms, 4.5–8.2 at 1 s for 8–12 µm), since
-a smaller pulse only sets the group's burst off later, into the counted window. No refit has been started.
+a smaller pulse only sets the group's burst off later, into the counted window. The 12 µm setting held on fresh seeds
+(3 December). Weaker excitatory links (`--excitation`, 3 December) show the trade-off: at 0.8× the pulse sets off a short
+local reply of real size (1.31 at 200 ms, 1.21 at 1 s; other-group 0.04–0.06, as real), but no organoid bursts on its own any
+more, so its quiet phase no longer looks real and shows no groups; at 0.6× replies are too weak. One setting moves both
+together, and the switch lies between 0.8× and 1×. No refit has been started.
 
 ## Limits of the simulation
 

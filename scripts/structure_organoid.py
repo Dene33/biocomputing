@@ -82,7 +82,12 @@ REACH = {
     f"g3_l0_axon{r}_rec300": {"groups": 3, "group_link": 0.0, "stim_mode": "axon", "axon_reach_um": float(r), "stp_tau_rec_ms": 300.0}
     for r in (8, 10, 12)
 }
-ALL_ARMS = ARMS | SECOND | THIRD | FOURTH | FIFTH | RECOVERY | REACH
+EXCITATION = {
+    f"g3_l0_axon12_rec300_exc{e}": {"groups": 3, "group_link": 0.0, "stim_mode": "axon", "axon_reach_um": 12.0, "stp_tau_rec_ms": 300.0,
+                                    "w_exc": e / 100}
+    for e in (80, 60)
+}
+ALL_ARMS = ARMS | SECOND | THIRD | FOURTH | FIFTH | RECOVERY | REACH | EXCITATION
 FIRST_KEPT = ("base", "g3_l0", "g5_l0", "g3_l0_reach40_x2", "g5_l0_reach40")
 SETS = {
     "first": (list(ARMS), "g5_l05_reach40_x2", "structure.json"),
@@ -93,9 +98,14 @@ SETS = {
     "trace": (["g3_l0", "g3_l0_axon15", "g3_l0_axon30"], "g3_l0_axon15", "trace.json"),
     "recovery": (["base", "g3_l0", "g3_l0_axon15", *RECOVERY], "g3_l0_axon15_rec300_u25", "recovery.json"),
     "reach": (["base", "g3_l0", "g3_l0_axon15_rec300", *REACH], "g3_l0_axon10_rec300", "reach.json"),
+    "excitation": (["base", "g3_l0", "g3_l0_axon12_rec300", *EXCITATION], "g3_l0_axon12_rec300_exc60", "excitation.json"),
 }
+FRESH = {"excitation": (["g3_l0_axon12_rec300"], (2, 3))}
 GATE = dict(grouped_min=4, whole_max=2, within_min=0.57, between_max=0.23, near_min=0.3, far_share=0.1, spont_slack=1,
             rate_ratio=(0.5, 2.0), wires_min=4)
+GROUP_RULE = dict(other_max=0.2, same_min=0.8, wires_min=4, in_group_min=0.75)
+REAL_GAPS = {"200": "150-300", "1000": "700-1500"}
+REAL_BAND = (2 / 3, 1.5)
 
 
 def pair_dist(xy: np.ndarray) -> np.ndarray:
@@ -335,7 +345,7 @@ def proto_for(name: str, base: dict, pz: dict, trace: bool) -> dict:
 def params_for(name: str, base: dict) -> dict:
     p = dict(base)
     for k, v in ALL_ARMS[name].items():
-        p[k] = round(base[k] * v, 6) if k in ("k_pc", "w_inh") else v
+        p[k] = round(base[k] * v, 6) if k in ("k_pc", "w_inh", "w_exc") else v
     return p
 
 
@@ -678,13 +688,16 @@ def arm_reading(rows: list[dict], base: dict | None, targets: dict, g=GATE) -> d
     return out
 
 
-def run(out: Path, workers: int, smoke: bool, score_only: bool, arms: list[str], trace: bool = False) -> dict:
+def run(out: Path, workers: int, smoke: bool, score_only: bool, arms: list[str], trace: bool = False,
+        fresh: tuple[list[str], tuple[int, ...]] | None = None) -> dict:
     plain = PROTO | SMOKE_PROTO if smoke else dict(PROTO)
     pz = plain | {"trace": True} if trace else plain
     model = dict(D.SMOKE_MODEL) if smoke else {}
     seeds = SEEDS[:1] if smoke else SEEDS
+    f_arms, f_seeds = (fresh[0], fresh[1][:1] if smoke else fresh[1]) if fresh else ([], ())
     base = dict(D.candidates(False))[BASE]
-    jobs = {(n, s_): (n, params_for(n, base), s_, proto_for(n, base, plain, trace), model, out) for n in arms for s_ in seeds}
+    pairs = [(n, s_) for n in arms for s_ in seeds] + [(n, s_) for n in f_arms for s_ in f_seeds]
+    jobs = {(n, s_): (n, params_for(n, base), s_, proto_for(n, base, plain, trace), model, out) for n, s_ in pairs}
     if not score_only:
         todo = [j for j in jobs.values() if load_row(j) is None]
         if todo:
@@ -712,10 +725,27 @@ def run(out: Path, workers: int, smoke: bool, score_only: bool, arms: list[str],
                             for n in done if "trace" in jobs[(n, seeds[0])][3] for i, s_ in enumerate(seeds)}
         soma = traced["trace"].get("g3_l0")
         traced["verdict"] = {n: trace_verdict(r, soma) for n, r in traced["trace"].items() if soma and n != "g3_l0"}
-    return {**traced, **({"group_readings": by_group} if by_group else {}), **({"direct": direct} if direct else {}), "proto": pz, "seeds": seeds, "gate": GATE,
-            "arms": {n: ALL_ARMS[n] for n in arms}, "base": BASE, "real": real,
-            "missing": sorted(set(arms) - set(done)), "readings": readings, "order": order,
-            "wall_s": {n: [r["wall_s"] for r in v] for n, v in done.items()}}
+    res = {**traced, **({"group_readings": by_group} if by_group else {}), **({"direct": direct} if direct else {}), "proto": pz, "seeds": seeds, "gate": GATE,
+           "arms": {n: ALL_ARMS[n] for n in arms}, "base": BASE, "real": real,
+           "missing": sorted(set(arms) - set(done)), "readings": readings, "order": order,
+           "wall_s": {n: [r["wall_s"] for r in v] for n, v in done.items()}}
+    if fresh:
+        res["rule"] = {n: group_rule(done[n], readings[n]) for n in by_group}
+        res["spontaneous"] = {n: spont_medians(v) for n, v in done.items()}
+        f_rows = {n: [load_row(jobs[(n, s_)]) for s_ in f_seeds] for n in f_arms}
+        f_done = {n: v for n, v in f_rows.items() if all(r is not None for r in v)}
+        f_read = {n: arm_reading(v, base_reading, targets) for n, v in f_done.items()}
+        f_trace = {n: r for n, v in f_done.items() if (r := trace_reading(v))}
+        soma = traced.get("trace", {}).get("g3_l0")
+        res["fresh"] = {"seeds": f_seeds, "readings": f_read,
+                        "group_readings": {n: r for n, v in f_done.items() if (r := group_reading(v))},
+                        "rule": {n: group_rule(v, f_read[n]) for n, v in f_done.items() if all("group_replies" in r for r in v)},
+                        "spontaneous": {n: spont_medians(v) for n, v in f_done.items()},
+                        "direct": {n: r for n, v in f_done.items() if (r := direct_reading(v))},
+                        "trace": f_trace, "verdict": {n: trace_verdict(r, soma) for n, r in f_trace.items() if soma},
+                        "missing": sorted(set(f_arms) - set(f_done)),
+                        "wall_s": {n: [r["wall_s"] for r in v] for n, v in f_done.items()}}
+    return res
 
 
 def group_reading(rows: list[dict]) -> dict | None:
@@ -727,6 +757,36 @@ def group_reading(rows: list[dict]) -> dict | None:
         kinds = [k for r in rows for q in r["wire_kinds"][isi] if q for k in q]
         out[isi] = pooled_replies(wells) | {"wires_same_group": f"{kinds.count('same')}/{len(kinds)}"}
     return out
+
+
+def group_rule(rows: list[dict], reading: dict, g=GROUP_RULE) -> dict:
+    pooled = {}
+    for isi in ("200", "1000"):
+        s = {"same": [0.0, 0], "cross": [0.0, 0]}
+        for r in rows:
+            for w in r["group_replies"][isi]:
+                for k, (v, n) in w.items():
+                    s[k.split("_")[0]][0] += v
+                    s[k.split("_")[0]][1] += n
+        pooled[isi] = {k: v / n if n else None for k, (v, n) in s.items()}
+    kinds = [k for r in rows for q in r["wire_kinds"]["200"] if q for k in q]
+    same, other = {k: v["same"] for k, v in pooled.items()}, {k: v["cross"] for k, v in pooled.items()}
+    parts = {"other_200": other["200"] is not None and other["200"] <= g["other_max"],
+             "other_1000": other["1000"] is not None and other["1000"] <= g["other_max"],
+             "same_200": same["200"] is not None and same["200"] >= g["same_min"],
+             "wires_200": reading["wires"]["200"]["keeps"] >= g["wires_min"],
+             "in_group_200": bool(kinds) and kinds.count("same") / len(kinds) >= g["in_group_min"]}
+    return {"same": same, "other": other, "in_group_200": f"{kinds.count('same')}/{len(kinds)}", "parts": parts, "met": sum(parts.values())}
+
+
+def strength(rule: dict, real: dict, band=REAL_BAND) -> dict:
+    ratio = {isi: rule["same"][isi] / (sum(real["same"][gap]) / 2) for isi, gap in REAL_GAPS.items()}
+    return {"ratio": {k: round(v, 3) for k, v in ratio.items()}, "real": all(band[0] <= v <= band[1] for v in ratio.values())}
+
+
+def spont_medians(rows: list[dict]) -> dict:
+    med = lambda wells: {k: (None if (m := F.median_of(wells, k)) is None else round(float(m), 3)) for k in F.GATED}  # noqa: E731
+    return {"pooled": med([w for r in rows for w in r["wells"]]), "by_seed": {str(r["seed"]): med(r["wells"]) for r in rows}}
 
 
 def strict_replies(reading: dict, g=GATE) -> dict:
@@ -771,10 +831,11 @@ def main():
     ap.add_argument("--trace", action="store_true")
     ap.add_argument("--recovery", action="store_true")
     ap.add_argument("--reach", action="store_true")
+    ap.add_argument("--excitation", action="store_true")
     a = ap.parse_args()
-    which = next((k for k in ("second", "third", "fourth", "fifth", "trace", "recovery", "reach") if getattr(a, k)), "first")
-    grouped = which in ("third", "fourth", "fifth", "trace", "recovery", "reach")
-    trace = which in ("trace", "recovery", "reach")
+    which = next((k for k in ("second", "third", "fourth", "fifth", "trace", "recovery", "reach", "excitation") if getattr(a, k)), "first")
+    grouped = which in ("third", "fourth", "fifth", "trace", "recovery", "reach", "excitation")
+    trace = which in ("trace", "recovery", "reach", "excitation")
     import faulthandler
 
     faulthandler.register(signal.SIGUSR1)
@@ -786,11 +847,15 @@ def main():
             shutil.rmtree(out, ignore_errors=True)
     out.mkdir(parents=True, exist_ok=True)
     print(json.dumps({"start": time.strftime("%Y-%m-%d %H:%M:%S"), "smoke": a.smoke, "workers": a.workers}), flush=True)
-    res = run(out, a.workers, a.smoke, a.score_only, arms, trace)
+    res = run(out, a.workers, a.smoke, a.score_only, arms, trace, FRESH.get(which))
     if a.second:
         res["strict_replies"] = {n: strict_replies(r) for n, r in res["readings"].items()}
     if grouped:
         res["real_group_replies"] = real_group_replies(runs=trace) if not a.smoke else {}
+    if grouped and res["real_group_replies"]:
+        for part in (res, res.get("fresh", {})):
+            if "rule" in part:
+                part["strength"] = {n: strength(r, res["real_group_replies"]) for n, r in part["rule"].items()}
     (out / SETS[which][2]).write_text(json.dumps(res, indent=1, default=str))
     print(table(res), flush=True)
     if a.second:
@@ -799,6 +864,8 @@ def main():
         print(json.dumps({"group_readings": res.get("group_readings", {}), "real": res["real_group_replies"]}, indent=1), flush=True)
     if trace:
         print(trace_table(res), flush=True)
+    if "fresh" in res:
+        print(json.dumps({k: res.get(k) for k in ("rule", "strength", "spontaneous", "fresh")}, indent=1, default=str), flush=True)
     print(json.dumps({"real": res["real"], "missing": res["missing"], "order": res["order"][:6]}, indent=1), flush=True)
 
 

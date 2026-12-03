@@ -1276,3 +1276,32 @@ def test_structure_reach_arms_change_only_the_axon_reach():
         assert set(p) == set(ref) and {k for k in p if p[k] != ref[k]} == {"axon_reach_um"}
     pz = dict(so.PROTO)
     assert so.proto_for("g3_l0_axon10_rec300", base, pz, True) == pz | {"trace": True}
+
+
+def test_structure_excitation_arms_scale_only_excitation_and_fresh_seeds_are_new():
+    so = load("structure_organoid")
+    arms, smoke, out = so.SETS["excitation"]
+    assert out == "excitation.json" and smoke in so.EXCITATION and set(arms) - set(so.EXCITATION) == {"base", "g3_l0", "g3_l0_axon12_rec300"}
+    base = {"k_pc": 0.25, "w_inh": -10.0, "w_exc": 2.5, "stp_u": 0.5, "stp_tau_rec_ms": 2700.0}
+    ref = so.params_for("g3_l0_axon12_rec300", base)
+    assert sorted(so.params_for(n, base)["w_exc"] for n in so.EXCITATION) == [1.5, 2.0]
+    for n in so.EXCITATION:
+        p = so.params_for(n, base)
+        assert set(p) == set(ref) and {k for k in p if p[k] != ref[k]} == {"w_exc"}
+    f_arms, f_seeds = so.FRESH["excitation"]
+    assert f_arms == ["g3_l0_axon12_rec300"] and not set(f_seeds) & set(so.SEEDS)
+
+
+def test_structure_group_rule_pools_pairs_and_keeps_its_edges():
+    so = load("structure_organoid")
+    well = lambda same, cross: {"same_near": [same, 2], "same_far": [0.0, 0], "cross_near": [cross, 4]}  # noqa: E731
+    row = lambda kinds: {"group_replies": {"200": [well(2.0, 0.8)], "1000": [well(3.0, 0.4)]}, "wire_kinds": {"200": kinds}}  # noqa: E731
+    reading = {"wires": {"200": {"keeps": 4}}}
+    r = so.group_rule([row([["same", "same"], None]), row([["same", "cross"]])], reading)
+    assert r["same"] == {"200": 1.0, "1000": 1.5} and r["other"] == {"200": 0.2, "1000": 0.1}
+    assert r["in_group_200"] == "3/4" and r["met"] == 5
+    assert so.group_rule([row([["same", "cross"]])], {"wires": {"200": {"keeps": 3}}})["parts"] == {
+        "other_200": True, "other_1000": True, "same_200": True, "wires_200": False, "in_group_200": False}
+    real = {"same": {"150-300": [1.0, 2.0], "700-1500": [1.0, 2.0]}}
+    assert so.strength(r, real) == {"ratio": {"200": 0.667, "1000": 1.0}, "real": True}
+    assert not so.strength({"same": {"200": 1.0, "1000": 2.3}}, real)["real"]

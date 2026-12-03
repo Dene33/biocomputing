@@ -1100,6 +1100,47 @@ above:
       - What it means: with the axon pulse at 12 µm and recovery 0.3 s the model has 3 separate groups, wires inside one group in 8 of 8 organoids, no leak at 200 ms, replies that hold over repeated pulses, and a quiet
         phase in range. It does not have real reply strength: 2.4–3.4 times real at 200 ms and 2.6–4.8 times at 1 s, where real replies are the same at both spacings. The pulse's reach does not set that; the group's
         burst does (synapse strength, inhibition, adaptation, recovery), which also sets the quiet phase. Not started.
+  - **Weaker excitatory links with the 12 µm axon pulse, and the 12 µm arm on fresh seeds (written on 3 December before its first seed; the user's decision of 3 December to run this short test).**
+    `scripts/structure_organoid.py --excitation`, base r059_04 with 3 closed groups and no gap, the axon pulse at 12 µm, synapse recovery 0.3 s, release as fitted (0.53), normal inhibition, the same protocol with the
+    recorder on; 6 new runs, about 35 minutes. Stored for reference: base, the cell-body pulse with 3 closed groups (the yardstick for the verdicts), and the 12 µm arm on seeds 0 and 1.
+    - Arms: every excitatory link at 0.8× and 0.6× its fitted strength (`w_exc` 2.21 to 1.77 and 1.33, inside F3's search range of 1–4), seeds 0 and 1. Only the strength changes: the same links, onto excitatory and
+      inhibitory neurons, NMDA included; background input unchanged. Excitation rather than inhibition, because the fitted inhibition (−11.15) sits near the search's limit (−12): more than 1.08× leaves the fitted range.
+    - Fresh seeds: the unchanged 12 µm arm on seeds 2 and 3 (8 new organoids). The second pre-test's rule asked that a passing arm be confirmed on seeds 2 and 3, and about 40 arms have now been looked at on seeds 0 and 1.
+      Its calm reading and its verdict use the base and the yardstick of seeds 0 and 1.
+    - Rule: unchanged, now in code (`group_rule`; on the stored runs it repeats the reach test's counts at all four reaches): other-group reply at most 0.2 at 200 ms and at 1 s, same-group reply at 200 ms at least 0.8,
+      at least 4 of 8 organoids keep held-out wires at 200 ms, at least 75% of the chosen wires at 200 ms inside one group. The 12 µm arm is confirmed if it meets all five on seeds 2 and 3.
+    - New reading, real strength (`strength`): the same-group reply at 200 ms and at 1 s each 2/3–1.5× the real midpoint (fs369: 1.66 at 150–300 ms, 1.66 at 0.7–1.5 s; so about 1.1–2.5). The 12 µm arm now: 3.1× and 2.7×.
+    - Reported beside: as in the reach test, plus the five spontaneous measures, pooled and per seed, against fs369's range. The 12 µm arm now: burst duration 317 ms pooled (272 and 369 ms by seed), range from 304 ms;
+      rate 1.27 Hz (range 0.42–4.66).
+    - What it is for: an arm that meets the rule, at real strength, with at least 4 of 5 spontaneous measures in range would be the refit's starting point and would show that one setting is enough. Otherwise the result
+      sets the refit's range for excitation. The refit stays unapproved.
+    - Expected: unlike the reach test the quiet phase changes, since excitation drives spontaneous bursts too: the rate falls (calm, missed by 0.498 now, is missed by more) and bursts become shorter or rarer; at 0.6× burst
+      duration probably leaves its range. Replies fall, by an amount I cannot predict, since setting off the group is a threshold: my guess is 2–4 at 0.8× and 1–2.5 at 0.6×. At 0.6× the 133 neurons a pulse fires may not
+      set off the group every time; replies would then be irregular, wires could fail, and the verdict could be "tires" or "too weak". The other-group reply stays at 0.2 or less. Most likely: replies move toward real
+      while the quiet phase leaves its range at 0.6×, so no arm meets everything. On seeds 2 and 3 the 12 µm arm probably meets the rule, but its other-group reply (0.16–0.17) is near the 0.2 limit and may fail.
+    - Result (3 December; 6 runs, 32 minutes; `outputs/structure_organoid/excitation.json`, repeated exactly by `--excitation --score-only`; 8 organoids per row). 0.8× meets the rule at real strength, the first arm to,
+      but no organoid bursts on its own any more. The 12 µm arm is confirmed on seeds 2 and 3.
+
+      | axon pulse 12 µm, recovery 0.3 s | same-group, 200 ms / 1 s | other-group, 200 ms / 1 s | wires kept, 200 ms / 1 s (of 8) | chosen wires inside one group, 200 ms / 1 s | electrode Hz, by seed | bursts per minute, by organoid | spontaneous in range (of 5) | rule parts met | real strength (times real, 200 ms / 1 s) | original readings passed | verdict |
+      |---|---|---|---|---|---|---|---|---|---|---|---|
+      | excitation 1×, seeds 0–1 (stored) | 5.12 / 4.45 | 0.16 / 0.17 | 8 / 7 | 16 of 16 / 16 of 16 | 1.20, 1.53 | 0.3–1.5 | 5 | 5 | no (3.09 / 2.68) | groups, replies, wires | steady |
+      | excitation 1×, seeds 2–3 | 6.49 / 3.45 | 0.06 / 0.03 | 8 / 8 | 16 of 16 / 16 of 16 | 1.36, 1.58 | 0.4–1.3 | 5 | 5 | no (3.92 / 2.08) | all four | steady |
+      | excitation 0.8× | 1.31 / 1.21 | 0.04 / 0.06 | 8 / 8 | 16 of 16 / 16 of 16 | 1.03, 1.21 | 0 in all 8 | 2 | 5 | yes (0.79 / 0.73) | replies, wires | steady |
+      | excitation 0.6× | 0.24 / 0.48 | 0.01 / 0.02 | 4 / 7 | 16 of 16 / 14 of 14 | 1.02, 1.20 | 0 in all 8 | 2 | 4 | no (0.14 / 0.29) | wires | too weak |
+      | real, fs369 (2 organoids) | 1.4–1.9 / 1.6–1.7 | 0.04–0.10 / 0.04–0.09 | | | | | | | | | |
+
+      - At 0.8× the pulse sets off a short local reply instead of the group's burst. Replies are at real strength at both spacings, other-group replies are as low as real ones, and the verdict is "steady" (excitatory
+        spikes in the reply window 112, 63, 59 and 103 at the first, second, 3rd–5th and later stimuli 0.2 s apart), and almost nothing follows after 60 ms (0–2 spikes; at 1× 9–510).
+      - But at 0.8× and 0.6× no organoid bursts in the quiet phase (0 bursts per minute in 8 of 8). Burst duration, interval CV and spikes in bursts then have no value, so 2 of 5 measures are in range (the rate,
+        about 1 Hz, and a burst rate of 0 both lie inside fs369's range). Without bursts the quiet minutes show no groups (0 of 8 organoids; within-group correlation not measurable), so the *groups* reading fails.
+        The rate falls to 1.03–1.21 Hz (0.41 of the base).
+      - On seeds 2 and 3 the unchanged 12 µm arm meets all five parts, with less leak than on seeds 0 and 1 (other-group 0.06 and 0.03), all 5 spontaneous measures in range and calm passed (rate ratio 0.54); its
+        replies are 3.9 and 2.1 times real. Confirmed.
+      - Expectations wrong: replies fell much more than I guessed (1.31 at 0.8×, guessed 2–4; 0.24 at 0.6×, guessed 1–2.5), and bursts did not shorten, they stopped already at 0.8×. As expected: the rate fell,
+        the other-group reply stayed at 0.2 or less, 0.6× is "too weak", and the 12 µm arm held on fresh seeds (with less leak than I feared).
+      - What it means: in this model one dial moves the spontaneous bursts and the pulse's reply together. Between 0.8× and 1× it switches from no bursts with replies of real size to bursts with replies 2–4 times
+        real. Whether a value in between keeps spontaneous bursts while a pulse sets off only a short reply is not measured. By the rule written above, no arm is the refit's starting point; the refit's range
+        for excitation is 0.8–1× (`w_exc` 1.77–2.21). Not started.
   - Electrodes: a mapping pass with plasticity off stimulates each electrode 38 times, 200 ms apart, with the task
     pulse (2 pulses 10 ms apart, 4 µA × 200 µs). In each organoid two inputs and two outputs are chosen. Both own
     pairs must respond (≥ 0.1 spikes per pulse and > 3 SE), each own gain must be ≥ 2× either crossed gain, and
