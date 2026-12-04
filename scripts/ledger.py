@@ -1013,6 +1013,38 @@ EXPERIMENTS = (
          "1x thinned to real rates": A("keep 0.36 / 0.31 / 0.2 / 0.15: join in 64 / 64 / 51 / 73 ms; own climb 15 / 12.5 / 10 / 10 ms",
                                        data="model electrode spikes kept at random")},
         ("F-burst-rise",)),
+    Exp("F-slow-screen", "2026-12-04", "F",
+        "In one rested group, does excitation carried more by slow NMDA synapses (alone or with conductance-based synapses) give "
+        "real-shaped bursts and keep small kicks from setting the group off?", "fail",
+        "no arm passes; slow excitation gives real-shaped spontaneous bursts but makes the kick fault worse: with NMDA share 0.9 "
+        "and conductance-based synapses at 1.02x, bursts come 1.4-1.8 times a minute, last 760-970 ms (real 640-1,100 by the electrode detector) and climb "
+        "slowly (10%-to-peak median 125 ms, quartiles 7.5-180; real 65-80), with raised activity before the peak (0-0.47 of it "
+        "over the 300 ms before, in bumps; real rising smoothly from 0.07-0.13 to 0.35) and late activity after a kicked burst (hold 4.0, real 1.4-3), and NMDA share 1.8 "
+        "at 0.94x gives 1.4-2.0 a minute, 840-900 ms, climb 45 ms (15-55), hold 2.7; but both set the group off after 80-100% of "
+        "kicks of every size (control 1.1x: 20-70%), and neither holds after the peak of a spontaneous burst (0.05 and below the "
+        "pre-burst level, mark >= 0.2; real 0.17-0.49); NMDA share 0.45-0.9 at the scales that burst: 95-100% at every size, "
+        "climbs 10 ms; NMDA 0.45 at 1.5x: 0% at every size, bursts 180-190 ms, climb 10 ms; in every arm the 14-50 ms reply falls with "
+        "the kick; more NMDA barely lowers the strength a group needs to burst (from ~1.0-1.1x to 0.94x at x8; NMDA is "
+        "blocked near rest); so in this model what makes bursts slow and long also makes a rested group easier to set off",
+        "", ("outputs/group_screen_slow/slow_screen.json",),
+        "the F-group-screen group and protocol (4,173 neurons, seeds 0-1, 5 quiet minutes, 60 kicks of 0.25-8% twice 10 ms apart, "
+        "8 s apart), NMDA share 0.225 x 2 / 4 / 8 (all excitation scaled by w_exc, so x m at scale s is fast strength s and NMDA "
+        "share 0.225 m), and x4 with conductance-based synapses; a pilot first (seed 0, 2 quiet minutes, 10 scales per part) "
+        "picked each part's 4 lowest scales with >= 0.5 bursts a minute; gate fixed before the run: F-group-screen's plus a "
+        "spontaneous burst's 10%-to-peak climb >= 33 ms (the real per-organoid lower quartile) and, averaged at half height, >= "
+        "0.2 of the peak 100-300 ms after; climb and shape from the group's excitatory spikes with bursts from its own detector; "
+        "the control at 1.0x was again too quiet to score (0.4-1.2 a minute), so 1.1x stands in as before; 5 min pilot and 2 x 20 "
+        "min side by side on MPS",
+        {"control": A("1.1x: 50 / 70 / 55 / 20 / 50 / 55% at 0.25-8%; climb 15 ms; tail 0.02; 1.15-1.2x 55-95%", w_exc="1.0-1.2x"),
+         "NMDA 0.45": A("1.1-1.36x: 95-100% at every size, climb 10 ms; 1.5x: 0% at every size", nmda_ratio=0.45,
+                        w_exc="1.1-1.5x"),
+         "NMDA 0.9": A("1.06-1.4x: 95-100% at every size, climb 10 ms, bursts 110-520 ms", nmda_ratio=0.9, w_exc="1.06-1.4x"),
+         "NMDA 1.8": A("0.94x: 100% at every size, 1.4-2.0/min, bursts 840-900 ms, climb 45 ms, hold 2.7, tail below "
+                       "baseline; 1.1-1.3x climb 5-10 ms", nmda_ratio=1.8, w_exc="0.94-1.3x"),
+         "NMDA 0.9 + conductance 1": A("1.02x: 95 / 100 / 100 / 100 / 80 / 100%, 1.4-1.8/min, bursts 760-970 ms, climb 125 ms, "
+                                       "raised before the peak, tail 0.05, hold 4.0; 1.15-1.47x climb 10-15 ms, 3-11/min",
+                                       nmda_ratio=0.9, exc_ceiling=1.0, inh_floor=1.0, w_exc="1.02-1.47x")},
+        ("F-group-screen", "F-burst-rise", "F-burst-spread", "F-pretest-1")),
 )
 
 FINDINGS = (
@@ -1123,9 +1155,11 @@ FINDINGS = (
             "same over-strong rested group, set off at once; one part at a time in a single group (F-group-screen) none fixes it: "
             "varied cells quiet small kicks only by quieting all, kick-recruited inhibition quiets big kicks only, conductance-based "
             "synapses lengthen bursts (340-460 ms) but leave small kicks going off, an excitatory ceiling never quiets small kicks; the 14-50 ms "
-            "reply falls with the kick in all of them; untested: parts combined, slower synaptic rise or longer delays",
+            "reply falls with the kick in all of them; slow NMDA-carried excitation, which gives real-shaped bursts, makes it worse "
+            "(80-100% of kicks of every size; F-slow-screen): in this model what makes bursts slow and long also makes a rested group "
+            "easier to set off, where real organoids have both slow, long bursts and rare ignition",
             ("F-pretest-2", "F-desk-check", "F-cap-search", "L-method-review", "L-mechanism-checks", "F-ignite", "F-ignite-timing",
-             "F-direct-share", "F-group-screen")),
+             "F-direct-share", "F-group-screen", "F-slow-screen")),
     Finding("fast-bursts", ("tau_exc_ms", "nmda_ratio", "tau_nmda_ms", "conduction_um_per_ms", "data"), "open",
             "the model's group ignites in one fast step and stops: its spontaneous bursts rise from 10% of the peak to the peak in "
             "10-20 ms, real organoids' in 65-80 ms (per organoid 10-335 ms, fs369 and TU Munich), real activity climbs for ~300 ms "
@@ -1133,9 +1167,10 @@ FINDINGS = (
             "the model's fall silent and then burst briefly; delays and synaptic rise are far too short to explain it; a real burst "
             "spreads over a patch of 3-4 electrodes in 183-190 ms (81-92 ms to a neighbour 200 um away; the model 63 and 34 ms, also "
             "at real electrode rates) and each electrode climbs twice as slowly as the model's (25-30 against 15 ms) after a slow "
-            "creep, so each step of recruitment is too fast (F-burst-spread); untested: excitation carried mostly by slow (NMDA) "
-            "synapses, which F-pretest-1 judged only on replies and burst counts",
-            ("F-burst-rise", "F-pretest-1", "F-group-screen", "F-burst-spread")),
+            "creep, so each step of recruitment is too fast (F-burst-spread); excitation carried more by slow NMDA synapses, with "
+            "conductance-based synapses, gives the real rate, length and slow climb (F-slow-screen: 125 ms, 760-970 ms) but "
+            "not the hold after the peak, and it makes almost every kick set the group off",
+            ("F-burst-rise", "F-pretest-1", "F-group-screen", "F-burst-spread", "F-slow-screen")),
     Finding("electrode-model", ("detect_at_um", "false_positive_hz", "data"), "open",
             "the model's electrode is not FinalSpark's detector: it counts every spike of ~30-37 neurons within 50 um plus 0.5 false "
             "spikes/s, with no dead time; FinalSpark thresholds at 6x the median noise SD and records a crossing within 3 ms of the last "

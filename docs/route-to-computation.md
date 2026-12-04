@@ -1430,6 +1430,15 @@ above:
       does neither.
     - So the slow real rise is a slow spread (about 2.2–2.5 µm/ms) plus a slower jump at each site, on top of a creep and a long tail. Conduction is not the cause (the model needs about
       1.2 ms per 200 µm); each step of recruitment is too fast in the model.
+  - **Slow excitation in a single group (4 December; the model only, a 5-minute pilot and 2 × 20 minutes side by side; the user's yes of 4 December to step 2).** Ledger record
+    `F-slow-screen`; `scripts/group_screen.py --slow`; results in `outputs/group_screen_slow/slow_screen.json`.
+    - Setup: the group and kicks of the one-part screen, with excitation carried more by slow NMDA synapses (NMDA share 0.45, 0.9, 1.8 against 0.225), and share 0.9 with
+      conductance-based synapses. A pilot picked each part's four lowest strengths that burst. Gate fixed before the run: the one-part screen's, plus a burst climb of at least 33 ms and,
+      after the peak, at least 0.2 of it for 100–300 ms.
+    - No arm passes. Slow excitation gives real-shaped bursts: with share 0.9 and conductance synapses, 1.4–1.8 a minute, 760–970 ms long, climbing in 125 ms (real 65–80), with activity
+      raised before the peak; share 1.8 gives 840–900 ms and 45 ms. Neither holds after the peak (0.05 or below, real 0.17–0.49).
+    - And both make the kick fault worse: 80–100% of kicks of every size set the group off (control 20–70%). Shares 0.45–0.9 alone: 95–100%, climbing in 10 ms. In this model what makes
+      bursts slow and long also makes a rested group easier to set off; real organoids have both slow, long bursts and rare ignition.
   - **Refit with the grouped structure, step 4 (written on 3 December before its first seed and revised the same day after the second look, still before any seed; the user's decisions of 3 December: real
     charges, the settings below, the rate judged against fs369's range, a pause after 24 GPU-hours for a review).** `scripts/refit_grouped.py`. Base r059_04's size and wiring (12,519 neurons per organoid,
     radius 435 µm, 101 synapses per neuron, reach 255 µm), plasticity off.

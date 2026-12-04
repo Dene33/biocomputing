@@ -1668,6 +1668,39 @@ def test_burst_rise_thins_the_model_to_the_real_spikes_per_burst(tmp_path):
     assert BR.thinned([tmp_path / "x.npz"], 60.0, 4000.0)[0] == 1.0
 
 
+def test_slow_screen_climb_tail_pick_and_gate():
+    GS = load("group_screen")
+    quiet = np.zeros(60000, int)
+    for k in range(6):
+        quiet[5000 + 9000 * k: 5400 + 9000 * k] = 40
+    out, bursts = GS.spont_reading(quiet, 1000, True)
+    assert len(bursts) == 6 and out["climb_ms"] == [10.0] * 6 and out["shape_n"] == 6 and out["spont_per_min"] == 6.0
+    sh = GS.shape_pooled([out, out])
+    assert sh["climb_ms"] == [10.0, 10.0, 10.0] and sh["tail"] == 1.0 and len(sh["shape"]) == 25
+    short = quiet.copy()
+    for k in range(6):
+        short[5050 + 9000 * k: 5400 + 9000 * k] = 0
+    assert GS.shape_pooled([GS.spont_reading(short, 1000, True)[0]])["tail"] == 0.0
+    assert GS.shape_pooled([{"climb_ms": [], "shape_n": 0, "shape_sum": None}]) == {"climb_ms": None, "tail": None, "shape": None}
+    hits = {0.0025: 0, 0.005: 0, 0.01: 1, 0.02: 2, 0.04: 5, 0.08: 7}
+    early = {0.0025: 1, 0.005: 1, 0.01: 1, 0.02: 1, 0.04: 2, 0.08: 2}
+    well = {"part": "nmda_x4", "scale": 1.0, "spont_per_min": 2.0, "burst_ms": 50.0, "peak_share_10ms": 0.4, "scored": True,
+            "random": 0.01, "by_kick": {str(f): {"hit": [hits[f], 10], "rate_sum": [0, 10 * early[f], 0, 0, 0],
+                                                 "hit_rate_sum": [0, 0, 0, 0, 1.5 * hits[f]], "spikes_0_14": 100} for f in GS.KICKS},
+            "climb_ms": [40.0, 50.0], "shape_n": 1, "shape_sum": [1.0] * 121}
+    p = GS.pooled([well, well], GS.SLOW_GATE)
+    assert p["passes"] and p["checks"]["climb"] and p["checks"]["tail"] and p["climb_ms"][1] == 45.0 and p["tail"] == 1.0
+    assert not GS.pooled([well, well | {"climb_ms": [10.0, 20.0]}], GS.SLOW_GATE)["checks"]["climb"]
+    assert "climb" not in GS.pooled([well, well])["checks"]
+    pilot = {"control@1.0": {"spont_per_min": [0.2]}, "control@1.1": {"spont_per_min": [2.0]}, "control@1.05": {"spont_per_min": [1.0]},
+             "nmda_x4@0.4": {"spont_per_min": [0.0]}}
+    pk = GS.picked(pilot)
+    assert pk["control"] == (1.05, 1.1) and pk["nmda_x4"] == () and set(pk) == set(GS.SLOW_PARTS)
+    arms = GS.slow_arms(False, pk)
+    assert [(a, s) for a, _, s in arms] == [("control", 1.05), ("control", 1.1)]
+    assert GS.stem_of(("g", {}, 0, {}, False, None, None)) != GS.stem_of(("g", {}, 0, {}, False, None, arms))
+
+
 def test_ignite_timing_pools_sums_and_splits_neurons_by_late_burst():
     G = load("refit_grouped")
     well = {"threshold": 40.0, "random": 0.0, "late": [50, 10],

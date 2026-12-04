@@ -16,6 +16,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import closed_loop_vestibular as clv  # noqa: E402
 import drift_organoid as D  # noqa: E402
 import fit_organoid as F  # noqa: E402
+import burst_rise as BR  # noqa: E402
 import refit_grouped as G  # noqa: E402
 import structure_organoid as S  # noqa: E402
 
@@ -33,6 +34,20 @@ SCALES = {p: BASE_SCALES for p in PARTS} | {"drive_0.5": (1.15, 1.3, 1.5, 1.7), 
                                              "conductance_0.5": (1.3, 1.5, 1.7, 1.9), "conductance_1": (1.5, 1.7, 1.9, 2.2),
                                              "varied_0.5": (0.9, 1.0, 1.1, 1.2), "varied_1": (0.9, 1.0, 1.1, 1.2)}
 SMOKE_PARTS = ("control", "conductance_1", "varied_1", "ffi_6")
+
+
+def grid(lo: float, hi: float, n: int = 10) -> tuple:
+    return tuple(round(float(x), 3) for x in np.geomspace(lo, hi, n))
+
+
+SLOW_PARTS = {"control": {}, "nmda_x2": {"nmda": 2.0}, "nmda_x4": {"nmda": 4.0}, "nmda_x8": {"nmda": 8.0},
+              "nmda_x4_conductance_1": {"nmda": 4.0, "drive": 1.0, "shunt": 1.0}}
+PILOT_SCALES = {"control": (1.0, 1.05, 1.1, 1.15, 1.2), "nmda_x2": grid(0.6, 1.5), "nmda_x4": grid(0.4, 1.4),
+                "nmda_x8": grid(0.3, 1.3), "nmda_x4_conductance_1": grid(0.8, 2.4)}
+SMOKE_SLOW = ("control", "nmda_x4", "nmda_x4_conductance_1")
+PILOT = dict(warm_s=30.0, quiet_s=120.0)
+SMOKE_PILOT = dict(warm_s=1.0, quiet_s=5.0)
+PICK = dict(min_per_min=0.5, n=4)
 SEEDS = (0, 1)
 PROTO = dict(warm_s=30.0, quiet_s=300.0, repeats=10, gap_s=8.0, pulse_gap_ms=10.0, stim_current=100.0, order_seed=12345)
 SMOKE_PROTO = dict(warm_s=1.0, quiet_s=5.0, repeats=1, gap_s=1.0)
@@ -44,6 +59,7 @@ WINDOW = (50, 300)
 BINS = (0, 14, 50, 100, 300, 1000)
 GATE = dict(spont_per_min=(0.5, 4.0), small=0.01, small_max=0.11, big=(0.04, 0.08), rise_min=0.2, big_max=0.95,
             early_ratio=1.5, hold_min=1.0)
+SLOW_GATE = GATE | dict(climb_min_ms=33.0, tail_min=0.2, tail_ms=(100.0, 300.0))
 
 
 class Group(OrganoidCulture):
@@ -54,6 +70,7 @@ class Group(OrganoidCulture):
         n, wells, dev = self.n_per_well, self.cfg.wells, self.device
         per = lambda key, d=0.0: torch.tensor([a.get(key, d) for a in arms], device=dev).repeat_interleave(n)  # noqa: E731
         self.drive, self.shunt, self.ffi = per("drive"), per("shunt"), [a.get("ffi", 1.0) for a in arms]
+        self.nmda_m = per("nmda", 1.0)
         z = torch.randn(n, generator=torch.Generator(device="cpu").manual_seed(self.cfg.seed + 31337)).to(dev).repeat(wells)
         sd = per("varied")
         self.gain = torch.exp(sd * z - sd * sd / 2)
@@ -69,7 +86,7 @@ class Group(OrganoidCulture):
         self.i_exc += out[: self.n]
         self.i_inh += out[self.n :]
         if cfg.nmda_ratio:
-            self.i_nmda += cfg.nmda_ratio * out[: self.n]
+            self.i_nmda += cfg.nmda_ratio * self.nmda_m * out[: self.n]
         fe = 1.0 + self.drive * ((E_REV - self.v).clamp_min(0.0) / (E_REV - V_REF) - 1.0)
         fi = 1.0 + self.shunt * ((self.v - I_REV).clamp_min(0.0) / (V_REF - I_REV) - 1.0)
         bg = torch.rand(self.n, generator=g, device=self.device) < cfg.background_rate_hz * dt * 1e-3
@@ -123,6 +140,20 @@ def group_config(params: dict, seed: int, wells: int, smoke: bool):
 def arm_list(smoke: bool) -> list[tuple[str, dict, float]]:
     parts = SMOKE_PARTS if smoke else tuple(PARTS)
     return [(p, PARTS[p], s) for p in parts for s in ((1.0,) if smoke else SCALES[p])]
+
+
+def slow_arms(smoke: bool, scales: dict) -> list[tuple[str, dict, float]]:
+    parts = SMOKE_SLOW if smoke else tuple(SLOW_PARTS)
+    return [(p, SLOW_PARTS[p], s) for p in parts for s in (scales[p][:1] if smoke else scales[p])]
+
+
+def picked(pilot: dict, pk=PICK) -> dict:
+    out = {}
+    for p in SLOW_PARTS:
+        ok = sorted(float(a.split("@")[1]) for a, v in pilot.items()
+                    if a.split("@")[0] == p and min(v["spont_per_min"]) >= pk["min_per_min"])
+        out[p] = tuple(ok[: pk["n"]])
+    return out
 
 
 def schedule(pz: dict) -> list[float]:
@@ -188,14 +219,23 @@ def window_sum(cum: np.ndarray, t: np.ndarray, a: int, z: int) -> np.ndarray:
     return cum[hi] - cum[lo]
 
 
-def well_reading(quiet: np.ndarray, kicks: np.ndarray, kick_t: np.ndarray, sizes: list[float], n_exc: int,
-                 seed: int, b=BURST) -> dict:
+def spont_reading(quiet: np.ndarray, n_exc: int, shape: bool = False, b=BURST) -> tuple[dict, list]:
     bursts = pop_bursts(quiet, n_exc, b)
     minutes = len(quiet) / 60000.0
     k = len(quiet) // b["bin_ms"]
     peak = quiet[: k * b["bin_ms"]].reshape(k, b["bin_ms"]).sum(1).max() / n_exc
     out = {"spont_per_min": round(len(bursts) / minutes, 3), "peak_share_10ms": round(float(peak), 3),
            "burst_ms": float(np.median([e - s for s, e in bursts])) if bursts else None}
+    if shape:
+        r = BR.rise(BR.cum_counts(quiet), [(float(s), float(e)) for s, e in bursts])
+        out |= {"climb_ms": r["rise_10_90_ms"], "shape_n": len(r["shapes"]),
+                "shape_sum": np.sum(r["shapes"], 0).round(4).tolist() if r["shapes"] else None}
+    return out, bursts
+
+
+def well_reading(quiet: np.ndarray, kicks: np.ndarray, kick_t: np.ndarray, sizes: list[float], n_exc: int,
+                 seed: int, b=BURST, shape: bool = False) -> dict:
+    out, bursts = spont_reading(quiet, n_exc, shape, b)
     if len(bursts) < b["min_bursts"]:
         return out | {"scored": False}
     cq = np.r_[0, np.cumsum(quiet)]
@@ -215,21 +255,30 @@ def well_reading(quiet: np.ndarray, kicks: np.ndarray, kick_t: np.ndarray, sizes
                   "by_kick": by}
 
 
+def stem_of(job) -> str:
+    name, params, seed, pz, smoke, _, arms = job
+    return job_key(name, {"params": params, "seed": seed, "proto": pz, "smoke": smoke} | ({"arms": arms} if arms else {}))
+
+
 def job_run(job) -> dict:
-    name, params, seed, pz, smoke, out = job
-    stem = job_key(name, {"params": params, "seed": seed, "proto": pz, "smoke": smoke})
+    name, params, seed, pz, smoke, out, given = job
+    stem = stem_of(job)
     t_wall, g = time.time(), Guard(f"{name}_s{seed}", out)
-    arms = arm_list(smoke)
+    arms = given or arm_list(smoke)
     c = Group(group_config(params, seed, len(arms), smoke))
     c.set_parts([a for _, a, _ in arms], [s for _, _, s in arms])
     rng = np.random.default_rng([seed, 7])
     run_phase(c, pz["warm_s"] * 1000, g, stem, "warm")
     quiet = run_phase(c, pz["quiet_s"] * 1000, g, stem, "quiet")
-    sizes = schedule(pz)
-    kicks = run_phase(c, len(sizes) * pz["gap_s"] * 1000, g, stem, "kicks", sizes, pz, rng)
-    kick_t = np.arange(len(sizes)) * int(pz["gap_s"] * 1000)
-    wells = [{"part": p, "scale": s} | well_reading(quiet[:, w], kicks[:, w], kick_t, sizes, c.n_exc, seed)
-             for w, (p, _, s) in enumerate(arms)]
+    if pz.get("repeats"):
+        sizes = schedule(pz)
+        kicks = run_phase(c, len(sizes) * pz["gap_s"] * 1000, g, stem, "kicks", sizes, pz, rng)
+        kick_t = np.arange(len(sizes)) * int(pz["gap_s"] * 1000)
+        wells = [{"part": p, "scale": s} | well_reading(quiet[:, w], kicks[:, w], kick_t, sizes, c.n_exc, seed,
+                                                        shape=bool(pz.get("shape")))
+                 for w, (p, _, s) in enumerate(arms)]
+    else:
+        wells = [{"part": p, "scale": s} | spont_reading(quiet[:, w], c.n_exc, True)[0] for w, (p, _, s) in enumerate(arms)]
     row = {"name": name, "key": stem, "seed": seed, "params": params, "proto": pz, "n_per_group": c.n_per_well,
            "n_exc": c.n_exc, "wells": wells, "wall_s": round(time.time() - t_wall, 1)}
     p = out / "jobs" / f"{stem}.json"
@@ -240,7 +289,7 @@ def job_run(job) -> dict:
     return row
 
 
-def pooled(wells: list[dict]) -> dict:
+def pooled(wells: list[dict], gate=GATE) -> dict:
     scored = [w for w in wells if w.get("scored")]
     out = {"spont_per_min": [w["spont_per_min"] for w in wells], "burst_ms": [w["burst_ms"] for w in wells],
            "peak_share_10ms": [w["peak_share_10ms"] for w in wells],
@@ -255,66 +304,122 @@ def pooled(wells: list[dict]) -> dict:
         share[k] = [hits, n, round(hits / n, 3)]
         early[k] = round(sum(w["by_kick"][k]["rate_sum"][1] for w in scored) / n, 3)
         direct[k] = round(sum(w["by_kick"][k]["spikes_0_14"] for w in scored) / n, 1)
-    big = [str(f) for f in GATE["big"]]
+    big = [str(f) for f in gate["big"]]
     hit_n = sum(w["by_kick"][k]["hit"][0] for w in scored for k in share if float(k) >= 0.02)
     if hit_n:
         hold = round(sum(w["by_kick"][k]["hit_rate_sum"][4] for w in scored for k in share if float(k) >= 0.02) / hit_n, 3)
-    small, big_share = share[str(GATE["small"])][2], float(np.mean([share[k][2] for k in big]))
-    checks = {"spont": all(GATE["spont_per_min"][0] <= w["spont_per_min"] <= GATE["spont_per_min"][1] for w in wells),
-              "small": small <= GATE["small_max"],
-              "rise": GATE["rise_min"] <= big_share - small and big_share <= GATE["big_max"],
-              "early": early[big[-1]] >= GATE["early_ratio"] * early[str(GATE["small"])],
-              "hold": hold is not None and hold >= GATE["hold_min"]}
-    return out | {"share": share, "early_14_50": early, "spikes_0_14_per_kick": direct, "hold_300_1000": hold,
-                  "checks": checks, "passes": all(checks.values())}
+    small, big_share = share[str(gate["small"])][2], float(np.mean([share[k][2] for k in big]))
+    checks = {"spont": all(gate["spont_per_min"][0] <= w["spont_per_min"] <= gate["spont_per_min"][1] for w in wells),
+              "small": small <= gate["small_max"],
+              "rise": gate["rise_min"] <= big_share - small and big_share <= gate["big_max"],
+              "early": early[big[-1]] >= gate["early_ratio"] * early[str(gate["small"])],
+              "hold": hold is not None and hold >= gate["hold_min"]}
+    extra = {}
+    if "climb_min_ms" in gate:
+        extra = shape_pooled(scored, gate)
+        checks |= {"climb": extra["climb_ms"] is not None and extra["climb_ms"][1] >= gate["climb_min_ms"],
+                   "tail": extra["tail"] is not None and extra["tail"] >= gate["tail_min"]}
+    return out | {"share": share, "early_14_50": early, "spikes_0_14_per_kick": direct, "hold_300_1000": hold} | extra | {
+        "checks": checks, "passes": all(checks.values())}
 
 
-def reading(rows: list[dict]) -> dict:
+def shape_pooled(wells: list[dict], gate=SLOW_GATE) -> dict:
+    climbs = [x for w in wells for x in w["climb_ms"]]
+    n = sum(w["shape_n"] for w in wells)
+    if not n:
+        return {"climb_ms": BR.quartiles(climbs), "tail": None, "shape": None}
+    m = np.sum([w["shape_sum"] for w in wells if w["shape_n"]], 0) / n
+    b, mid = BR.RISE["bin_ms"], len(m) // 2
+    a, z = (mid + int(round(x / b)) for x in gate["tail_ms"])
+    return {"climb_ms": BR.quartiles(climbs), "tail": round(float(m[a:z + 1].mean()), 3), "shape": m[::5].round(3).tolist()}
+
+
+def reading(rows: list[dict], parts=PARTS, gate=GATE) -> dict:
     arms = {}
     for r in rows:
         for w in r["wells"]:
             arms.setdefault(f"{w['part']}@{w['scale']}", []).append(w)
-    out = {a: pooled(ws) for a, ws in arms.items()}
+    out = {a: pooled(ws, gate) for a, ws in arms.items()}
     scored = sorted((float(a.split("@")[1]), a) for a, v in out.items() if a.split("@")[0] == "control" and "share" in v)
     control = scored[0][1] if scored else None
-    faithful = bool(control and out[control]["share"][str(GATE["small"])][2] > GATE["small_max"])
+    faithful = bool(control and out[control]["share"][str(gate["small"])][2] > gate["small_max"])
     return {"arms": out, "control": control, "control_fails_small": faithful,
             "passing": sorted(a for a, v in out.items() if v["passes"]),
             "by_part": {p: sorted((a for a, v in out.items() if a.split("@")[0] == p),
-                                  key=lambda a: -sum(out[a]["checks"].values()))[:1] for p in PARTS}}
+                                  key=lambda a: -sum(out[a]["checks"].values()))[:1] for p in parts}}
+
+
+def pilot_reading(rows: list[dict]) -> dict:
+    arms = {}
+    for r in rows:
+        for w in r["wells"]:
+            arms.setdefault(f"{w['part']}@{w['scale']}", []).append(w)
+    return {a: {"spont_per_min": [w["spont_per_min"] for w in ws], "burst_ms": [w["burst_ms"] for w in ws],
+                "peak_share_10ms": [w["peak_share_10ms"] for w in ws], "climb_ms": BR.quartiles([x for w in ws for x in w["climb_ms"]])}
+            for a, ws in arms.items()}
+
+
+def run_all(jobs: list, workers: int, score_only: bool) -> list[dict]:
+    path = lambda j: j[5] / "jobs" / f"{stem_of(j)}.json"  # noqa: E731
+    if not score_only:
+        todo = [j for j in jobs if not path(j).exists()]
+        if todo:
+            res = clv.pool_map(_job_safe, todo, min(workers, len(todo)), 4)
+            stopped = [r["stopped"] for r in res if "stopped" in r]
+            if stopped:
+                print(json.dumps({"stopped": len(stopped), "first": stopped[0]}), flush=True)
+                raise SystemExit(0)
+    return [json.loads(path(j).read_text()) for j in jobs if path(j).exists()]
+
+
+def slow(out: Path, params: dict, workers: int, smoke: bool, score_only: bool) -> dict:
+    ppz = PILOT | SMOKE_PILOT if smoke else dict(PILOT)
+    pilot = pilot_reading(run_all([("pilot", params, SEEDS[0], ppz, smoke, out, slow_arms(smoke, PILOT_SCALES))], workers,
+                                  score_only))
+    scales = {p: v[:1] for p, v in PILOT_SCALES.items()} if smoke else picked(pilot)
+    arms = slow_arms(smoke, scales)
+    print(json.dumps({"pilot_done": time.strftime("%Y-%m-%d %H:%M:%S"), "scales": scales, "wells": len(arms)}), flush=True)
+    if not arms:
+        raise SystemExit("no part bursts in the pilot")
+    pz = (PROTO | SMOKE_PROTO if smoke else dict(PROTO)) | {"shape": True}
+    seeds = SEEDS[:1] if smoke else SEEDS
+    rows = run_all([("slow", params, s_, pz, smoke, out, arms) for s_ in seeds], workers, score_only)
+    return {"pilot_proto": ppz, "pilot_scales": PILOT_SCALES, "pilot": pilot, "pick": PICK, "scales": scales, "proto": pz,
+            "params": params, "parts": SLOW_PARTS, "reversal_mv": [E_REV, I_REV, V_REF], "kicks": KICKS, "gate": SLOW_GATE,
+            "burst": BURST, "rise": BR.RISE, "seeds": list(seeds), "n_per_group": rows[0]["n_per_group"] if rows else None,
+            "wall_s": [r["wall_s"] for r in rows], "reading": reading(rows, SLOW_PARTS, SLOW_GATE)}
 
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--out", default="outputs/group_screen")
+    ap.add_argument("--out")
     ap.add_argument("--workers", type=int, default=2)
     ap.add_argument("--smoke", action="store_true")
     ap.add_argument("--score-only", action="store_true")
+    ap.add_argument("--slow", action="store_true")
     a = ap.parse_args()
     import faulthandler
 
     faulthandler.register(signal.SIGUSR1)
     torch.set_num_threads(4)
-    out = Path(a.out) / "smoke" if a.smoke else Path(a.out)
+    base = Path(a.out or ("outputs/group_screen_slow" if a.slow else "outputs/group_screen"))
+    out = base / "smoke" if a.smoke else base
     if a.smoke and not a.score_only:
         shutil.rmtree(out, ignore_errors=True)
     out.mkdir(parents=True, exist_ok=True)
-    pz = PROTO | SMOKE_PROTO if a.smoke else dict(PROTO)
     params = base_params()
+    print(json.dumps({"start": time.strftime("%Y-%m-%d %H:%M:%S"), "smoke": a.smoke, "workers": a.workers, "slow": a.slow}),
+          flush=True)
+    if a.slow:
+        res = slow(out, params, a.workers, a.smoke, a.score_only)
+        (out / "slow_screen.json").write_text(json.dumps(res, indent=1, default=str))
+        r = res["reading"]
+        print(json.dumps({"control": r["control"], "control_fails_small": r["control_fails_small"], "passing": r["passing"],
+                          "by_part": r["by_part"]}, indent=1), flush=True)
+        return
+    pz = PROTO | SMOKE_PROTO if a.smoke else dict(PROTO)
     seeds = SEEDS[:1] if a.smoke else SEEDS
-    jobs = [("group", params, s, pz, a.smoke, out) for s in seeds]
-    print(json.dumps({"start": time.strftime("%Y-%m-%d %H:%M:%S"), "smoke": a.smoke, "workers": a.workers,
-                      "wells": len(arm_list(a.smoke))}), flush=True)
-    path = lambda j: out / "jobs" / f"{job_key(j[0], {'params': j[1], 'seed': j[2], 'proto': j[3], 'smoke': j[4]})}.json"  # noqa: E731
-    if not a.score_only:
-        todo = [j for j in jobs if not path(j).exists()]
-        if todo:
-            res = clv.pool_map(_job_safe, todo, min(a.workers, len(todo)), 4)
-            stopped = [r["stopped"] for r in res if "stopped" in r]
-            if stopped:
-                print(json.dumps({"stopped": len(stopped), "first": stopped[0]}), flush=True)
-                raise SystemExit(0)
-    rows = [json.loads(path(j).read_text()) for j in jobs if path(j).exists()]
+    rows = run_all([("group", params, s_, pz, a.smoke, out, None) for s_ in seeds], a.workers, a.score_only)
     res = {"proto": pz, "params": params, "parts": PARTS, "scales": SCALES, "reversal_mv": [E_REV, I_REV, V_REF], "kicks": KICKS, "gate": GATE, "burst": BURST,
            "seeds": list(seeds), "n_per_group": rows[0]["n_per_group"] if rows else None,
            "wall_s": [r["wall_s"] for r in rows], "reading": reading(rows)}
