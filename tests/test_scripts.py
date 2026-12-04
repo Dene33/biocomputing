@@ -1571,6 +1571,44 @@ def test_late_bursts_count_burst_sized_late_replies_not_direct_ones():
                                "450": {"rested": [0, 0], "short": [1, 1], "hit": None, "miss": None}}
 
 
+def test_group_screen_bursts_kicks_and_gate():
+    GS = load("group_screen")
+    x = np.zeros(8000, int)
+    x[1000:1060] = 30
+    x[3000:3020] = 30
+    x[5000:5040] = 30
+    x[5060:5100] = 30
+    assert GS.pop_bursts(x, 1000) == [(1000, 1060), (5000, 5100)]
+    quiet = np.zeros(60000, int)
+    for k in range(6):
+        quiet[5000 + 9000 * k: 5050 + 9000 * k] = 40
+    kicks = np.zeros(24000, int)
+    kicks[100:150] = 40
+    kicks[8000:8010] = 100
+    r = GS.well_reading(quiet, kicks, np.array([0, 8000, 16000]), [0.01, 0.08, 0.01], 1000, 0)
+    assert r["scored"] and r["threshold"] == 2000.0 and r["spont_per_min"] == 6.0 and r["burst_ms"] == 50.0
+    assert r["by_kick"]["0.01"]["hit"] == [1, 2] and r["by_kick"]["0.08"]["hit"] == [0, 1]
+    assert r["by_kick"]["0.08"]["spikes_0_14"] == 1000 and r["by_kick"]["0.02"]["hit"] == [0, 0]
+    assert r["by_kick"]["0.01"]["hit_rate_sum"] == [0.0, 0.0, 0.0, round(40 * 50 / 200 / (2000 / 250), 3), 0.0]
+    assert not GS.well_reading(quiet[:20000], kicks, np.array([0]), [0.01], 1000, 0)["scored"]
+    hits = {0.0025: 0, 0.005: 0, 0.01: 1, 0.02: 2, 0.04: 5, 0.08: 7}
+    early = {0.0025: 1, 0.005: 1, 0.01: 1, 0.02: 1, 0.04: 2, 0.08: 2}
+    well = {"part": "control", "scale": 1.0, "spont_per_min": 2.0, "burst_ms": 50.0, "peak_share_10ms": 0.4, "scored": True,
+            "random": 0.01, "by_kick": {str(f): {"hit": [hits[f], 10], "rate_sum": [0, 10 * early[f], 0, 0, 0],
+                                                 "hit_rate_sum": [0, 0, 0, 0, 1.5 * hits[f]], "spikes_0_14": 100} for f in GS.KICKS}}
+    p = GS.pooled([well, well])
+    assert p["passes"] and p["share"]["0.01"] == [2, 20, 0.1] and p["early_14_50"]["0.08"] == 2.0 and p["hold_300_1000"] == 1.5
+    assert not GS.pooled([well, well | {"spont_per_min": 6.0}])["checks"]["spont"]
+    assert not GS.pooled([well, well | {"scored": False}])["passes"]
+    r = GS.reading([{"wells": [well, well | {"part": "ffi_3"}]}])
+    assert r["passing"] == ["control@1.0", "ffi_3@1.0"] and r["control_fails_small"] is False and r["control"] == "control@1.0"
+    low = well | {"scale": 0.9, "scored": False}
+    hot = well | {"scale": 1.1, "by_kick": {**well["by_kick"], "0.01": {**well["by_kick"]["0.01"], "hit": [5, 10]}}}
+    r = GS.reading([{"wells": [low, low, hot, hot]}])
+    assert r["control"] == "control@1.1" and r["control_fails_small"] is True
+    assert len(GS.schedule(GS.PROTO)) == 60 and sorted(set(GS.schedule(GS.PROTO))) == list(GS.KICKS)
+
+
 def test_ignite_timing_pools_sums_and_splits_neurons_by_late_burst():
     G = load("refit_grouped")
     well = {"threshold": 40.0, "random": 0.0, "late": [50, 10],

@@ -1397,6 +1397,19 @@ above:
     - The pulse itself fires only 3–7% of the excitatory neurons at 450 pC on all 8 electrodes (0.2–0.5% at 80 pC; record `F-direct-share`); the group spreads that to 34–40% within 50 ms. So
       the two mismatches are one: a rested group amplifies a kick too strongly, a small kick sets it off slowly (100–300 ms), a big one at once, after which it is spent. (The commit of this
       entry first called the big-push volley a matter of how a pulse recruits neurons.) The sweeps are a target the refit never had, from days 1–9 where the model is fitted to day 13.
+  - **One part at a time in a single group (4 December; the model only, 2 × 40 minutes side by side; the user's yes of 4 December to step 1).** Ledger record `F-group-screen`; script
+    `scripts/group_screen.py`; results in `outputs/group_screen/group_screen.json`.
+    - Setup: one closed group of the 1× model (4,173 neurons), every well the same network, one candidate per well, seeds 0–1. After 5 quiet minutes, 120 kicks per candidate: 0.25–8% of the
+      excitatory neurons at random, fired twice 10 ms apart (all 8 electrodes fire 0.2–0.5% at 80 pC and 2.7–7.4% at 450). Each candidate at several excitatory strengths, to keep spontaneous bursts.
+    - Candidates: an excitatory ceiling (input shrinks as a neuron nears 0 mV); conductance-based synapses (the ceiling plus inhibition that grows above rest); varied cells (a log-normal spread of each
+      neuron's gain on its network input); inhibition recruited by the kick (3 or 6 times the kick's share of inhibitory neurons).
+    - Gate, fixed before the run: 0.5–4 spontaneous bursts a minute, a 1% kick sets the group off at most 11% of the time, 4–8% kicks at least 0.2 more often, the 14–50 ms reply at 8% at least
+      1.5× that at 1%, late activity after a burst at least a weak burst's rate. The planned control (1.0×) burst 0–0.2 times a minute, too few to score, so 1.1× stood in.
+    - No candidate passes. The control repeats the fault: a 1% kick sets the group off 45% of the time, and the 14–50 ms reply falls 8× from 1% to 8% kicks, where real replies rise.
+    - What each does: varied cells quiet small kicks only by quieting all (0% at every size); kick-recruited inhibition quiets big kicks only (small 45–90%, 8% 0–5%), by stopping their spread
+      within 14 ms; conductance-based synapses lengthen spontaneous bursts to 340–460 ms (control 55–60 ms, real about 870) but leave 1% kicks going off 60–75%; the ceiling never brings the 1%
+      kick under the mark. In every candidate the 14–50 ms reply falls as the kick grows, except where an 8% kick runs away within 50 ms. Untried: candidates combined, a slower synaptic rise,
+      longer delays.
   - **Refit with the grouped structure, step 4 (written on 3 December before its first seed and revised the same day after the second look, still before any seed; the user's decisions of 3 December: real
     charges, the settings below, the rate judged against fs369's range, a pause after 24 GPU-hours for a review).** `scripts/refit_grouped.py`. Base r059_04's size and wiring (12,519 neurons per organoid,
     radius 435 µm, 101 synapses per neuron, reach 255 µm), plasticity off.

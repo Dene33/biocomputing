@@ -57,6 +57,11 @@ KNOBS = {
     "fit_setting": "a named setting of the F3 or F3b fit (parameters in fit.json or refit.json)",
     "map_order": "order of the 200 ms and 1 s mapping passes",
     "structural": "connections forming and being removed (not in the model, whose wiring is fixed)",
+    "exc_ceiling": "how far excitatory input shrinks as a neuron nears 0 mV: 0 current-based, 1 fully conductance-like (group_screen)",
+    "inh_floor": "how far inhibitory input shrinks near -80 mV and grows above rest; with exc_ceiling 1 and inh_floor 1 the "
+                 "synapses are conductance-based (group_screen)",
+    "gain_spread": "log-normal SD of each neuron's gain on its network input, so some cells are easy to fire and some hard (group_screen)",
+    "kick_inhibition": "a kick also fires this many times its share of the inhibitory neurons (group_screen)",
 }
 
 
@@ -912,6 +917,49 @@ EXPERIMENTS = (
         "(100-300 ms), a big one at once, after which it is spent",
         "", (), "the seed-3 model of F-ignite built anew, the axon reach rule at each charge; no run, no result file", {},
         ("F-ignite-timing",)),
+    Exp("F-group-screen", "2026-12-04", "F",
+        "In one rested group cut from the 1x model, does any one untried part (an excitatory ceiling, conductance-based synapses, "
+        "varied cells, inhibition recruited by the kick) keep small kicks from setting the group off while bigger kicks set it off "
+        "more, as in real organoids?", "fail",
+        "no arm passes, and no part does both halves: the cut-down group repeats the fault (control: a 1% kick sets it off 45% of the "
+        "time, mark <= 11%; 30-55% up to 4%, 90% at 8%); in every arm the 14-50 ms reply falls as the kick grows (control 6.0 at 1% to "
+        "0.7 at 8%; real rises), except where an 8% kick runs away within 50 ms (conductance 1 at 1.9-2.2x); varied "
+        "cells keep small kicks quiet only by keeping every kick quiet (gain SD 1 at 0.9-1.1x: 0 of 120 at all sizes; SD 0.5 at 0.9x: "
+        "0-10%), the nearest in level (SD 0.5 at 1.0x: 10-35% at every size, real 8-37%) does not rise with the kick and leaves no late "
+        "activity (0.1, mark >= 1); kick-recruited inhibition turns the curve over (at 1.1x kicks up to 2% go off 45-90%, 8% kicks "
+        "0-5%) by stopping the big kick's spread within 14 ms (0.5-1.5x the spikes of the kicked neurons, control 6x); "
+        "conductance-based synapses lengthen spontaneous bursts to 340-460 ms (1.5-1.9x; control 55-60 ms, real ~874) at 2.6-4 per "
+        "minute, but 1% kicks still go off 60-75% and 8% kicks 0-5%; the ceiling alone never brings the 1% kick under the mark "
+        "(15-100% over 1.15-1.7x); the control at 1.0x (the planned "
+        "one) bursts 0-0.2 times a minute, too few to score, so 1.1x stands in (2.0-2.6 per minute); untested: parts combined, slower "
+        "synaptic rise or longer delays",
+        "", ("outputs/group_screen/group_screen.json",),
+        "one closed group of the 1x model (4173 neurons, radius 251 um, groups 1), every well the same network per seed, one arm per "
+        "well (37 wells), seeds 0-1; each part at w_exc scales chosen to keep spontaneous bursts (scored arms below); 30 s warm-up, 5 "
+        "min quiet (spontaneous bursts set the burst-sized threshold, as F-ignite), then 60 kicks, 8 s apart, of 0.25 / 0.5 / 1 / 2 / "
+        "4 / 8% of the excitatory neurons chosen at random, fired twice 10 ms apart (fs369's pulse pair; all 8 electrodes fire 0.2-0.5% "
+        "at 80 pC, 1.0-2.6% at 200 and 2.7-7.4% at 450, F-direct-share); 20 kicks per size; gate set before the run: 0.5-4 spontaneous "
+        "bursts a minute in both wells, a 1% kick <= 11%, 4-8% kicks 0.2-0.95 and at least 0.2 above the 1% share, the 14-50 ms reply "
+        "at 8% >= 1.5x that at 1%, activity 300-1000 ms after a burst-sized reply >= 1 weak-burst rate (real 1.4-3); the planned "
+        "control rule (1.0x) changed to the lowest scored control scale after the run, as 1.0x could not be scored; the arms copy the "
+        "GPU step with the parts added; 2 x 40 min side by side",
+        {"control": A("1.1x: bursts 2.0-2.6/min, 55-60 ms; kicks 0.25-8%: 55 / 30 / 45 / 30 / 30 / 90%; 14-50 ms 8.6 to 0.7; hold "
+                      "0.23; 1.2-1.3x 60-100%", w_exc="1.0-1.3x"),
+         "ceiling 0.5": A("1.15x: 55 / 25 / 45 / 25 / 35 / 50%; 1.7x: bursts 150-180 ms, 15-50%, hold 0", exc_ceiling=0.5,
+                          w_exc="1.15-1.7x"),
+         "ceiling 1": A("1.2x: 50 / 50 / 30 / 10 / 15 / 30%; 1.3-1.7x 25-100%", exc_ceiling=1.0, w_exc="1.2-1.7x"),
+         "conductance 0.5": A("1.3x: 35 / 15 / 40 / 20 / 5 / 15%; 1.5x 10-35%; 1.7x: 30% then 50-70% (rise met) at 6.6-7.2 bursts/min; 1.9x "
+                              "70-95%", exc_ceiling=0.5, inh_floor=0.5, w_exc="1.3-1.9x"),
+         "conductance 1": A("bursts 340-460 ms; 1.5x: 55 / 90 / 60 / 55 / 5 / 5%; 1.7x: 70 / 70 / 75 / 40 / 25 / 5%; 1.9-2.2x the "
+                            "8% kick runs away within 50 ms", exc_ceiling=1.0, inh_floor=1.0, w_exc="1.5-2.2x"),
+         "varied 0.5": A("0.9x: 0-10%; 1.0x: 10 / 35 / 20 / 10 / 15 / 30%, hold 0.1; 1.1-1.2x 25-85%", gain_spread=0.5,
+                         w_exc="0.9-1.2x"),
+         "varied 1": A("0.9-1.1x: 0% at every size, bursts 30-40 ms; 1.2x: 0-30%, hold 0.01", gain_spread=1.0, w_exc="0.9-1.2x"),
+         "kick inhibition 3": A("1.1x: 90 / 70 / 70 / 45 / 70 / 5%; 1.2-1.3x 1% kick 95-100%, 8% 10-40%; 1.0x too quiet",
+                                kick_inhibition=3.0, w_exc="1.0-1.3x"),
+         "kick inhibition 6": A("1.1x: 80 / 60 / 70 / 85 / 0 / 0%; 1.2-1.3x 1% kick 95-100%, 4-8% 0-15%; 1.0x too quiet",
+                                kick_inhibition=6.0, w_exc="1.0-1.3x")},
+        ("F-ignite", "F-ignite-timing", "F-direct-share")),
 )
 
 FINDINGS = (
@@ -1008,7 +1056,8 @@ FINDINGS = (
     Finding("real-sequence", ("data",), "works",
             "read replies on fs369's own stimulation sequence: trains of 38 pulses overstate them (reweighted 0.59-0.74 of reported)",
             ("F-second-look", "F-pretest-1")),
-    Finding("rested-group-ignites", ("adapt_inc", "tau_adapt_ms", "stp_tau_rec_ms", "stp_u", "w_exc", "w_inh"), "open",
+    Finding("rested-group-ignites", ("adapt_inc", "tau_adapt_ms", "stp_tau_rec_ms", "stp_u", "w_exc", "w_inh", "exc_ceiling", "inh_floor",
+                                     "gain_spread", "kick_inhibition"), "open",
             "a rested group fires as a whole (replies 4.8-23x after 5 s, real 1.25-2.06x): the group's own ignition as its store refills, "
             "not the pulsed neurons' store and not adaptation; the 800 pC gap is how many neurons the pulse fires; no untried setting caps "
             "it; release does not weaken a rested synapse in this model (efficacy / stp_u), so the settings that make a group burst on its "
@@ -1018,9 +1067,12 @@ FINDINGS = (
             "after 37% of rested single-electrode pulses and 82-92% of small whole-organoid ones (80-160 pC), and less as the charge "
             "rises (35-49% at 300-450 pC), where real organoids go off more: there a 3-7% direct kick spreads to 34-40% of the "
             "excitatory neurons within 50 ms, mostly within 14 ms, and the group is then spent (F-ignite-timing, F-direct-share): the "
-            "same over-strong rested group, set off at once; untested: conductance-based synapses (a new model class, may add synchrony)",
+            "same over-strong rested group, set off at once; one part at a time in a single group (F-group-screen) none fixes it: "
+            "varied cells quiet small kicks only by quieting all, kick-recruited inhibition quiets big kicks only, conductance-based "
+            "synapses lengthen bursts (340-460 ms) but leave small kicks going off, an excitatory ceiling never quiets small kicks; the 14-50 ms "
+            "reply falls with the kick in all of them; untested: parts combined, slower synaptic rise or longer delays",
             ("F-pretest-2", "F-desk-check", "F-cap-search", "L-method-review", "L-mechanism-checks", "F-ignite", "F-ignite-timing",
-             "F-direct-share")),
+             "F-direct-share", "F-group-screen")),
     Finding("electrode-model", ("detect_at_um", "false_positive_hz", "data"), "open",
             "the model's electrode is not FinalSpark's detector: it counts every spike of ~30-37 neurons within 50 um plus 0.5 false "
             "spikes/s, with no dead time; FinalSpark thresholds at 6x the median noise SD and records a crossing within 3 ms of the last "
