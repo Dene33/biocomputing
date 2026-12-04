@@ -1421,6 +1421,15 @@ above:
       110–300 ms and stop.
     - So the group ignites in one fast step and nothing sustains it. The model's delays (about 1.4 ms) and synaptic rise are far too short to make 80 ms, so longer delays and a slower rise
       are off the list. Untested: excitation carried mostly by slow (NMDA) synapses; whether real bursts climb at each electrode or by spreading across the organoid.
+  - **Where a burst climbs: at each electrode or by spreading (4 December; the same data, no run; the user's yes of 4 December).** Ledger record `F-burst-spread`; `scripts/burst_rise.py
+    --spread`; results in `outputs/burst_rise/spread.json`. Rule fixed before the reading: a spread if real electrodes join a burst over at least twice the model's span, a local cause if
+    each real electrode climbs at least twice as slowly.
+    - Real bursts stay local: a median 3 electrodes (3–4), almost never ones over 450 µm apart. Within that patch the electrodes join over 183–190 ms, 81–92 ms at a neighbour 200 µm away.
+      The model's join in 63 ms, 34 ms at a neighbour: real spread is about 3× slower. Not the sparser real electrodes: the model thinned to their rate still joins in 51–73 ms.
+    - Each electrode's own climb: 25–30 ms real, 15 ms model (1.7–2.0×). Before it, each real electrode creeps up for 300 ms; after it, it holds a third of its peak for 300 ms. The model's
+      does neither.
+    - So the slow real rise is a slow spread (about 2.2–2.5 µm/ms) plus a slower jump at each site, on top of a creep and a long tail. Conduction is not the cause (the model needs about
+      1.2 ms per 200 µm); each step of recruitment is too fast in the model.
   - **Refit with the grouped structure, step 4 (written on 3 December before its first seed and revised the same day after the second look, still before any seed; the user's decisions of 3 December: real
     charges, the settings below, the rate judged against fs369's range, a pause after 24 GPU-hours for a review).** `scripts/refit_grouped.py`. Base r059_04's size and wiring (12,519 neurons per organoid,
     radius 435 µm, 101 synapses per neuron, reach 255 µm), plasticity off.

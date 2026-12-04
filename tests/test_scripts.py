@@ -1634,6 +1634,28 @@ def test_burst_rise_times_shapes_replies_and_dead_time():
     assert len(BR.dead_time(np.array([0.0, 1.0, 2.0]), np.array([0, 0, 0]), BR.DEAD | {"keep": 1.0})[0]) == 3
 
 
+def test_burst_spread_onsets_lags_and_electrode_rises():
+    BR, S = load("burst_rise"), load("structure_organoid")
+    one = np.arange(100.0)
+    t = np.concatenate([b + 20.0 * c + one for b in (10000.0, 30000.0, 50000.0) for c in range(8)])
+    ch = np.concatenate([np.full(100, c) for _ in range(3) for c in range(8)])
+    o = np.argsort(t, kind="stable")
+    r = BR.spread(t[o], ch[o], 60.0, S.pair_dist(S.FS_XY))
+    assert r["spans"] == [140.0] * 3 and len(r["lags"]) == 21 and len(r["parts"]) == 8
+    summ = BR.spread_summary([r])
+    assert summ["bursts"] == 3 and summ["onset_span_ms"] == [140.0, 140.0, 140.0]
+    assert summ["lag_by_distance_um"]["0-250"][1] == 90.0 and summ["lag_by_distance_um"]["250-450"][1] == 80.0
+    assert summ["lag_by_distance_um"]["450-1000"] is None and summ["channels_per_burst"] == [8.0, 8.0, 8.0]
+    assert summ["pairs_by_distance_um"] == {"0-250": 6, "250-450": 15, "450-1000": 0}
+    assert summ["electrode_rise"]["bursts"] == 24 and summ["electrode_rise"]["rise_10_90_ms"] == [10.0, 10.0, 10.0]
+    side = lambda rise, span: {"electrode_rise": {"rise_10_90_ms": [0, rise, 0]}, "onset_span_ms": [0, span, 0]}  # noqa: E731
+    rd = BR.spread_reading({"fs369": side(40.0, 140.0), "tum": side(15.0, 6.0)}, side(10.0, 3.0))
+    assert rd["fs369"] == {"electrode_rise_x_model": 4.0, "onset_span_x_model": 28.0, "local": True, "spreads": True}
+    assert rd["tum"] == {"electrode_rise_x_model": 1.5, "onset_span_x_model": 1.2, "local": False, "spreads": False}
+    assert BR.model_xy().shape == (8, 2) and sorted(S.pair_dist(BR.model_xy()).ravel().round(1).tolist()) == sorted(
+        S.pair_dist(S.FS_XY).ravel().round(1).tolist())
+
+
 def test_burst_rise_thins_the_model_to_the_real_spikes_per_burst(tmp_path):
     BR = load("burst_rise")
     one = np.arange(0.0, 200.0, 2.0)

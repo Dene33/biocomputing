@@ -986,6 +986,33 @@ EXPERIMENTS = (
          "1x, dead time": A("20 ms (15-30), flank 25 ms", data="model electrodes losing half the spikes within 3 ms of the last"),
          "1x, neurons": A("15 ms (15-20), flank 15 ms", data="excitatory neurons of the well")},
         ("F-ignite", "F-ignite-timing", "F-group-screen")),
+    Exp("F-burst-spread", "2026-12-04", "F",
+        "Does a real burst climb at each electrode at once, or start at one electrode and spread, and how does the model compare?",
+        "info",
+        "mostly it spreads, slowly, within a local patch: real bursts reach a median 3 electrodes (3-4; only 40 of 1,471 and 43 of "
+        "3,891 leader-to-electrode pairs lie over 450 um apart), and the electrodes join over 183 ms (fs369; quartiles 95-441) and "
+        "190 ms (TU Munich; 102-348), 81-92 ms at a neighbour 200 um away, 135-153 ms at 250-450 um; the model's bursts reach 3 "
+        "electrodes in 63 ms (33-89), 34 ms at a neighbour, 63 ms at 250-450 um, so real spread is ~3x slower (2.9-3.0x, the rule "
+        "fixed before the reading: >= 2x); not the sparser real electrodes (60-71 spikes/s in a burst against the model's 196): the "
+        "model thinned to the real rate (keep 0.15-0.36, 70-100/s) still joins in 51-73 ms; each electrode's own climb, from 10% of "
+        "its peak to the peak, is 25-30 ms real (10-95) against 15 ms in the model (10-20; 10-12.5 when thinned), 1.7-2.0x (the "
+        "rule's >= 2x for a local cause met by fs369, by TU Munich only when thinned); averaged at half height each real electrode "
+        "still creeps up for 300 ms before (0.09 to 0.27 of its peak) and holds 0.3-0.4 for 300 ms after, the model's does neither; "
+        "so the slow organoid-level rise of F-burst-rise is a spread at ~2.2-2.5 um/ms between neighbouring sites plus a twice slower "
+        "jump at each, on top of a slow creep and a long tail; the model's delays give ~1.2 ms per 200 um (0.5 ms + 300 um/ms), so each step of "
+        "recruitment, not conduction, is too fast; electrode onsets are the detector's (a run of >= 3 close spikes), so onset times "
+        "carry detector jitter",
+        "", ("outputs/burst_rise/spread.json",),
+        "no run: the quiet phases of F-burst-rise (model seeds 0-1, 51 bursts) and its real stretches (fs369 575 bursts in 11 "
+        "organoid-sessions, TU Munich 1,437 in 31 organoids); per burst, each electrode's onset is the start of its first run of the "
+        "burst detector, the leader the earliest; lags binned by distance from the leader (FinalSpark's layout, which the model's "
+        "grid matches); an electrode's own climb from its onset for electrode-bursts with >= 15 spikes, measured as in F-burst-rise; "
+        "rule fixed before the reading: a spread if the real onset span is >= 2x the model's, a local cause if the real electrode "
+        "climb is >= 2x; the rate-matched thinning was added after the reading, to test a confound seen in it",
+        {"1x": A("electrodes join in 63 ms (33-89), neighbour 34 ms; own climb 15 ms (10-20)"),
+         "1x thinned to real rates": A("keep 0.36 / 0.31 / 0.2 / 0.15: join in 64 / 64 / 51 / 73 ms; own climb 15 / 12.5 / 10 / 10 ms",
+                                       data="model electrode spikes kept at random")},
+        ("F-burst-rise",)),
 )
 
 FINDINGS = (
@@ -1103,9 +1130,12 @@ FINDINGS = (
             "the model's group ignites in one fast step and stops: its spontaneous bursts rise from 10% of the peak to the peak in "
             "10-20 ms, real organoids' in 65-80 ms (per organoid 10-335 ms, fs369 and TU Munich), real activity climbs for ~300 ms "
             "before and holds 0.3-0.5 of the peak for 300 ms after; after a pulse real replies with a late burst hold a plateau to 1 s, "
-            "the model's fall silent and then burst briefly; delays and synaptic rise are far too short to explain it; untested: "
-            "excitation carried mostly by slow (NMDA) synapses, which F-pretest-1 judged only on replies and burst counts",
-            ("F-burst-rise", "F-pretest-1", "F-group-screen")),
+            "the model's fall silent and then burst briefly; delays and synaptic rise are far too short to explain it; a real burst "
+            "spreads over a patch of 3-4 electrodes in 183-190 ms (81-92 ms to a neighbour 200 um away; the model 63 and 34 ms, also "
+            "at real electrode rates) and each electrode climbs twice as slowly as the model's (25-30 against 15 ms) after a slow "
+            "creep, so each step of recruitment is too fast (F-burst-spread); untested: excitation carried mostly by slow (NMDA) "
+            "synapses, which F-pretest-1 judged only on replies and burst counts",
+            ("F-burst-rise", "F-pretest-1", "F-group-screen", "F-burst-spread")),
     Finding("electrode-model", ("detect_at_um", "false_positive_hz", "data"), "open",
             "the model's electrode is not FinalSpark's detector: it counts every spike of ~30-37 neurons within 50 um plus 0.5 false "
             "spikes/s, with no dead time; FinalSpark thresholds at 6x the median noise SD and records a crossing within 3 ms of the last "

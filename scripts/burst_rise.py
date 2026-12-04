@@ -33,6 +33,7 @@ RISE = dict(bin_ms=5.0, smooth_bins=3, pre_ms=500.0, post_ms=1500.0, base_ms=(-4
 EVOKED = dict(bin_ms=10.0, to_ms=1000.0, from_ms=30.0, split_ms=100.0, late_ms=300.0)
 DEAD = dict(ms=3.0, keep=0.5, seed=17)
 THIN_SEED = 23
+SPREAD = dict(min_spikes=15, bins_um=(0.0, 250.0, 450.0, 1000.0), local_x=2.0, spread_x=2.0, bin_floor_ms=5.0, extra_keeps=(0.2, 0.15))
 GUARD_KEYS = ("spikes_quiet", "electrode_hz", "wells", "direct")
 
 
@@ -150,29 +151,44 @@ def ms_bursts(t_ms: np.ndarray, ch: np.ndarray, dur_s: float) -> list:
     return [(b[0] * 1000.0, b[1] * 1000.0) for b in nb]
 
 
-def real_side() -> dict:
+def fs369_data() -> tuple:
     import real_pathways as RP
 
     rec = FD.load_record(FD.FS["fs369"], "fs369")
     keep = np.abs(rec["amp"]) <= S.ART_UV
     t, e = rec["t"][keep], rec["e"][keep]
     ev = FD.stim_events(rec["st"])
-    spont, acc, sessions = [], {}, []
+    orgs = [(t[(e // 8) == g], e[(e // 8) == g] - 8 * g) for g in range(4)]
+    sessions = []
     for kind, idx in [("all8", x) for x in S.sweep_sessions(rec, ev)] + [("single", RP.find_mapping_session(ev))]:
         tt = ev["t"][idx]
-        span = S.quiet_before(ev, int(tt[0]))
-        sessions.append({"kind": kind, "hour": round(float(tt[0] - rec["t"][0]) / (3600 * FD.S), 1), "quiet": span is not None})
+        sessions.append((kind, idx, tt, S.quiet_before(ev, int(tt[0])), round(float(tt[0] - rec["t"][0]) / (3600 * FD.S), 1)))
+    return ev, orgs, sessions
+
+
+def quiet_of(tg: np.ndarray, eg: np.ndarray, span: tuple) -> tuple:
+    wq = (tg >= span[0]) & (tg < span[1])
+    return (tg[wq] - span[0]) / FD.MS, eg[wq], (span[1] - span[0]) / FD.S
+
+
+def tum_records():
+    for p in sorted(PDT.fetch_tum(ROOT / "outputs/public_data/raw").glob("fs*-org*.mat")):
+        ts, es, dur = PDT.tum_record(p)
+        yield ts * 1000.0, es, dur
+
+
+def real_side() -> dict:
+    ev, orgs, sess = fs369_data()
+    spont, acc, sessions = [], {}, []
+    for kind, idx, tt, span, hour in sess:
+        sessions.append({"kind": kind, "hour": hour, "quiet": span is not None})
         if span is None:
             continue
         q = np.array(S.charges(ev, idx))
         gap = np.r_[np.inf, np.diff(tt) / FD.MS]
         sel = (np.r_[np.diff(tt) / FD.MS, np.inf] >= EVOKED["to_ms"]) & (gap >= S.IGNITE["rested_ms"])
-        dur_s = (span[1] - span[0]) / FD.S
-        for g in range(4):
-            og = (e // 8) == g
-            tg, eg = t[og], e[og] - 8 * g
-            wq = (tg >= span[0]) & (tg < span[1])
-            tq, cq = (tg[wq] - span[0]) / FD.MS, eg[wq]
+        for tg, eg in orgs:
+            tq, cq, dur_s = quiet_of(tg, eg, span)
             spont.append(rise(cum_times(tq), ms_bursts(tq, cq, dur_s)))
             if kind != "all8":
                 continue
@@ -182,11 +198,82 @@ def real_side() -> dict:
             unit = max(r["threshold"], 1.0) / r["span_ms"] * EVOKED["bin_ms"]
             prof = evoked(cum_times((tg - tt[0]) / FD.MS), (tt[sel] - tt[0]) / FD.MS, unit)
             add_evoked(acc, prof, q[sel], np.array(r["late"]) >= r["threshold"])
-    tum = []
-    for p in sorted(PDT.fetch_tum(ROOT / "outputs/public_data/raw").glob("fs*-org*.mat")):
-        ts, es, dur = PDT.tum_record(p)
-        tum.append(rise(cum_times(ts * 1000.0), ms_bursts(ts * 1000.0, es, dur)))
+    tum = [rise(cum_times(t), ms_bursts(t, e, dur)) for t, e, dur in tum_records()]
     return {"sessions": sessions, "fs369": rise_summary(spont), "tum": rise_summary(tum), "evoked": evoked_summary(acc)}
+
+
+def model_xy() -> np.ndarray:
+    from biocompute.mea.electrodes import MEA, make_mea_config
+
+    return MEA(make_mea_config("fs8", seed=0), torch.zeros((4, 3)), torch.device("cpu")).xy[:8].astype(float)
+
+
+def spread(t_ms: np.ndarray, ch: np.ndarray, dur_s: float, dist: np.ndarray, sp=SPREAD) -> dict:
+    _, _, nb, bl = PDT.network_bursts(t_ms / 1000.0, ch, dur_s, 8)
+    starts = np.array([x[0] for x in bl]) * 1000.0
+    by_ch = {c: np.sort(t_ms[ch == c]) for c in range(8)}
+    spans, lags, per_ch, width = [], [], {c: [] for c in range(8)}, []
+    for s, e, _ in nb:
+        s, e, on = s * 1000.0, e * 1000.0, {}
+        for j in range(np.searchsorted(starts, s), np.searchsorted(starts, e, "right")):
+            on.setdefault(int(bl[j][2]), float(starts[j]))
+        lead = min(on, key=on.get)
+        spans.append(max(on.values()) - on[lead])
+        width.append(len(on))
+        lags += [(float(dist[lead, c]), on[c] - on[lead]) for c in on if c != lead]
+        for c, a in on.items():
+            if np.searchsorted(by_ch[c], e) - np.searchsorted(by_ch[c], a) >= sp["min_spikes"]:
+                per_ch[c].append((a, e))
+    return {"spans": spans, "lags": lags, "channels": width,
+            "parts": [rise(cum_times(by_ch[c]), per_ch[c]) for c in range(8) if per_ch[c]]}
+
+
+def spread_summary(rows: list[dict], sp=SPREAD) -> dict:
+    lags = np.array([x for r in rows for x in r["lags"]], float).reshape(-1, 2)
+    b = sp["bins_um"]
+    return {"bursts": sum(len(r["spans"]) for r in rows), "onset_span_ms": quartiles([x for r in rows for x in r["spans"]]),
+            "channels_per_burst": quartiles([x for r in rows for x in r["channels"]]),
+            "lag_by_distance_um": {f"{int(lo)}-{int(hi)}": quartiles(lags[(lags[:, 0] > lo) & (lags[:, 0] <= hi), 1])
+                                   for lo, hi in zip(b[:-1], b[1:])},
+            "pairs_by_distance_um": {f"{int(lo)}-{int(hi)}": int(((lags[:, 0] > lo) & (lags[:, 0] <= hi)).sum())
+                                     for lo, hi in zip(b[:-1], b[1:])},
+            "electrode_rise": rise_summary([p for r in rows for p in r["parts"]]), "electrode_hz_in_burst": in_burst_hz(rows)}
+
+
+def in_burst_hz(rows: list[dict]) -> float | None:
+    x = [n / d * 1000.0 for r in rows for p in r["parts"] for n, d in zip(p["spikes"], p["duration_ms"]) if d > 0]
+    return round(float(np.median(x)), 1) if x else None
+
+
+def real_spread() -> dict:
+    dist = S.pair_dist(S.FS_XY)
+    _, orgs, sess = fs369_data()
+    fs = [spread(*quiet_of(tg, eg, span), dist) for _, _, _, span, _ in sess if span is not None for tg, eg in orgs]
+    return {"fs369": spread_summary(fs), "tum": spread_summary([spread(t, e, dur, dist) for t, e, dur in tum_records()])}
+
+
+def model_spread(npz: list[Path], quiet_s: float, keep: float = 1.0) -> dict:
+    dist, rows, rng = S.pair_dist(model_xy()), [], np.random.default_rng(THIN_SEED)
+    for p in npz:
+        z = np.load(p)
+        for w in range(4):
+            m = (z["quiet_ch"] >= 8 * w) & (z["quiet_ch"] < 8 * w + 8)
+            t, c = z["quiet_t_ms"][m], z["quiet_ch"][m] - 8 * w
+            k = rng.random(len(t)) < keep
+            rows.append(spread(t[k], c[k], quiet_s, dist))
+    return spread_summary(rows) | {"keep": keep}
+
+
+def spread_reading(real: dict, model: dict, rule=SPREAD, keys=("fs369", "tum")) -> dict:
+    med = lambda s: s["electrode_rise"]["rise_10_90_ms"][1] if s["electrode_rise"]["rise_10_90_ms"] else None  # noqa: E731
+    out = {}
+    for k in keys:
+        r = real[k]
+        out[k] = {"electrode_rise_x_model": round(med(r) / med(model), 2) if med(r) and med(model) else None,
+                  "onset_span_x_model": round(r["onset_span_ms"][1] / max(model["onset_span_ms"][1], rule["bin_floor_ms"]), 2)}
+        out[k] |= {"local": bool(out[k]["electrode_rise_x_model"] and out[k]["electrode_rise_x_model"] >= rule["local_x"]),
+                   "spreads": out[k]["onset_span_x_model"] >= rule["spread_x"]}
+    return out
 
 
 def job_run(job) -> dict:
@@ -329,6 +416,7 @@ def main():
     ap.add_argument("--workers", type=int, default=2)
     ap.add_argument("--smoke", action="store_true")
     ap.add_argument("--score-only", action="store_true")
+    ap.add_argument("--spread", action="store_true")
     a = ap.parse_args()
     import faulthandler
 
@@ -363,6 +451,23 @@ def main():
             if stopped:
                 print(json.dumps({"stopped": len(stopped), "first": stopped[0]}), flush=True)
                 raise SystemExit(0)
+    if a.spread:
+        npz = [out / "jobs" / f"{stem(j)}.npz" for j in jobs]
+        real, model_res = real_spread(), model_spread(npz, pz["quiet_s"])
+        for k in ("fs369", "tum"):
+            keep = round(min(1.0, real[k]["electrode_hz_in_burst"] / model_res["electrode_hz_in_burst"]), 3)
+            model_res[f"thinned_to_{k}"] = model_spread(npz, pz["quiet_s"], keep)
+        for keep in SPREAD["extra_keeps"]:
+            model_res[f"thinned_{keep}"] = model_spread(npz, pz["quiet_s"], keep)
+        res = {"spread": SPREAD, "rise": RISE, "seeds": list(seeds), "real": real, "model": model_res,
+               "data": "fs369 (FinalSpark, confidential, research use with citation): quiet half hours before the 3 whole-array "
+                       "sweeps and the hour-309 session; TU Munich organoids recorded on FinalSpark's Neuroplatform, Zenodo "
+                       "10.5281/zenodo.22755004 (CC-BY 4.0); the model's quiet phase of the burst_rise run",
+               "reading": spread_reading(real, model_res),
+               "reading_thinned": {k: spread_reading({k: real[k]}, model_res[f"thinned_to_{k}"], keys=(k,))[k] for k in ("fs369", "tum")}}
+        (out / "spread.json").write_text(json.dumps(res, indent=1, default=str))
+        print(json.dumps(res["reading"], indent=1), flush=True)
+        return
     rows = [json.loads((out / "jobs" / f"{stem(j)}.json").read_text()) for j in jobs]
     real = real_side()
     spb = real["fs369"]["spikes"]
