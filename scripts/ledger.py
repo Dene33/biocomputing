@@ -904,6 +904,14 @@ EXPERIMENTS = (
         {"1x, seed 3": A("all 8 at 80 / 200 / 450 pC: neurons firing 0-50 ms 13-18 / 27-30 / 34-40%; reply 14-50 ms 5.2-6.7 / "
                          "6.3-7.6 / 1.9-2.4 (real 2.9-6.7 / 7.6-12.2 / 8.3-11.4); late bursts 74 / 55 / 25 of 80")},
         ("F-ignite", "F-tiring")),
+    Exp("F-direct-share", "2026-12-04", "F", "Is the big-push volley the pulse's own reach or the group's spread?", "info",
+        "the group's spread: at 450 pC on all 8 electrodes the pulse fires 2.7-7.4% of a well's excitatory neurons directly (0.2-0.5% "
+        "at 80 pC, 1.0-2.6% at 200, 7.6-13.6% at 800; one electrode at 400 pC 0.2-1.4%), while 34-40% fire within 50 ms and 0.48-0.62 "
+        "spikes per neuron fall within 14 ms (direct firing at both pulses gives at most 0.06-0.15): a 5-10x spread inside 14 ms; so "
+        "both mismatches of F-ignite-timing are one: a rested group amplifies a kick too strongly, a small kick sets it off slowly "
+        "(100-300 ms), a big one at once, after which it is spent",
+        "", (), "the seed-3 model of F-ignite built anew, the axon reach rule at each charge; no run, no result file", {},
+        ("F-ignite-timing",)),
 )
 
 FINDINGS = (
@@ -982,9 +990,10 @@ FINDINGS = (
     Finding("axon-pulse", ("stim_mode", "axon_reach_um"), "works",
             "an axon pulse (as the literature describes a short pulse) stops the leak; at 12 um with recovery 0.3 s it meets the 5-part "
             "structure rule, confirmed on fresh seeds; replies 2-5x real on 38-pulse trains at 800 pC, of real size at short gaps on "
-            "fs369's own sequence at 400 pC (0.92x); but with all 8 electrodes at 300-450 pC it fires 34-40% of the excitatory "
-            "neurons within 50 ms and the group falls silent, where real replies after 14 ms grow with charge",
-            ("F-literature-pulse", "F-axon-pulse", "F-axon-reach", "F-excitation", "F-pretest-1", "F-ignite-timing")),
+            "fs369's own sequence at 400 pC (0.92x); with all 8 electrodes at 450 pC it fires 3-7% of the excitatory neurons "
+            "directly, which the group spreads to 34-40% within 50 ms before falling silent, where real replies after 14 ms grow with "
+            "charge: the spread is the rested group's, not the pulse's reach (rested-group-ignites)",
+            ("F-literature-pulse", "F-axon-pulse", "F-axon-reach", "F-excitation", "F-pretest-1", "F-ignite-timing", "F-direct-share")),
     Finding("recovery-circle", ("stp_tau_rec_ms", "stp_u", "stf_tau_ms"), "dead end",
             "no synapse recovery and release gives real replies at every gap: 2.8 s (fitted) tires the axon-pulsed group, 0.3 s ends that "
             "but a pulse after a rest sets the whole group off, 3 s with release 0.05-0.1 removes only the early jump, release 0.25 gives "
@@ -1007,10 +1016,11 @@ FINDINGS = (
             "off: a burst-sized reply 50-300 ms after the pulse follows 0 of 32 rested single-electrode pulses (day 13) and 8-30% of "
             "whole-organoid pulses on days 1-2 (random times 2-12%; one organoid 77% on day 9); by the same count the model goes off "
             "after 37% of rested single-electrode pulses and 82-92% of small whole-organoid ones (80-160 pC), and less as the charge "
-            "rises (35-49% at 300-450 pC), where real organoids go off more: there the pulse fires the group directly and it falls "
-            "silent (F-ignite-timing), so big pushes are a separate mismatch (axon-pulse); untested: conductance-based synapses (a new "
-            "model class, may add synchrony)",
-            ("F-pretest-2", "F-desk-check", "F-cap-search", "L-method-review", "L-mechanism-checks", "F-ignite", "F-ignite-timing")),
+            "rises (35-49% at 300-450 pC), where real organoids go off more: there a 3-7% direct kick spreads to 34-40% of the "
+            "excitatory neurons within 50 ms, mostly within 14 ms, and the group is then spent (F-ignite-timing, F-direct-share): the "
+            "same over-strong rested group, set off at once; untested: conductance-based synapses (a new model class, may add synchrony)",
+            ("F-pretest-2", "F-desk-check", "F-cap-search", "L-method-review", "L-mechanism-checks", "F-ignite", "F-ignite-timing",
+             "F-direct-share")),
     Finding("electrode-model", ("detect_at_um", "false_positive_hz", "data"), "open",
             "the model's electrode is not FinalSpark's detector: it counts every spike of ~30-37 neurons within 50 um plus 0.5 false "
             "spikes/s, with no dead time; FinalSpark thresholds at 6x the median noise SD and records a crossing within 3 ms of the last "

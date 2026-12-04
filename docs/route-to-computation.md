@@ -1394,8 +1394,9 @@ above:
       neurons fire in the first 50 ms at 80 pC and 34–40% at 450, mostly within 14 ms, which real recordings lose to the artefact; then the group is silent. The reply 14–50 ms after the pulse falls
       with charge in the model (5–11 to 2–5 times a weak spontaneous burst's rate) and rises in real organoids (3–6 to 8–9 without a late burst, 11–13 with one). When the model's group goes off,
       its burst is over by 300 ms; real ones last to 1 s.
-    - So two mismatches: a small push sets a rested group off (threshold or gain), and a big push fires too much of the group at once (how a pulse recruits neurons). The sweeps are a target the
-      refit never had, from days 1–9 where the model is fitted to day 13.
+    - The pulse itself fires only 3–7% of the excitatory neurons at 450 pC on all 8 electrodes (0.2–0.5% at 80 pC; record `F-direct-share`); the group spreads that to 34–40% within 50 ms. So
+      the two mismatches are one: a rested group amplifies a kick too strongly, a small kick sets it off slowly (100–300 ms), a big one at once, after which it is spent. (The commit of this
+      entry first called the big-push volley a matter of how a pulse recruits neurons.) The sweeps are a target the refit never had, from days 1–9 where the model is fitted to day 13.
   - **Refit with the grouped structure, step 4 (written on 3 December before its first seed and revised the same day after the second look, still before any seed; the user's decisions of 3 December: real
     charges, the settings below, the rate judged against fs369's range, a pause after 24 GPU-hours for a review).** `scripts/refit_grouped.py`. Base r059_04's size and wiring (12,519 neurons per organoid,
     radius 435 µm, 101 synapses per neuron, reach 255 µm), plasticity off.
