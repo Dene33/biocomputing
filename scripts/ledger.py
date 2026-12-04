@@ -56,6 +56,7 @@ KNOBS = {
     "k_pc": "stimulation strength per pC of pulse charge (F3 fit; x2 = twice the pulse)",
     "fit_setting": "a named setting of the F3 or F3b fit (parameters in fit.json or refit.json)",
     "map_order": "order of the 200 ms and 1 s mapping passes",
+    "structural": "connections forming and being removed (not in the model, whose wiring is fixed)",
 }
 
 
@@ -818,6 +819,32 @@ EXPERIMENTS = (
         "", (), "reading: Jordan et al. 2024 (PMC11097343), FinalSpark's export README, TU Munich's Zenodo record (concept 18298693, our "
         "hold-out), Stoppini et al. 2024 (PMC11112036); fs369 and fs437 event times; no run; numbers from scratch scripts, not committed",
         {}, ("L-method-review",)),
+    Exp("L-data-before-paying", "2026-12-04", "L",
+        "Before buying FinalSpark data: what do the exports we hold give, and how many cells does an electrode hear?", "info",
+        "fs437 holds 161,638 stimulus times in 197 sessions over 5.7 days (mostly 5-pulse at 500 pC, gaps 250-1,600 ms, runs up to "
+        "5,420), but its delivered series get no replies (B-real-pathways), so it gives no evoked target; fs369's 33 sessions give "
+        "replies in the hour-309 mapping session; its hours 454-458 hold a pulse every 15 s on 4 electrodes of organoids 1-2 (190 "
+        "delivered at 180 pC, below B-real-pathways' 200-per-input rule), a possible source of rested replies, unread; fs437's 3 ms "
+        "snippets (up to 3,000 isolated spikes per electrode, away from stimulation): on most electrodes nearly all spikes sit at "
+        "26-36 uV, just over threshold, which a mixture model splits 3-6 ways at the same size (noise, not cells); 1-3 clearly larger "
+        "cells (40-240 uV) on 7 of the 24 electrodes with spikes; an electrode hears mostly many faint cells, as the model assumes, and "
+        "their number can't be read from snippets",
+        "", (), "fs369 and fs437 stimulation logs and events, fs437_raw snippets (PCA + Gaussian mixture by BIC, scikit-learn in a "
+        "throwaway environment); no run; numbers from scratch scripts, not committed", {},
+        ("L-electrode-reading", "B-real-pathways")),
+    Exp("L-connection-growth", "2026-12-04", "L", "How do connections grow in real tissue and organoids, and is it tied to learning?",
+        "info",
+        "in the living brain, learning a motor skill forms new spines within an hour and keeps them while older ones are pruned, "
+        "formation tracking performance (Xu et al. 2009; Yang, Pan and Gan 2009); in the homeostatic structural rule a neuron below "
+        "its activity set-point grows contact points and above it removes them, which explains rewiring after input loss (Butz, "
+        "Steenbuck and van Ooyen 2014; untested in experiments within an area, contested 2021); organoids follow a fetal timeline "
+        "(synapses over months, spines after about 8-9 months, Quadrato et al. 2017), overproduce synapses and prune them by "
+        "activity; Alam El Din et al. 2025 (Commun. Biol. 8:1237) report input-specific plasticity after theta bursts in 14-week "
+        "organoids, without synapse counts; no study found counts new synapses after stimulation in organoids; the model's wiring "
+        "is fixed",
+        "", (), "reading (abstracts and summaries for Xu and Yang; PMC4199279, PMC8195387, PMC12357958 in part); the user's "
+        "question of 4 Dec (their intuition: more stress, more connections)", {},
+        ("L-method-review",)),
 )
 
 FINDINGS = (
@@ -922,12 +949,19 @@ FINDINGS = (
     Finding("electrode-model", ("detect_at_um", "false_positive_hz", "data"), "open",
             "the model's electrode is not FinalSpark's detector: it counts every spike of ~30-37 neurons within 50 um plus 0.5 false "
             "spikes/s, with no dead time; FinalSpark thresholds at 6x the median noise SD and records a crossing within 3 ms of the last "
-            "about half the time, on 30 um electrodes; how many cells a real electrode hears is untested",
-            ("L-method-review", "L-electrode-reading")),
+            "about half the time, on 30 um electrodes; a real electrode hears mostly many faint cells near threshold (fs437 snippets), "
+            "their number unreadable",
+            ("L-method-review", "L-electrode-reading", "L-data-before-paying")),
     Finding("thin-targets", ("data",), "open",
             "the evoked targets rest on 2 fs369 organoids in one session (hour 309, groups from the first 19 h), the replay uses its first "
-            "blocks, none comes from fs437; TU Munich's 44 organoids (the hold-out) are FinalSpark-platform recordings, spontaneous only",
-            ("L-method-review", "L-electrode-reading")),
+            "blocks; fs437's delivered pulses get no replies; fs369's hours 454-458 (a pulse every 15 s, 190 delivered) are unread; TU "
+            "Munich's 44 organoids (the hold-out) are FinalSpark-platform recordings, spontaneous only",
+            ("L-method-review", "L-electrode-reading", "L-data-before-paying")),
+    Finding("connection-growth", ("structural",), "open",
+            "learning in the living brain forms and keeps new connections, and under-active neurons grow connections in the homeostatic "
+            "structural rule (rewiring after input loss); organoids are still forming and pruning synapses; whether stimulation grows "
+            "connections in organoids is unmeasured in what we found; the model changes strengths only",
+            ("L-connection-growth",)),
     Finding("f4-waits", ("fit_setting",), "open",
             "F4 (plasticity brakes on the fitted organoids, judged against le Feber's numbers) never ran: 0 eligible organoids on the fitted "
             "models; the structure work aimed at that; track F paused 3 Dec, the refit (step 4) and F4 wait for the user",

@@ -1371,6 +1371,15 @@ above:
       30 kHz, a threshold of 6 times the median noise SD, a 3 ms snippet per spike. No source states a dead time. In fs369 and fs437 the gaps between one electrode's spikes jump 2.2 times at exactly
       3.0 ms, so a spike within 3 ms of the last is recorded about half the time. The model's electrode counts every spike of about 30–37 neurons within 50 µm plus 0.5 false spikes/s, with no dead
       time; by estimate that doesn't explain the rested failure. The TU Munich hold-out is FinalSpark-platform data, spontaneous only.
+  - **Data before buying, and how connections grow (4 December; fs369 and fs437, reading; no run; the user's questions of 4 December).** Ledger records `L-data-before-paying` and
+    `L-connection-growth`.
+    - fs437 holds 161,638 stimulus times in 197 sessions, but its delivered series get no replies (05a8b07), so it gives no evoked target. fs369's hours 454–458 hold a pulse every 15 s on 4
+      electrodes of organoids 1 and 2 (190 delivered at 180 pC, below 05a8b07's rule of 200 per input), unread: a possible source of replies after a rest.
+    - fs437's 3 ms snippets (up to 3,000 isolated spikes per electrode, away from stimulation): on most electrodes nearly all spikes sit at 26–36 µV, just over threshold, and can't be split into
+      cells; 1–3 clearly larger cells (40–240 µV) on 7 of the 24 electrodes with spikes. An electrode hears mostly many faint cells, as the model assumes; their number can't be read from snippets.
+    - Connections: learning forms and keeps new spines in the living brain (Xu et al. 2009; Yang, Pan and Gan 2009); in the homeostatic structural rule under-active neurons grow connections and
+      over-active ones remove them (Butz, Steenbuck and van Ooyen 2014, Frontiers in Neuroanatomy 8:115; contested in 2021); organoids still form and prune synapses over months (Quadrato et al.
+      2017) and show input-specific plasticity after theta bursts (Alam El Din et al. 2025, Communications Biology 8:1237), with no synapse counts. The model's wiring is fixed.
   - **Refit with the grouped structure, step 4 (written on 3 December before its first seed and revised the same day after the second look, still before any seed; the user's decisions of 3 December: real
     charges, the settings below, the rate judged against fs369's range, a pause after 24 GPU-hours for a review).** `scripts/refit_grouped.py`. Base r059_04's size and wiring (12,519 neurons per organoid,
     radius 435 µm, 101 synapses per neuron, reach 255 µm), plasticity off.
