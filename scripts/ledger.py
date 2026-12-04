@@ -960,6 +960,32 @@ EXPERIMENTS = (
          "kick inhibition 6": A("1.1x: 80 / 60 / 70 / 85 / 0 / 0%; 1.2-1.3x 1% kick 95-100%, 4-8% 0-15%; 1.0x too quiet",
                                 kick_inhibition=6.0, w_exc="1.0-1.3x")},
         ("F-ignite", "F-ignite-timing", "F-direct-share")),
+    Exp("F-burst-rise", "2026-12-04", "F",
+        "Do the model's spontaneous bursts and its replies to whole-organoid pulses build up and last like real ones?", "fail",
+        "no, the model's are far faster and briefer: from 10% of its peak to the peak a spontaneous burst takes 15 ms in the model "
+        "(quartiles 15-20; per well 10-20 ms, at the 5 ms bins' limit) against 80 ms in fs369 (15-230; per organoid-session 20-220, "
+        "quartiles 33-118) and 65 ms in TU Munich's organoids (20-160; per organoid 10-335, quartiles 41-150), so the model sits at "
+        "the fastest real organoids; averaged at half height, real activity climbs steadily for 300 ms before (from 0.07-0.13 of the "
+        "peak to 0.35; 10-90% in 260-305 ms) and stays at 0.38-0.49 for 100 ms after (0.17-0.32 at 300 ms), the model's stays under "
+        "0.2, jumps (10-90% in 15 ms) and is back to 0-0.1 within 25-50 ms; not sparse counts: the model's bursts carry fewer electrode spikes than fs369's (169 against 235), "
+        "and FinalSpark-like dead time or the neurons themselves give 15-20 ms; after rested whole-organoid pulses both reply at once "
+        "(real peak in 10-20 ms), then real replies with a late burst hold a plateau to 1 s (1.8-4.5 weak-burst rates at 40-100 ms, "
+        "1.4-3.1 from 300 ms), the model's at 200-450 pC fall to 0-1.6 at 40-100 ms, burst at 110-300 ms and stop (0.2 from 300 ms), "
+        "at 80 pC they hold to 300 ms like real ones (31% of the 30-300 ms reply before 100 ms, real 28%) and then fade (0.3, real "
+        "2.1); so the group "
+        "ignites in one fast step and nothing sustains it; the model's delays (0.5 ms + 300 um/ms, ~1.4 ms on its 255 um connections) and synaptic rise are too short "
+        "to make 80 ms; untested: whether real bursts climb at each electrode or by spreading across the organoid",
+        "", ("outputs/burst_rise/burst_rise.json",),
+        "the 1x model of F-ignite, seeds 0-1: the pre-test's warm-up and 10 quiet minutes (both seeds repeated their stored pre-test "
+        "rows bit for bit), 30 s rest, then fs369's first whole-array sweep's first 20 pulses at each of 80, 200 and 450 pC every 10 s; "
+        "2 x 17 min side by side on MPS; real: fs369's quiet half hours before the 3 whole-array sweeps (days 1-9) and the hour-309 session "
+        "(day 13), the sweeps' rested pulses, and TU Munich's 44 organoids (spontaneous, FinalSpark's platform); the same burst "
+        "detector on electrode spikes summed over an organoid, 5 ms bins smoothed over 15 ms, peak within the burst or its first "
+        "second, sources with >= 5 bursts; replies in 10 ms bins, split by the late-burst rule of F-ignite",
+        {"1x": A("10%-to-peak 15 ms (15-20), half-height flank 15 ms; bursts 317 ms, 169 spikes; 51 bursts in 8 wells"),
+         "1x, dead time": A("20 ms (15-30), flank 25 ms", data="model electrodes losing half the spikes within 3 ms of the last"),
+         "1x, neurons": A("15 ms (15-20), flank 15 ms", data="excitatory neurons of the well")},
+        ("F-ignite", "F-ignite-timing", "F-group-screen")),
 )
 
 FINDINGS = (
@@ -1073,6 +1099,13 @@ FINDINGS = (
             "reply falls with the kick in all of them; untested: parts combined, slower synaptic rise or longer delays",
             ("F-pretest-2", "F-desk-check", "F-cap-search", "L-method-review", "L-mechanism-checks", "F-ignite", "F-ignite-timing",
              "F-direct-share", "F-group-screen")),
+    Finding("fast-bursts", ("tau_exc_ms", "nmda_ratio", "tau_nmda_ms", "conduction_um_per_ms", "data"), "open",
+            "the model's group ignites in one fast step and stops: its spontaneous bursts rise from 10% of the peak to the peak in "
+            "10-20 ms, real organoids' in 65-80 ms (per organoid 10-335 ms, fs369 and TU Munich), real activity climbs for ~300 ms "
+            "before and holds 0.3-0.5 of the peak for 300 ms after; after a pulse real replies with a late burst hold a plateau to 1 s, "
+            "the model's fall silent and then burst briefly; delays and synaptic rise are far too short to explain it; untested: "
+            "excitation carried mostly by slow (NMDA) synapses, which F-pretest-1 judged only on replies and burst counts",
+            ("F-burst-rise", "F-pretest-1", "F-group-screen")),
     Finding("electrode-model", ("detect_at_um", "false_positive_hz", "data"), "open",
             "the model's electrode is not FinalSpark's detector: it counts every spike of ~30-37 neurons within 50 um plus 0.5 false "
             "spikes/s, with no dead time; FinalSpark thresholds at 6x the median noise SD and records a crossing within 3 ms of the last "

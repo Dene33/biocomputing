@@ -1410,6 +1410,17 @@ above:
       within 14 ms; conductance-based synapses lengthen spontaneous bursts to 340–460 ms (control 55–60 ms, real about 870) but leave 1% kicks going off 60–75%; the ceiling never brings the 1%
       kick under the mark. In every candidate the 14–50 ms reply falls as the kick grows, except where an 8% kick runs away within 50 ms. Untried: candidates combined, a slower synaptic rise,
       longer delays.
+  - **How fast a burst builds up, real and model (4 December; fs369, TU Munich's organoids and the model, 2 × 17 minutes side by side; the user's yes of 4 December).** Ledger record
+    `F-burst-rise`; script `scripts/burst_rise.py`; results in `outputs/burst_rise/burst_rise.json`.
+    - Setup: the same burst detector on electrode spikes summed over an organoid, 5 ms bins. Real: fs369's quiet half hours before its 3 whole-array sweeps and the hour-309 session, and TU
+      Munich's 44 organoids. Model: the 1× model of the whole-organoid run, seeds 0–1, 10 quiet minutes (bit for bit the stored pre-test), then 20 rested pulses at each of 80, 200 and 450 pC.
+    - Spontaneous bursts: from 10% of the peak to the peak takes 65–80 ms in real organoids (per organoid 10–335 ms, middle half 33–150) and 15 ms in the model (per well 10–20). Averaged,
+      real activity climbs for 300 ms before a burst's half height and stays at 0.4–0.5 of the peak for 100 ms after; the model's jumps in 15 ms and is over within 25–50 ms. Not an artefact of
+      sparse counts (the model's bursts carry fewer electrode spikes than fs369's), of dead time or of the electrodes (its neurons give the same).
+    - Pulse replies: both reply at once (real peak 10–20 ms). Real replies that turn into a burst then hold a plateau to 1 s; the model's fall near silent at 40–100 ms (200–450 pC), burst at
+      110–300 ms and stop.
+    - So the group ignites in one fast step and nothing sustains it. The model's delays (about 1.4 ms) and synaptic rise are far too short to make 80 ms, so longer delays and a slower rise
+      are off the list. Untested: excitation carried mostly by slow (NMDA) synapses; whether real bursts climb at each electrode or by spreading across the organoid.
   - **Refit with the grouped structure, step 4 (written on 3 December before its first seed and revised the same day after the second look, still before any seed; the user's decisions of 3 December: real
     charges, the settings below, the rate judged against fs369's range, a pause after 24 GPU-hours for a review).** `scripts/refit_grouped.py`. Base r059_04's size and wiring (12,519 neurons per organoid,
     radius 435 µm, 101 synapses per neuron, reach 255 µm), plasticity off.

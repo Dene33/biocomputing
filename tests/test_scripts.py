@@ -1609,6 +1609,43 @@ def test_group_screen_bursts_kicks_and_gate():
     assert len(GS.schedule(GS.PROTO)) == 60 and sorted(set(GS.schedule(GS.PROTO))) == list(GS.KICKS)
 
 
+def test_burst_rise_times_shapes_replies_and_dead_time():
+    BR = load("burst_rise")
+    s = 1000.0
+    t = s + np.arange(200.0)
+    r = BR.rise(BR.cum_times(t), [(s, s + 200.0)])
+    assert r["n"] == 1 and r["rise_10_90_ms"] == [10.0] and r["lo_to_peak_ms"] == [10.0] and r["start_to_peak_ms"] == [5.0]
+    assert r["duration_ms"] == [200.0] and len(r["shapes"]) == 1
+    summ = BR.rise_summary([r, r])
+    assert summ["bursts"] == 2 and summ["rise_10_90_ms"] == [10.0, 10.0, 10.0] and summ["shape_rise_10_90_ms"] == 10.0
+    assert BR.rise(BR.cum_times(np.array([5000.0])), [(s, s + 200.0)])["n"] == 0
+    per = np.zeros(3000, int)
+    per[1000:1200] = 1
+    assert BR.rise(BR.cum_counts(per), [(s, s + 200.0)])["rise_10_90_ms"] == [10.0]
+    prof = BR.evoked(BR.cum_times(np.array([1015.0, 1025.0, 1125.0])), np.array([1000.0]), 2.0)
+    assert prof.shape == (1, 100) and prof[0, 1] == prof[0, 2] == prof[0, 12] == 0.5 and prof.sum() == 1.5
+    acc = {}
+    BR.add_evoked(acc, np.vstack([prof, prof * 0]), np.array([80, 80]), np.array([True, False]))
+    ev = BR.evoked_summary(acc)
+    assert ev["80_hit"]["n"] == 1 and ev["80_hit"]["peak_after_ms"] == 120.0 and ev["80_hit"]["share_30_100"] == 0.0
+    assert ev["80_miss"]["share_30_100"] is None
+    td, cd = BR.dead_time(np.array([0.0, 1.0, 2.0, 3.5, 10.0, 1.0]), np.array([0, 0, 0, 0, 0, 1]), BR.DEAD | {"keep": 0.0})
+    assert td.tolist() == [0.0, 3.5, 10.0, 1.0] and cd.tolist() == [0, 0, 0, 1]
+    assert len(BR.dead_time(np.array([0.0, 1.0, 2.0]), np.array([0, 0, 0]), BR.DEAD | {"keep": 1.0})[0]) == 3
+
+
+def test_burst_rise_thins_the_model_to_the_real_spikes_per_burst(tmp_path):
+    BR = load("burst_rise")
+    one = np.arange(0.0, 200.0, 2.0)
+    t = np.concatenate([b + one for b in (10000.0, 30000.0, 50000.0) for _ in range(32)])
+    ch = np.concatenate([np.full(len(one), c) for _ in range(3) for c in range(32)])
+    o = np.argsort(t, kind="stable")
+    np.savez(tmp_path / "x.npz", quiet_t_ms=t[o], quiet_ch=ch[o])
+    keep, summ = BR.thinned([tmp_path / "x.npz"], 60.0, 400.0)
+    assert keep == round(400 / 792, 4) and summ["bursts"] == 12 and summ["sources"] == 4 and 300 < summ["spikes"][1] < 500
+    assert BR.thinned([tmp_path / "x.npz"], 60.0, 4000.0)[0] == 1.0
+
+
 def test_ignite_timing_pools_sums_and_splits_neurons_by_late_burst():
     G = load("refit_grouped")
     well = {"threshold": 40.0, "random": 0.0, "late": [50, 10],
