@@ -1359,6 +1359,18 @@ above:
     - Result: no small pre-test is proposed.
     - **The user's decision of 3 December: track F is paused here.** The refit (step 4) and F4 wait until the user decides otherwise; the reasons are the two pre-tests, the desk check
       and this search above.
+  - **Method review and FinalSpark's electrodes (4 December; code, ledger, stored outputs, fs369 and fs437, reading; no run; the user's questions of 4 December).** Ledger records
+    `L-method-review` and `L-electrode-reading`.
+    - The rested-group failure is far outside noise (4.8–23 times against 1.25 and 2.06 on 100 and 47 real pulses), but the evoked targets rest on 2 fs369 organoids in one session (hour 309 holds
+      93–100% of the 400 pC two-pulse stimuli; groups from the first 19 h), of which the replay uses the first blocks (900 stimuli at 400 pC for four organoids, about 4,700 per organoid in the session).
+    - The excitation trade-off (bursts only where replies are twice real) was read on 38-pulse trains at 800 pC. On the real sequence at 400 pC full excitation gives short-gap replies of real size
+      (0.92×) with bursts in 8 of 8 organoids; only the reply after a rest is too large.
+    - A rested synapse delivers its full weight whatever the release (`efficacy / stp_u` in `culture/network.py`), so release sets how fast synapses tire, while excitation, connections and
+      inhibition set both a rested group's strength and its bursting on its own. Bursts have been 0.36–0.48 times real length since F3, inside the wide 5–95% band.
+    - FinalSpark's detector (Jordan et al. 2024; the export's README; TU Munich's Zenodo record, made on the Neuroplatform): 30 µm electrodes 200 µm apart in the 2-4-2 layout, Intan RHS headstages at
+      30 kHz, a threshold of 6 times the median noise SD, a 3 ms snippet per spike. No source states a dead time. In fs369 and fs437 the gaps between one electrode's spikes jump 2.2 times at exactly
+      3.0 ms, so a spike within 3 ms of the last is recorded about half the time. The model's electrode counts every spike of about 30–37 neurons within 50 µm plus 0.5 false spikes/s, with no dead
+      time; by estimate that doesn't explain the rested failure. The TU Munich hold-out is FinalSpark-platform data, spontaneous only.
   - **Refit with the grouped structure, step 4 (written on 3 December before its first seed and revised the same day after the second look, still before any seed; the user's decisions of 3 December: real
     charges, the settings below, the rate judged against fs369's range, a pause after 24 GPU-hours for a review).** `scripts/refit_grouped.py`. Base r059_04's size and wiring (12,519 neurons per organoid,
     radius 435 µm, 101 synapses per neuron, reach 255 µm), plasticity off.

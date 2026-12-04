@@ -793,6 +793,31 @@ EXPERIMENTS = (
         "proposed; the user paused track F (3 Dec): the refit (step 4) and F4 wait",
         "45ba208", (), "code, earlier tests, stored runs; no new run", {},
         ("F-desk-check",)),
+    Exp("L-method-review", "2026-12-04", "L", "Are track F's inputs, assumptions and gates sound, or did they bias the work?", "info",
+        "the rested-group failure is far outside noise (4.8-23x against 1.25 and 2.06x on 100 and 47 real pulses), but: the evoked targets "
+        "rest on 2 fs369 organoids that disagree, all from the hour-309 mapping session (93-100% of the 400 pC two-pulse stimuli; groups from "
+        "the first 19 h), of which the replay uses the first blocks (900 stimuli at 400 pC for four organoids, ~4,700 per organoid in the "
+        "session); the excitation trade-off was read on 38-pulse trains at 800 pC, while on the real sequence at 400 pC 1x gives short-gap "
+        "replies of real size (0.92x) with bursts in 8 of 8; a rested synapse delivers its full weight whatever the release "
+        "(history = efficacy / stp_u), so release sets how fast synapses tire, while excitation, connections and inhibition set both a "
+        "rested group's strength and its spontaneous bursting; bursts are 0.36-0.48x real length since F3, inside the 5-95% band; each "
+        "model electrode counts every spike of ~30-37 neurons within 50 um plus 0.5 false spikes/s (~40% of 1.27 Hz at 1x), defaults "
+        "never fitted; spontaneous gates span 5-95% of organoid-days, evoked bands the range of 2 organoids",
+        "", (), "code, ledger, stored outputs and fs369; no run; numbers from scratch scripts, not committed", {},
+        ("F-cap-search",)),
+    Exp("L-electrode-reading", "2026-12-04", "L", "What do FinalSpark's electrodes and spike detector record, against our electrode model?",
+        "info",
+        "Intan RHS headstages at 30 kHz; a spike is a crossing of 6x the median of 30 ms noise SDs (updated every 3 s), stored as time, "
+        "peak and a 3 ms snippet (-1 to +2 ms); electrodes 30 um at 200 um, 2-4-2 (TU Munich on the Neuroplatform); HEPIA designed the "
+        "MEAs and HEPIA's Strip-MEA has 30 um platinum-black electrodes at 200 um (not stated to be FinalSpark's); no source states a dead "
+        "time; measured: per-electrode intervals jump 2.2x at exactly 3.0 ms (fs369 0.1 ms bins: 392k at 2.9, 863k at 3.0; fs437 the same jump in 0.5 ms bins), "
+        "so a crossing within 3 ms of the last is recorded about half the time; peaks sit near threshold (fs369 median 44 uV, 5th "
+        "percentile 32 uV), units per electrode untested (snippets in fs437_raw and the zipped fs369 raw); the model has no dead time; a "
+        "3 ms dead time allows ~15 spikes per electrode in the 46 ms reply window, above most model replies (estimate), so it does not "
+        "explain the rested failure; the TU Munich hold-out (44 organoids) is FinalSpark-platform data, spontaneous only",
+        "", (), "reading: Jordan et al. 2024 (PMC11097343), FinalSpark's export README, TU Munich's Zenodo record (concept 18298693, our "
+        "hold-out), Stoppini et al. 2024 (PMC11112036); fs369 and fs437 event times; no run; numbers from scratch scripts, not committed",
+        {}, ("L-method-review",)),
 )
 
 FINDINGS = (
@@ -870,26 +895,39 @@ FINDINGS = (
             ("F-structure-1", "F-structure-2", "F-reply-fade", "F-gap", "F-reach-inhibition")),
     Finding("axon-pulse", ("stim_mode", "axon_reach_um"), "works",
             "an axon pulse (as the literature describes a short pulse) stops the leak; at 12 um with recovery 0.3 s it meets the 5-part "
-            "structure rule, confirmed on fresh seeds; replies stay 2-5x real",
-            ("F-literature-pulse", "F-axon-pulse", "F-axon-reach", "F-excitation")),
+            "structure rule, confirmed on fresh seeds; replies 2-5x real on 38-pulse trains at 800 pC, of real size at short gaps on "
+            "fs369's own sequence at 400 pC (0.92x)",
+            ("F-literature-pulse", "F-axon-pulse", "F-axon-reach", "F-excitation", "F-pretest-1")),
     Finding("recovery-circle", ("stp_tau_rec_ms", "stp_u", "stf_tau_ms"), "dead end",
             "no synapse recovery and release gives real replies at every gap: 2.8 s (fitted) tires the axon-pulsed group, 0.3 s ends that "
             "but a pulse after a rest sets the whole group off, 3 s with release 0.05-0.1 removes only the early jump, release 0.25 gives "
             "long bursts; tried 0.15 (dropped), 0.3, 0.8, 2.8, 3 s and release 0.05, 0.1, 0.25, 0.53",
             ("F-tiring", "F-recovery", "F-pretest-1", "F-circle-check", "F-pretest-2")),
     Finding("excitation-one-dial", ("w_exc", "nmda_ratio", "tau_nmda_ms", "background_rate_hz"), "dead end",
-            "excitation moves spontaneous bursts and pulse replies together: real-size replies at <= 0.85x come with no spontaneous "
-            "bursts, bursts return at 0.95x with replies 2x real; NMDA share, NMDA decay and background move the short-gap reply and the "
-            "bursts, not the gap ratio",
-            ("F-excitation", "F-excitation-fine", "F-pretest-1")),
+            "on 38-pulse trains at 800 pC excitation moves spontaneous bursts and pulse replies together: real-size replies at <= 0.85x "
+            "come with no spontaneous bursts, bursts return at 0.95x with replies 2x real; on fs369's own sequence at 400 pC, 1x gives "
+            "short-gap replies of real size (0.92x) with bursts in 8 of 8, and only the reply after a rest stays too large "
+            "(rested-group-ignites); NMDA share, NMDA decay and background move the short-gap reply and the bursts, not the gap ratio",
+            ("F-excitation", "F-excitation-fine", "F-pretest-1", "L-method-review")),
     Finding("real-sequence", ("data",), "works",
             "read replies on fs369's own stimulation sequence: trains of 38 pulses overstate them (reweighted 0.59-0.74 of reported)",
             ("F-second-look", "F-pretest-1")),
-    Finding("rested-group-ignites", ("adapt_inc", "tau_adapt_ms", "stp_tau_rec_ms", "w_inh"), "open",
+    Finding("rested-group-ignites", ("adapt_inc", "tau_adapt_ms", "stp_tau_rec_ms", "stp_u", "w_exc", "w_inh"), "open",
             "a rested group fires as a whole (replies 4.8-23x after 5 s, real 1.25-2.06x): the group's own ignition as its store refills, "
             "not the pulsed neurons' store and not adaptation; the 800 pC gap is how many neurons the pulse fires; no untried setting caps "
-            "it; untested: conductance-based synapses (a new model class, may add synchrony)",
-            ("F-pretest-2", "F-desk-check", "F-cap-search")),
+            "it; release does not weaken a rested synapse in this model (efficacy / stp_u), so the settings that make a group burst on its "
+            "own also set its rested strength, and a pulse (~48 neurons at once) is a bigger kick than noise; untested: conductance-based "
+            "synapses (a new model class, may add synchrony)",
+            ("F-pretest-2", "F-desk-check", "F-cap-search", "L-method-review")),
+    Finding("electrode-model", ("detect_at_um", "false_positive_hz", "data"), "open",
+            "the model's electrode is not FinalSpark's detector: it counts every spike of ~30-37 neurons within 50 um plus 0.5 false "
+            "spikes/s, with no dead time; FinalSpark thresholds at 6x the median noise SD and records a crossing within 3 ms of the last "
+            "about half the time, on 30 um electrodes; how many cells a real electrode hears is untested",
+            ("L-method-review", "L-electrode-reading")),
+    Finding("thin-targets", ("data",), "open",
+            "the evoked targets rest on 2 fs369 organoids in one session (hour 309, groups from the first 19 h), the replay uses its first "
+            "blocks, none comes from fs437; TU Munich's 44 organoids (the hold-out) are FinalSpark-platform recordings, spontaneous only",
+            ("L-method-review", "L-electrode-reading")),
     Finding("f4-waits", ("fit_setting",), "open",
             "F4 (plasticity brakes on the fitted organoids, judged against le Feber's numbers) never ran: 0 eligible organoids on the fitted "
             "models; the structure work aimed at that; track F paused 3 Dec, the refit (step 4) and F4 wait for the user",

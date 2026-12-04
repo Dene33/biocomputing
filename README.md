@@ -461,7 +461,10 @@ still climb from 0.7 s and are 5-23 times larger after 5 s, while the synapse st
 rested group sets itself off as a whole. Every setting in either pre-test does this, bursting or not (4.8-23
 times after 5 s; real 1.25-2.06). Refit not started; by the rule written before the run, none is proposed on this basis. A desk check and a
 search of the model for something that would cap a rested group's reply (3 December, no runs) ruled out adaptation
-and found no untried setting; no run is proposed. Track F is paused (the user's decision of 3 December).
+and found no untried setting; no run is proposed. Track F is paused (the user's decision of 3 December). A method
+review (4 December, no runs) found the evoked targets thin (2 organoids, one session), the excitation trade-off read on
+38-pulse trains that overstate replies, and the model's electrode unlike FinalSpark's detector, which records about half
+the spikes that come within 3 ms of the last.
 
 ## Limits of the simulation
 
