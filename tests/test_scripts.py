@@ -1547,6 +1547,65 @@ def test_refit_grouped_rest_curve_counts_every_charge_but_bins_400pc(tmp_path):
     assert len(rows) == 1 and rows[0]["params"]["stp_tau_rec_ms"] == 300.0 and "trace" not in rows[0]
 
 
+def test_late_bursts_count_burst_sized_late_replies_not_direct_ones():
+    so = load("structure_organoid")
+
+    def burst(t0, n=10):
+        return [(t0 + 10.0 * k, c) for c in range(4) for k in range(n)]
+
+    def arrays(spikes):
+        a = np.array(sorted(spikes))
+        return a[:, 0], a[:, 1].astype(int)
+
+    tq, cq = arrays([s for b in range(6) for s in burst(5000.0 + 10000.0 * b)])
+    t, ch = arrays(burst(60.0) + burst(10060.0, 2) + burst(20020.0))
+    r = so.late_bursts(t, ch, np.array([0.0, 10000.0, 20000.0]), (tq, cq, 60.0), (50.0, 300.0))
+    assert r["threshold"] == 40.0 and r["late"] == [40, 8, 28] and 0.0 < r["random"] < 0.05
+    assert r["span_ms"] == 250.0 and r["bins"][0] == [0, 16, 24, 0, 0] and r["bins"][2] == [12, 20, 8, 0, 0]
+    assert so.late_bursts(t, ch, np.array([0.0]), (tq[tq < 40000], cq[tq < 40000], 60.0), (50.0, 300.0)) is None
+    bins = [[36, 40, 0, 0, 0], [4, 8, 0, 0, 0], [0, 50, 0, 0, 0]]
+    sh = so.ignition_shares({"threshold": 40.0, "random": 0.01, "late": [40, 8, 50], "span_ms": 250.0, "bins": bins},
+                            np.array([80, 80, 450]), np.array([10000.0, 10000.0, 200.0]))
+    assert sh["by_charge"] == {"80": {"rested": [1, 2], "short": [0, 0], "hit": [1, 6.25, 5.0, 0.0, 0.0, 0.0],
+                                      "miss": [1, 0.694, 1.0, 0.0, 0.0, 0.0]},
+                               "450": {"rested": [0, 0], "short": [1, 1], "hit": None, "miss": None}}
+
+
+def test_ignite_timing_pools_sums_and_splits_neurons_by_late_burst():
+    G = load("refit_grouped")
+    well = {"threshold": 40.0, "random": 0.0, "late": [50, 10],
+            "by_charge": {"80": {"rested": [1, 2], "short": [0, 0], "hit": [1, 2.0, 1.0, 0, 0, 0], "miss": [1, 0.5, 0.1, 0, 0, 0]}}}
+    row = {"proto": {"ignite": {"sweep": [80, 80], "single_pc": 400, "single_n": 1}},
+           "ignite": {"all8": {"wells": [well, None], "neurons": [[[1, 2, 3, 4, 5, 10, 20], [9] * 7], [[0] * 5 + [2, 0], [9] * 7]],
+                               "n_exc": 40}}}
+    real = [{"kind": "all8", "organoids": [{"by_charge": {"80": {"hit": None, "miss": [2, 1.0, 0.4, 0, 0, 0]}}}, None]}]
+    r = G.timing_reading(row, real)["all8"]["80"]
+    assert r["model_hit"] == [1, 2.0, 1.0, 0, 0, 0] and r["real_hit"] is None and r["real_miss"] == [2, 0.5, 0.2, 0, 0, 0]
+    assert r["neurons_hit"] == {"n": 1, "fired_0_50": 0.25, "fired_50_300": 0.5, "spikes_per_neuron": [0.025, 0.05, 0.075, 0.1, 0.125]}
+    assert r["neurons_miss"]["n"] == 1 and r["neurons_miss"]["fired_0_50"] == 0.05
+    old = {"seed": 3, "wall_s": 1.0, "ignite": {"all8": {"wells": [{k: v for k, v in well.items()} | {"bins": [[1]]}, None]}}}
+    new = {"seed": 3, "wall_s": 2.0, "ignite": {"all8": {"wells": [well, None], "neurons": []}}}
+    assert G.same_rows(new, old) and not G.same_rows(new | {"seed": 4}, old) and not G.same_rows(new, None)
+    assert not G.same_rows({"seed": 3, "ignite": {"all8": {"wells": [well | {"late": [50, 11]}, None]}}}, old)
+
+
+def test_ignite_reading_pools_matching_charges_and_flags_against_real():
+    G = load("refit_grouped")
+    w = {"random": 0.02, "by_charge": {"80": {"rested": [5, 10], "short": [0, 0]}}}
+    ws = {"random": 0.03, "by_charge": {"400": {"rested": [3, 20], "short": [0, 0]}}}
+    rows = [{"ignite": {"all8": {"wells": [w, None]}, "single": {"wells": [ws]}}}]
+    real = [{"kind": "all8", "organoids": [{"random": 0.05, "by_charge": {"80": {"rested": [1, 10], "short": [0, 0]}}}, None]},
+            {"kind": "single", "organoids": [{"random": 0.04, "by_charge": {"400": {"rested": [0, 16], "short": [2, 40]},
+                                                                           "200": {"rested": [3, 3], "short": [0, 9]}}}]}]
+    r = G.ignite_reading(rows, real)
+    assert r["all8"]["model"] == {"80": [5, 10, 0.5]} and r["all8"]["model_wells"] == [1, 2]
+    assert r["all8"]["real"] == {"80": {"share": [1, 10, 0.1], "organoid_max": 0.1}} and r["all8"]["real_random"] == [0.05, 0.05]
+    assert r["all8"]["model_above_every_organoid_day"] == {"80": True}
+    assert r["single"]["real_all"] == [0, 16, 0.0] and r["single"]["real_upper95"] == 0.194
+    assert r["single"]["model_all"] == [3, 20, 0.15] and r["single"]["model_above_real"] is False
+    assert abs(G.wilson_upper(0, 32) - 0.107) < 0.001
+
+
 def test_refit_grouped_loss_from_measures_equals_the_observed_loss():
     F, G = load("fit_organoid"), load("refit_grouped")
     fit, tg = _fit_refs(F)[0], _grouped_targets()

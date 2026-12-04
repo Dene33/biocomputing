@@ -64,6 +64,11 @@ PRETEST2 = {"exc100": PRETEST["exc100"]} | {
     for u in (5, 10) for tag, name in (("", CONTROL), ("_exc90", f"{CONTROL}_exc90"), ("_exc80", f"{CONTROL}_exc80"))}
 SMOKE_PRETEST2 = ("r3_u05", "r3_u10_exc80")
 PRETESTS = {1: (PRETEST, SMOKE_PRETEST), 2: (PRETEST2, SMOKE_PRETEST2)}
+IGNITE_RUN = dict(per_charge=20, single_pc=400, single_n=80, gap_ms=10000.0, pause_s=30.0)
+SMOKE_IGNITE = dict(per_charge=1, single_pc=400, single_n=8, gap_ms=1000.0, pause_s=1.0)
+IGNITE_SEEDS = ((0, 1), (2, 3))
+IGNITE_ARM = "exc100"
+TIMING_SEED = 3
 REST_KEYS = tuple(f"replay@{q}" for q in S.REPLAY_CHARGES)
 GUARD_KEYS = ("spikes_quiet", "electrode_hz", "wells", "structure", "direct")
 GUARD_MAP_KEYS = ("replies", "wires", "group_replies", "wire_kinds")
@@ -429,6 +434,143 @@ def pretest(out: Path, workers: int, smoke: bool, score_only: bool, which: int =
             "missing": [a for a, v in rows.items() if not v]}
 
 
+def ignite_protocol(smoke: bool) -> dict:
+    iz = SMOKE_IGNITE if smoke else IGNITE_RUN
+    return protocol(smoke) | {"ignite": {k: v for k, v in iz.items() if k != "per_charge"} | {"sweep": S.real_sweep(iz["per_charge"])}}
+
+
+def ignite_summary(iz: dict) -> dict:
+    sha = hashlib.sha256(json.dumps(iz["sweep"]).encode()).hexdigest()[:16]
+    return {k: v for k, v in iz.items() if k != "sweep"} | {
+        "sweep": {"pulses": len(iz["sweep"]), "by_charge_pc": {str(q): iz["sweep"].count(q) for q in sorted(set(iz["sweep"]))},
+                  "sha256": sha, "source": "fs369's first whole-array sweep (FinalSpark, confidential): its first pulses at each "
+                                           "charge, in order; the sequence itself stays local"}}
+
+
+def same_as_pretest(row: dict, params: dict, out: Path) -> bool:
+    old = S.load_row((f"p_{IGNITE_ARM}", params, row["seed"], protocol(False), {}, out))
+    return old is not None and all(row.get(k) == v for k, v in old.items() if k not in ("name", "key", "proto", "wall_s"))
+
+
+def wilson_upper(k: int, n: int, z: float = 1.96) -> float:
+    p, d = k / n, 1 + z * z / n
+    return (p + z * z / (2 * n) + z * math.sqrt(p * (1 - p) / n + z * z / (4 * n * n))) / d
+
+
+def share(cells: list) -> list:
+    k, n = sum(c[0] for c in cells), sum(c[1] for c in cells)
+    return [k, n, round(k / n, 3) if n else None]
+
+
+def ignite_reading(rows: list[dict], real: list[dict]) -> dict:
+    out = {}
+    for kind in ("all8", "single"):
+        wells = [w for r in rows for w in r["ignite"][kind]["wells"]]
+        live = [w for w in wells if w is not None]
+        orgs = [o for x in real if x["kind"] == kind for o in x["organoids"] if o is not None]
+        qs = sorted({q for w in live for q in w["by_charge"]}, key=int)
+        model = {q: share([w["by_charge"][q]["rested"] for w in live]) for q in qs}
+        found = {q: [o["by_charge"][q]["rested"] for o in orgs if q in o["by_charge"] and o["by_charge"][q]["rested"][1]] for q in qs}
+        real_q = {q: {"share": share(v), "organoid_max": round(max(c[0] / c[1] for c in v), 3)} if v else None for q, v in found.items()}
+        span = lambda xs: [min(x["random"] for x in xs), max(x["random"] for x in xs)] if xs else None  # noqa: E731
+        out[kind] = {"model_wells": [len(live), len(wells)], "model_random": span(live), "real_organoid_days": len(orgs),
+                     "real_random": span(orgs),
+                     "model": model, "real": real_q,
+                     "model_all": share([w["by_charge"][q]["rested"] for w in live for q in qs]),
+                     "real_all": share([c for v in found.values() for c in v])}
+        if kind == "all8":
+            out[kind]["model_above_every_organoid_day"] = {q: (model[q][2] > real_q[q]["organoid_max"]) if real_q[q] else None for q in qs}
+        else:
+            k, n, _ = out[kind]["real_all"]
+            out[kind]["real_upper95"] = round(wilson_upper(k, n), 3) if n else None
+            out[kind]["model_above_real"] = out[kind]["model_all"][2] > out[kind]["real_upper95"] if n and live else None
+    return out
+
+
+def ignite(out: Path, workers: int, smoke: bool, score_only: bool) -> dict:
+    _, model, _, _, base = setup(smoke)
+    pz = ignite_protocol(smoke)
+    budget = F.Budget(out / "budget.json", BUDGET_H)
+    params = pretest_params(IGNITE_ARM, base)
+    batches = (IGNITE_SEEDS[0][:1],) if smoke else IGNITE_SEEDS
+    jobs = {s_: (f"ignite_{IGNITE_ARM}", params, s_, pz, model, out) for b in batches for s_ in b}
+    guard = None
+    for b in batches:
+        run_jobs([jobs[s_] for s_ in b], workers, budget, score_only)
+        if not smoke and b == IGNITE_SEEDS[0]:
+            guard = {f"s{s_}": same_as_pretest(r, params, out) for s_ in b if (r := S.load_row(jobs[s_])) is not None}
+            if len(guard) < len(b) or not all(guard.values()):
+                raise SystemExit(f"GUARD FAIL: the pre-test 1 phases do not repeat their stored rows: {guard}")
+    rows = [r for j in jobs.values() if (r := S.load_row(j)) is not None]
+    real = S.real_ignition()
+    strip = lambda v: {k: x for k, x in v.items() if k != "neurons"} | {  # noqa: E731
+        "wells": [None if w is None else {k: x for k, x in w.items() if k not in ("late", "bins")} for w in v["wells"]]}
+    return {"proto": proto_summary(pz) | {"ignite": ignite_summary(pz["ignite"])}, "arm": params, "seeds": sorted(jobs),
+            "guard_pretest_repeat": guard, "budget_hours_used": round(budget.used_s / 3600, 2), "real": real,
+            "model": [{"seed": r["seed"]} | {k: strip(v) for k, v in r["ignite"].items()} for r in rows],
+            "reading": ignite_reading(rows, real)}
+
+
+def same_rows(row: dict, old: dict | None) -> bool:
+    if old is None:
+        return False
+    plain = lambda w: None if w is None else {"threshold": w["threshold"], "random": w["random"], "late": w["late"],  # noqa: E731
+                                              "cells": {q: [c["rested"], c["short"]] for q, c in w["by_charge"].items()}}
+    return (all([plain(w) for w in row["ignite"][k]["wells"]] == [plain(w) for w in v["wells"]] for k, v in old["ignite"].items())
+            and all(row.get(k) == v for k, v in old.items() if k not in ("ignite", "wall_s")))
+
+
+def pool(profiles: list) -> list | None:
+    ps = [p for p in profiles if p]
+    n = sum(p[0] for p in ps)
+    return [n, *(round(sum(p[i] for p in ps) / n, 3) for i in range(1, len(ps[0])))] if n else None
+
+
+def neuron_pool(rows: list, n_exc: int) -> dict | None:
+    if not rows:
+        return None
+    a, nb = np.array(rows, float), len(S.IGNITE["neuron_bins_ms"]) - 1
+    return {"n": len(a), "fired_0_50": round(float(a[:, nb].mean()) / n_exc, 4), "fired_50_300": round(float(a[:, nb + 1].mean()) / n_exc, 4),
+            "spikes_per_neuron": (a[:, :nb].mean(0) / n_exc).round(4).tolist()}
+
+
+def timing_reading(row: dict, real: list[dict]) -> dict:
+    iz, out = row["proto"]["ignite"], {}
+    for kind, ph in row["ignite"].items():
+        q = np.array(iz["sweep"] if kind == "all8" else [iz["single_pc"]] * iz["single_n"])
+        orgs = [o for x in real if x["kind"] == kind for o in x["organoids"] if o is not None]
+        res = {}
+        for x in sorted(set(q.tolist())):
+            k, split = str(x), {True: [], False: []}
+            for w, well in enumerate(ph["wells"]):
+                if well is not None:
+                    hit = np.array(well["late"]) >= well["threshold"]
+                    for p in np.flatnonzero(q == x):
+                        split[bool(hit[p])].append(ph["neurons"][p][w])
+            res[k] = {f"{who}_{h}": pool([c["by_charge"][k][h] for c in cs if c is not None and k in c["by_charge"]])
+                      for who, cs in (("model", ph["wells"]), ("real", orgs)) for h in ("hit", "miss")}
+            res[k] |= {f"neurons_{h}": neuron_pool(split[h == "hit"], ph["n_exc"]) for h in ("hit", "miss")}
+        out[kind] = res
+    return out
+
+
+def ignite_timing(out: Path, workers: int, smoke: bool, score_only: bool) -> dict:
+    _, model, _, _, base = setup(smoke)
+    pz = ignite_protocol(smoke)
+    budget = F.Budget(out / "budget.json", BUDGET_H)
+    job = (f"ignite_{IGNITE_ARM}", pretest_params(IGNITE_ARM, base), TIMING_SEED, pz, model, out / "timing")
+    run_jobs([job], workers, budget, score_only)
+    row = S.load_row(job)
+    guard = None if smoke else same_rows(row, S.load_row(job[:-1] + (out,)))
+    if guard is False:
+        raise SystemExit(f"GUARD FAIL: seed {TIMING_SEED} does not repeat its stored ignite row")
+    return {"seed": TIMING_SEED, "guard_ignite_repeat": guard, "budget_hours_used": round(budget.used_s / 3600, 2),
+            "bins_ms": S.IGNITE["bins_ms"], "neuron_bins_ms": S.IGNITE["neuron_bins_ms"],
+            "units": "electrode: [pulses, rate per bin over a weak spontaneous burst's rate]; neurons: share of excitatory neurons "
+                     "firing in 0-50 and 50-300 ms, spikes per excitatory neuron per bin",
+            "timing": timing_reading(row, S.real_ignition())}
+
+
 def search(out: Path, workers: int, smoke: bool, score_only: bool, until_h: float) -> dict:
     from scipy.stats import qmc
 
@@ -499,6 +641,8 @@ def main():
     ap.add_argument("--score-only", action="store_true")
     ap.add_argument("--pretest", type=int, nargs="?", const=1, choices=sorted(PRETESTS))
     ap.add_argument("--until-h", type=float, default=PAUSE_H)
+    ap.add_argument("--ignite", action="store_true")
+    ap.add_argument("--ignite-timing", action="store_true")
     a = ap.parse_args()
     import faulthandler
 
@@ -507,12 +651,22 @@ def main():
     out = Path(a.out)
     until_h = BUDGET_H if a.smoke else a.until_h
     if a.smoke:
-        out = out / "smoke" / ({1: "pretest", 2: "pretest2"}.get(a.pretest, ""))
+        out = out / "smoke" / ("ignite" if a.ignite or a.ignite_timing else {1: "pretest", 2: "pretest2"}.get(a.pretest, ""))
         if not a.score_only:
             shutil.rmtree(out, ignore_errors=True)
     out.mkdir(parents=True, exist_ok=True)
-    print(json.dumps({"start": time.strftime("%Y-%m-%d %H:%M:%S"), "smoke": a.smoke, "pretest": a.pretest, "workers": a.workers,
-                      "until_h": until_h}), flush=True)
+    print(json.dumps({"start": time.strftime("%Y-%m-%d %H:%M:%S"), "smoke": a.smoke, "pretest": a.pretest, "ignite": a.ignite,
+                      "workers": a.workers, "until_h": until_h}), flush=True)
+    if a.ignite_timing:
+        res = ignite_timing(out, a.workers, a.smoke, a.score_only)
+        (out / "ignite_timing.json").write_text(json.dumps(res, indent=1, default=str))
+        print(json.dumps({"guard": res["guard_ignite_repeat"], "timing": res["timing"]}, default=str), flush=True)
+        return
+    if a.ignite:
+        res = ignite(out, a.workers, a.smoke, a.score_only)
+        (out / "ignite.json").write_text(json.dumps(res, indent=1, default=str))
+        print(json.dumps({"reading": res["reading"], "guard": res["guard_pretest_repeat"]}, indent=1, default=str), flush=True)
+        return
     if a.pretest:
         res = pretest(out, a.workers, a.smoke, a.score_only, a.pretest)
         (out / ("pretest.json" if a.pretest == 1 else f"pretest{a.pretest}.json")).write_text(json.dumps(res, indent=1, default=str))

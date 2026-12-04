@@ -845,6 +845,65 @@ EXPERIMENTS = (
         "", (), "reading (abstracts and summaries for Xu and Yang; PMC4199279, PMC8195387, PMC12357958 in part); the user's "
         "question of 4 Dec (their intuition: more stress, more connections)", {},
         ("L-method-review",)),
+    Exp("L-mechanism-checks", "2026-12-04", "L",
+        "Do real recordings point to burst starters or a slow brake after a pulse, before any model change?", "info",
+        "burst starters: the top electrode starts a median 33% of fs369's spontaneous bursts (50 organoid-days) and 39% of TU Munich's "
+        "(24 organoids), above uniform chance in 41/50 and 13/24 but above chance weighted by electrode rate in only 15/50 and 6/24 (a few "
+        "strong leaders, 0.56-0.91, mostly late in life): weak, mixed support; a burst detector run over pulses counts the direct reply as "
+        "a burst: 92-98% of the 'bursts' after whole-organoid pulses start within 14 ms and last 46-174 ms (spontaneous ones 0.4-2.9 s), "
+        "so the first reading (40-66% after whole-organoid pulses, 13-18% after rested single-electrode ones, as in F-desk-check) was the "
+        "direct reply; counted as a burst-sized late reply (the organoid's spikes 50-300 ms after the pulse at least the 10th percentile "
+        "of its spontaneous bursts' first 250 ms), against random times in the quiet half hour before: whole-organoid pulses (8 "
+        "electrodes at 80-450 pC, every 10 s) give 8-30% on days 1-2 (random 2-12%) and 8, 77 and 0% on day 9 (random 0-5%); the "
+        "hour-309 single-electrode 400 pC pulse after 5 s or more of rest gives 0 of 32 (50-200 ms, before the next pulse; random 4%), "
+        "short gaps 3-7%; the brake seen first (0.31-0.67x for 1-9 s, days 1-2) depended on which pulses the detector set aside: classed "
+        "by the late reply, activity from 1 s on is 0.64-1.6x of random times, no consistent dip; fs369's 15 s series (day 19) gets 0-0.1 "
+        "spikes per pulse on other electrodes and no bursts, so no rested-reply target",
+        "", (), "fs369 events and stimulation logs (the 4 whole-array sweeps at hours 30, 51, 221 and 359, used before only for day-to-day "
+        "change; the hour-309 mapping session; the hours 454-458 series), TU Munich's organoids; a random-time control from the quiet 30 "
+        "min before each session; no run; the late-reply numbers come from structure_organoid.real_ignition (F-ignite), the rest from "
+        "scratch scripts, not committed", {},
+        ("L-data-before-paying", "A-day-drift")),
+    Exp("F-ignite", "2026-12-04", "F",
+        "After a rest, does the model's group go off more often than a real organoid's, for a pulse on one electrode and on all 8 at "
+        "80-450 pC?", "fail",
+        "the model goes off far more often at small pushes, and its curve runs the wrong way: a burst-sized reply (the measure of "
+        "L-mechanism-checks) follows 37% of rested single-electrode 400 pC pulses (381 of 1040; wells 19-66%) against 0 of 32 real (95% "
+        "upper bound 11%); on all 8 electrodes 82-92% at 80-160 pC against 8-21% real (no organoid-day above 40-70%), falling to 35-49% at "
+        "300-450 pC, where real is 27-37% (organoid-days up to 85-93%): real rises with charge (12% at 80 pC, 37% at 450), the model falls "
+        "(92% to 37%); random times 0.2-0.9% in the model, 0.2-12% real; 3 of 16 model wells had under 5 spontaneous bursts in 10 min and "
+        "were not scored; untested why the model falls with charge (a bigger volley may be over before 50 ms; only 50-300 ms counts were "
+        "kept); the real sweeps are days 1-9, the model is fit to day 13 (the single-electrode comparison is the same day)",
+        "", ("outputs/refit_grouped/ignite.json",),
+        "the 1x control of F-pretest-1, seeds 0-3, 1.9 GPU-hours; its pre-test 1 phases first (seeds 0-1 repeat their stored rows bit "
+        "for bit), then 30 s rest, fs369's first whole-array sweep (20 pulses at each of 10 charges, 80-450 pC per electrode, all 8 "
+        "electrodes of every organoid, every 10 s), 30 s rest, 80 single-electrode 400 pC pulses every 10 s; burst-sized: the organoid's "
+        "spikes 50-300 ms after the pulse (50-200 ms for single pulses) at least the 10th percentile of its spontaneous bursts' first "
+        "250 (150) ms, quiet phase for the model, the quiet half hour before for real; real: fs369's 3 whole-array sweeps with a quiet "
+        "half hour before (days 1-9, 9 organoid-days) and the hour-309 mapping session's rested 400 pC pulses (2 organoids)",
+        {"1x": A("one electrode, 400 pC: 37% (real 0/32); all 8 at 80 / 100 / 120 / 150 / 160 / 200 / 240 / 300 / 360 / 450 pC: "
+                 "92 / 91 / 82 / 82 / 86 / 65 / 66 / 49 / 35 / 37% (real 12 / 8 / 14 / 11 / 21 / 28 / 25 / 27 / 28 / 37%)")},
+        ("F-cap-search", "L-mechanism-checks")),
+    Exp("F-ignite-timing", "2026-12-04", "F",
+        "When a bigger push sets the model's group off less often, is the group firing faster or not at all?", "info",
+        "neither: the pulse fires the group itself, then the group falls silent; with all 8 electrodes the share of excitatory neurons "
+        "firing in the first 50 ms rises with charge (13-18% at 80 pC, 27-30% at 200, 34-40% at 450), mostly within 14 ms (0.02 to "
+        "0.48-0.62 spikes per neuron, two pulses), and after a pulse with no late burst 1-7% fire in 50-300 ms, almost none from 100 ms; "
+        "the electrode reply 14-50 ms (in units of a weak spontaneous burst's rate) falls with charge in the model (5-11 at 80-160 pC, "
+        "2-5 at 300-450) and rises in real organoids (3-6 to 8-9 without a late burst, 7 to 11-13 with one), so the model's real-looking "
+        "35-49% at 300-450 pC (F-ignite) comes from a direct volley in the 14 ms real recordings lose, then silence, as with the 30 um "
+        "reach (F-tiring); when the model's group goes off its burst peaks at 100-300 ms and is over by 300 ms (0.2-0.4 from 300 ms to 1 "
+        "s), real ones keep 1.4-3 to 1 s; a single 400 pC pulse fires 9-10% of excitatory neurons in 50 ms and sets off a later burst "
+        "in 41% (19% of neurons fire 50-300 ms), real 0 of 32; so two mismatches: a small push sets a rested group off, and a big push "
+        "fires too much of it at once",
+        "", ("outputs/refit_grouped/ignite_timing.json",),
+        "seed 3 of F-ignite rerun into its own folder with electrode counts in bins (14 / 50 / 100 / 200 / 300 / 1000 ms) and, from the "
+        "model's raster, excitatory spikes per bin (0 / 14 / 50 / 100 / 300 / 1000 ms) and neurons firing in 0-50 and 50-300 ms; guard: "
+        "the same per-pulse counts as its stored F-ignite row (held); 0.53 GPU-hours; real: the same bins in the 3 sweeps and the "
+        "hour-309 session (bins after 200 ms there hold the next pulse)",
+        {"1x, seed 3": A("all 8 at 80 / 200 / 450 pC: neurons firing 0-50 ms 13-18 / 27-30 / 34-40%; reply 14-50 ms 5.2-6.7 / "
+                         "6.3-7.6 / 1.9-2.4 (real 2.9-6.7 / 7.6-12.2 / 8.3-11.4); late bursts 74 / 55 / 25 of 80")},
+        ("F-ignite", "F-tiring")),
 )
 
 FINDINGS = (
@@ -923,8 +982,9 @@ FINDINGS = (
     Finding("axon-pulse", ("stim_mode", "axon_reach_um"), "works",
             "an axon pulse (as the literature describes a short pulse) stops the leak; at 12 um with recovery 0.3 s it meets the 5-part "
             "structure rule, confirmed on fresh seeds; replies 2-5x real on 38-pulse trains at 800 pC, of real size at short gaps on "
-            "fs369's own sequence at 400 pC (0.92x)",
-            ("F-literature-pulse", "F-axon-pulse", "F-axon-reach", "F-excitation", "F-pretest-1")),
+            "fs369's own sequence at 400 pC (0.92x); but with all 8 electrodes at 300-450 pC it fires 34-40% of the excitatory "
+            "neurons within 50 ms and the group falls silent, where real replies after 14 ms grow with charge",
+            ("F-literature-pulse", "F-axon-pulse", "F-axon-reach", "F-excitation", "F-pretest-1", "F-ignite-timing")),
     Finding("recovery-circle", ("stp_tau_rec_ms", "stp_u", "stf_tau_ms"), "dead end",
             "no synapse recovery and release gives real replies at every gap: 2.8 s (fitted) tires the axon-pulsed group, 0.3 s ends that "
             "but a pulse after a rest sets the whole group off, 3 s with release 0.05-0.1 removes only the early jump, release 0.25 gives "
@@ -943,9 +1003,14 @@ FINDINGS = (
             "a rested group fires as a whole (replies 4.8-23x after 5 s, real 1.25-2.06x): the group's own ignition as its store refills, "
             "not the pulsed neurons' store and not adaptation; the 800 pC gap is how many neurons the pulse fires; no untried setting caps "
             "it; release does not weaken a rested synapse in this model (efficacy / stp_u), so the settings that make a group burst on its "
-            "own also set its rested strength, and a pulse (~48 neurons at once) is a bigger kick than noise; untested: conductance-based "
-            "synapses (a new model class, may add synchrony)",
-            ("F-pretest-2", "F-desk-check", "F-cap-search", "L-method-review")),
+            "own also set its rested strength, and a pulse (~48 neurons at once) is a bigger kick than noise; real rested groups seldom go "
+            "off: a burst-sized reply 50-300 ms after the pulse follows 0 of 32 rested single-electrode pulses (day 13) and 8-30% of "
+            "whole-organoid pulses on days 1-2 (random times 2-12%; one organoid 77% on day 9); by the same count the model goes off "
+            "after 37% of rested single-electrode pulses and 82-92% of small whole-organoid ones (80-160 pC), and less as the charge "
+            "rises (35-49% at 300-450 pC), where real organoids go off more: there the pulse fires the group directly and it falls "
+            "silent (F-ignite-timing), so big pushes are a separate mismatch (axon-pulse); untested: conductance-based synapses (a new "
+            "model class, may add synchrony)",
+            ("F-pretest-2", "F-desk-check", "F-cap-search", "L-method-review", "L-mechanism-checks", "F-ignite", "F-ignite-timing")),
     Finding("electrode-model", ("detect_at_um", "false_positive_hz", "data"), "open",
             "the model's electrode is not FinalSpark's detector: it counts every spike of ~30-37 neurons within 50 um plus 0.5 false "
             "spikes/s, with no dead time; FinalSpark thresholds at 6x the median noise SD and records a crossing within 3 ms of the last "
@@ -954,9 +1019,10 @@ FINDINGS = (
             ("L-method-review", "L-electrode-reading", "L-data-before-paying")),
     Finding("thin-targets", ("data",), "open",
             "the evoked targets rest on 2 fs369 organoids in one session (hour 309, groups from the first 19 h), the replay uses its first "
-            "blocks; fs437's delivered pulses get no replies; fs369's hours 454-458 (a pulse every 15 s, 190 delivered) are unread; TU "
-            "Munich's 44 organoids (the hold-out) are FinalSpark-platform recordings, spontaneous only",
-            ("L-method-review", "L-electrode-reading", "L-data-before-paying")),
+            "blocks; fs437's delivered pulses get no replies; fs369's 15 s series (day 19) gets almost none; burst-sized replies to "
+            "whole-organoid pulses at 10 charges every 10 s (3 sessions, days 1-9, 0-77% by organoid-day) are compared with the model "
+            "(F-ignite) but not fitted; TU Munich's 44 organoids (the hold-out) are FinalSpark-platform recordings, spontaneous only",
+            ("L-method-review", "L-electrode-reading", "L-data-before-paying", "L-mechanism-checks", "F-ignite")),
     Finding("connection-growth", ("structural",), "open",
             "learning in the living brain forms and keeps new connections, and under-active neurons grow connections in the homeostatic "
             "structural rule (rewiring after input loss); organoids are still forming and pruning synapses; whether stimulation grows "

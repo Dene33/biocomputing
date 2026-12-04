@@ -384,10 +384,9 @@ def real_replay(blocks: dict, cap: int | None = None) -> list[list]:
 
     rec = FD.load_record(FD.FS["fs369"], "fs369")
     ev = FD.stim_events(rec["st"])
-    a1, d1 = ev["keys"].index("a1"), ev["keys"].index("d1")
     idx = RP.find_mapping_session(ev)
     el = [int(int(ev["mask"][i]) & 0xFF).bit_length() - 1 for i in idx]
-    q = [int(round(ev["setting"][i][a1] * ev["setting"][i][d1])) for i in idx]
+    q = charges(ev, idx)
     gap = np.r_[np.inf, np.diff(ev["t"][idx]) / FD.MS]
     out, seen, a = [], {}, 0
     for j in range(1, len(idx) + 1):
@@ -397,6 +396,176 @@ def real_replay(blocks: dict, cap: int | None = None) -> list[list]:
         if seen[(el[a], q[a])] <= blocks.get(q[a], 0):
             out += [[el[i], q[i], None if not np.isfinite(gap[i]) else round(float(gap[i]))] for i in range(a, j if cap is None else min(j, a + cap))]
         a = j
+    return out
+
+
+IGNITE = dict(window_ms=(50.0, 300.0), single_window_ms=(50.0, 200.0), q=10, min_bursts=5, quiet_s=1800.0, lead_s=60.0,
+              min_quiet_s=300.0, n_random=3000, rested_ms=5000.0, min_pulses=100, chunk_ms=1000.0,
+              bins_ms=(14.0, 50.0, 100.0, 200.0, 300.0, 1000.0), neuron_bins_ms=(0.0, 14.0, 50.0, 100.0, 300.0, 1000.0))
+ALL_ELECTRODES = (1 << 32) - 1
+
+
+def charges(ev: dict, idx) -> list[int]:
+    a1, d1 = ev["keys"].index("a1"), ev["keys"].index("d1")
+    return [int(round(ev["setting"][i][a1] * ev["setting"][i][d1])) for i in idx]
+
+
+def sweep_sessions(rec: dict, ev: dict) -> list[np.ndarray]:
+    import real_pathways as RP
+
+    out = []
+    for a, b in FD.stim_sessions(ev["t"], RP.P["block_gap_s"]):
+        idx = np.arange(a, b + 1)
+        if (len(idx) >= IGNITE["min_pulses"] and (ev["mask"][idx] == ALL_ELECTRODES).all()
+                and RP.delivery_ratio(rec["t"], ev["t"][idx]) >= RP.P["delivered_ratio"]):
+            out.append(idx)
+    return out
+
+
+def real_sweep(per_charge: int) -> list[int]:
+    rec = FD.load_record(FD.FS["fs369"], "fs369")
+    ev = FD.stim_events(rec["st"])
+    seen, out = {}, []
+    for q in charges(ev, sweep_sessions(rec, ev)[0]):
+        seen[q] = seen.get(q, 0) + 1
+        if seen[q] <= per_charge:
+            out.append(q)
+    return out
+
+
+def n_in(ts: np.ndarray, x: np.ndarray, a_ms: float, b_ms: float) -> np.ndarray:
+    return np.searchsorted(ts, x + b_ms) - np.searchsorted(ts, x + a_ms)
+
+
+def late_bursts(t_ms: np.ndarray, ch: np.ndarray, stim_ms: np.ndarray, quiet: tuple, window, seed: int = 0) -> dict | None:
+    tq, cq, dur_s = quiet
+    _, _, nb, _ = PDT.network_bursts(tq / 1000.0, cq, dur_s, 8)
+    if len(nb) < IGNITE["min_bursts"]:
+        return None
+    starts = np.array([b[0] for b in nb]) * 1000.0
+    thr = float(np.percentile(n_in(tq, starts, 0.0, window[1] - window[0]), IGNITE["q"]))
+    rnd = np.sort(np.random.default_rng(seed).uniform(2000.0, dur_s * 1000.0 - 2000.0, IGNITE["n_random"]))
+    x, e = np.asarray(stim_ms, float), IGNITE["bins_ms"]
+    return {"threshold": thr, "random": round(float(np.mean(n_in(tq, rnd, *window) >= thr)), 4), "span_ms": window[1] - window[0],
+            "late": n_in(t_ms, x, *window).tolist(), "bins": np.stack([n_in(t_ms, x, a, b) for a, b in zip(e[:-1], e[1:])], 1).tolist()}
+
+
+def burst_rates(r: dict) -> np.ndarray:
+    return np.array(r["bins"]).reshape(-1, len(IGNITE["bins_ms"]) - 1) / np.diff(IGNITE["bins_ms"]) / (max(r["threshold"], 1.0) / r["span_ms"])
+
+
+def ignition_shares(r: dict, q: np.ndarray, gap: np.ndarray) -> dict:
+    hit = np.array(r["late"]) >= r["threshold"]
+    rested = gap >= IGNITE["rested_ms"]
+    rate = burst_rates(r)
+    cell = lambda s: [int(hit[s].sum()), int(s.sum())]  # noqa: E731
+    prof = lambda s: [int(s.sum()), *rate[s].sum(0).round(3).tolist()] if s.any() else None  # noqa: E731
+    return {"threshold": r["threshold"], "random": r["random"],
+            "by_charge": {str(x): {"rested": cell(rested & (q == x)), "short": cell(~rested & (q == x)),
+                                   "hit": prof(rested & (q == x) & hit), "miss": prof(rested & (q == x) & ~hit)}
+                          for x in sorted(set(q.tolist()))}}
+
+
+def neuron_reply(dev) -> list[list]:
+    import torch
+
+    c, R = dev.culture, dev.last_raster
+    t, i = R.nonzero(as_tuple=True)
+    keep = c.excitatory.to(R.device).bool()[i]
+    ms, i = t[keep].float() * c.cfg.dt_ms, i[keep]
+    e = torch.tensor(IGNITE["neuron_bins_ms"], device=R.device)
+    nb, wells = len(e) - 1, c.cfg.wells
+    w = i // c.n_per_well
+    spikes = torch.bincount(w * nb + torch.bucketize(ms, e[1:-1], right=True), minlength=wells * nb).reshape(wells, nb)
+
+    def fired(lo, hi):
+        m = (ms >= lo) & (ms < hi)
+        return torch.bincount(torch.unique(i[m]) // c.n_per_well, minlength=wells)
+
+    early, late = fired(0.0, IGNITE["bins_ms"][1]), fired(IGNITE["window_ms"][0], IGNITE["window_ms"][1])
+    return [[*spikes[k].tolist(), int(early[k]), int(late[k])] for k in range(wells)]
+
+
+def quiet_before(ev: dict, first: int) -> tuple[int, int] | None:
+    lead = int(IGNITE["lead_s"] * FD.S)
+    hi = first - lead
+    lo = hi - int(IGNITE["quiet_s"] * FD.S)
+    prev = ev["t"][(ev["t"] >= lo - lead) & (ev["t"] < hi)]
+    if len(prev):
+        lo = int(prev.max()) + lead
+    return (lo, hi) if hi - lo >= IGNITE["min_quiet_s"] * FD.S else None
+
+
+def real_ignition() -> list[dict]:
+    import real_pathways as RP
+
+    rec = FD.load_record(FD.FS["fs369"], "fs369")
+    keep = np.abs(rec["amp"]) <= ART_UV
+    t, e = rec["t"][keep], rec["e"][keep]
+    ev = FD.stim_events(rec["st"])
+    out = []
+    for kind, idx in [("all8", x) for x in sweep_sessions(rec, ev)] + [("single", RP.find_mapping_session(ev))]:
+        tt, q = ev["t"][idx], np.array(charges(ev, idx))
+        win = IGNITE["window_ms"] if kind == "all8" else IGNITE["single_window_ms"]
+        gap = np.r_[np.inf, np.diff(tt) / FD.MS]
+        sel = np.r_[np.diff(tt) / FD.MS, np.inf] >= win[1]
+        span = quiet_before(ev, int(tt[0]))
+        row = {"kind": kind, "hour": round(float(tt[0] - rec["t"][0]) / (3600 * FD.S), 1), "window_ms": list(win), "organoids": []}
+        for g in range(4):
+            og = (e // 8) == g
+            tg, eg = t[og], e[og] - 8 * g
+            r = None
+            if span is not None:
+                wq = (tg >= span[0]) & (tg < span[1])
+                quiet = ((tg[wq] - span[0]) / FD.MS, eg[wq], (span[1] - span[0]) / FD.S)
+                r = late_bursts((tg - tt[0]) / FD.MS, eg, (tt[sel] - tt[0]) / FD.MS, quiet, win)
+            row["organoids"].append(None if r is None else ignition_shares(r, q[sel], gap[sel]))
+        out.append(row)
+    return out
+
+
+def run_ignite(dev, pz: dict, g, stem: str, quiet: tuple) -> dict:
+    import torch
+
+    c, iz = dev.culture, pz["ignite"]
+    tq, cq, dur = quiet
+    o = np.argsort(tq, kind="stable")
+    tq, cq = tq[o] * 1000.0, cq[o]
+    phases = (("all8", [(list(range(8)), q) for q in iz["sweep"]], IGNITE["window_ms"]),
+              ("single", [([k % 8], iz["single_pc"]) for k in range(iz["single_n"])], IGNITE["single_window_ms"]))
+    out = {}
+    for phase, events, win in phases:
+        for _ in range(int(round(iz["pause_s"] * 1000 / IGNITE["chunk_ms"]))):
+            dev.step(IGNITE["chunk_ms"])
+        et, ec, st, neurons, dropped = [], [], [], [], dev.pulses_dropped
+        for i, (els, q) in enumerate(events):
+            if clv.stop_requested():
+                raise clv.Stopped(f"{stem} at {phase} pulse {i}/{len(events)} (redone on resume)")
+            st.append(float(c.t_ms))
+            chans = np.array([8 * w + x for w in range(4) for x in els] * 2)
+            n = len(chans) // 2
+            dev.stimulate(chans, np.r_[np.zeros(n), np.full(n, pz["pulse_gap_ms"])], np.full(2 * n, q / F.MAX_PC))
+            for k in range(int(round(iz["gap_ms"] / IGNITE["chunk_ms"]))):
+                a = float(c.t_ms)
+                b = dev.step(IGNITE["chunk_ms"])
+                et.append(a + b.times_ms)
+                ec.append(b.channels.astype(np.int16))
+                if k == 0 and dev.last_raster is not None:
+                    neurons.append(neuron_reply(dev))
+            if g.due():
+                g.check(bool(torch.isfinite(c.v).all()), "culture.v has NaN/Inf")
+                g.beat(i, len(events), phase=phase)
+        g.check(dev.pulses_dropped == dropped, f"{dev.pulses_dropped - dropped} {phase} pulses dropped")
+        T, CH = np.concatenate(et), np.concatenate(ec).astype(int)
+        o = np.argsort(T, kind="stable")
+        T, CH, st = T[o], CH[o], np.array(st)
+        q, gap = np.array([x[1] for x in events]), np.full(len(events), iz["gap_ms"])
+        wells = []
+        for w in range(4):
+            m, mq = (CH >= 8 * w) & (CH < 8 * w + 8), (cq >= 8 * w) & (cq < 8 * w + 8)
+            r = late_bursts(T[m], CH[m] - 8 * w, st, (tq[mq], cq[mq] - 8 * w, dur), win)
+            wells.append(None if r is None else ignition_shares(r, q, gap) | {"late": r["late"], "bins": r["bins"]})
+        out[phase] = {"window_ms": list(win), "wells": wells, "neurons": neurons, "n_exc": c.n_exc}
     return out
 
 
@@ -779,6 +948,8 @@ def job_run(job):
                  if k in EVOKED_KEYS} for w in range(4)]
         if tracer:
             row["trace"] = tracer.result()
+        if pz.get("ignite"):
+            row["ignite"] = run_ignite(dev, pz, g, stem, (t, ch, pz["quiet_s"]))
     g.check(bool(torch.equal(c.w, w_ref)), "weights moved with plasticity off")
     row["wall_s"] = round(time.time() - t_wall, 1)
     p = out / "jobs" / f"{stem}.json"

@@ -1332,7 +1332,8 @@ above:
       and among pulses at a full store (0.97 or more) those with adaptation about 0.4 and about 3.6 get the same reply (1×: 628 and 644; 0.95×: 485 and 430; 0.9×: 313 and 304).
     - Real organoids answer a rest in two ways, both flat up to 1.5 s. Burst starts within 200 ms of the pulse: 7.1, 7.2, 6.9% up to 1.5 s and 14–18% after (organoid 1); 3.5, 2.8, 3.0, 2.6% and 13% after 5 s
       (organoid 2). Replies to pulses without a burst start: 1.25, 1.15, 1.10, 0.92, 1.60 (organoid 1) and 1.48, 1.61, 1.68, 1.86, 2.99 (organoid 2) across the five rest bins, so 1.3 and 2.0 times after
-      5 s. A burst start makes the reply 2.7–4.5 times larger.
+      5 s. A burst start makes the reply 2.7–4.5 times larger. (Corrected on 4 December: these burst starts include the pulse's own direct reply; counted as a burst-sized reply 50–200 ms
+      after the pulse, the rested 400 pC pulses set off 0 of 32. See the entry on whole-organoid pulses below.)
     - The model's climb is mostly in pulses that set off no later activity (at most 300 group spikes 60–200 ms after the pulse, a stand-in for a burst start, not the real detector): their reply after
       5 s is 5.8–53 times the 0–0.3 s one in the slow-store arms, and 6–10 times from 0.3 s on with the old store. Pulses followed by later activity: 1.7–11% at 0–0.3 s, 15–70% after 5 s (real burst starts 13–18%).
     - Against charge the model is not steep. At the same store (gaps of 150–300 ms), the pulse fires about 21, 48 and 122 excitatory neurons at 200, 400 and 800 pC, and the group's reply grows
@@ -1380,6 +1381,21 @@ above:
     - Connections: learning forms and keeps new spines in the living brain (Xu et al. 2009; Yang, Pan and Gan 2009); in the homeostatic structural rule under-active neurons grow connections and
       over-active ones remove them (Butz, Steenbuck and van Ooyen 2014, Frontiers in Neuroanatomy 8:115; contested in 2021); organoids still form and prune synapses over months (Quadrato et al.
       2017) and show input-specific plasticity after theta bursts (Alam El Din et al. 2025, Communications Biology 8:1237), with no synapse counts. The model's wiring is fixed.
+  - **Whole-organoid pulses, and when the group goes off (4 December; fs369 and the model, 2.4 GPU-hours; the user's yes of 4 December to this run and to the timing rerun).** Ledger records
+    `L-mechanism-checks`, `F-ignite` and `F-ignite-timing`; results in `outputs/refit_grouped/ignite.json` and `ignite_timing.json`.
+    - A burst detector run over pulses counts the pulse's direct reply as a burst: 92–98% of the "bursts" after a whole-organoid pulse start within 14 ms and last 46–174 ms (spontaneous ones
+      0.4–2.9 s). The measure used instead: the organoid's spikes 50–300 ms after the pulse (50–200 ms for the hour-309 session) at least the 10th percentile of its own spontaneous bursts' first 250
+      (150) ms, against random times in a quiet stretch (`structure_organoid.late_bursts`). Classed this way, the brake seen first after pulses (0.31–0.67× for seconds) does not hold.
+    - Real (fs369's 3 whole-array sweeps, all 8 electrodes at 80–450 pC every 10 s, days 1–9, 9 organoid-days): the group goes off after 8–30% of pulses on days 1–2 (random times 1–12%), and 8, 77
+      and 0% on day 9; it rises with charge (12% at 80 pC to 37% at 450, pooled). Rested single-electrode 400 pC pulses (hour 309): 0 of 32.
+    - Model (the 1× control of the first pre-test, seeds 0–3, the same sweep and 80 single-electrode 400 pC pulses every 10 s): 37% after single pulses; 82–92% at 80–160 pC on all 8 electrodes,
+      falling to 35–49% at 300–450 pC. Seeds 0–1 repeated their stored pre-test rows bit for bit.
+    - Why the model falls with charge (seed 3 rerun with time bins and its raster; it repeated its counts exactly): the pulse fires the group itself. With all 8 electrodes, 13–18% of the excitatory
+      neurons fire in the first 50 ms at 80 pC and 34–40% at 450, mostly within 14 ms, which real recordings lose to the artefact; then the group is silent. The reply 14–50 ms after the pulse falls
+      with charge in the model (5–11 to 2–5 times a weak spontaneous burst's rate) and rises in real organoids (3–6 to 8–9 without a late burst, 11–13 with one). When the model's group goes off,
+      its burst is over by 300 ms; real ones last to 1 s.
+    - So two mismatches: a small push sets a rested group off (threshold or gain), and a big push fires too much of the group at once (how a pulse recruits neurons). The sweeps are a target the
+      refit never had, from days 1–9 where the model is fitted to day 13.
   - **Refit with the grouped structure, step 4 (written on 3 December before its first seed and revised the same day after the second look, still before any seed; the user's decisions of 3 December: real
     charges, the settings below, the rate judged against fs369's range, a pause after 24 GPU-hours for a review).** `scripts/refit_grouped.py`. Base r059_04's size and wiring (12,519 neurons per organoid,
     radius 435 µm, 101 synapses per neuron, reach 255 µm), plasticity off.
