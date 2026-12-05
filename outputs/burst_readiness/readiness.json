@@ -1,0 +1,287 @@
+{
+ "ready": {
+  "since_edges_s": [
+   0.0,
+   10.5,
+   20.5,
+   40.5,
+   80.5,
+   Infinity
+  ],
+  "k_max": 4,
+  "reply_ms": 300.0,
+  "ibi_q": [
+   5,
+   10,
+   25,
+   50,
+   75
+  ],
+  "near_s": 20.5,
+  "far_s": 40.5,
+  "ratio_max": 0.6666666666666666,
+  "min_pulses": 30
+ },
+ "real": {
+  "fs369": {
+   "pulses": 2880,
+   "hits": 661,
+   "sources": 9,
+   "by_pulses_since_hit": [
+    {
+     "from": 0.5,
+     "to": 1.5,
+     "pulses": 658,
+     "hits": 370,
+     "share": 0.562,
+     "obs_over_exp": 1.164
+    },
+    {
+     "from": 1.5,
+     "to": 2.5,
+     "pulses": 288,
+     "hits": 99,
+     "share": 0.344,
+     "obs_over_exp": 1.071
+    },
+    {
+     "from": 2.5,
+     "to": 3.5,
+     "pulses": 188,
+     "hits": 44,
+     "share": 0.234,
+     "obs_over_exp": 0.902
+    },
+    {
+     "from": 3.5,
+     "to": Infinity,
+     "pulses": 1746,
+     "hits": 148,
+     "share": 0.085,
+     "obs_over_exp": 0.733
+    }
+   ],
+   "by_time_since_burst_s": [
+    {
+     "from": 0.0,
+     "to": 10.5,
+     "pulses": 1658,
+     "hits": 554,
+     "share": 0.334,
+     "obs_over_exp": 1.095
+    },
+    {
+     "from": 10.5,
+     "to": 20.5,
+     "pulses": 353,
+     "hits": 49,
+     "share": 0.139,
+     "obs_over_exp": 0.729
+    },
+    {
+     "from": 20.5,
+     "to": 40.5,
+     "pulses": 295,
+     "hits": 34,
+     "share": 0.115,
+     "obs_over_exp": 0.6
+    },
+    {
+     "from": 40.5,
+     "to": 80.5,
+     "pulses": 216,
+     "hits": 17,
+     "share": 0.079,
+     "obs_over_exp": 0.722
+    },
+    {
+     "from": 80.5,
+     "to": Infinity,
+     "pulses": 358,
+     "hits": 7,
+     "share": 0.02,
+     "obs_over_exp": 0.893
+    }
+   ],
+   "near_far": {
+    "near_pulses": 2011,
+    "far_pulses": 574,
+    "near_oe": 1.052,
+    "far_oe": 0.765,
+    "ratio": 1.376,
+    "slow_recovery": false
+   }
+  },
+  "ibi_fs369": {
+   "n": 564,
+   "quantiles_s": [
+    0.64,
+    1.25,
+    4.49,
+    8.73,
+    20.52
+   ],
+   "share_under_10s": 0.564,
+   "share_under_20s": 0.748,
+   "cv": 2.169
+  },
+  "ibi_tum": {
+   "n": 1398,
+   "quantiles_s": [
+    0.65,
+    1.45,
+    4.58,
+    8.54,
+    25.44
+   ],
+   "share_under_10s": 0.565,
+   "share_under_20s": 0.715,
+   "cv": 2.381
+  }
+ },
+ "model": {
+  "burst_rise_run": {
+   "pulses": 360,
+   "hits": 212,
+   "sources": 6,
+   "by_pulses_since_hit": [
+    {
+     "from": 0.5,
+     "to": 1.5,
+     "pulses": 210,
+     "hits": 145,
+     "share": 0.69,
+     "obs_over_exp": 0.968
+    },
+    {
+     "from": 1.5,
+     "to": 2.5,
+     "pulses": 64,
+     "hits": 32,
+     "share": 0.5,
+     "obs_over_exp": 1.026
+    },
+    {
+     "from": 2.5,
+     "to": 3.5,
+     "pulses": 31,
+     "hits": 11,
+     "share": 0.355,
+     "obs_over_exp": 0.863
+    },
+    {
+     "from": 3.5,
+     "to": Infinity,
+     "pulses": 55,
+     "hits": 24,
+     "share": 0.436,
+     "obs_over_exp": 1.315
+    }
+   ],
+   "by_time_since_burst_s": [
+    {
+     "from": 0.0,
+     "to": 10.5,
+     "pulses": 310,
+     "hits": 188,
+     "share": 0.606,
+     "obs_over_exp": 0.999
+    },
+    {
+     "from": 10.5,
+     "to": 20.5,
+     "pulses": 27,
+     "hits": 12,
+     "share": 0.444,
+     "obs_over_exp": 0.996
+    },
+    {
+     "from": 20.5,
+     "to": 40.5,
+     "pulses": 16,
+     "hits": 6,
+     "share": 0.375,
+     "obs_over_exp": 0.93
+    },
+    {
+     "from": 40.5,
+     "to": 80.5,
+     "pulses": 4,
+     "hits": 3,
+     "share": 0.75,
+     "obs_over_exp": 1.2
+    },
+    {
+     "from": 80.5,
+     "to": Infinity,
+     "pulses": 3,
+     "hits": 3,
+     "share": 1.0,
+     "obs_over_exp": 1.034
+    }
+   ],
+   "near_far": {
+    "near_pulses": 337,
+    "far_pulses": 7,
+    "near_oe": 0.999,
+    "far_oe": 1.111,
+    "ratio": 0.899,
+    "slow_recovery": false
+   }
+  },
+  "ibi": {
+   "n": 43,
+   "quantiles_s": [
+    1.79,
+    5.57,
+    20.44,
+    50.79,
+    98.64
+   ],
+   "share_under_10s": 0.163,
+   "share_under_20s": 0.233,
+   "cv": 0.927
+  }
+ },
+ "model_ignite_sweep": {
+  "pulses": 2600,
+  "hits": 1779,
+  "sources": 13,
+  "by_pulses_since_hit": [
+   {
+    "from": 0.5,
+    "to": 1.5,
+    "pulses": 1773,
+    "hits": 1381,
+    "share": 0.779,
+    "obs_over_exp": 0.989
+   },
+   {
+    "from": 1.5,
+    "to": 2.5,
+    "pulses": 390,
+    "hits": 228,
+    "share": 0.585,
+    "obs_over_exp": 1.009
+   },
+   {
+    "from": 2.5,
+    "to": 3.5,
+    "pulses": 161,
+    "hits": 73,
+    "share": 0.453,
+    "obs_over_exp": 1.066
+   },
+   {
+    "from": 3.5,
+    "to": Infinity,
+    "pulses": 276,
+    "hits": 97,
+    "share": 0.351,
+    "obs_over_exp": 1.107
+   }
+  ]
+ },
+ "ignite_rows": 4,
+ "data": "fs369 (FinalSpark, confidential, research use with citation): the 3 whole-array sweeps and the quiet half hours before them and before the hour-309 session; TU Munich organoids recorded on FinalSpark's Neuroplatform, Zenodo 10.5281/zenodo.22755004 (CC-BY 4.0); the model's burst_rise run (seeds 0-1) and F-ignite's sweeps (seeds 0-3)"
+}

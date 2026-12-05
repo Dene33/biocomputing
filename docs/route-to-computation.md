@@ -1439,6 +1439,16 @@ above:
       raised before the peak; share 1.8 gives 840–900 ms and 45 ms. Neither holds after the peak (0.05 or below, real 0.17–0.49).
     - And both make the kick fault worse: 80–100% of kicks of every size set the group off (control 20–70%). Shares 0.45–0.9 alone: 95–100%, climbing in 10 ms. In this model what makes
       bursts slow and long also makes a rested group easier to set off; real organoids have both slow, long bursts and rare ignition.
+  - **Is a real organoid slow to be set off again after a burst? (4 December; fs369 and stored model runs, no run; the user's yes of 4 December).** Ledger record `F-readiness`;
+    `scripts/burst_readiness.py`; results in `outputs/burst_readiness/readiness.json`. Rule fixed before the reading: a slow recovery if pulses within 20 s of a burst succeed at most 2/3
+    as often as pulses 40 s or more after one (within each organoid-day and charge).
+    - No, the opposite. A pulse within 10 s of a burst sets the organoid off 1.1× as often as expected; 10–80 s after, 0.60–0.73×; after a long quiet, 0.9× (raw 33% against 2%). Right after
+      a pulse that set it off, 56% of pulses do so again; after three misses or more, 8.5%. Ratio 1.38 against the rule's 0.67.
+    - Real spontaneous bursts come in episodes: half the gaps are under 8.5–8.7 s and a quarter under 4.5 s (fs369 and TU Munich). The model's are spread out (median 51 s), and how
+      readily it goes off ignores its history (0.93–1.0 up to 40 s after a burst, 0.99–1.11 by pulses since a hit; only 7 of
+      its pulses came 40 s or more after a burst).
+    - So real ignition looks gated by a slow state that a burst raises for 10–20 s (or by slow drift within a session, which this cannot tell apart). The model has no such state:
+      facilitation lasts 629 ms, synapse recovery 0.3 s, adaptation 1.9 s.
   - **Refit with the grouped structure, step 4 (written on 3 December before its first seed and revised the same day after the second look, still before any seed; the user's decisions of 3 December: real
     charges, the settings below, the rate judged against fs369's range, a pause after 24 GPU-hours for a review).** `scripts/refit_grouped.py`. Base r059_04's size and wiring (12,519 neurons per organoid,
     radius 435 µm, 101 synapses per neuron, reach 255 µm), plasticity off.

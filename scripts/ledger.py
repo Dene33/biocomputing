@@ -1045,6 +1045,26 @@ EXPERIMENTS = (
                                        "raised before the peak, tail 0.05, hold 4.0; 1.15-1.47x climb 10-15 ms, 3-11/min",
                                        nmda_ratio=0.9, exc_ceiling=1.0, inh_floor=1.0, w_exc="1.02-1.47x")},
         ("F-group-screen", "F-burst-rise", "F-burst-spread", "F-pretest-1")),
+    Exp("F-readiness", "2026-12-04", "F",
+        "Is a real organoid slow to be set off again after a burst (a slow recovery that would gate ignition), and is the model?",
+        "info",
+        "no, the opposite: within an organoid-day and charge, a whole-organoid pulse within 10 s of the organoid's last burst sets it "
+        "off 1.10x as often as expected, 10-80 s after 0.60-0.73x, over 80 s 0.89x (raw 33% within 10 s, 2% over 80 s); by pulses "
+        "since the last one that set it off: 1.16 / 1.07 / 0.90 / 0.73x for 1 / 2 / 3 / 4+ (raw 56% right after a hit, 8.5% after "
+        "3+ misses); the rule fixed before the reading (within 20 s at most 2/3 of 40 s or more) gives 1.38: no slow recovery; "
+        "real spontaneous bursts come in episodes: gaps median 8.5-8.7 s, a quarter under 4.5 s, 56% under 10 s, CV 2.2-2.4 "
+        "(fs369 564 gaps, TU Munich 1,398), while the model's are spread out: median 51 s, 16% under 10 s, CV 0.93 (43 gaps); the "
+        "model's readiness does not depend on history (0.93-1.2x by time since a burst; 0.97-1.07x by pulses since a hit, and "
+        "0.99-1.11x on F-ignite's 200-pulse sweeps, slightly the other way); so real ignition looks gated by a slow state that a "
+        "burst raises for 10-20 s (or a slow drift within a session, which this cannot tell apart), and the model has no such state",
+        "", ("outputs/burst_readiness/readiness.json",),
+        "no run: fs369's 3 whole-array sweeps (2,880 pulses every 10 s, 9 organoid-days with scorable quiet stretches) with the "
+        "late-burst rule of F-ignite; an organoid's bursts are its pulse-set-off ones and its spontaneous ones (burst detector) "
+        "outside 0-300 ms after a pulse, from the quiet half hour before; observed over expected within each organoid-day and "
+        "charge; model: F-burst-rise's run (seeds 0-1, 60 pulses at 80/200/450 pC every 10 s, 360 scored) and F-ignite's sweeps "
+        "(seeds 0-3, 2,600 scored); gaps between spontaneous bursts from the quiet stretches (fs369 incl. the hour-309 session, TU "
+        "Munich, the model's 10 quiet minutes)",
+        {}, ("F-ignite", "F-burst-rise", "L-mechanism-checks")),
 )
 
 FINDINGS = (
@@ -1157,9 +1177,10 @@ FINDINGS = (
             "synapses lengthen bursts (340-460 ms) but leave small kicks going off, an excitatory ceiling never quiets small kicks; the 14-50 ms "
             "reply falls with the kick in all of them; slow NMDA-carried excitation, which gives real-shaped bursts, makes it worse "
             "(80-100% of kicks of every size; F-slow-screen): in this model what makes bursts slow and long also makes a rested group "
-            "easier to set off, where real organoids have both slow, long bursts and rare ignition",
+            "easier to set off, where real organoids have both slow, long bursts and rare ignition; real ignition is not gated by a "
+            "slow recovery but rises for 10-20 s after a burst (burst-episodes, F-readiness)",
             ("F-pretest-2", "F-desk-check", "F-cap-search", "L-method-review", "L-mechanism-checks", "F-ignite", "F-ignite-timing",
-             "F-direct-share", "F-group-screen", "F-slow-screen")),
+             "F-direct-share", "F-group-screen", "F-slow-screen", "F-readiness")),
     Finding("fast-bursts", ("tau_exc_ms", "nmda_ratio", "tau_nmda_ms", "conduction_um_per_ms", "data"), "open",
             "the model's group ignites in one fast step and stops: its spontaneous bursts rise from 10% of the peak to the peak in "
             "10-20 ms, real organoids' in 65-80 ms (per organoid 10-335 ms, fs369 and TU Munich), real activity climbs for ~300 ms "
@@ -1171,6 +1192,13 @@ FINDINGS = (
             "conductance-based synapses, gives the real rate, length and slow climb (F-slow-screen: 125 ms, 760-970 ms) but "
             "not the hold after the peak, and it makes almost every kick set the group off",
             ("F-burst-rise", "F-pretest-1", "F-group-screen", "F-burst-spread", "F-slow-screen")),
+    Finding("burst-episodes", ("data", "stf_tau_ms", "stp_tau_rec_ms", "tau_adapt_ms"), "open",
+            "real organoids burst in episodes and are easier to set off right after a burst: spontaneous gaps median 8.5-8.7 s with "
+            "a quarter under 4.5 s (CV 2.2-2.4), a pulse within 10 s of a burst sets the group off 1.1x as often as expected and "
+            "after a long quiet 0.6-0.9x (raw 33-56% against 2-8.5%); the model's bursts are spread out (median gap 51 s, CV 0.93) "
+            "and its readiness ignores history; no slow recovery gates real ignition; a slow state raised by a burst for 10-20 s is "
+            "untested in the model (facilitation is 629 ms, recovery 0.3 s, adaptation 1.9 s)",
+            ("F-readiness",)),
     Finding("electrode-model", ("detect_at_um", "false_positive_hz", "data"), "open",
             "the model's electrode is not FinalSpark's detector: it counts every spike of ~30-37 neurons within 50 um plus 0.5 false "
             "spikes/s, with no dead time; FinalSpark thresholds at 6x the median noise SD and records a crossing within 3 ms of the last "

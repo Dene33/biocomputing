@@ -1701,6 +1701,31 @@ def test_slow_screen_climb_tail_pick_and_gate():
     assert GS.stem_of(("g", {}, 0, {}, False, None, None)) != GS.stem_of(("g", {}, 0, {}, False, None, arms))
 
 
+def test_burst_readiness_time_since_burst_and_observed_over_expected():
+    RD = load("burst_readiness")
+    pulse = np.arange(6) * 10000.0
+    hit = np.array([True, False, False, True, False, False])
+    since = RD.since_last(pulse, hit, np.array([-5000.0, 25000.0]))
+    assert since.tolist() == [5.0, 10.0, 20.0, 5.0, 10.0, 20.0]
+    assert np.isinf(RD.since_last(pulse[:1], hit[:1], np.zeros(0))[0])
+    assert RD.pulses_since_hit(hit).tolist() == [10**6, 1, 2, 3, 1, 2]
+    assert RD.outside_replies(np.array([-100.0, 150.0, 400.0, 10200.0]), pulse, 300.0).tolist() == [-100.0, 400.0]
+    q, src = np.array([80, 80, 450, 450]), np.zeros(4, int)
+    assert RD.cell(q, np.array([True, False, True, True]), src).tolist() == [0.5, 0.5, 1.0, 1.0]
+    rows = [{"q": np.array([80] * 6), "hit": hit, "since_s": since}]
+    r = RD.readiness(rows, RD.READY | {"min_pulses": 1})
+    assert r["pulses"] == 6 and r["hits"] == 2 and r["sources"] == 1
+    assert [b["pulses"] for b in r["by_time_since_burst_s"]] == [4, 2, 0, 0, 0]
+    assert r["by_time_since_burst_s"][0]["obs_over_exp"] == 1.5 and r["by_time_since_burst_s"][1]["obs_over_exp"] == 0.0
+    assert [b["pulses"] for b in r["by_pulses_since_hit"]] == [2, 2, 1, 1]
+    assert r["near_far"]["far_pulses"] == 0 and r["near_far"]["ratio"] is None and not r["near_far"]["slow_recovery"]
+    far = [{"q": np.array([80] * 4), "hit": np.array([False, True, True, True]), "since_s": np.array([5.0, 50.0, 60.0, 90.0])}]
+    nf = RD.readiness(far, RD.READY | {"min_pulses": 1})["near_far"]
+    assert nf["near_oe"] == 0.0 and nf["far_oe"] == round(4 / 3, 3) and nf["ratio"] == 0.0 and nf["slow_recovery"]
+    i = RD.ibis([np.array([0.0, 5000.0, 30000.0]), np.array([1000.0])])
+    assert i["n"] == 2 and i["share_under_10s"] == 0.5 and i["share_under_20s"] == 0.5
+
+
 def test_ignite_timing_pools_sums_and_splits_neurons_by_late_burst():
     G = load("refit_grouped")
     well = {"threshold": 40.0, "random": 0.0, "late": [50, 10],
