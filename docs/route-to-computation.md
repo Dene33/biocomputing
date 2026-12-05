@@ -1463,6 +1463,17 @@ above:
       0.53 agreement over 5 episodes (chance 0.33). No analysis of culture state or bursts, and no simulated culture.
     - The user's PDF (Yang et al. 2024, Science): in mice, short population bursts (sharp-wave ripples) at reward replay recent trials, and sleep replays the same ones. In cultures, bursts are
       reported to erase stimulus traces instead (Dranias et al. 2015, abstract). Either way, when bursts fall during a learning task matters, so the twin's burst timing has to be right.
+  - **Does a burst bring the next one sooner, beyond slow drift? (5 December; fs369, TU Munich and the stored model run, no run; the user's yes of 5 December).** Ledger record `F-episodes`;
+    `scripts/burst_readiness.py --episodes`; results in `outputs/burst_readiness/episodes.json`. Quiet stretches only. Each recording is compared with 200 copies that keep its burst count, burst
+    lengths and its rate smoothed over 5 minutes, with the bursts placed at random. Rule fixed before the real data: beyond drift if more gaps fall under 10.5 s than in 97.5% of the copies.
+    - Yes. The next burst comes within 10.5 s after 57–58% of real bursts, against 39% in the copies (44–47% when the rate is smoothed over only 1 minute). By time since the last burst the
+      chance is 1.7× the copies' within 10.5 s, then 0.6–0.8× at 20–40 s and 0.4–0.8× at 40–80 s: the pulses' readiness shape, now without pulses. Drift adds to the irregularity but not this.
+    - Episodes are short (median 1–2 bursts at a 20.5 s split) and consecutive gaps are barely linked beyond drift: each burst raises the chance of another for about 10 s, then lowers it for tens
+      of seconds.
+    - Fatigue tied to burst size (Tabak's test, size against the silence before and after): not passed. TU Munich leans that way (17 of 24 recordings, p 0.064; bursts shrink through 65% of
+      episodes); fs369 is symmetric. Disclosed: the first primary measure was dropped after a synthetic test, before any real reading; the size test was corrected after the first reading
+      from start-to-start gaps (which put a burst's own length into the gap after it) to silences.
+    - The model shows none of it (16% under 10.5 s, copies 14%).
   - **Refit with the grouped structure, step 4 (written on 3 December before its first seed and revised the same day after the second look, still before any seed; the user's decisions of 3 December: real
     charges, the settings below, the rate judged against fs369's range, a pause after 24 GPU-hours for a review).** `scripts/refit_grouped.py`. Base r059_04's size and wiring (12,519 neurons per organoid,
     radius 435 µm, 101 synapses per neuron, reach 255 µm), plasticity off.

@@ -1,0 +1,491 @@
+{
+ "episode": {
+  "sigma_s": 150.0,
+  "grid_s": 1.0,
+  "surrogates": 200,
+  "seed": 31,
+  "min_bursts": 10,
+  "q_hi": 97.5,
+  "alpha": 0.05,
+  "short_s": 10.5,
+  "episode_gap_s": 20.5,
+  "min_episode": 3,
+  "hazard_edges_s": [
+   0.0,
+   10.5,
+   20.5,
+   40.5,
+   80.5,
+   Infinity
+  ],
+  "sigma_check_s": [
+   60.0
+  ]
+ },
+ "fs369": {
+  "recordings": 11,
+  "recordings_scored": 10,
+  "bursts": 575,
+  "gaps": 564,
+  "short_gaps": {
+   "under_s": 10.5,
+   "real": 0.567,
+   "drift_median": 0.39,
+   "drift_q_hi": 0.424,
+   "beyond_drift": true
+  },
+  "lv": {
+   "real": 0.9,
+   "drift_median": 0.831,
+   "drift_q_hi": 0.905,
+   "above_drift": false,
+   "per_recording": [
+    0.778,
+    0.947,
+    1.051
+   ],
+   "recordings_above_drift": 1
+  },
+  "consecutive_gaps_r": {
+   "real": 0.157,
+   "drift_median": 0.089,
+   "drift_q": [
+    0.011,
+    0.176
+   ]
+  },
+  "cv": {
+   "real": 2.169,
+   "drift_median": 1.696
+  },
+  "hazard": [
+   {
+    "from": 0.0,
+    "to": 10.5,
+    "bursts": 320,
+    "risk_min": 70.5,
+    "per_min": 4.54,
+    "drift_per_min": 2.7,
+    "ratio": 1.681
+   },
+   {
+    "from": 10.5,
+    "to": 20.5,
+    "bursts": 102,
+    "risk_min": 31.4,
+    "per_min": 3.243,
+    "drift_per_min": 2.629,
+    "ratio": 1.234
+   },
+   {
+    "from": 20.5,
+    "to": 40.5,
+    "bursts": 58,
+    "risk_min": 36.0,
+    "per_min": 1.609,
+    "drift_per_min": 1.973,
+    "ratio": 0.816
+   },
+   {
+    "from": 40.5,
+    "to": 80.5,
+    "bursts": 26,
+    "risk_min": 50.3,
+    "per_min": 0.517,
+    "drift_per_min": 1.281,
+    "ratio": 0.404
+   },
+   {
+    "from": 80.5,
+    "to": Infinity,
+    "bursts": 58,
+    "risk_min": 113.5,
+    "per_min": 0.511,
+    "drift_per_min": 0.627,
+    "ratio": 0.815
+   }
+  ],
+  "size_vs_gap": {
+   "recordings": 10,
+   "r_before": [
+    0.075,
+    0.228,
+    0.296
+   ],
+   "r_after": [
+    0.002,
+    0.143,
+    0.255
+   ],
+   "before_above_after": 7,
+   "sign_p": 0.3438,
+   "pooled_r_before": 0.183,
+   "pooled_r_after": 0.208,
+   "pooled_r_duration_before": 0.199,
+   "pooled_r_duration_after": 0.198,
+   "start_to_start": {
+    "r_before": [
+     0.084,
+     0.225,
+     0.294
+    ],
+    "r_after": [
+     0.044,
+     0.19,
+     0.383
+    ],
+    "before_above_after": 5
+   }
+  },
+  "drift_checks": [
+   {
+    "sigma_s": 60.0,
+    "drift_short_median": 0.473,
+    "drift_short_q_hi": 0.504,
+    "hazard_ratio": [
+     1.305,
+     1.121,
+     0.848,
+     0.474,
+     1.049
+    ]
+   }
+  ],
+  "episodes": {
+   "gap_s": 20.5,
+   "n": 131,
+   "bursts_per_episode": [
+    1.0,
+    1.0,
+    3.0,
+    8.0
+   ],
+   "pooled_r_bursts_before": -0.167,
+   "pooled_r_bursts_after": -0.085,
+   "size_trend": {
+    "episodes": 38,
+    "r": [
+     -0.269,
+     0.028,
+     0.398
+    ],
+    "share_falling": 0.447
+   }
+  },
+  "verdict": {
+   "beyond_drift": true,
+   "burst_tied_fatigue": false
+  }
+ },
+ "tum": {
+  "recordings": 38,
+  "recordings_scored": 24,
+  "bursts": 1435,
+  "gaps": 1397,
+  "short_gaps": {
+   "under_s": 10.5,
+   "real": 0.581,
+   "drift_median": 0.391,
+   "drift_q_hi": 0.409,
+   "beyond_drift": true
+  },
+  "lv": {
+   "real": 0.968,
+   "drift_median": 0.898,
+   "drift_q_hi": 0.952,
+   "above_drift": true,
+   "per_recording": [
+    0.689,
+    1.04,
+    1.205
+   ],
+   "recordings_above_drift": 4
+  },
+  "consecutive_gaps_r": {
+   "real": 0.06,
+   "drift_median": 0.017,
+   "drift_q": [
+    -0.041,
+    0.068
+   ]
+  },
+  "cv": {
+   "real": 2.385,
+   "drift_median": 2.048
+  },
+  "hazard": [
+   {
+    "from": 0.0,
+    "to": 10.5,
+    "bursts": 811,
+    "risk_min": 175.9,
+    "per_min": 4.612,
+    "drift_per_min": 2.718,
+    "ratio": 1.697
+   },
+   {
+    "from": 10.5,
+    "to": 20.5,
+    "bursts": 193,
+    "risk_min": 83.1,
+    "per_min": 2.323,
+    "drift_per_min": 2.522,
+    "ratio": 0.921
+   },
+   {
+    "from": 20.5,
+    "to": 40.5,
+    "bursts": 140,
+    "risk_min": 113.2,
+    "per_min": 1.237,
+    "drift_per_min": 2.028,
+    "ratio": 0.61
+   },
+   {
+    "from": 40.5,
+    "to": 80.5,
+    "bursts": 140,
+    "risk_min": 125.0,
+    "per_min": 1.12,
+    "drift_per_min": 1.374,
+    "ratio": 0.815
+   },
+   {
+    "from": 80.5,
+    "to": Infinity,
+    "bursts": 113,
+    "risk_min": 295.5,
+    "per_min": 0.382,
+    "drift_per_min": 0.48,
+    "ratio": 0.797
+   }
+  ],
+  "size_vs_gap": {
+   "recordings": 24,
+   "r_before": [
+    0.009,
+    0.23,
+    0.398
+   ],
+   "r_after": [
+    -0.147,
+    0.028,
+    0.19
+   ],
+   "before_above_after": 17,
+   "sign_p": 0.0639,
+   "pooled_r_before": 0.168,
+   "pooled_r_after": 0.0,
+   "pooled_r_duration_before": 0.134,
+   "pooled_r_duration_after": 0.015,
+   "start_to_start": {
+    "r_before": [
+     0.016,
+     0.237,
+     0.398
+    ],
+    "r_after": [
+     -0.122,
+     0.08,
+     0.273
+    ],
+    "before_above_after": 15
+   }
+  },
+  "drift_checks": [
+   {
+    "sigma_s": 60.0,
+    "drift_short_median": 0.435,
+    "drift_short_q_hi": 0.455,
+    "hazard_ratio": [
+     1.474,
+     0.858,
+     0.603,
+     0.865,
+     0.983
+    ]
+   }
+  ],
+  "episodes": {
+   "gap_s": 20.5,
+   "n": 355,
+   "bursts_per_episode": [
+    1.0,
+    2.0,
+    4.0,
+    7.0
+   ],
+   "pooled_r_bursts_before": 0.204,
+   "pooled_r_bursts_after": -0.024,
+   "size_trend": {
+    "episodes": 145,
+    "r": [
+     -0.657,
+     -0.261,
+     0.1
+    ],
+    "share_falling": 0.648
+   }
+  },
+  "verdict": {
+   "beyond_drift": true,
+   "burst_tied_fatigue": false
+  }
+ },
+ "model": {
+  "recordings": 8,
+  "recordings_scored": 1,
+  "bursts": 51,
+  "gaps": 43,
+  "short_gaps": {
+   "under_s": 10.5,
+   "real": 0.163,
+   "drift_median": 0.14,
+   "drift_q_hi": 0.233,
+   "beyond_drift": false
+  },
+  "lv": {
+   "real": 1.286,
+   "drift_median": 0.955,
+   "drift_q_hi": 1.319,
+   "above_drift": false,
+   "per_recording": [
+    1.2,
+    1.2,
+    1.2
+   ],
+   "recordings_above_drift": 0
+  },
+  "consecutive_gaps_r": {
+   "real": -0.318,
+   "drift_median": -0.143,
+   "drift_q": [
+    -0.498,
+    0.142
+   ]
+  },
+  "cv": {
+   "real": 0.927,
+   "drift_median": 0.972
+  },
+  "hazard": [
+   {
+    "from": 0.0,
+    "to": 10.5,
+    "bursts": 7,
+    "risk_min": 8.1,
+    "per_min": 0.868,
+    "drift_per_min": 0.705,
+    "ratio": 1.232
+   },
+   {
+    "from": 10.5,
+    "to": 20.5,
+    "bursts": 4,
+    "risk_min": 6.7,
+    "per_min": 0.594,
+    "drift_per_min": 0.738,
+    "ratio": 0.806
+   },
+   {
+    "from": 20.5,
+    "to": 40.5,
+    "bursts": 7,
+    "risk_min": 11.0,
+    "per_min": 0.635,
+    "drift_per_min": 0.736,
+    "ratio": 0.863
+   },
+   {
+    "from": 40.5,
+    "to": 80.5,
+    "bursts": 6,
+    "risk_min": 16.7,
+    "per_min": 0.36,
+    "drift_per_min": 0.651,
+    "ratio": 0.552
+   },
+   {
+    "from": 80.5,
+    "to": Infinity,
+    "bursts": 19,
+    "risk_min": 25.0,
+    "per_min": 0.759,
+    "drift_per_min": 0.562,
+    "ratio": 1.352
+   }
+  ],
+  "size_vs_gap": {
+   "recordings": 1,
+   "r_before": [
+    -0.187,
+    -0.187,
+    -0.187
+   ],
+   "r_after": [
+    0.39,
+    0.39,
+    0.39
+   ],
+   "before_above_after": 0,
+   "sign_p": 1.0,
+   "pooled_r_before": -0.085,
+   "pooled_r_after": 0.172,
+   "pooled_r_duration_before": -0.134,
+   "pooled_r_duration_after": -0.203,
+   "start_to_start": {
+    "r_before": [
+     -0.187,
+     -0.187,
+     -0.187
+    ],
+    "r_after": [
+     0.39,
+     0.39,
+     0.39
+    ],
+    "before_above_after": 0
+   }
+  },
+  "drift_checks": [
+   {
+    "sigma_s": 60.0,
+    "drift_short_median": 0.163,
+    "drift_short_q_hi": 0.256,
+    "hazard_ratio": [
+     1.063,
+     0.691,
+     0.832,
+     0.539,
+     1.515
+    ]
+   }
+  ],
+  "episodes": {
+   "gap_s": 20.5,
+   "n": 24,
+   "bursts_per_episode": [
+    1.0,
+    1.0,
+    2.0,
+    2.0
+   ],
+   "pooled_r_bursts_before": 0.362,
+   "pooled_r_bursts_after": -0.39,
+   "size_trend": {
+    "episodes": 1,
+    "r": [
+     0.5,
+     0.5,
+     0.5
+    ],
+    "share_falling": 0.0
+   }
+  },
+  "verdict": {
+   "beyond_drift": false,
+   "burst_tied_fatigue": false
+  }
+ },
+ "data": "fs369 (FinalSpark, confidential, research use with citation): the quiet half hours before the 3 whole-array sweeps and the hour-309 session, 4 organoids each; TU Munich organoids recorded on FinalSpark's Neuroplatform, Zenodo 10.5281/zenodo.22755004 (CC-BY 4.0); the model's burst_rise run, 10 quiet minutes, seeds 0-1, 4 wells each"
+}

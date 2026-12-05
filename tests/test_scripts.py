@@ -1726,6 +1726,56 @@ def test_burst_readiness_time_since_burst_and_observed_over_expected():
     assert i["n"] == 2 and i["share_under_10s"] == 0.5 and i["share_under_20s"] == 0.5
 
 
+def test_burst_episodes_local_variation_drift_surrogate_and_size_against_gaps():
+    RD = load("burst_readiness")
+    assert RD.lv_terms(np.arange(5) * 10.0).tolist() == [0.0, 0.0, 0.0] and len(RD.lv_terms([1.0, 2.0])) == 0
+    ev, risk = RD.hazard([(np.array([0.0, 5.0, 30.0]), 50.0)], (0.0, 10.0, 20.0, np.inf))
+    assert ev.tolist() == [1.0, 0.0, 1.0] and risk.tolist() == [25.0, 20.0, 5.0]
+    assert RD.sign_p(5, 5) == 2 / 32 and RD.sign_p(0, 0) is None and RD.sign_p(2, 4) == 1.0
+    st9 = np.array([0.0, 3, 6, 50, 53, 100, 103, 106, 200])
+    ep = RD.episodes_of({"st": st9, "en": st9 + 1.0, "size": np.arange(9.0)}, 20.5)
+    assert [(p["n"], p["before"], p["after"]) for p in ep] == [(2, 43.0, 46.0), (3, 46.0, 93.0)]
+    sz, gb, ga, du = RD.silences({"st": st9[:4], "en": st9[:4] + np.array([1.0, 2.0, 0.5, 1.0]), "size": np.arange(4.0)})
+    assert sz.tolist() == [1.0, 2.0] and gb.tolist() == [2.0, 1.0] and ga.tolist() == [1.0, 43.5] and du.tolist() == [2.0, 0.5]
+    rng = np.random.default_rng(0)
+    st = np.sort(rng.uniform(0, 1700, 60))
+    s2, e2 = RD.drift_surrogate(st, st + 1.0, 1800.0, rng)
+    assert len(s2) == 60 and np.allclose(e2 - s2, 1.0) and s2.min() >= 0 and e2.max() <= 1800.0 and (np.diff(s2) >= 1.0).all()
+    e = RD.EPISODE | {"surrogates": 60}
+
+    def rec(starts, size=None):
+        starts = np.asarray(starts, float)
+        return {"st": starts, "en": starts + 1.0, "size": np.ones(len(starts)) if size is None else size, "dur_s": 1800.0}
+
+    drift = []
+    for k in range(6):
+        r = np.random.default_rng(10 + k)
+        t = np.sort(r.uniform(0, 1800, 4000))
+        keep = r.random(4000) < (0.15 + 0.85 * (np.sin(t / 1800 * 2 * np.pi) > 0)) * 0.02
+        drift.append(rec(t[keep][np.r_[True, np.diff(t[keep]) > 1.5]]))
+    episodic = []
+    for k in range(6):
+        r = np.random.default_rng(20 + k)
+        heads = np.cumsum(r.exponential(90.0, 30)) + 10
+        t = np.sort(np.concatenate([h + 3.0 * np.arange(5) for h in heads[heads < 1780]]))
+        episodic.append(rec(t))
+    d, c = RD.episode_summary(drift, 0, e), RD.episode_summary(episodic, 1, e)
+    assert d["cv"]["real"] > 1.0 and not d["short_gaps"]["beyond_drift"] and abs(d["lv"]["real"] - 1.0) < 0.2
+    assert c["short_gaps"]["beyond_drift"] and c["episodes"]["bursts_per_episode"][1] == 5
+    assert c["consecutive_gaps_r"]["real"] > c["consecutive_gaps_r"]["drift_q"][1] and c["lv"]["recordings_above_drift"] == 3
+    tired = []
+    for k in range(6):
+        r = np.random.default_rng(30 + k)
+        t = np.cumsum(r.exponential(20.0, 80))
+        t = t[t < 1790]
+        size = np.r_[50.0, 10.0 + np.diff(t) + r.normal(0, 1, len(t) - 1)]
+        tired.append(rec(t, size))
+    f = RD.episode_summary(tired, 2, e)
+    assert f["size_vs_gap"]["r_before"][1] > 0.8 and abs(f["size_vs_gap"]["r_after"][1]) < 0.3
+    assert RD.episode_verdict(f, e)["burst_tied_fatigue"] and not RD.episode_verdict(d, e)["burst_tied_fatigue"]
+    assert d["drift_checks"][0]["sigma_s"] == 60.0 and len(d["drift_checks"][0]["hazard_ratio"]) == 5
+
+
 def test_ignite_timing_pools_sums_and_splits_neurons_by_late_burst():
     G = load("refit_grouped")
     well = {"threshold": 40.0, "random": 0.0, "late": [50, 10],

@@ -1100,6 +1100,35 @@ EXPERIMENTS = (
         "(Science 383:1478, main text, the user's PDF); NeurIPS 2026 found through OpenReview search in part (the paper list "
         "did not load), no other paper on culture or organoid activity found; the user's ask of 5 Dec; no run",
         {}, ("F-readiness", "L-mechanism-checks")),
+    Exp("F-episodes", "2026-12-05", "F",
+        "In quiet recordings, does a burst make the next one come sooner (and then later) beyond what slow drift gives, and does a "
+        "burst's size follow the silence before it rather than after it (fatigue tied to bursts)?", "info",
+        "yes to the first, not passed on the second: the next spontaneous burst comes within 10.5 s after 57% of fs369's bursts and "
+        "58% of TU Munich's, against 39% when bursts are placed at random under each recording's own rate smoothed over 5 minutes "
+        "(97.5th percentile 41-42%) and 44-47% under 1-minute smoothing (45.5-50%); the chance of a burst by time since the last is "
+        "1.7x the drift copies' within 10.5 s, 0.9-1.2x at 10.5-20.5 s, 0.6-0.8x at 20.5-40.5 s, 0.4-0.8x at 40.5-80.5 s and "
+        "0.8x after (1-minute smoothing: 1.3-1.5x, then 0.47-0.87x at 20.5-80.5 s), the same shape as the pulses' readiness "
+        "(F-readiness); slow drift adds to the irregularity (gaps CV 2.2-2.4, drift copies 1.7-2.0) but does not make the excess "
+        "short gaps or the dip; consecutive gaps are barely linked beyond drift (r 0.16 and 0.06, drift copies up to 0.18 and 0.07), "
+        "and episodes split at 20.5 s are short (median 1-2 bursts, 90th percentile 7-8): each burst raises the chance of another "
+        "for about 10 s, then lowers it for tens of seconds; size against silence: TU Munich leans to fatigue tied to bursts "
+        "(median r 0.23 with the silence before, 0.03 after, before higher in 17 of 24 recordings, p 0.064; episode length 0.20 "
+        "against the silence before, -0.02 after; bursts shrink through 65% of 145 episodes), fs369 is symmetric (0.23 and 0.14, "
+        "7 of 10, p 0.34; pooled 0.18 and 0.21), as a slow state or drift gives; the model has none of it (16% of gaps under "
+        "10.5 s, drift copies 14%; 51 bursts in 80 minutes)",
+        "", ("outputs/burst_readiness/episodes.json",),
+        "no run: quiet stretches only, no stimulation: fs369's quiet half hours before the 3 whole-array sweeps and the hour-309 "
+        "session (11 organoid stretches with 3+ bursts, 575 bursts), TU Munich's 45 recordings of 400-600 s (38 with 3+ bursts, "
+        "1,435 bursts), the model's 10 quiet minutes (F-burst-rise, seeds 0-1, 8 wells, 51 bursts); the electrode burst detector; "
+        "drift copies: 200 per recording, the same number of bursts and the same burst lengths placed at random under the "
+        "recording's burst rate smoothed with a Gaussian of 150 s; rule fixed before the real data: beyond drift if the share of "
+        "gaps under 10.5 s exceeds the copies' 97.5th percentile; fatigue tied to bursts if, in recordings with 10+ bursts, the "
+        "median rank correlation of size with the silence before is positive and above that with the silence after in a majority "
+        "(sign test p < 0.05); disclosed: the first primary measure (local variation of gaps) was dropped after a synthetic test "
+        "showed it misses evenly spaced episodes, before any real reading; the size test first used start-to-start gaps, which "
+        "put a burst's own length into the gap after it, corrected to silences after the first reading (before: TU Munich 15 of "
+        "24, fs369 5 of 10); the 1-minute smoothing check was added after the first reading",
+        {}, ("F-readiness", "L-burst-episodes")),
 )
 
 FINDINGS = (
@@ -1234,8 +1263,10 @@ FINDINGS = (
             "and its readiness ignores history; no slow recovery gates real ignition; a slow state raised by a burst for 10-20 s is "
             "untested in the model (facilitation is 629 ms, recovery 0.3 s, adaptation 1.9 s); elsewhere episodes come from a "
             "fast process that brings the next burst soon plus a slow fatigue that ends the episode and recovers over the silence "
-            "(Tabak et al. 2000-2001, Masquelier and Deco 2013); the model has neither at seconds to tens of seconds",
-            ("F-readiness", "L-burst-episodes")),
+            "(Tabak et al. 2000-2001, Masquelier and Deco 2013); the model has neither at seconds to tens of seconds; quiet "
+            "recordings show it beyond 1-5 minute drift: the next burst within 10.5 s 1.3-1.7x as often as drift gives, then "
+            "0.4-0.85x at 20-80 s; episodes are short (median 1-2 bursts); fatigue tied to burst size only leans so in TU Munich",
+            ("F-readiness", "L-burst-episodes", "F-episodes")),
     Finding("electrode-model", ("detect_at_um", "false_positive_hz", "data"), "open",
             "the model's electrode is not FinalSpark's detector: it counts every spike of ~30-37 neurons within 50 um plus 0.5 false "
             "spikes/s, with no dead time; FinalSpark thresholds at 6x the median noise SD and records a crossing within 3 ms of the last "

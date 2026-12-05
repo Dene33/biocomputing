@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import math
 import sys
 from pathlib import Path
 
@@ -19,6 +20,9 @@ from biocompute.runguard import job_key  # noqa: E402
 ROOT = BR.ROOT
 READY = dict(since_edges_s=(0.0, 10.5, 20.5, 40.5, 80.5, np.inf), k_max=4, reply_ms=300.0, ibi_q=(5, 10, 25, 50, 75),
              near_s=20.5, far_s=40.5, ratio_max=2 / 3, min_pulses=30)
+EPISODE = dict(sigma_s=150.0, grid_s=1.0, surrogates=200, seed=31, min_bursts=10, q_hi=97.5, alpha=0.05, short_s=10.5,
+               episode_gap_s=20.5, min_episode=3, hazard_edges_s=(0.0, 10.5, 20.5, 40.5, 80.5, np.inf), sigma_check_s=(60.0,))
+_ERF = np.frompyfunc(math.erf, 1, 1)
 
 
 def since_last(pulse_ms: np.ndarray, hit: np.ndarray, spont_ms: np.ndarray) -> np.ndarray:
@@ -97,6 +101,239 @@ def ibis(starts: list[np.ndarray], r=READY) -> dict:
             "cv": round(float(x.std() / x.mean()), 3) if len(x) else None}
 
 
+def lv_terms(starts_s) -> np.ndarray:
+    g = np.diff(np.sort(np.asarray(starts_s, float)))
+    if len(g) < 2:
+        return np.zeros(0)
+    return 3.0 * ((g[:-1] - g[1:]) / (g[:-1] + g[1:])) ** 2
+
+
+def drift_density(starts_s, dur_s: float, e=EPISODE) -> tuple:
+    tg = np.arange(0.0, dur_s, e["grid_s"]) + e["grid_s"] / 2
+    z = (tg[:, None] - np.asarray(starts_s, float)[None, :]) / e["sigma_s"]
+    s2 = e["sigma_s"] * math.sqrt(2.0)
+    mass = 0.5 * (_ERF((dur_s - tg) / s2) - _ERF(-tg / s2)).astype(float)
+    return tg, np.exp(-0.5 * z ** 2).sum(1) / mass + 1e-12
+
+
+def drift_surrogate(starts_s, ends_s, dur_s: float, rng, e=EPISODE) -> tuple:
+    st = np.asarray(starts_s, float)
+    d = np.asarray(ends_s, float) - st
+    tg, lam = drift_density(st, dur_s, e)
+    cdf = np.cumsum(lam) / lam.sum()
+    x = np.sort(np.interp(rng.random(len(st)), cdf, tg)) * (max(dur_s - d.sum(), 1e-9) / dur_s)
+    dd = rng.permutation(d)
+    s_new = x + np.r_[0.0, np.cumsum(dd)[:-1]]
+    return s_new, s_new + dd
+
+
+def hazard(recs: list, edges) -> tuple:
+    edges = np.asarray(edges, float)
+    ev, risk = np.zeros(len(edges) - 1), np.zeros(len(edges) - 1)
+    for st, dur_s in recs:
+        st = np.sort(np.asarray(st, float))
+        if len(st) == 0:
+            continue
+        spans = np.r_[np.diff(st), dur_s - st[-1]]
+        for i, g in enumerate(spans):
+            risk += np.clip(np.minimum(edges[1:], g) - edges[:-1], 0.0, None)
+            if i < len(st) - 1:
+                ev[np.searchsorted(edges, g, "right") - 1] += 1
+    return ev, risk
+
+
+def spearman(a, b) -> float | None:
+    from scipy.stats import rankdata
+
+    ra, rb = rankdata(a), rankdata(b)
+    if len(ra) < 3 or ra.std() == 0 or rb.std() == 0:
+        return None
+    return float(np.corrcoef(ra, rb)[0, 1])
+
+
+def unit_ranks(x) -> np.ndarray:
+    from scipy.stats import rankdata
+
+    return (rankdata(x) - 0.5) / len(x)
+
+
+def sign_p(k: int, n: int) -> float | None:
+    if n == 0:
+        return None
+    tail = sum(math.comb(n, i) for i in range(min(k, n - k) + 1)) / 2 ** n
+    return min(1.0, 2.0 * tail)
+
+
+def burst_record(t_ms: np.ndarray, ch: np.ndarray, dur_s: float) -> dict:
+    t = np.sort(np.asarray(t_ms, float))
+    b = BR.ms_bursts(np.asarray(t_ms, float), ch, dur_s)
+    st = np.array([x for x, _ in b]) / 1000.0
+    en = np.array([y for _, y in b]) / 1000.0
+    size = (np.searchsorted(t, en * 1000.0, "right") - np.searchsorted(t, st * 1000.0, "left")).astype(float)
+    return {"st": st, "en": en, "size": size, "dur_s": float(dur_s)}
+
+
+def episodes_of(rec: dict, gap_s: float) -> list[dict]:
+    st, en, size = rec["st"], rec["en"], rec["size"]
+    if len(st) < 3:
+        return []
+    groups = np.split(np.arange(len(st)), np.flatnonzero(np.diff(st) > gap_s) + 1)
+    return [{"n": len(g), "before": st[g[0]] - en[groups[k - 1][-1]], "after": st[groups[k + 1][0]] - en[g[-1]],
+             "sizes": size[g]} for k, g in enumerate(groups) if 0 < k < len(groups) - 1]
+
+
+def silences(rec: dict) -> tuple:
+    st, en = rec["st"], rec["en"]
+    return rec["size"][1:-1], st[1:-1] - en[:-2], st[2:] - en[1:-1], (en - st)[1:-1]
+
+
+def drift_check(recs: list[dict], src: int, sigma_s: float, e=EPISODE) -> dict:
+    ee = e | {"sigma_s": sigma_s}
+    rng = np.random.default_rng([e["seed"], src, int(sigma_s)])
+    short, ev = [], []
+    for _ in range(e["surrogates"]):
+        sims = [drift_surrogate(x["st"], x["en"], x["dur_s"], rng, ee)[0] for x in recs]
+        short.append(float((np.concatenate([np.diff(s_) for s_ in sims]) < e["short_s"]).mean()))
+        ev.append(hazard([(s_, x["dur_s"]) for s_, x in zip(sims, recs)], e["hazard_edges_s"]))
+    n, rk = hazard([(x["st"], x["dur_s"]) for x in recs], e["hazard_edges_s"])
+    sn, sr = np.mean([a for a, _ in ev], 0), np.mean([b for _, b in ev], 0)
+    return {"sigma_s": sigma_s, "drift_short_median": round(float(np.median(short)), 3),
+            "drift_short_q_hi": round(float(np.percentile(short, e["q_hi"])), 3),
+            "hazard_ratio": [round(float((a / b) / (c / d)), 3) if b > 0 and c > 0 and d > 0 else None
+                             for a, b, c, d in zip(n, rk, sn, sr)]}
+
+
+def pooled_r(pairs: list) -> float | None:
+    xs = [unit_ranks(a) for a, b in pairs if len(a) >= 3]
+    ys = [unit_ranks(b) for a, b in pairs if len(a) >= 3]
+    if not xs:
+        return None
+    x, y = np.concatenate(xs), np.concatenate(ys)
+    return round(float(np.corrcoef(x, y)[0, 1]), 3) if x.std() > 0 and y.std() > 0 else None
+
+
+def quant(x, q=(25, 50, 75)) -> list | None:
+    x = np.asarray([v for v in x if v is not None], float)
+    return np.percentile(x, q).round(3).tolist() if len(x) else None
+
+
+def episode_summary(recs: list[dict], src: int, e=EPISODE) -> dict:
+    recs = [x for x in recs if len(x["st"]) >= 3]
+    if not recs:
+        return {"recordings": 0}
+    big = [i for i, x in enumerate(recs) if len(x["st"]) >= e["min_bursts"]]
+    lv_real = float(np.concatenate([lv_terms(x["st"]) for x in recs]).mean())
+    lv_own = {i: float(lv_terms(recs[i]["st"]).mean()) for i in big}
+    rng = np.random.default_rng([e["seed"], src])
+    sur_pool, sur_own, sur_cv, sur_ev, sur_short, sur_lag = [], {i: [] for i in big}, [], [], [], []
+    for _ in range(e["surrogates"]):
+        sims = [drift_surrogate(x["st"], x["en"], x["dur_s"], rng, e)[0] for x in recs]
+        terms = [lv_terms(s_) for s_ in sims]
+        sur_pool.append(float(np.concatenate(terms).mean()))
+        for i in big:
+            sur_own[i].append(float(terms[i].mean()))
+        g = np.concatenate([np.diff(s_) for s_ in sims])
+        sur_cv.append(float(g.std() / g.mean()))
+        sur_short.append(float((g < e["short_s"]).mean()))
+        sur_lag.append(pooled_r([(np.diff(s_)[:-1], np.diff(s_)[1:]) for s_ in sims]))
+        sur_ev.append(hazard([(s_, x["dur_s"]) for s_, x in zip(sims, recs)], e["hazard_edges_s"]))
+    sur_pool = np.array(sur_pool)
+    gaps = np.concatenate([np.diff(x["st"]) for x in recs])
+    ev, risk = hazard([(x["st"], x["dur_s"]) for x in recs], e["hazard_edges_s"])
+    sev = np.mean([a for a, _ in sur_ev], 0)
+    srisk = np.mean([b for _, b in sur_ev], 0)
+    edges = e["hazard_edges_s"]
+    haz = [{"from": lo, "to": hi, "bursts": int(n), "risk_min": round(float(rk) / 60, 1),
+            "per_min": round(float(n / rk * 60), 3) if rk > 0 else None,
+            "drift_per_min": round(float(sn / sr * 60), 3) if sr > 0 else None,
+            "ratio": round(float((n / rk) / (sn / sr)), 3) if rk > 0 and sr > 0 and sn > 0 else None}
+           for lo, hi, n, rk, sn, sr in zip(edges[:-1], edges[1:], ev, risk, sev, srisk)]
+    tab = [(spearman(sz, gb), spearman(sz, ga)) for sz, gb, ga, _ in (silences(recs[i]) for i in big)]
+    tab = [(b, a) for b, a in tab if b is not None and a is not None]
+    k = sum(b > a for b, a in tab)
+    old = [(spearman(recs[i]["size"][1:-1], np.diff(recs[i]["st"])[:-1]), spearman(recs[i]["size"][1:-1], np.diff(recs[i]["st"])[1:]))
+           for i in big]
+    old = [(b, a) for b, a in old if b is not None and a is not None]
+    inner = [silences(x) for x in recs]
+    eps = [episodes_of(x, e["episode_gap_s"]) for x in recs]
+    trend = [spearman(np.arange(len(p["sizes"])), p["sizes"]) for ep in eps for p in ep if p["n"] >= e["min_episode"]]
+    trend = [v for v in trend if v is not None]
+    own = [lv_own[i] > np.percentile(sur_own[i], e["q_hi"]) for i in big]
+    short = float((gaps < e["short_s"]).mean())
+    lag = pooled_r([(np.diff(x["st"])[:-1], np.diff(x["st"])[1:]) for x in recs])
+    sur_lag = [v for v in sur_lag if v is not None]
+    return {"recordings": len(recs), "recordings_scored": len(big), "bursts": int(sum(len(x["st"]) for x in recs)),
+            "gaps": int(len(gaps)),
+            "short_gaps": {"under_s": e["short_s"], "real": round(short, 3), "drift_median": round(float(np.median(sur_short)), 3),
+                           "drift_q_hi": round(float(np.percentile(sur_short, e["q_hi"])), 3),
+                           "beyond_drift": bool(short > np.percentile(sur_short, e["q_hi"]))},
+            "lv": {"real": round(lv_real, 3), "drift_median": round(float(np.median(sur_pool)), 3),
+                   "drift_q_hi": round(float(np.percentile(sur_pool, e["q_hi"])), 3),
+                   "above_drift": bool(lv_real > np.percentile(sur_pool, e["q_hi"])),
+                   "per_recording": quant(lv_own.values()), "recordings_above_drift": int(np.sum(own))},
+            "consecutive_gaps_r": {"real": lag, "drift_median": round(float(np.median(sur_lag)), 3) if sur_lag else None,
+                                   "drift_q": quant(sur_lag, (2.5, 97.5))},
+            "cv": {"real": round(float(gaps.std() / gaps.mean()), 3), "drift_median": round(float(np.median(sur_cv)), 3)},
+            "hazard": haz,
+            "size_vs_gap": {"recordings": len(tab), "r_before": quant([b for b, _ in tab]),
+                            "r_after": quant([a for _, a in tab]), "before_above_after": int(k),
+                            "sign_p": None if not tab else round(sign_p(k, len(tab)), 4),
+                            "pooled_r_before": pooled_r([(a, b) for a, b, _, _ in inner]),
+                            "pooled_r_after": pooled_r([(a, c) for a, _, c, _ in inner]),
+                            "pooled_r_duration_before": pooled_r([(d, b) for _, b, _, d in inner]),
+                            "pooled_r_duration_after": pooled_r([(d, c) for _, _, c, d in inner]),
+                            "start_to_start": {"r_before": quant([b for b, _ in old]), "r_after": quant([a for _, a in old]),
+                                               "before_above_after": int(sum(b > a for b, a in old))}},
+            "drift_checks": [drift_check(recs, src, sg, e) for sg in e["sigma_check_s"]],
+            "episodes": {"gap_s": e["episode_gap_s"], "n": int(sum(len(ep) for ep in eps)),
+                         "bursts_per_episode": quant([p["n"] for ep in eps for p in ep], (25, 50, 75, 90)),
+                         "pooled_r_bursts_before": pooled_r([(np.array([p["n"] for p in ep], float),
+                                                              np.array([p["before"] for p in ep])) for ep in eps if ep]),
+                         "pooled_r_bursts_after": pooled_r([(np.array([p["n"] for p in ep], float),
+                                                             np.array([p["after"] for p in ep])) for ep in eps if ep]),
+                         "size_trend": {"episodes": len(trend), "r": quant(trend),
+                                        "share_falling": round(float(np.mean(np.array(trend) < 0)), 3) if trend else None}}}
+
+
+def episode_verdict(x: dict, e=EPISODE) -> dict:
+    if not x.get("recordings"):
+        return {}
+    t = x["size_vs_gap"]
+    fatigue = bool(t["recordings"] and t["r_before"][1] > 0 and t["before_above_after"] > t["recordings"] / 2
+                   and t["sign_p"] < e["alpha"])
+    return {"beyond_drift": x["short_gaps"]["beyond_drift"], "burst_tied_fatigue": fatigue}
+
+
+def real_quiet() -> dict:
+    _, orgs, sess = BR.fs369_data()
+    fs = [burst_record(*BR.quiet_of(tg, eg, x[3])) for x in sess if x[3] is not None for tg, eg in orgs]
+    return {"fs369": fs, "tum": [burst_record(t, e, dur) for t, e, dur in BR.tum_records()]}
+
+
+def model_quiet(npz: list[Path], quiet_s: float) -> list[dict]:
+    out = []
+    for p in npz:
+        z = np.load(p)
+        for w in range(4):
+            mq = (z["quiet_ch"] >= 8 * w) & (z["quiet_ch"] < 8 * w + 8)
+            out.append(burst_record(z["quiet_t_ms"][mq], z["quiet_ch"][mq] - 8 * w, quiet_s))
+    return out
+
+
+def episodes_main(out: Path, npz: list[Path], quiet_s: float):
+    recs = real_quiet() | {"model": model_quiet(npz, quiet_s)}
+    res = {"episode": {k: (list(v) if isinstance(v, tuple) else v) for k, v in EPISODE.items()}}
+    for i, (k, v) in enumerate(recs.items()):
+        res[k] = episode_summary(v, i)
+        res[k]["verdict"] = episode_verdict(res[k])
+    res["data"] = ("fs369 (FinalSpark, confidential, research use with citation): the quiet half hours before the 3 whole-array sweeps and "
+                   "the hour-309 session, 4 organoids each; TU Munich organoids recorded on FinalSpark's Neuroplatform, Zenodo "
+                   "10.5281/zenodo.22755004 (CC-BY 4.0); the model's burst_rise run, 10 quiet minutes, seeds 0-1, 4 wells each")
+    (out / "episodes.json").write_text(json.dumps(res, indent=1, default=str))
+    print(json.dumps({k: {"short_gaps": res[k].get("short_gaps"), "size_vs_gap": res[k].get("size_vs_gap"), "verdict": res[k].get("verdict")}
+                      for k in recs}, indent=1, default=str), flush=True)
+
+
 def real_side(r=READY) -> dict:
     ev, orgs, sess = BR.fs369_data()
     rows, starts = [], []
@@ -164,6 +401,7 @@ def ignite_side(paths: list[Path]) -> dict:
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--out", default="outputs/burst_readiness")
+    ap.add_argument("--episodes", action="store_true")
     a = ap.parse_args()
     out = Path(a.out)
     out.mkdir(parents=True, exist_ok=True)
@@ -176,6 +414,8 @@ def main():
     missing = [str(p) for p in npz if not p.exists()]
     if missing:
         raise SystemExit(f"run burst_rise.py first: {missing}")
+    if a.episodes:
+        return episodes_main(out, npz, pz["quiet_s"])
     ignite = sorted((ROOT / "outputs/refit_grouped/jobs").glob(f"ignite_{G.IGNITE_ARM}_*.json"))
     real = real_side()
     model = model_side(npz, pz["quiet_s"], rz["pause_s"])
