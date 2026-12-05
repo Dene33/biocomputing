@@ -1701,6 +1701,87 @@ def test_slow_screen_climb_tail_pick_and_gate():
     assert GS.stem_of(("g", {}, 0, {}, False, None, None)) != GS.stem_of(("g", {}, 0, {}, False, None, arms))
 
 
+def test_episode_screen_per_well_facilitation_slow_pool_and_scoring():
+    import dataclasses
+    import math
+
+    import torch
+
+    GS = load("group_screen")
+    cfg = dataclasses.replace(GS.group_config(GS.base_params(), 0, 2, True), device="cpu")
+
+    def stepped(arms, steps=300):
+        c = GS.Group(cfg)
+        c.set_parts(arms, [1.3, 1.3])
+        spikes = torch.stack([c.substep() for _ in range(steps)])
+        return c, spikes
+
+    base, s0 = stepped([{}, {}])
+    same, s1 = stepped([{"stf_ms": cfg.stf_tau_ms}, {"slow_ms": 30000.0, "slow_x": 0.0}])
+    assert s0.sum() > 0 and torch.equal(s0, s1) and torch.equal(base.v, same.v) and torch.equal(base.stp_uf, same.stp_uf)
+    assert base.stf_decay is None and base.slow_inc is None and same.i_slow.abs().sum() == 0
+    slow, s2 = stepped([{}, {"slow_ms": 30000.0, "slow_x": 3.0}])
+    n = cfg.n_neurons
+    step = 3.0 * cfg.adapt_inc * cfg.tau_adapt_ms / 30000.0
+    assert torch.equal(slow.slow_inc[:n], torch.zeros(n)) and math.isclose(float(slow.slow_inc[n]), step, rel_tol=1e-6)
+    i = torch.zeros(2 * n)
+    for s in s2:
+        i = i * slow.slow_decay + slow.slow_inc * s
+    assert torch.equal(i, slow.i_slow) and slow.i_slow[:n].sum() == 0 and slow.i_slow[n:].sum() > 0
+    fac, _ = stepped([{"stf_ms": 5000.0}, {}])
+    assert math.isclose(float(fac.stf_decay[0]), math.exp(-cfg.dt_ms / 5000.0), rel_tol=1e-6)
+    assert math.isclose(float(fac.stf_decay[n]), math.exp(-cfg.dt_ms / cfg.stf_tau_ms), rel_tol=1e-6)
+    x = np.zeros(30000, int)
+    x[1000:1060] = 30
+    x[9000:9040] = 30
+    assert GS.quiet_bursts(x, 1000) == [[1000, 1060, 1800], [9000, 9040, 1200]]
+    rec = GS.episode_record({"quiet_bursts": GS.quiet_bursts(x, 1000)}, 30.0)
+    assert rec["st"].tolist() == [1.0, 9.0] and rec["en"].tolist() == [1.06, 9.04] and rec["size"].tolist() == [1800.0, 1200.0]
+    assert GS.episode_record({"quiet_bursts": []}, 30.0)["st"].shape == (0,)
+    r = np.random.default_rng(3)
+
+    def well(starts, part):
+        return {"part": part, "scale": 1.0, "quiet_bursts": [[int(t * 1000), int(t * 1000) + 300, 100] for t in starts]}
+
+    rows = []
+    for k in range(2):
+        heads = np.cumsum(25.0 + r.exponential(65.0, 40))
+        epi = np.concatenate([h + 5.0 * np.arange(2 + j % 2) for j, h in enumerate(heads[heads < 1180])])
+        flat = np.sort(r.uniform(0, 1195, len(epi)))
+        rows.append({"wells": [well(epi, "facil_5s"), well(flat[np.r_[True, np.diff(flat) > 0.5]], "control")]})
+    rd = GS.episode_reading(rows, 1200.0, GS.BRD.EPISODE | {"surrogates": 60})
+    ep, fl = rd["arms"]["facil_5s@1.0"], rd["arms"]["control@1.0"]
+    assert ep["passes"] and rd["passing"] == ["facil_5s@1.0"] and ep["median_gap_s"] == 5.0 and 0.55 < ep["short_gaps"]["real"] < 0.65
+    assert not fl["checks"]["beyond_drift"] and not fl["checks"]["early"] and not fl["passes"]
+    pieces = {"st": np.array([1.0, 1.1, 5.0, 30.0]), "en": np.array([1.05, 1.2, 5.3, 30.5]), "size": np.array([1.0, 2.0, 3.0, 4.0]),
+              "dur_s": 60.0}
+    m = GS.merge_record(pieces, 0.5)
+    assert m["st"].tolist() == [1.0, 5.0, 30.0] and m["en"].tolist() == [1.2, 5.3, 30.5] and m["size"].tolist() == [3.0, 3.0, 4.0]
+    assert GS.merge_record(pieces, 0.0) is pieces
+    split = [{"wells": [w | {"quiet_bursts": [q for b in w["quiet_bursts"] for q in ([b[0], b[0] + 40, 50], [b[0] + 140, b[0] + 300, 50])]}
+                        for w in r["wells"]]} for r in rows]
+    e60 = GS.BRD.EPISODE | {"surrogates": 60}
+    raw = GS.episode_reading(split, 1200.0, e60)["arms"]["facil_5s@1.0"]
+    fixed = GS.episode_reading(split, 1200.0, e60, merge_s=0.5)["arms"]["facil_5s@1.0"]
+    assert raw["median_gap_s"] == 0.14 and fixed["short_gaps"] == ep["short_gaps"] and fixed["hazard"] == ep["hazard"]
+    assert fixed["passes"] and fixed["burst_ms"] == [300.0, 300.0, 300.0]
+    mr = GS.merged_readings(split, 1200.0, {"x": [GS.episode_record(w, 1200.0) for w in split[0]["wells"][:1]]}, (0.5,))
+    assert mr["0.5"]["passing"] == ["facil_5s@1.0"] and mr["0.5"]["real"]["x"]["median_gap_s"] == 5.0
+    assert GS.brief({"recordings": 0, "checks": {"bursts": False}}) == {"bursts": 0, "checks": {"bursts": False}, "passes": False}
+    assert GS.episode_checks({"recordings_scored": 1}, 2) == {"bursts": False}
+    hz = [{"from": a, "to": b, "ratio": q} for (a, b), q in zip(zip(GS.BRD.EPISODE["hazard_edges_s"][:-1],
+                                                                 GS.BRD.EPISODE["hazard_edges_s"][1:]), [1.4, 1.0, 0.8, None, 0.5])]
+    summ = {"recordings_scored": 2, "hazard": hz, "short_gaps": {"real": 0.5, "beyond_drift": True}, "median_gap_s": 8.0}
+    ch = GS.episode_checks(summ, 2)
+    assert ch == {"bursts": True, "beyond_drift": True, "short": True, "early": True, "late": False, "median": True}
+    pk = GS.picked({"facil_5s@0.6": {"spont_per_min": [0.0]}, "facil_5s@0.7": {"spont_per_min": [1.0]},
+                    "facil_5s@0.8": {"spont_per_min": [3.0]}, "facil_5s@0.9": {"spont_per_min": [5.0]},
+                    "facil_5s@1.0": {"spont_per_min": [5.0]}}, GS.EPI_PICK, GS.EPI_PARTS)
+    assert pk["facil_5s"] == (0.7, 0.8, 0.9) and set(pk) == set(GS.EPI_PARTS)
+    sm = GS.slow_arms(True, GS.EPI_PILOT_SCALES, GS.EPI_PARTS, GS.SMOKE_EPI)
+    assert [p for p, _, _ in sm] == list(GS.SMOKE_EPI) and len(GS.slow_arms(False, GS.EPI_PILOT_SCALES, GS.EPI_PARTS)) == 75
+
+
 def test_burst_readiness_time_since_burst_and_observed_over_expected():
     RD = load("burst_readiness")
     pulse = np.arange(6) * 10000.0

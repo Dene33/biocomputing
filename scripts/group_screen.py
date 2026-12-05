@@ -13,6 +13,7 @@ import numpy as np
 import torch
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+import burst_readiness as BRD  # noqa: E402
 import closed_loop_vestibular as clv  # noqa: E402
 import drift_organoid as D  # noqa: E402
 import fit_organoid as F  # noqa: E402
@@ -60,6 +61,21 @@ BINS = (0, 14, 50, 100, 300, 1000)
 GATE = dict(spont_per_min=(0.5, 4.0), small=0.01, small_max=0.11, big=(0.04, 0.08), rise_min=0.2, big_max=0.95,
             early_ratio=1.5, hold_min=1.0)
 SLOW_GATE = GATE | dict(climb_min_ms=33.0, tail_min=0.2, tail_ms=(100.0, 300.0))
+SLOW_POOL_MS = 30000.0
+EPI_PARTS = {"control": {}, "facil_2.5s": {"stf_ms": 2500.0}, "facil_5s": {"stf_ms": 5000.0}, "facil_10s": {"stf_ms": 10000.0},
+             "slow_adapt_x1": {"slow_ms": SLOW_POOL_MS, "slow_x": 1.0}, "slow_adapt_x3": {"slow_ms": SLOW_POOL_MS, "slow_x": 3.0},
+             "facil_5s_slow_x1": {"stf_ms": 5000.0, "slow_ms": SLOW_POOL_MS, "slow_x": 1.0},
+             "facil_5s_slow_x3": {"stf_ms": 5000.0, "slow_ms": SLOW_POOL_MS, "slow_x": 3.0}}
+EPI_PILOT_SCALES = {"control": (1.0, 1.05, 1.1, 1.15, 1.2), "facil_2.5s": grid(0.5, 1.3), "facil_5s": grid(0.5, 1.3),
+                    "facil_10s": grid(0.5, 1.3), "slow_adapt_x1": grid(0.95, 1.8), "slow_adapt_x3": grid(0.95, 1.8),
+                    "facil_5s_slow_x1": grid(0.6, 1.6), "facil_5s_slow_x3": grid(0.6, 1.6)}
+SMOKE_EPI = ("control", "facil_5s", "facil_5s_slow_x3")
+EPI_PILOT = dict(warm_s=180.0, quiet_s=120.0)
+EPI_PICK = dict(min_per_min=0.5, n=3)
+EPI_PROTO = PROTO | dict(warm_s=180.0, quiet_s=1200.0, shape=True, episodes=True)
+EPI_GATE = dict(short=(0.45, 0.70), early_bin=(0.0, 10.5), early_min=1.3, late_bins=((20.5, 40.5), (40.5, 80.5)), late_max=0.85,
+                median_s=(4.5, 20.5))
+MERGE_S = (0.3, 0.5, 1.0, 2.0)
 
 
 class Group(OrganoidCulture):
@@ -76,6 +92,15 @@ class Group(OrganoidCulture):
         self.gain = torch.exp(sd * z - sd * sd / 2)
         scale = torch.tensor(scales, device=dev).repeat_interleave(n)
         self.w = torch.where(self.syn_exc, self.w * scale[self.pre], self.w)
+        cfg, each = self.cfg, lambda xs: torch.tensor(xs, device=dev).repeat_interleave(n)  # noqa: E731
+        self.stf_decay = (each([math.exp(-cfg.dt_ms / a.get("stf_ms", cfg.stf_tau_ms)) for a in arms])
+                          if any("stf_ms" in a for a in arms) else None)
+        self.slow_inc = self.slow_decay = None
+        if any("slow_ms" in a for a in arms):
+            total = cfg.adapt_inc * cfg.tau_adapt_ms
+            self.slow_decay = each([math.exp(-cfg.dt_ms / a.get("slow_ms", SLOW_POOL_MS)) for a in arms])
+            self.slow_inc = each([a.get("slow_x", 0.0) * total / a.get("slow_ms", SLOW_POOL_MS) for a in arms])
+            self.i_slow = torch.zeros(self.n, device=dev)
 
     def substep(self, i_ext: torch.Tensor | None = None) -> torch.Tensor:
         cfg, dt, g = self.cfg, self.cfg.dt_ms, self.torch_gen
@@ -97,6 +122,8 @@ class Group(OrganoidCulture):
             current = current + mg_block * self.gain * self.i_nmda * fe
         if cfg.adapt_inc:
             current = current - self.i_adapt
+        if self.slow_inc is not None:
+            current = current - self.i_slow
         if i_ext is not None:
             current = current + i_ext
         v, u = self.v, self.u
@@ -111,8 +138,11 @@ class Group(OrganoidCulture):
             self.i_nmda *= math.exp(-dt / cfg.tau_nmda_ms)
         if cfg.adapt_inc:
             self.i_adapt = self.i_adapt * math.exp(-dt / cfg.tau_adapt_ms) + cfg.adapt_inc * spikes
+        if self.slow_inc is not None:
+            self.i_slow = self.i_slow * self.slow_decay + self.slow_inc * spikes
         if cfg.stf_tau_ms:
-            uf = cfg.stp_u + (self.stp_uf - cfg.stp_u) * math.exp(-dt / cfg.stf_tau_ms)
+            decay = math.exp(-dt / cfg.stf_tau_ms) if self.stf_decay is None else self.stf_decay
+            uf = cfg.stp_u + (self.stp_uf - cfg.stp_u) * decay
             efficacy = uf * self.stp_x * spikes
             self.stp_uf = torch.where(spikes, uf + cfg.stp_u * (1.0 - uf), uf)
         else:
@@ -142,14 +172,13 @@ def arm_list(smoke: bool) -> list[tuple[str, dict, float]]:
     return [(p, PARTS[p], s) for p in parts for s in ((1.0,) if smoke else SCALES[p])]
 
 
-def slow_arms(smoke: bool, scales: dict) -> list[tuple[str, dict, float]]:
-    parts = SMOKE_SLOW if smoke else tuple(SLOW_PARTS)
-    return [(p, SLOW_PARTS[p], s) for p in parts for s in (scales[p][:1] if smoke else scales[p])]
+def slow_arms(smoke: bool, scales: dict, parts=SLOW_PARTS, smoke_parts=SMOKE_SLOW) -> list[tuple[str, dict, float]]:
+    return [(p, parts[p], s) for p in (smoke_parts if smoke else tuple(parts)) for s in (scales[p][:1] if smoke else scales[p])]
 
 
-def picked(pilot: dict, pk=PICK) -> dict:
+def picked(pilot: dict, pk=PICK, parts=SLOW_PARTS) -> dict:
     out = {}
-    for p in SLOW_PARTS:
+    for p in parts:
         ok = sorted(float(a.split("@")[1]) for a, v in pilot.items()
                     if a.split("@")[0] == p and min(v["spont_per_min"]) >= pk["min_per_min"])
         out[p] = tuple(ok[: pk["n"]])
@@ -211,6 +240,72 @@ def pop_bursts(counts_ms: np.ndarray, n_exc: int, b=BURST) -> list[tuple[int, in
         else:
             merged.append((s, e))
     return [(s * b["bin_ms"], e * b["bin_ms"]) for s, e in merged if e - s >= b["min_bins"]]
+
+
+def quiet_bursts(quiet: np.ndarray, n_exc: int, b=BURST) -> list[list[int]]:
+    cq = np.r_[0, np.cumsum(quiet)]
+    return [[int(s), int(e), int(cq[e] - cq[s])] for s, e in pop_bursts(quiet, n_exc, b)]
+
+
+def episode_record(w: dict, quiet_s: float) -> dict:
+    b = np.array(w["quiet_bursts"], float).reshape(-1, 3)
+    return {"st": b[:, 0] / 1000.0, "en": b[:, 1] / 1000.0, "size": b[:, 2], "dur_s": float(quiet_s)}
+
+
+def episode_checks(x: dict, wells: int, g=EPI_GATE) -> dict:
+    if x.get("recordings_scored", 0) < wells:
+        return {"bursts": False}
+    ratio = {(h["from"], h["to"]): h["ratio"] for h in x["hazard"]}
+    early, late = ratio[g["early_bin"]], [ratio[k] for k in g["late_bins"]]
+    return {"bursts": True, "beyond_drift": x["short_gaps"]["beyond_drift"],
+            "short": g["short"][0] <= x["short_gaps"]["real"] <= g["short"][1],
+            "early": early is not None and early >= g["early_min"],
+            "late": all(r is not None and r <= g["late_max"] for r in late),
+            "median": g["median_s"][0] <= x["median_gap_s"] <= g["median_s"][1]}
+
+
+def merge_record(rec: dict, silence_s: float) -> dict:
+    st = rec["st"]
+    if not silence_s or len(st) == 0:
+        return rec
+    head = np.flatnonzero(np.r_[True, st[1:] - rec["en"][:-1] >= silence_s])
+    return {"st": st[head], "en": np.maximum.reduceat(rec["en"], head), "size": np.add.reduceat(rec["size"], head),
+            "dur_s": rec["dur_s"]}
+
+
+def scored(recs: list[dict], src: int, wells: int, e=BRD.EPISODE, g=EPI_GATE) -> dict:
+    x = BRD.episode_summary(recs, src, e)
+    use = [r for r in recs if len(r["st"]) >= 3] or [{"st": np.zeros(0), "en": np.zeros(0)}]
+    gaps = np.concatenate([np.diff(r["st"]) for r in use])
+    x["median_gap_s"] = round(float(np.median(gaps)), 2) if len(gaps) else None
+    x["burst_ms"] = BRD.quant(np.concatenate([r["en"] - r["st"] for r in use]) * 1000.0)
+    x["checks"] = episode_checks(x, wells, g)
+    return x | {"passes": all(x["checks"].values())}
+
+
+def episode_reading(rows: list[dict], quiet_s: float, e=BRD.EPISODE, g=EPI_GATE, merge_s: float = 0.0) -> dict:
+    arms = {}
+    for r in rows:
+        for w in r["wells"]:
+            arms.setdefault(f"{w['part']}@{w['scale']}", []).append(merge_record(episode_record(w, quiet_s), merge_s))
+    out = {a: scored(arms[a], i, len(arms[a]), e, g) for i, a in enumerate(sorted(arms))}
+    return {"arms": out, "passing": sorted(a for a, v in out.items() if v["passes"])}
+
+
+def brief(x: dict) -> dict:
+    if not x.get("recordings"):
+        return {"bursts": 0, "checks": x["checks"], "passes": False}
+    return {"bursts": x["bursts"], "short_gaps": x["short_gaps"], "hazard": [h["ratio"] for h in x["hazard"]],
+            "median_gap_s": x["median_gap_s"], "burst_ms": x["burst_ms"], "checks": x["checks"], "passes": x["passes"]}
+
+
+def merged_readings(rows: list[dict], quiet_s: float, real: dict, cuts=MERGE_S) -> dict:
+    out = {}
+    for s in cuts:
+        rd = episode_reading(rows, quiet_s, merge_s=s)
+        ref = {k: brief(scored([merge_record(r, s) for r in v], i, 1)) for i, (k, v) in enumerate(real.items())}
+        out[str(s)] = {"real": ref, "arms": {a: brief(v) for a, v in rd["arms"].items()}, "passing": rd["passing"]}
+    return out
 
 
 def window_sum(cum: np.ndarray, t: np.ndarray, a: int, z: int) -> np.ndarray:
@@ -276,6 +371,7 @@ def job_run(job) -> dict:
         kick_t = np.arange(len(sizes)) * int(pz["gap_s"] * 1000)
         wells = [{"part": p, "scale": s} | well_reading(quiet[:, w], kicks[:, w], kick_t, sizes, c.n_exc, seed,
                                                         shape=bool(pz.get("shape")))
+                 | ({"quiet_bursts": quiet_bursts(quiet[:, w], c.n_exc)} if pz.get("episodes") else {})
                  for w, (p, _, s) in enumerate(arms)]
     else:
         wells = [{"part": p, "scale": s} | spont_reading(quiet[:, w], c.n_exc, True)[0] for w, (p, _, s) in enumerate(arms)]
@@ -390,6 +486,30 @@ def slow(out: Path, params: dict, workers: int, smoke: bool, score_only: bool) -
             "wall_s": [r["wall_s"] for r in rows], "reading": reading(rows, SLOW_PARTS, SLOW_GATE)}
 
 
+def episodes(out: Path, params: dict, workers: int, smoke: bool, score_only: bool) -> dict:
+    ppz = EPI_PILOT | SMOKE_PILOT if smoke else dict(EPI_PILOT)
+    sel = dict(parts=EPI_PARTS, smoke_parts=SMOKE_EPI)
+    pilot = pilot_reading(run_all([("epi_pilot", params, SEEDS[0], ppz, smoke, out, slow_arms(smoke, EPI_PILOT_SCALES, **sel))],
+                                  workers, score_only))
+    scales = {p: v[:1] for p, v in EPI_PILOT_SCALES.items()} if smoke else picked(pilot, EPI_PICK, EPI_PARTS)
+    arms = slow_arms(smoke, scales, **sel)
+    print(json.dumps({"pilot_done": time.strftime("%Y-%m-%d %H:%M:%S"), "scales": scales, "wells": len(arms)}), flush=True)
+    if not arms:
+        raise SystemExit("no part bursts in the pilot")
+    pz = EPI_PROTO | SMOKE_PROTO if smoke else dict(EPI_PROTO)
+    seeds = SEEDS[:1] if smoke else SEEDS
+    rows = run_all([("episodes", params, s_, pz, smoke, out, arms) for s_ in seeds], workers, score_only)
+    return {"pilot_proto": ppz, "pilot_scales": EPI_PILOT_SCALES, "pilot": pilot, "pick": EPI_PICK, "scales": scales, "proto": pz,
+            "params": params, "parts": EPI_PARTS, "slow_pool": "slow_x times the fast pool's adapt_inc x tau_adapt_ms, spread over slow_ms",
+            "kicks": KICKS, "gate": SLOW_GATE, "episode_gate": EPI_GATE, "episode": BRD.EPISODE, "burst": BURST, "rise": BR.RISE,
+            "seeds": list(seeds), "n_per_group": rows[0]["n_per_group"] if rows else None, "wall_s": [r["wall_s"] for r in rows],
+            "reading": reading(rows, EPI_PARTS, SLOW_GATE), "episodes": episode_reading(rows, pz["quiet_s"]),
+            "merged_after_run": "pieces whose silence is under each cut merged into one burst, in the model and in the real quiet "
+                                "stretches alike (chosen after the run: 44-72% of the group detector's gaps were under 0.5 s, "
+                                "real 3.5-3.7%)",
+            "merged": merged_readings(rows, pz["quiet_s"], BRD.real_quiet()) if rows else {}}
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--out")
@@ -397,19 +517,32 @@ def main():
     ap.add_argument("--smoke", action="store_true")
     ap.add_argument("--score-only", action="store_true")
     ap.add_argument("--slow", action="store_true")
+    ap.add_argument("--episodes", action="store_true")
     a = ap.parse_args()
     import faulthandler
 
     faulthandler.register(signal.SIGUSR1)
     torch.set_num_threads(4)
-    base = Path(a.out or ("outputs/group_screen_slow" if a.slow else "outputs/group_screen"))
+    base = Path(a.out or ("outputs/group_screen_episodes" if a.episodes else "outputs/group_screen_slow" if a.slow
+                          else "outputs/group_screen"))
     out = base / "smoke" if a.smoke else base
     if a.smoke and not a.score_only:
         shutil.rmtree(out, ignore_errors=True)
     out.mkdir(parents=True, exist_ok=True)
     params = base_params()
-    print(json.dumps({"start": time.strftime("%Y-%m-%d %H:%M:%S"), "smoke": a.smoke, "workers": a.workers, "slow": a.slow}),
-          flush=True)
+    print(json.dumps({"start": time.strftime("%Y-%m-%d %H:%M:%S"), "smoke": a.smoke, "workers": a.workers, "slow": a.slow,
+                      "episodes": a.episodes}), flush=True)
+    if a.episodes:
+        res = episodes(out, params, a.workers, a.smoke, a.score_only)
+        (out / "episode_screen.json").write_text(json.dumps(res, indent=1, default=str))
+        r, x = res["reading"], res["episodes"]
+        print(json.dumps({"control": r["control"], "kick_passing": r["passing"], "episode_passing": x["passing"],
+                          "merged_passing": {k: v["passing"] for k, v in res["merged"].items()},
+                          "both": sorted(set(r["passing"]) & set(x["passing"])),
+                          "per_arm": {a_: {"short": v.get("short_gaps", {}).get("real"), "median_gap_s": v.get("median_gap_s"),
+                                           "hazard": [h["ratio"] for h in v.get("hazard", [])], "checks": v["checks"]}
+                                      for a_, v in x["arms"].items()}}, indent=1), flush=True)
+        return
     if a.slow:
         res = slow(out, params, a.workers, a.smoke, a.score_only)
         (out / "slow_screen.json").write_text(json.dumps(res, indent=1, default=str))

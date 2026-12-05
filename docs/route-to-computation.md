@@ -1474,6 +1474,20 @@ above:
       episodes); fs369 is symmetric. Disclosed: the first primary measure was dropped after a synthetic test, before any real reading; the size test was corrected after the first reading
       from start-to-start gaps (which put a burst's own length into the gap after it) to silences.
     - The model shows none of it (16% under 10.5 s, copies 14%).
+  - **Seconds-long facilitation and a slow fatigue in a single group (5–6 December; the model only, a 17-minute pilot and 2 × 64 minutes side by side; the user's yes of 5 December).**
+    Ledger record `F-episode-screen`; `scripts/group_screen.py --episodes`; results in `outputs/group_screen_episodes/episode_screen.json`.
+    - Setup: the one-part screen's group and kicks. Facilitation at 2.5, 5 and 10 s (0.63 s in the model); a second, slow adaptation pool beside the fast one, each spike adding 1× or 3× the
+      fast pool's total spread over 30 s; facilitation 5 s with each pool. A pilot picked each part's three lowest strengths that burst; then 3 minutes' warm-up and 20 quiet minutes per
+      seed. Rules fixed before the run: the slow screen's kick gate, and an episode rule on the quiet bursts (F-episodes' drift copies; the real data pass it). Disclosed before the run:
+      bursts come from the group's own detector, not the electrode detector of the real data.
+    - Kicks: no arm passes. A 1% kick still sets the group off 25–100% of the time (mark at most 11%); bursts still climb in 10–15 ms.
+    - Episodes: by the fixed rule only the control passes, and on fragments. 29–72% of every arm's gaps are under 0.5 s: the group's detector splits one burst into 40–70 ms pieces 60–120 ms
+      apart (real: 3.5–3.7% of gaps under 0.5 s). Decided after the run: pieces under 0.3, 0.5, 1 or 2 s apart merged, in model and real alike. Real stays episodic at every cut (45–54% of gaps
+      under 10.5 s against the copies' 34–38%; TU Munich passes the whole rule, fs369 all but the 20–40 s dip). No model arm passes at any cut: the next burst within 10.5 s comes mostly
+      0.2–0.9× as often as in the copies, and median gaps are 15–104 s (real 9–12).
+    - So in this model facilitation lasting seconds acts inside a burst: once the 0.3 s store refills, it re-ignites the group within about 100 ms, making a 250–380 ms train (real merged
+      bursts 690–1,410 ms), not a second burst seconds later. The slow pool makes the group slower to go off again after a burst and lengthens the gaps. Neither changes the strength the
+      group needs to burst.
   - **Refit with the grouped structure, step 4 (written on 3 December before its first seed and revised the same day after the second look, still before any seed; the user's decisions of 3 December: real
     charges, the settings below, the rate judged against fs369's range, a pause after 24 GPU-hours for a review).** `scripts/refit_grouped.py`. Base r059_04's size and wiring (12,519 neurons per organoid,
     radius 435 µm, 101 synapses per neuron, reach 255 µm), plasticity off.

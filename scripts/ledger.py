@@ -62,6 +62,8 @@ KNOBS = {
                  "synapses are conductance-based (group_screen)",
     "gain_spread": "log-normal SD of each neuron's gain on its network input, so some cells are easy to fire and some hard (group_screen)",
     "kick_inhibition": "a kick also fires this many times its share of the inhibitory neurons (group_screen)",
+    "slow_adapt_pool": "a second adaptation current beside the fast one: each spike adds x1 or x3 the fast pool's total "
+                       "(adapt_inc x tau_adapt_ms), spread over a 30 s decay (group_screen)",
 }
 
 
@@ -1129,6 +1131,55 @@ EXPERIMENTS = (
         "put a burst's own length into the gap after it, corrected to silences after the first reading (before: TU Munich 15 of "
         "24, fs369 5 of 10); the 1-minute smoothing check was added after the first reading",
         {}, ("F-readiness", "L-burst-episodes")),
+    Exp("F-episode-screen", "2026-12-06", "F",
+        "In one rested group, does facilitation lasting seconds (2.5-10 s) or a fatigue over tens of seconds (a second, 30 s "
+        "adaptation pool), alone or together, make spontaneous bursts come in real-like episodes, and does either keep small kicks "
+        "from setting the group off?", "fail",
+        "no arm passes; by the rules fixed before the run no arm passes the kicks (a 1% kick sets the group off 25-100% of the time, "
+        "mark <= 11%; no rise with the kick; climb 10-15 ms, mark >= 33; nothing after the peak) and the episode rule passes only the "
+        "control at 1.05-1.1x, on fragments: 29-72% of every arm's gaps by the group's own detector are under 0.5 s (silences of "
+        "60-100 ms inside one burst; real 3.5-3.7% with the electrode detector); with pieces under 0.3, 0.5, 1 or 2 s apart merged, "
+        "in the model and the real stretches alike (chosen after the run), the real ones stay episodic (gaps under 10.5 s 45-54% "
+        "against drift copies' 34-38%, 1.5-1.6x within 10.5 s; TU Munich passes the whole episode rule at every cut, fs369 all but "
+        "the 20-40 s dip, 0.86-0.93 against 0.85, and at 2 s the share, 0.447) and no model arm passes at any cut: gaps under "
+        "10.5 s 5-31%, none above its drift copies (97.5th percentiles 23-46%), the chance of a next burst within 10.5 s mostly "
+        "0.2-0.9x the copies' (1.45x for facilitation 5 s at 1.05x, whose 40-80 s dip fails and median gap is 33 s; 2.1x with the "
+        "x3 pool at 1.035x, 8 bursts in one seed), median gaps 15-104 s (real 9.3-11.9 merged); facilitation lasting seconds "
+        "re-ignites the group 60-120 ms after each 40-70 ms piece, so a burst becomes a train (median 250-380 ms; real merged "
+        "bursts 690-1,410 ms), not a second burst seconds later; the 30 s pool alone makes the group slower to go off again after "
+        "a burst (0.4-0.6x within 10.5 s) and lengthens gaps (median 24-104 s); neither changes the strength a group needs to "
+        "burst (lowest bursting scale 1.02-1.1x in every part, control 1.05x, on the pilot's 5-11% steps); with kicks the x3 pool at 1.1x keeps 0.5-1% kicks at "
+        "10-25% but 0.25% kicks at 45% and 2-8% kicks at 0-35%; so in this model a positive process lasting seconds acts inside a "
+        "burst, as soon as the 0.3 s store refills, not across the silence",
+        "", ("outputs/group_screen_episodes/episode_screen.json",),
+        "the F-group-screen group (4,173 neurons, the 1x model, plasticity off), each part a per-well setting: facilitation time "
+        "(629 ms in the 1x model) at 2.5 / 5 / 10 s; a second adaptation pool beside the fast one (0.64, 1.9 s), each spike adding "
+        "x1 or x3 the fast pool's total spread over a 30 s decay (new code in the screen's step; a test shows the per-well path "
+        "repeats the old one bit for bit); facilitation 5 s with each pool; a pilot (seed 0, 3 min warm-up, 2 quiet min, 75 wells) "
+        "picked each part's 3 lowest scales with >= 0.5 bursts a minute; then seeds 0-1, 3 min warm-up, 20 quiet min, "
+        "F-group-screen's 60 kicks; gates fixed before the run: F-slow-screen's kick gate, and an episode rule on the quiet bursts "
+        "(F-episodes' drift copies): >= 10 bursts per seed, gaps under 10.5 s above the copies' 97.5th percentile and 45-70% of "
+        "gaps, >= 1.3x the copies' chance within 10.5 s, <= 0.85x at 20.5-40.5 and 40.5-80.5 s, median gap 4.5-20.5 s (passed by "
+        "fs369 and TU Munich as read in F-episodes); bursts from the group's own detector on its excitatory spikes, not the "
+        "electrode detector of the real data (disclosed before the run); the merged reading was added after the run; 17 min pilot "
+        "and 2 x 64 min side by side on MPS (~1.4 GPU-hours)",
+        {"control": A("1.05-1.15x: 1% kick 45-70%; merged: under 10.5 s 6-22%, 0.2-0.9x within 10.5 s, median gap 20-38 s, "
+                      "bursts 180-295 ms; unmerged rule passed at 1.05-1.1x (gaps under 0.5 s 44-48%)", w_exc="1.05-1.15x"),
+         "facilitation 2.5 s": A("1.05-1.3x: 1% kick 65-100%; merged: 7-31%, 0.4-0.9x, median 18-37 s, trains 320-380 ms",
+                                 stf_tau_ms=2500, w_exc="1.05-1.3x"),
+         "facilitation 5 s": A("1.05-1.3x: 1% kick 45-100%; merged: 25-31%, 0.6-1.45x, median 17-33 s, trains 280-365 ms",
+                               stf_tau_ms=5000, w_exc="1.05-1.3x"),
+         "facilitation 10 s": A("1.05-1.3x: 1% kick 70-100%; merged: 28-29%, 0.65-1.1x, median 15-20 s, trains 250-370 ms",
+                                stf_tau_ms=10000, w_exc="1.05-1.3x"),
+         "slow pool x1": A("1.1-1.26x: 1% kick 40-85%; merged: 12-15%, 0.4-0.6x, median 25-39 s", slow_adapt_pool="x1",
+                           w_exc="1.1-1.26x"),
+         "slow pool x3": A("1.02-1.18x: 1% kick 25-40%, 2-8% kicks 0-35% at 1.02-1.1x; merged: 5-9%, 0.4-0.5x, median 34-104 s",
+                           slow_adapt_pool="x3", w_exc="1.02-1.18x"),
+         "facilitation 5 s + pool x1": A("1.035-1.29x: 1% kick 45-95%; merged: 13-21%, 0.5-1.2x, median 26-28 s",
+                                         stf_tau_ms=5000, slow_adapt_pool="x1", w_exc="1.035-1.29x"),
+         "facilitation 5 s + pool x3": A("1.035-1.29x: 1% kick 45-100%; merged: 7-23%, 0.3-2.1x (2.1x on 24 bursts), median "
+                                         "35-80 s", stf_tau_ms=5000, slow_adapt_pool="x3", w_exc="1.035-1.29x")},
+        ("F-group-screen", "F-slow-screen", "F-episodes")),
 )
 
 FINDINGS = (
@@ -1226,7 +1277,7 @@ FINDINGS = (
             "read replies on fs369's own stimulation sequence: trains of 38 pulses overstate them (reweighted 0.59-0.74 of reported)",
             ("F-second-look", "F-pretest-1")),
     Finding("rested-group-ignites", ("adapt_inc", "tau_adapt_ms", "stp_tau_rec_ms", "stp_u", "w_exc", "w_inh", "exc_ceiling", "inh_floor",
-                                     "gain_spread", "kick_inhibition"), "open",
+                                     "gain_spread", "kick_inhibition", "stf_tau_ms", "slow_adapt_pool"), "open",
             "a rested group fires as a whole (replies 4.8-23x after 5 s, real 1.25-2.06x): the group's own ignition as its store refills, "
             "not the pulsed neurons' store and not adaptation; the 800 pC gap is how many neurons the pulse fires; no untried setting caps "
             "it; release does not weaken a rested synapse in this model (efficacy / stp_u), so the settings that make a group burst on its "
@@ -1242,9 +1293,10 @@ FINDINGS = (
             "reply falls with the kick in all of them; slow NMDA-carried excitation, which gives real-shaped bursts, makes it worse "
             "(80-100% of kicks of every size; F-slow-screen): in this model what makes bursts slow and long also makes a rested group "
             "easier to set off, where real organoids have both slow, long bursts and rare ignition; real ignition is not gated by a "
-            "slow recovery but rises for 10-20 s after a burst (burst-episodes, F-readiness)",
+            "slow recovery but rises for 10-20 s after a burst (burst-episodes, F-readiness); facilitation of 2.5-10 s and a 30 s "
+            "adaptation pool leave 1% kicks going off 25-100% of the time (F-episode-screen)",
             ("F-pretest-2", "F-desk-check", "F-cap-search", "L-method-review", "L-mechanism-checks", "F-ignite", "F-ignite-timing",
-             "F-direct-share", "F-group-screen", "F-slow-screen", "F-readiness")),
+             "F-direct-share", "F-group-screen", "F-slow-screen", "F-readiness", "F-episode-screen")),
     Finding("fast-bursts", ("tau_exc_ms", "nmda_ratio", "tau_nmda_ms", "conduction_um_per_ms", "data"), "open",
             "the model's group ignites in one fast step and stops: its spontaneous bursts rise from 10% of the peak to the peak in "
             "10-20 ms, real organoids' in 65-80 ms (per organoid 10-335 ms, fs369 and TU Munich), real activity climbs for ~300 ms "
@@ -1256,7 +1308,7 @@ FINDINGS = (
             "conductance-based synapses, gives the real rate, length and slow climb (F-slow-screen: 125 ms, 760-970 ms) but "
             "not the hold after the peak, and it makes almost every kick set the group off",
             ("F-burst-rise", "F-pretest-1", "F-group-screen", "F-burst-spread", "F-slow-screen")),
-    Finding("burst-episodes", ("data", "stf_tau_ms", "stp_tau_rec_ms", "tau_adapt_ms"), "open",
+    Finding("burst-episodes", ("data", "stf_tau_ms", "stp_tau_rec_ms", "tau_adapt_ms", "slow_adapt_pool"), "open",
             "real organoids burst in episodes and are easier to set off right after a burst: spontaneous gaps median 8.5-8.7 s with "
             "a quarter under 4.5 s (CV 2.2-2.4), a pulse within 10 s of a burst sets the group off 1.1x as often as expected and "
             "after a long quiet 0.6-0.9x (raw 33-56% against 2-8.5%); the model's bursts are spread out (median gap 51 s, CV 0.93) "
@@ -1265,8 +1317,12 @@ FINDINGS = (
             "fast process that brings the next burst soon plus a slow fatigue that ends the episode and recovers over the silence "
             "(Tabak et al. 2000-2001, Masquelier and Deco 2013); the model has neither at seconds to tens of seconds; quiet "
             "recordings show it beyond 1-5 minute drift: the next burst within 10.5 s 1.3-1.7x as often as drift gives, then "
-            "0.4-0.85x at 20-80 s; episodes are short (median 1-2 bursts); fatigue tied to burst size only leans so in TU Munich",
-            ("F-readiness", "L-burst-episodes", "F-episodes")),
+            "0.4-0.85x at 20-80 s; episodes are short (median 1-2 bursts); fatigue tied to burst size only leans so in TU Munich; "
+            "in one group, facilitation of 2.5-10 s and a 30 s adaptation pool (alone or with facilitation 5 s) give no episodes: "
+            "facilitation re-ignites the group 60-120 ms after each piece, inside one burst, and the pool makes it slower to go off "
+            "again; merged into whole bursts the model's next burst within 10.5 s is mostly 0.2-0.9x the drift copies' "
+            "(F-episode-screen); count the group detector's sub-second gaps as one burst before comparing with real gaps",
+            ("F-readiness", "L-burst-episodes", "F-episodes", "F-episode-screen")),
     Finding("electrode-model", ("detect_at_um", "false_positive_hz", "data"), "open",
             "the model's electrode is not FinalSpark's detector: it counts every spike of ~30-37 neurons within 50 um plus 0.5 false "
             "spikes/s, with no dead time; FinalSpark thresholds at 6x the median noise SD and records a crossing within 3 ms of the last "
