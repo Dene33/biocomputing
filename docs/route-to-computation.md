@@ -1449,6 +1449,20 @@ above:
       its pulses came 40 s or more after a burst).
     - So real ignition looks gated by a slow state that a burst raises for 10–20 s (or by slow drift within a session, which this cannot tell apart). The model has no such state:
       facilitation lasts 629 ms, synapse recovery 0.3 s, adaptation 1.9 s.
+  - **What makes bursts come in episodes (5 December; reading, no run; the user's ask of 5 December, with their PDF and NeurIPS 2026).** Ledger record `L-burst-episodes`.
+    - Elsewhere, episodes need two things: a fast process that brings the next burst soon, and a slow fatigue that ends the episode and recovers during the silence. In the chick spinal
+      cord (Tabak et al. 2000, 2001) fast depression drives the cycles and a slow synaptic depression ends each episode; an episode's length tracks the silence before it, not the one after.
+      In cortical cultures without inhibition (Masquelier and Deco 2013) facilitation (1–3 s) strings network spikes into series and adaptation (2–8 s) ends them, leaving 20–30 s silences.
+      Superbursts of 4–12 bursts, minutes apart, appear in about half of young cultures (Wagenaar et al. 2006).
+    - In cultures, an evoked reply is weaker right after a burst, within about 0.5 s to a few seconds (Weihberger et al. 2011; Nieus et al. 2018); fs369's pulses, 10 s apart, can't see that window.
+    - So fs369's pattern reads as a positive process lasting seconds (augmentation lasts 5–10 s; the model's facilitation, 629 ms) plus a fatigue over tens of seconds (the model's slowest
+      process is 1.9 s), or as slow drift. Burst size against the gap before and after, and how consecutive gaps correlate, can tell them apart on the quiet stretches already held.
+    - Organoids: firing sequences locked to bursts appear in organoids, not dissociated cultures (van der Molen et al. 2025). On a 3Brain array, replies fall after the first of 10 pulses
+      30 s apart, and on day 7, after sessions on days 1–4, an organoid engages about 10% of the array against 93% for one stimulated for the first time (Nadimi et al. 2026, 3 organoids).
+    - NeurIPS 2026 (Zhou et al., Cortical Labs CL1): closed-loop grid-world learning over about 1,300 encodings; the top stimulation rate (40–60 Hz) mattered most; the best 1% rose from 0.39 to
+      0.53 agreement over 5 episodes (chance 0.33). No analysis of culture state or bursts, and no simulated culture.
+    - The user's PDF (Yang et al. 2024, Science): in mice, short population bursts (sharp-wave ripples) at reward replay recent trials, and sleep replays the same ones. In cultures, bursts are
+      reported to erase stimulus traces instead (Dranias et al. 2015, abstract). Either way, when bursts fall during a learning task matters, so the twin's burst timing has to be right.
   - **Refit with the grouped structure, step 4 (written on 3 December before its first seed and revised the same day after the second look, still before any seed; the user's decisions of 3 December: real
     charges, the settings below, the rate judged against fs369's range, a pause after 24 GPU-hours for a review).** `scripts/refit_grouped.py`. Base r059_04's size and wiring (12,519 neurons per organoid,
     radius 435 µm, 101 synapses per neuron, reach 255 µm), plasticity off.

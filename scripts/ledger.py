@@ -1065,6 +1065,41 @@ EXPERIMENTS = (
         "(seeds 0-3, 2,600 scored); gaps between spontaneous bursts from the quiet stretches (fs369 incl. the hour-309 session, TU "
         "Munich, the model's 10 quiet minutes)",
         {}, ("F-ignite", "F-burst-rise", "L-mechanism-checks")),
+    Exp("L-burst-episodes", "2026-12-05", "L",
+        "What makes networks burst in episodes and more readily set off soon after a burst, what slow processes and time scales are "
+        "proposed, and what do the user's PDF and NeurIPS 2026 add?", "info",
+        "elsewhere episodes come from a fast process that brings the next burst soon plus a slow fatigue that ends the episode and "
+        "recovers over the silence: chick spinal cord (Tabak et al. 2000, 2001): fast synaptic depression cycles within an episode "
+        "(0.1-2 Hz, episodes 5-90 s every 2-30 min), a slow depression falls through the episode, ends it and recovers between "
+        "episodes (slow synaptic depression fitted the blocker data better than slow excitability); episode length tracks the "
+        "silence before it, not the one after (onset random, end set by fatigue); evoked episodes lengthen with time since the last "
+        "(tau 81-219 s), single cycles within about 2 min; cortical cultures without inhibition (Masquelier and Deco 2013): network "
+        "spikes about 1 s apart in series, silences 20-30 s (CV about 0.5), from facilitation 1-3 s, depression 0.8-1.6 s and "
+        "adaptation 2-8 s that ends a series; superbursts of about 4-12 bursts minutes apart, at 7-11 days in vitro in about half of "
+        "cultures, rare later (Wagenaar et al. 2006); one or two fatigue time scales of hundreds of ms to a few s in cultures "
+        "(Gigante et al. 2015); a culture's evoked reply is weaker right after a burst (Weihberger et al. 2011: length rises and "
+        "saturates with the quiet before; Nieus et al. 2018: weaker within about 0.5 s), a window fs369's 10 s pulses cannot see; "
+        "augmentation decays in 5-10 s, post-tetanic potentiation over 30 s to minutes (Zucker and Regehr 2002); so fs369's pattern "
+        "(1.1x within 10 s, 0.6x at 20-40 s, back near 0.9x after 80 s; gaps a quarter under 4.5 s) reads as a positive process "
+        "lasting seconds (longer than the model's 629 ms facilitation) plus a fatigue over tens of seconds (the model's slowest is "
+        "1.9 s adaptation), or as slow drift; the gap-before against gap-after test and the serial correlation of gaps on the quiet "
+        "stretches can tell them apart; organoids: burst-locked firing sequences of backbone units in organoids and neonatal slices, "
+        "not in dissociated cultures, said to be preconfigured (van der Molen et al. 2025); replies to 10 pulses 30 s apart fall after "
+        "the first, and across days a fresh organoid engages about 93% of a 4,096-electrode array against about 10% after earlier "
+        "sessions (Nadimi et al. 2026, 3 organoids); NeurIPS 2026: Zhou et al. (Cortical Labs CL1, 60-electrode cultures) search "
+        "about 1,300 rate-coded encodings for a closed-loop grid-world, the top maximum rate 40-60 Hz mattered most, the best 1% "
+        "rise from 0.39 to 0.53 agreement over 5 episodes (chance 0.33), with no culture-state or burst analysis and no twin; the "
+        "user's PDF (Yang et al. 2024): in mice, population activity drifts from trial to trial and sharp-wave ripples (about 100 ms "
+        "population bursts) at reward replay recent trial blocks, which sleep ripples then replay (r 0.86); in cultures bursts are "
+        "reported to erase stimulus traces instead (Dranias et al. 2015, abstract)",
+        "", (),
+        "reading: Tabak et al. 2000 (PMC6772224) and 2001 (PMC6762295) in part; Masquelier and Deco 2013 (PLoS ONE 8:e75824), "
+        "Gigante et al. 2015 (PMC4641680), Wagenaar et al. 2006 (PMC1420316), Nieus et al. 2018 (PMC5882875), van der Molen et al. "
+        "2025 (PMC12912721, preprint PMC10793448) in part; Weihberger et al. 2011, Dranias et al. 2015 and Zucker and Regehr 2002 "
+        "from abstracts and search; arXiv 2605.13315 (NeurIPS 2026 per its comments), 2607.28068, 2607.16517; Yang et al. 2024 "
+        "(Science 383:1478, main text, the user's PDF); NeurIPS 2026 found through OpenReview search in part (the paper list "
+        "did not load), no other paper on culture or organoid activity found; the user's ask of 5 Dec; no run",
+        {}, ("F-readiness", "L-mechanism-checks")),
 )
 
 FINDINGS = (
@@ -1197,8 +1232,10 @@ FINDINGS = (
             "a quarter under 4.5 s (CV 2.2-2.4), a pulse within 10 s of a burst sets the group off 1.1x as often as expected and "
             "after a long quiet 0.6-0.9x (raw 33-56% against 2-8.5%); the model's bursts are spread out (median gap 51 s, CV 0.93) "
             "and its readiness ignores history; no slow recovery gates real ignition; a slow state raised by a burst for 10-20 s is "
-            "untested in the model (facilitation is 629 ms, recovery 0.3 s, adaptation 1.9 s)",
-            ("F-readiness",)),
+            "untested in the model (facilitation is 629 ms, recovery 0.3 s, adaptation 1.9 s); elsewhere episodes come from a "
+            "fast process that brings the next burst soon plus a slow fatigue that ends the episode and recovers over the silence "
+            "(Tabak et al. 2000-2001, Masquelier and Deco 2013); the model has neither at seconds to tens of seconds",
+            ("F-readiness", "L-burst-episodes")),
     Finding("electrode-model", ("detect_at_um", "false_positive_hz", "data"), "open",
             "the model's electrode is not FinalSpark's detector: it counts every spike of ~30-37 neurons within 50 um plus 0.5 false "
             "spikes/s, with no dead time; FinalSpark thresholds at 6x the median noise SD and records a crossing within 3 ms of the last "
