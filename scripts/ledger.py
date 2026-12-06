@@ -1180,6 +1180,68 @@ EXPERIMENTS = (
          "facilitation 5 s + pool x3": A("1.035-1.29x: 1% kick 45-100%; merged: 7-23%, 0.3-2.1x (2.1x on 24 bursts), median "
                                          "35-80 s", stf_tau_ms=5000, slow_adapt_pool="x3", w_exc="1.035-1.29x")},
         ("F-group-screen", "F-slow-screen", "F-episodes")),
+    Exp("F-silence", "2026-12-06", "F",
+        "After a real burst ends, is the next burst least likely at first and most likely a few seconds later (a refractory spell "
+        "then readiness), or most likely at once, and how does the model compare?", "info",
+        "neither a dip nor at once: with pieces under 0.5 s apart merged, the chance of a next burst stays at the drift copies' "
+        "level for the first 2 s of silence (fs369 1.40 and 0.95x, TU Munich 0.86 and 0.93x at 0.5-1 and 1-2 s, inside the copies' "
+        "2.5-97.5% range), rises at 2-3.5 s (1.19 and 1.47x) and peaks at 3.5-10.5 s (fs369 2.02 / 2.43 / 1.99x, TU Munich 2.24 / "
+        "2.34 / 1.83x at 3.5-5 / 5-7.5 / 7.5-10.5 s; copies' upper range 1.17-1.42); the rule calls both delayed (first bin <= 2/3 "
+        "of a peak at >= 1 s), and so does a 1 s merge; unmerged, a 0-0.5 s bin dominates (4.7 and 3.6x; 12.6% and 9.1% of "
+        "silences, pieces of one burst by the electrode detector or quick re-ignitions, which this cannot tell apart) and the rest "
+        "keeps the same shape (0.77-1.15x at 0.5-2 s, peak 2.1x at 5-7.5 s); 56% of real silences end within 10.5 s, 20% of the "
+        "model screen's; the model's merged bursts mostly do the opposite: in the screen's arms with >= 17 such silences the "
+        "chance at 0.5-3.5 s is 0-0.7x in 7 of 9 (mostly 0-0.3x at 1.17x and above), a refractory spell real organoids lack "
+        "(facilitation 5 and 10 s at 1.05x reach 1.0-1.5x at 1-3.5 s on 2-4 bursts a bin), and 0.5-1.9x at "
+        "7.5-10.5 s, above its copies only for facilitation 10 s at 1.3x (1.93x, upper 1.56); the 1x model has too few (41 "
+        "silences, 6 within 10.5 s); so real readiness rises a few seconds after a burst without a dip before it; a longer "
+        "adaptation (3-5 s) would deepen a dip real organoids do not show",
+        "", ("outputs/burst_readiness/silence.json",),
+        "no run: the quiet stretches of F-episodes (fs369 11 organoid stretches, 493 silences after merging; TU Munich 38 "
+        "recordings, 1,270), the 1x model's 10 quiet minutes (F-burst-rise, electrode detector) and the episode screen's stored "
+        "quiet bursts (F-episode-screen, group detector, 24 arms); silence = from a burst's end to the next start; the chance of a "
+        "burst by silence in bins 0.5-1 / 1-2 / 2-3.5 / 3.5-5 / 5-7.5 / 7.5-10.5 s against 200 drift copies per recording "
+        "(F-episodes' method, copies merged the same way); rule fixed before the reading: delayed if the highest bin with >= 5 "
+        "bursts starts at >= 1 s and the first bin is <= 2/3 of it, immediate if the first bin is highest, else flat; primary "
+        "merge 0.5 s, checks unmerged and 1 s; disclosed: the shares of real gaps under 0.5-5 s had been seen while reading "
+        "F-episode-screen, the chance by silence had not",
+        {}, ("F-episodes", "F-episode-screen")),
+    Exp("L-silence-reading", "2026-12-06", "L",
+        "What makes a network's next burst most likely a few seconds after the last one, without a quiet spell before it, and which "
+        "of the proposed mechanisms has our ledger already tried?", "info",
+        "no source explains the real shape (chance at the average level for 2 s after a burst, then 2-2.4x at 3.5-10.5 s, F-silence) "
+        "and no organoid study of burst intervals or recovery after a burst was found; what was read: in cortical cultures with "
+        "GABA-A transmission, network excitability recovers within tens of ms after a stimulus, without it abruptly after about 5 s, "
+        "with a network-wide refractory period after each stimulus and a slow GABA-dependent change of excitability over minutes "
+        "(Baltz and Voigt 2015, abstract), so the model's ~3.5 s of near silence after a burst looks like the cultures without "
+        "GABA-A; in cultures with GABA-A blocked, network spikes come in series about 1 s apart separated by tens of seconds (CV "
+        "~0.5), modelled with facilitation, a short depression and adaptation of 2-8 s, and fit by a Poisson process with a "
+        "refractory period (Masquelier and Deco 2013, abstract and text); after a 10-pulse 10 Hz burst in mouse cortex slices "
+        "excitatory currents recover within 4 s (85% at 3.8 s, 101% at 6.8 s) and inhibitory ones need more than 11 s (70.5% at 3.8 "
+        "and 11.8 s, 74% at 21.8 s), for disynaptic and for directly driven PV inhibition, but the net EPSP after an electrical "
+        "burst was unchanged and only selective GABAergic depression raised it (Lombardi et al. 2023); over trains of several "
+        "hundred spikes excitatory synapses depress much more than fast-spiking inhibitory ones (Galarreta and Hestrin 1998, "
+        "abstract); blocking GABA-A left burst intervals largely unchanged in mouse cortical cultures, which name Ih, INaP and IM "
+        "among the pacing currents (Gullo et al. 2010, first part); evoked bursts have absolute and relative refractory periods, "
+        "smaller at 1-30 s intervals (Maeda et al. 1995, abstract); mature cultures: ~0.5 s bursts, ~7 s silences (Teppola et al. "
+        "2019, introduction); models set the interval with depression recovering in 0.8 s (Gigante et al. 2015, event size tracks "
+        "the synapses' resources before it), 1.7 s plus a calcium-activated K current of 2.7 s and intrinsically bursting neurons "
+        "(French and Gruenstein 2006, ~6 s intervals, inhibition left out), or noise-driven escape with recovery 2.9 s (Zonca and "
+        "Holcman 2020, no data); against the ledger: facilitation of 1-3 s tried (2.5 s re-ignites inside a burst, "
+        "F-episode-screen); depression recovering in 0.8-3 s is the recovery-circle dead end; adaptation of 2-8 s never tried but "
+        "would lengthen the quiet spell real organoids lack; burst-starting neurons never modelled (weak, mixed support in "
+        "L-mechanism-checks); inhibitory synapses recovering more slowly than excitatory ones never tried (every neuron's synapses "
+        "share one store, 0.3 s), the only candidate with a measured time scale at the real peak, with the counter-evidence above; "
+        "GABA-B, Ih, INaP and IM are not in the model",
+        "", (),
+        "reading, no run (the user's ask of 6 Dec: literature plus the ledger, no guessing): Baltz and Voigt 2015 (PMC4505148, "
+        "abstract verified, body in part), Masquelier and Deco 2013 (PMC3795681, abstract verified, text in part), Lombardi et "
+        "al. 2023 (PMC10560857, abstract verified, results in part), Galarreta and Hestrin 1998 (abstract via Europe PMC), Gullo et "
+        "al. 2010 (Front Neural Circuits 4:11, first part), Teppola et al. 2019 (PMC6742722, in part), Gigante et al. 2015 "
+        "(PMC4641680, in part), French and Gruenstein 2006 (author PDF, read), Zonca and Holcman 2020 (arXiv 2010.06699, in part), "
+        "Maeda et al. 1995 (abstract only); not readable: Gritsun et al. 2011 (login), Weihberger et al. 2011 and 2013 (no open "
+        "text), Maeda et al. 1995 body",
+        {}, ("F-silence", "L-burst-episodes", "L-mechanism-checks")),
 )
 
 FINDINGS = (
@@ -1321,8 +1383,13 @@ FINDINGS = (
             "in one group, facilitation of 2.5-10 s and a 30 s adaptation pool (alone or with facilitation 5 s) give no episodes: "
             "facilitation re-ignites the group 60-120 ms after each piece, inside one burst, and the pool makes it slower to go off "
             "again; merged into whole bursts the model's next burst within 10.5 s is mostly 0.2-0.9x the drift copies' "
-            "(F-episode-screen); count the group detector's sub-second gaps as one burst before comparing with real gaps",
-            ("F-readiness", "L-burst-episodes", "F-episodes", "F-episode-screen")),
+            "(F-episode-screen); count the group detector's sub-second gaps as one burst before comparing with real gaps; "
+            "after a real burst ends the chance of the next stays at the drift level for 2 s and peaks at 2-2.4x 3.5-10.5 s "
+            "later, with no refractory dip, where the model's merged bursts are mostly followed by 3.5 s of near silence (F-silence); "
+            "no source explains that shape; cultures with GABA-A recover within tens of ms after a stimulus, without it after ~5 s; "
+            "inhibition recovers from a burst more slowly than excitation in cortex slices (>11 s against <4 s), untried in the "
+            "model, but the net EPSP there was unchanged (L-silence-reading)",
+            ("F-readiness", "L-burst-episodes", "F-episodes", "F-episode-screen", "F-silence", "L-silence-reading")),
     Finding("electrode-model", ("detect_at_um", "false_positive_hz", "data"), "open",
             "the model's electrode is not FinalSpark's detector: it counts every spike of ~30-37 neurons within 50 um plus 0.5 false "
             "spikes/s, with no dead time; FinalSpark thresholds at 6x the median noise SD and records a crossing within 3 ms of the last "

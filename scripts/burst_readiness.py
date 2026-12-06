@@ -22,6 +22,9 @@ READY = dict(since_edges_s=(0.0, 10.5, 20.5, 40.5, 80.5, np.inf), k_max=4, reply
              near_s=20.5, far_s=40.5, ratio_max=2 / 3, min_pulses=30)
 EPISODE = dict(sigma_s=150.0, grid_s=1.0, surrogates=200, seed=31, min_bursts=10, q_hi=97.5, alpha=0.05, short_s=10.5,
                episode_gap_s=20.5, min_episode=3, hazard_edges_s=(0.0, 10.5, 20.5, 40.5, 80.5, np.inf), sigma_check_s=(60.0,))
+SILENCE = dict(merge_s=0.5, edges_s=(0.5, 1.0, 2.0, 3.5, 5.0, 7.5, 10.5),
+               checks=((0.0, (0.0, 0.5, 1.0, 2.0, 3.5, 5.0, 7.5, 10.5)), (1.0, (1.0, 2.0, 3.5, 5.0, 7.5, 10.5))),
+               surrogates=200, seed=37, min_events=5, delayed_ratio=2 / 3, peak_from_s=1.0, q=(2.5, 97.5))
 _ERF = np.frompyfunc(math.erf, 1, 1)
 
 
@@ -171,6 +174,76 @@ def burst_record(t_ms: np.ndarray, ch: np.ndarray, dur_s: float) -> dict:
     en = np.array([y for _, y in b]) / 1000.0
     size = (np.searchsorted(t, en * 1000.0, "right") - np.searchsorted(t, st * 1000.0, "left")).astype(float)
     return {"st": st, "en": en, "size": size, "dur_s": float(dur_s)}
+
+
+def episode_record(w: dict, quiet_s: float) -> dict:
+    b = np.array(w["quiet_bursts"], float).reshape(-1, 3)
+    return {"st": b[:, 0] / 1000.0, "en": b[:, 1] / 1000.0, "size": b[:, 2], "dur_s": float(quiet_s)}
+
+
+def merge_record(rec: dict, silence_s: float) -> dict:
+    st = rec["st"]
+    if not silence_s or len(st) == 0:
+        return rec
+    head = np.flatnonzero(np.r_[True, st[1:] - rec["en"][:-1] >= silence_s])
+    return {"st": st[head], "en": np.maximum.reduceat(rec["en"], head), "size": np.add.reduceat(rec["size"], head),
+            "dur_s": rec["dur_s"]}
+
+
+def silence_hazard(recs: list[dict], edges) -> tuple:
+    edges = np.asarray(edges, float)
+    ev, risk = np.zeros(len(edges) - 1), np.zeros(len(edges) - 1)
+    for x in recs:
+        st, en = np.asarray(x["st"], float), np.asarray(x["en"], float)
+        if len(st) == 0:
+            continue
+        spans = np.r_[st[1:] - en[:-1], x["dur_s"] - en[-1]]
+        for i, g in enumerate(spans):
+            risk += np.clip(np.minimum(edges[1:], g) - edges[:-1], 0.0, None)
+            if i < len(st) - 1 and edges[0] <= g < edges[-1]:
+                ev[np.searchsorted(edges, g, "right") - 1] += 1
+    return ev, risk
+
+
+def silence_verdict(bins: list[dict], s=SILENCE) -> str:
+    ok = [b for b in bins if b["bursts"] >= s["min_events"] and b["ratio"] is not None]
+    if not ok:
+        return "too few"
+    peak = max(ok, key=lambda b: b["ratio"])
+    if peak is bins[0]:
+        return "immediate"
+    first = bins[0]["ratio"]
+    if peak["from"] >= s["peak_from_s"] and first is not None and first <= s["delayed_ratio"] * peak["ratio"]:
+        return "delayed"
+    return "flat"
+
+
+def silence_reading(recs: list[dict], src: int, merge_s: float, edges, s=SILENCE, e=EPISODE) -> dict:
+    recs = [merge_record(x, merge_s) for x in recs if len(x["st"]) >= 3]
+    if not recs:
+        return {"recordings": 0, "verdict": "too few"}
+    rng = np.random.default_rng([s["seed"], src, int(round(merge_s * 10))])
+    ev, risk = silence_hazard(recs, edges)
+    sev, srisk = [], []
+    for _ in range(s["surrogates"]):
+        cp = []
+        for x in recs:
+            a, z = drift_surrogate(x["st"], x["en"], x["dur_s"], rng, e)
+            cp.append(merge_record({"st": a, "en": z, "size": np.ones(len(a)), "dur_s": x["dur_s"]}, merge_s))
+        n, rk = silence_hazard(cp, edges)
+        sev.append(n)
+        srisk.append(rk)
+    sev, srisk = np.array(sev), np.array(srisk)
+    base = sev.sum(0) / srisk.sum(0)
+    each = np.divide(sev, srisk, out=np.full(sev.shape, np.nan), where=srisk > 0) / base
+    band = np.nanpercentile(each, s["q"], axis=0)
+    bins = [{"from": float(lo), "to": float(hi), "bursts": int(n), "risk_min": round(float(rk) / 60, 2),
+             "per_min": round(float(n / rk * 60), 3) if rk > 0 else None,
+             "ratio": round(float(n / rk / b0), 3) if rk > 0 and b0 > 0 else None,
+             "drift_band": [round(float(v), 3) for v in bd]}
+            for lo, hi, n, rk, b0, bd in zip(edges[:-1], edges[1:], ev, risk, base, band.T)]
+    return {"recordings": len(recs), "merge_s": merge_s, "silences": int(sum(len(x["st"]) - 1 for x in recs)), "bins": bins,
+            "verdict": silence_verdict(bins, s)}
 
 
 def episodes_of(rec: dict, gap_s: float) -> list[dict]:
@@ -334,6 +407,38 @@ def episodes_main(out: Path, npz: list[Path], quiet_s: float):
                       for k in recs}, indent=1, default=str), flush=True)
 
 
+def screen_quiet(paths: list[Path]) -> dict:
+    arms = {}
+    for p in paths:
+        r = json.loads(p.read_text())
+        if r["name"] != "episodes":
+            continue
+        for w in r["wells"]:
+            arms.setdefault(f"{w['part']}@{w['scale']}", []).append(episode_record(w, r["proto"]["quiet_s"]))
+    return dict(sorted(arms.items()))
+
+
+def silence_main(out: Path, npz: list[Path], quiet_s: float, s=SILENCE):
+    real = real_quiet()
+    res = {"silence": {k: (list(v) if isinstance(v, tuple) else v) for k, v in s.items()}}
+    res["real"] = {k: silence_reading(v, i, s["merge_s"], s["edges_s"]) for i, (k, v) in enumerate(real.items())}
+    res["real_checks"] = {str(m): {k: silence_reading(v, i, m, ed) for i, (k, v) in enumerate(real.items())} for m, ed in s["checks"]}
+    res["model_1x"] = silence_reading(model_quiet(npz, quiet_s), 9, s["merge_s"], s["edges_s"])
+    arms = screen_quiet(sorted((ROOT / "outputs/group_screen_episodes/jobs").glob("*.json")))
+    res["model_screen"] = {a: silence_reading(v, 10 + i, s["merge_s"], s["edges_s"]) for i, (a, v) in enumerate(arms.items())}
+    res["data"] = ("fs369 (FinalSpark, confidential, research use with citation): the quiet half hours before the 3 whole-array sweeps and "
+                   "the hour-309 session, 4 organoids each; TU Munich organoids recorded on FinalSpark's Neuroplatform, Zenodo "
+                   "10.5281/zenodo.22755004 (CC-BY 4.0); the model's burst_rise run (electrode detector) and the episode screen's "
+                   "quiet bursts (group detector)")
+    (out / "silence.json").write_text(json.dumps(res, indent=1, default=str))
+    show = lambda x: {"verdict": x["verdict"], "ratio": [b["ratio"] for b in x.get("bins", [])],  # noqa: E731
+                      "bursts": [b["bursts"] for b in x.get("bins", [])]}
+    print(json.dumps({"real": {k: show(v) for k, v in res["real"].items()},
+                      "real_checks": {m: {k: show(v) for k, v in c.items()} for m, c in res["real_checks"].items()},
+                      "model_1x": show(res["model_1x"]), "model_screen": {a: show(v) for a, v in res["model_screen"].items()}},
+                     indent=1), flush=True)
+
+
 def real_side(r=READY) -> dict:
     ev, orgs, sess = BR.fs369_data()
     rows, starts = [], []
@@ -402,6 +507,7 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--out", default="outputs/burst_readiness")
     ap.add_argument("--episodes", action="store_true")
+    ap.add_argument("--silence", action="store_true")
     a = ap.parse_args()
     out = Path(a.out)
     out.mkdir(parents=True, exist_ok=True)
@@ -416,6 +522,8 @@ def main():
         raise SystemExit(f"run burst_rise.py first: {missing}")
     if a.episodes:
         return episodes_main(out, npz, pz["quiet_s"])
+    if a.silence:
+        return silence_main(out, npz, pz["quiet_s"])
     ignite = sorted((ROOT / "outputs/refit_grouped/jobs").glob(f"ignite_{G.IGNITE_ARM}_*.json"))
     real = real_side()
     model = model_side(npz, pz["quiet_s"], rz["pause_s"])

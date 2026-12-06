@@ -1735,9 +1735,9 @@ def test_episode_screen_per_well_facilitation_slow_pool_and_scoring():
     x[1000:1060] = 30
     x[9000:9040] = 30
     assert GS.quiet_bursts(x, 1000) == [[1000, 1060, 1800], [9000, 9040, 1200]]
-    rec = GS.episode_record({"quiet_bursts": GS.quiet_bursts(x, 1000)}, 30.0)
+    rec = GS.BRD.episode_record({"quiet_bursts": GS.quiet_bursts(x, 1000)}, 30.0)
     assert rec["st"].tolist() == [1.0, 9.0] and rec["en"].tolist() == [1.06, 9.04] and rec["size"].tolist() == [1800.0, 1200.0]
-    assert GS.episode_record({"quiet_bursts": []}, 30.0)["st"].shape == (0,)
+    assert GS.BRD.episode_record({"quiet_bursts": []}, 30.0)["st"].shape == (0,)
     r = np.random.default_rng(3)
 
     def well(starts, part):
@@ -1755,9 +1755,9 @@ def test_episode_screen_per_well_facilitation_slow_pool_and_scoring():
     assert not fl["checks"]["beyond_drift"] and not fl["checks"]["early"] and not fl["passes"]
     pieces = {"st": np.array([1.0, 1.1, 5.0, 30.0]), "en": np.array([1.05, 1.2, 5.3, 30.5]), "size": np.array([1.0, 2.0, 3.0, 4.0]),
               "dur_s": 60.0}
-    m = GS.merge_record(pieces, 0.5)
+    m = GS.BRD.merge_record(pieces, 0.5)
     assert m["st"].tolist() == [1.0, 5.0, 30.0] and m["en"].tolist() == [1.2, 5.3, 30.5] and m["size"].tolist() == [3.0, 3.0, 4.0]
-    assert GS.merge_record(pieces, 0.0) is pieces
+    assert GS.BRD.merge_record(pieces, 0.0) is pieces
     split = [{"wells": [w | {"quiet_bursts": [q for b in w["quiet_bursts"] for q in ([b[0], b[0] + 40, 50], [b[0] + 140, b[0] + 300, 50])]}
                         for w in r["wells"]]} for r in rows]
     e60 = GS.BRD.EPISODE | {"surrogates": 60}
@@ -1765,7 +1765,7 @@ def test_episode_screen_per_well_facilitation_slow_pool_and_scoring():
     fixed = GS.episode_reading(split, 1200.0, e60, merge_s=0.5)["arms"]["facil_5s@1.0"]
     assert raw["median_gap_s"] == 0.14 and fixed["short_gaps"] == ep["short_gaps"] and fixed["hazard"] == ep["hazard"]
     assert fixed["passes"] and fixed["burst_ms"] == [300.0, 300.0, 300.0]
-    mr = GS.merged_readings(split, 1200.0, {"x": [GS.episode_record(w, 1200.0) for w in split[0]["wells"][:1]]}, (0.5,))
+    mr = GS.merged_readings(split, 1200.0, {"x": [GS.BRD.episode_record(w, 1200.0) for w in split[0]["wells"][:1]]}, (0.5,))
     assert mr["0.5"]["passing"] == ["facil_5s@1.0"] and mr["0.5"]["real"]["x"]["median_gap_s"] == 5.0
     assert GS.brief({"recordings": 0, "checks": {"bursts": False}}) == {"bursts": 0, "checks": {"bursts": False}, "passes": False}
     assert GS.episode_checks({"recordings_scored": 1}, 2) == {"bursts": False}
@@ -1805,6 +1805,39 @@ def test_burst_readiness_time_since_burst_and_observed_over_expected():
     assert nf["near_oe"] == 0.0 and nf["far_oe"] == round(4 / 3, 3) and nf["ratio"] == 0.0 and nf["slow_recovery"]
     i = RD.ibis([np.array([0.0, 5000.0, 30000.0]), np.array([1000.0])])
     assert i["n"] == 2 and i["share_under_10s"] == 0.5 and i["share_under_20s"] == 0.5
+
+
+def test_burst_silence_hazard_and_delayed_or_immediate_peak():
+    RD = load("burst_readiness")
+    rec = {"st": np.array([0.0, 3.0, 10.0]), "en": np.array([1.0, 4.0, 11.0]), "size": np.ones(3), "dur_s": 20.0}
+    ev, risk = RD.silence_hazard([rec], (0.5, 1.0, 2.0, 3.5))
+    assert ev.tolist() == [0.0, 0.0, 1.0] and risk.tolist() == [1.5, 3.0, 3.0]
+    b = lambda lo, n, q: {"from": lo, "bursts": n, "ratio": q}  # noqa: E731
+    assert RD.silence_verdict([b(0.5, 9, 0.5), b(1.0, 9, 1.0), b(2.0, 9, 2.0)]) == "delayed"
+    assert RD.silence_verdict([b(0.5, 9, 3.0), b(1.0, 9, 1.0), b(2.0, 9, 2.0)]) == "immediate"
+    assert RD.silence_verdict([b(0.5, 9, 1.8), b(1.0, 9, 1.0), b(2.0, 9, 2.0)]) == "flat"
+    assert RD.silence_verdict([b(0.5, 0, 0.0), b(1.0, 2, 5.0), b(2.0, 9, 2.0)]) == "delayed"
+    assert RD.silence_verdict([b(0.5, 1, None), b(1.0, 2, 1.0)]) == "too few"
+
+    def process(seed, lo, hi):
+        r = np.random.default_rng(seed)
+        st, t = [], 5.0
+        while t < 1790.0:
+            st.append(t)
+            t += 1.0 + (r.uniform(lo, hi) if r.random() < 0.6 else 10.0 + r.exponential(40.0))
+        st = np.array(st)
+        return {"st": st, "en": st + 1.0, "size": np.ones(len(st)), "dur_s": 1800.0}
+
+    s = RD.SILENCE | {"surrogates": 40}
+    late = RD.silence_reading([process(k, 2.0, 5.0) for k in range(4)], 0, 0.5, s["edges_s"], s)
+    soon = RD.silence_reading([process(10 + k, 0.5, 1.0) for k in range(4)], 1, 0.5, s["edges_s"], s)
+    assert late["verdict"] == "delayed" and soon["verdict"] == "immediate" and late["recordings"] == 4
+    assert late["bins"][0]["bursts"] == late["bins"][1]["bursts"] == 0 and late["bins"][2]["ratio"] > 2.0
+    assert all(len(x["drift_band"]) == 2 for x in late["bins"]) and late["bins"][2]["drift_band"][1] < late["bins"][2]["ratio"]
+    m = RD.merge_record(process(0, 0.1, 0.2), 0.5)
+    assert (m["st"][1:] - m["en"][:-1] >= 0.5).all()
+    assert RD.silence_reading([process(0, 2.0, 5.0) | {"st": np.zeros(2), "en": np.ones(2)}], 0, 0.5, s["edges_s"], s) == {
+        "recordings": 0, "verdict": "too few"}
 
 
 def test_burst_episodes_local_variation_drift_surrogate_and_size_against_gaps():

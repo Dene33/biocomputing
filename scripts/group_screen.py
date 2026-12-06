@@ -247,11 +247,6 @@ def quiet_bursts(quiet: np.ndarray, n_exc: int, b=BURST) -> list[list[int]]:
     return [[int(s), int(e), int(cq[e] - cq[s])] for s, e in pop_bursts(quiet, n_exc, b)]
 
 
-def episode_record(w: dict, quiet_s: float) -> dict:
-    b = np.array(w["quiet_bursts"], float).reshape(-1, 3)
-    return {"st": b[:, 0] / 1000.0, "en": b[:, 1] / 1000.0, "size": b[:, 2], "dur_s": float(quiet_s)}
-
-
 def episode_checks(x: dict, wells: int, g=EPI_GATE) -> dict:
     if x.get("recordings_scored", 0) < wells:
         return {"bursts": False}
@@ -262,15 +257,6 @@ def episode_checks(x: dict, wells: int, g=EPI_GATE) -> dict:
             "early": early is not None and early >= g["early_min"],
             "late": all(r is not None and r <= g["late_max"] for r in late),
             "median": g["median_s"][0] <= x["median_gap_s"] <= g["median_s"][1]}
-
-
-def merge_record(rec: dict, silence_s: float) -> dict:
-    st = rec["st"]
-    if not silence_s or len(st) == 0:
-        return rec
-    head = np.flatnonzero(np.r_[True, st[1:] - rec["en"][:-1] >= silence_s])
-    return {"st": st[head], "en": np.maximum.reduceat(rec["en"], head), "size": np.add.reduceat(rec["size"], head),
-            "dur_s": rec["dur_s"]}
 
 
 def scored(recs: list[dict], src: int, wells: int, e=BRD.EPISODE, g=EPI_GATE) -> dict:
@@ -287,7 +273,7 @@ def episode_reading(rows: list[dict], quiet_s: float, e=BRD.EPISODE, g=EPI_GATE,
     arms = {}
     for r in rows:
         for w in r["wells"]:
-            arms.setdefault(f"{w['part']}@{w['scale']}", []).append(merge_record(episode_record(w, quiet_s), merge_s))
+            arms.setdefault(f"{w['part']}@{w['scale']}", []).append(BRD.merge_record(BRD.episode_record(w, quiet_s), merge_s))
     out = {a: scored(arms[a], i, len(arms[a]), e, g) for i, a in enumerate(sorted(arms))}
     return {"arms": out, "passing": sorted(a for a, v in out.items() if v["passes"])}
 
@@ -303,7 +289,7 @@ def merged_readings(rows: list[dict], quiet_s: float, real: dict, cuts=MERGE_S) 
     out = {}
     for s in cuts:
         rd = episode_reading(rows, quiet_s, merge_s=s)
-        ref = {k: brief(scored([merge_record(r, s) for r in v], i, 1)) for i, (k, v) in enumerate(real.items())}
+        ref = {k: brief(scored([BRD.merge_record(r, s) for r in v], i, 1)) for i, (k, v) in enumerate(real.items())}
         out[str(s)] = {"real": ref, "arms": {a: brief(v) for a, v in rd["arms"].items()}, "passing": rd["passing"]}
     return out
 

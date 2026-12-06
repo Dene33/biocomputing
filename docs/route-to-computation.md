@@ -1488,6 +1488,27 @@ above:
     - So in this model facilitation lasting seconds acts inside a burst: once the 0.3 s store refills, it re-ignites the group within about 100 ms, making a 250–380 ms train (real merged
       bursts 690–1,410 ms), not a second burst seconds later. The slow pool makes the group slower to go off again after a burst and lengthens the gaps. Neither changes the strength the
       group needs to burst.
+  - **When the next burst comes after a burst ends (6 December; fs369, TU Munich and the stored model runs, no run; the user's yes of 6 December).** Ledger record `F-silence`;
+    `scripts/burst_readiness.py --silence`; results in `outputs/burst_readiness/silence.json`. The chance of a burst by silence since the last one ended, in steps from 0.5 to 10.5 s, against
+    F-episodes' drift copies, with pieces under 0.5 s apart merged. Rule fixed before the reading: delayed if the chance peaks at 1 s or later and the first step is at most 2/3 of the peak.
+    - Real: delayed, but with no dip. For the first 2 s the chance stays at the copies' level (0.86–1.4×); it rises at 2–3.5 s (1.2–1.5×) and peaks at 3.5–10.5 s (2.0–2.4×; the copies'
+      range reaches at most 1.4×). The same with a 1 s merge. Unmerged, a 0–0.5 s step of pieces dominates (3.6–4.7×) and the rest keeps the same shape.
+    - Model: mostly the opposite. After its merged bursts the chance is 0–0.7× for the first 3.5 s in 7 of 9 arms with enough bursts: a refractory spell that real organoids lack. Only
+      facilitation 10 s at 1.3× rises above its copies, at 7.5–10.5 s.
+    - So real readiness rises a few seconds after a burst without a dip before it. A longer adaptation (3–5 s), proposed before this check, would deepen a dip that real organoids don't
+      show, so it is dropped.
+  - **What makes the next burst likeliest a few seconds later: reading and ledger (6 December; no run; the user's ask of 6 December).** Ledger record `L-silence-reading`.
+    - No source explains the real shape, and no organoid study of burst intervals or recovery after a burst was found. Not readable: Gritsun et al. 2011, Weihberger et al. 2011 and 2013,
+      the body of Maeda et al. 1995.
+    - Cortical cultures with GABA-A transmission recover their excitability within tens of ms after a stimulus; without it, only after about 5 s (Baltz and Voigt 2015). The model's ~3.5 s
+      of near silence after a burst resembles the cultures without GABA-A.
+    - In cortex slices, after a 10-pulse burst, excitatory currents recover within 4 s and inhibitory ones need more than 11 s (Lombardi et al. 2023). That leaves a window at the real
+      peak's time, but in the same study the net response after a burst was unchanged; over long trains excitatory synapses depress more than inhibitory ones (Galarreta and Hestrin 1998).
+    - With GABA-A blocked, cultures fire network spikes about 1 s apart in series, separated by tens of seconds, modelled with facilitation, depression and 2–8 s adaptation (Masquelier and
+      Deco 2013). Models elsewhere use depression recovering in 0.8–2.9 s, a 2.7 s calcium-activated current or burst-starting neurons.
+    - Against the ledger: facilitation of 1–3 s was tried (it re-ignites inside a burst); depression recovering in 0.8–3 s is the recovery-circle dead end; adaptation of 2–8 s would lengthen
+      a quiet spell real organoids lack; burst-starting neurons were never modelled (weak support in our data); inhibitory synapses recovering more slowly than excitatory ones were never
+      tried (all synapses share one 0.3 s store), the only candidate with a measured time scale at the real peak, with the counter-evidence above.
   - **Refit with the grouped structure, step 4 (written on 3 December before its first seed and revised the same day after the second look, still before any seed; the user's decisions of 3 December: real
     charges, the settings below, the rate judged against fs369's range, a pause after 24 GPU-hours for a review).** `scripts/refit_grouped.py`. Base r059_04's size and wiring (12,519 neurons per organoid,
     radius 435 µm, 101 synapses per neuron, reach 255 µm), plasticity off.
