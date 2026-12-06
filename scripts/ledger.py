@@ -1242,6 +1242,37 @@ EXPERIMENTS = (
         "Maeda et al. 1995 (abstract only); not readable: Gritsun et al. 2011 (login), Weihberger et al. 2011 and 2013 (no open "
         "text), Maeda et al. 1995 body",
         {}, ("F-silence", "L-burst-episodes", "L-mechanism-checks")),
+    Exp("F-trace", "2026-12-06", "F",
+        "What keeps the model's group nearly silent for ~3.5 s after a burst: its synapse store, adaptation, facilitation or "
+        "inhibition?", "info",
+        "timing points at the excitatory cells' own adaptation: in all three settings it is the only quantity that makes the group "
+        "harder to set off and is still held at 2 s (1.0-1.5 at the burst's end, ~0 at rest, 90% gone after 4.4-4.5 s, as its "
+        "1.9 s decay predicts), with the excitatory cells' mean voltage (1.4-1.8 mV below rest at the end, back after 3.6-4.2 s); "
+        "the inhibitory synapses' facilitation also holds with facilitation 5 s (9.2 s) but is back in 1.3 s in the control, "
+        "which is just as quiet; the synapse store is back after 0.7 s (98-99% at 1 s), neither held nor ruled out by the rule; "
+        "inhibition is the opposite of a holder: the inhibitory input to excitatory cells falls to 3-8% of its resting level by "
+        "0.5 s and climbs back over 4-5 s (half at 3-3.5 s), because the inhibitory cells adapt too (back after 4.0-4.1 s) and "
+        "fire at 2-58% of their resting rate 0.5-3.5 s after the burst; excitatory and NMDA input are back within 0.1-0.3 s; "
+        "excitatory cells hardly fire between bursts at any time (0-0.1 spikes a second in the whole group at rest, none in the "
+        "10 s after a burst), so what a burst changes is how far below threshold they sit; 1 of 27, 1 of 38 and 4 of 42 silences "
+        "were under 3.5 s; so the model's quiet spell lines up with its excitatory cells' 1.9 s adaptation, which outlasts the "
+        "drop in inhibition; timing, not cause",
+        "", ("outputs/group_screen_trace/trace.json",),
+        "the F-group-screen group (4,173 neurons, 3,338 excitatory, the 1x model, plasticity off), three wells side by side: "
+        "control at 1.1x and 1.15x, facilitation 5 s (F-episode-screen's part) at 1.169x; seed 0, 3 min warm-up, 15 quiet min; "
+        "every 10 ms the mean adaptation, synapse store and facilitation of excitatory and of inhibitory cells, and the "
+        "excitatory, inhibitory and NMDA input and voltage of excitatory cells; bursts by the group's detector with pieces under "
+        "0.5 s apart merged (F-silence's cut); averaged over the 10 s after each burst's end, each cut at the next start, in 0.1 s "
+        "steps; rest = samples >= 10 s after a burst and >= 2 s before the next; rule fixed before the run: a candidate moves the "
+        "way that makes the group harder to set off and takes >= 2 s to come 90% of the way back to rest, ruled out if back "
+        "within 0.5 s or moving the other way; timing, not cause; a 2 min check through the reading before the run (not kept); "
+        "24.5 min on one GPU",
+        {"control 1.1x": A("27 bursts scored; excitatory adaptation 4.4 s, voltage 3.6 s; store 0.7 s; inhibitory input 0.1 s, "
+                           "then below rest", w_exc="1.1x"),
+         "control 1.15x": A("38; 4.5 s, 4.2 s; 0.7 s; 0.1 s, then below rest", w_exc="1.15x"),
+         "facilitation 5 s": A("43; 4.5 s, 4.1 s, inhibitory facilitation 9.2 s; 0.7 s; 0.1 s, then below rest",
+                               stf_tau_ms=5000, w_exc="1.169x")},
+        ("F-episode-screen", "F-silence", "L-silence-reading")),
 )
 
 FINDINGS = (
@@ -1388,8 +1419,11 @@ FINDINGS = (
             "later, with no refractory dip, where the model's merged bursts are mostly followed by 3.5 s of near silence (F-silence); "
             "no source explains that shape; cultures with GABA-A recover within tens of ms after a stimulus, without it after ~5 s; "
             "inhibition recovers from a burst more slowly than excitation in cortex slices (>11 s against <4 s), untried in the "
-            "model, but the net EPSP there was unchanged (L-silence-reading)",
-            ("F-readiness", "L-burst-episodes", "F-episodes", "F-episode-screen", "F-silence", "L-silence-reading")),
+            "model, but the net EPSP there was unchanged (L-silence-reading); in the model's group that quiet spell lines up with "
+            "the excitatory cells' own 1.9 s adaptation (90% gone after 4.4-4.5 s), not with inhibition, which falls below its "
+            "resting level for 4-5 s after a burst because the inhibitory cells adapt too, nor with the store (back in 0.7 s; "
+            "F-trace, timing, not cause)",
+            ("F-readiness", "L-burst-episodes", "F-episodes", "F-episode-screen", "F-silence", "L-silence-reading", "F-trace")),
     Finding("electrode-model", ("detect_at_um", "false_positive_hz", "data"), "open",
             "the model's electrode is not FinalSpark's detector: it counts every spike of ~30-37 neurons within 50 um plus 0.5 false "
             "spikes/s, with no dead time; FinalSpark thresholds at 6x the median noise SD and records a crossing within 3 ms of the last "

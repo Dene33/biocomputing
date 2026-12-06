@@ -1509,6 +1509,19 @@ above:
     - Against the ledger: facilitation of 1–3 s was tried (it re-ignites inside a burst); depression recovering in 0.8–3 s is the recovery-circle dead end; adaptation of 2–8 s would lengthen
       a quiet spell real organoids lack; burst-starting neurons were never modelled (weak support in our data); inhibitory synapses recovering more slowly than excitatory ones were never
       tried (all synapses share one 0.3 s store), the only candidate with a measured time scale at the real peak, with the counter-evidence above.
+  - **What holds the model's group quiet after a burst (6 December; one traced run; the user's "run" of 6 December).** Ledger record `F-trace`; `scripts/group_screen.py --trace`;
+    results in `outputs/group_screen_trace/trace.json`.
+    - Setup: the one-part screen's group, three settings side by side: the control at 1.1× and 1.15×, facilitation 5 s at 1.169×; 3 minutes' warm-up, 15 quiet minutes, seed 0. Every 10 ms:
+      adaptation, synapse store and facilitation of excitatory and of inhibitory cells; the excitatory, inhibitory and NMDA input to excitatory cells and their mean voltage. Averaged over
+      the 10 s after each merged burst (pieces under 0.5 s apart), each cut at the next burst; 27–43 bursts per setting. Rule fixed before the run: a candidate moves the way that makes
+      the group harder to set off and takes 2 s or more to come 90% of the way back to rest; ruled out if back within 0.5 s or moving the other way. It reads timing, not cause.
+    - Candidate in every setting: the excitatory cells' adaptation, 90% gone after 4.4–4.5 s (as its 1.9 s decay predicts), and with it their mean voltage, 1.4–1.8 mV below rest at the
+      burst's end and back after 3.6–4.2 s. With facilitation 5 s, the inhibitory synapses' facilitation also holds (9.2 s); in the control it is back in 1.3 s, and the control is just as quiet.
+    - Not holding it: the synapse store is back after 0.7 s. Inhibition is the opposite of a holder: the inhibitory input to excitatory cells falls to 3–8% of its resting level by 0.5 s and
+      climbs back over 4–5 s, because the inhibitory cells adapt too and fire at 2–58% of their resting rate 0.5–3.5 s after the burst. Excitatory and NMDA input are back within 0.3 s.
+    - Excitatory cells hardly fire between bursts at any time (0–0.1 spikes a second in the whole group at rest, none in the 10 s after a burst). What a burst changes is how far below
+      threshold they sit.
+    - So the model's quiet spell lines up with its excitatory cells' own 1.9 s adaptation, which outlasts the drop in inhibition. Whether changing it changes the silence needs its own run.
   - **Refit with the grouped structure, step 4 (written on 3 December before its first seed and revised the same day after the second look, still before any seed; the user's decisions of 3 December: real
     charges, the settings below, the rate judged against fs369's range, a pause after 24 GPU-hours for a review).** `scripts/refit_grouped.py`. Base r059_04's size and wiring (12,519 neurons per organoid,
     radius 435 µm, 101 synapses per neuron, reach 255 µm), plasticity off.

@@ -1807,6 +1807,52 @@ def test_burst_readiness_time_since_burst_and_observed_over_expected():
     assert i["n"] == 2 and i["share_under_10s"] == 0.5 and i["share_under_20s"] == 0.5
 
 
+def test_post_burst_trace_samples_and_recovery_times():
+    import dataclasses
+
+    import torch
+
+    GS = load("group_screen")
+    cfg = dataclasses.replace(GS.group_config(GS.base_params(), 0, 2, True), device="cpu")
+    c = GS.Group(cfg)
+    c.set_parts([{}, {"stf_ms": 5000.0}], [1.3, 1.3])
+    for _ in range(200):
+        c.substep()
+    n, ne = c.n_per_well, c.n_exc
+    got = GS.sample(c)
+    assert got.shape == (2, len(GS.TRACE_VARS))
+    for w in range(2):
+        e, i = slice(w * n, w * n + ne), slice(w * n + ne, (w + 1) * n)
+        want = [c.i_adapt[e], c.i_adapt[i], c.stp_x[e], c.stp_x[i], c.stp_uf[e], c.stp_uf[i], c.i_exc[e], c.i_inh[e], c.i_nmda[e],
+                c.v[e]]
+        assert torch.allclose(got[w], torch.stack([x.mean() for x in want]))
+    quiet_s = 300.0
+    ce = np.zeros(int(quiet_s * 1000), int)
+    pieces = [(t, t + 0.06) for t in np.arange(20.0, 300.0, 30.0)] + [(52.0, 52.06), (110.26, 110.32)]
+    for a, z in pieces:
+        ce[int(round(a * 1000)):int(round(z * 1000))] = 30
+    ends = np.sort([z for _, z in pieces])
+    ts = (np.arange(int(quiet_s * 100)) + 1) * 0.01
+    last = ends[np.clip(np.searchsorted(ends, ts, side="right") - 1, 0, None)]
+    since = np.where(ts >= ends[0], ts - last, 1e3)
+    st = np.zeros((len(ts), len(GS.TRACE_VARS)))
+    st[:, 0] = 1.0 + 2.0 * np.exp(-since / 1.0)
+    st[:, 1] = 0.5
+    st[:, 2] = 1.0 - 0.5 * np.exp(-since / 8.0)
+    st[:, 3] = 0.8 + 0.4 * np.exp(-since / 0.1)
+    r = GS.post_burst(ce, np.zeros_like(ce), st, 1000, quiet_s)
+    assert r["bursts"] == 11 and r["scored"] == 10 and r["silences"] == 10 and r["silences_under_3_5_s"] == 1
+    v = r["vars"]
+    assert abs(v["adapt_e"]["recovery_s"] - np.log(10)) <= 0.15 and v["adapt_e"]["lowers"] and v["adapt_e"]["holder"]
+    assert abs(v["adapt_e"]["rested"] - 1.0) < 1e-3
+    assert v["adapt_i"]["recovery_s"] is None and not v["adapt_i"]["lowers"] and v["adapt_i"]["ruled_out"]
+    assert v["store_e"]["recovery_s"] is None and v["store_e"]["lowers"] and v["store_e"]["holder"]
+    assert v["store_i"]["recovery_s"] <= 0.5 and v["store_i"]["ruled_out"] and not v["store_i"]["holder"]
+    assert r["holders"] == ["adapt_e", "store_e"] and r["rested_e_per_s"] == 0.0 and max(r["e_spikes_per_s"]) == 0.0
+    assert GS.post_burst(np.zeros_like(ce), np.zeros_like(ce), st, 1000, quiet_s) == {
+        "bursts": 0, "scored": 0, "rested_samples": 3000, "silences_under_3_5_s": 0, "silences": 0}
+
+
 def test_burst_silence_hazard_and_delayed_or_immediate_peak():
     RD = load("burst_readiness")
     rec = {"st": np.array([0.0, 3.0, 10.0]), "en": np.array([1.0, 4.0, 11.0]), "size": np.ones(3), "dur_s": 20.0}

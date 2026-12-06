@@ -76,6 +76,13 @@ EPI_PROTO = PROTO | dict(warm_s=180.0, quiet_s=1200.0, shape=True, episodes=True
 EPI_GATE = dict(short=(0.45, 0.70), early_bin=(0.0, 10.5), early_min=1.3, late_bins=((20.5, 40.5), (40.5, 80.5)), late_max=0.85,
                 median_s=(4.5, 20.5))
 MERGE_S = (0.3, 0.5, 1.0, 2.0)
+TRACE_ARMS = (("control", {}, 1.1), ("control", {}, 1.15), ("facil_5s", {"stf_ms": 5000.0}, 1.169))
+TRACE = dict(seed=0, warm_s=180.0, quiet_s=900.0, sample_ms=10, merge_s=0.5, after_s=10.0, step_s=0.1, rested_after_s=10.0,
+             rested_before_s=2.0, recover=0.9, holder_min_s=2.0, ruled_out_s=0.5)
+SMOKE_TRACE = dict(warm_s=1.0, quiet_s=5.0)
+TRACE_VARS = ("adapt_e", "adapt_i", "store_e", "store_i", "facil_e", "facil_i", "exc_in_e", "inh_in_e", "nmda_in_e", "v_e")
+LOWERS = {"adapt_e": 1, "adapt_i": -1, "store_e": -1, "store_i": 1, "facil_e": -1, "facil_i": 1, "exc_in_e": -1, "inh_in_e": 1,
+          "nmda_in_e": -1, "v_e": -1}
 
 
 class Group(OrganoidCulture):
@@ -225,6 +232,86 @@ def run_phase(c: Group, ms: float, g, stem: str, phase: str, kicks: list | None 
                 g.check(bool(torch.isfinite(c.v).all()), "culture.v has NaN/Inf")
                 g.beat(s, steps, phase=phase)
     return buf.view(-1, per_ms, c.cfg.wells).sum(1).cpu().numpy()
+
+
+def sample(c: Group) -> torch.Tensor:
+    w, n, ne = c.cfg.wells, c.n_per_well, c.n_exc
+    e = lambda x: x.view(w, n)[:, :ne].mean(1)  # noqa: E731
+    i = lambda x: x.view(w, n)[:, ne:].mean(1)  # noqa: E731
+    return torch.stack([e(c.i_adapt), i(c.i_adapt), e(c.stp_x), i(c.stp_x), e(c.stp_uf), i(c.stp_uf), e(c.i_exc), e(c.i_inh),
+                        e(c.i_nmda), e(c.v)], 1)
+
+
+def trace_phase(c: Group, ms: float, g, stem: str, t=TRACE) -> tuple:
+    steps = int(round(ms / c.cfg.dt_ms))
+    per_ms, per_s = int(round(1.0 / c.cfg.dt_ms)), int(round(t["sample_ms"] / c.cfg.dt_ms))
+    w, n, ne = c.cfg.wells, c.n_per_well, c.n_exc
+    ce = torch.zeros(steps, w, dtype=torch.int32, device=c.device)
+    ci = torch.zeros(steps, w, dtype=torch.int32, device=c.device)
+    st = torch.zeros(steps // per_s, w, len(TRACE_VARS), device=c.device)
+    for s_ in range(steps):
+        sp = c.substep().view(w, n)
+        ce[s_], ci[s_] = sp[:, :ne].sum(1), sp[:, ne:].sum(1)
+        if (s_ + 1) % per_s == 0:
+            st[s_ // per_s] = sample(c)
+        if s_ % 2000 == 0:
+            if clv.stop_requested():
+                raise clv.Stopped(f"{stem} in trace at step {s_}/{steps}")
+            if g.due():
+                g.check(bool(torch.isfinite(c.v).all()), "culture.v has NaN/Inf")
+                g.beat(s_, steps, phase="trace")
+    return (ce.view(-1, per_ms, w).sum(1).cpu().numpy(), ci.view(-1, per_ms, w).sum(1).cpu().numpy(), st.cpu().numpy())
+
+
+def recovery_s(traj: np.ndarray, rested: float, step_s: float, frac: float) -> float | None:
+    dev = traj - rested
+    if not np.isfinite(dev[0]) or dev[0] == 0:
+        return None
+    left = np.flatnonzero(np.isfinite(dev) & (dev / dev[0] <= 1.0 - frac))
+    return round(float(left[0] * step_s), 2) if len(left) else None
+
+
+def post_burst(ce_ms: np.ndarray, ci_ms: np.ndarray, st: np.ndarray, n_exc: int, quiet_s: float, t=TRACE) -> dict:
+    rec = BRD.merge_record(BRD.episode_record({"quiet_bursts": quiet_bursts(ce_ms, n_exc)}, quiet_s), t["merge_s"])
+    k = int(round(t["step_s"] * 1000 / t["sample_ms"]))
+    m = st.shape[0] // k
+    sv = st[: m * k].reshape(m, k, -1).mean(1)
+    pe = ce_ms[: m * k * t["sample_ms"]].reshape(m, -1).sum(1) / t["step_s"]
+    pi = ci_ms[: m * k * t["sample_ms"]].reshape(m, -1).sum(1) / t["step_s"]
+    tt = (np.arange(m) + 0.5) * t["step_s"]
+    st_, en_ = rec["st"], rec["en"]
+    calm = np.ones(m, bool)
+    for a, z in zip(st_, en_):
+        calm &= ~((tt > a - t["rested_before_s"]) & (tt < z + t["rested_after_s"]))
+    h = int(round(t["after_s"] / t["step_s"]))
+    rows, re_, ri_ = [], [], []
+    for j, z in enumerate(en_):
+        i0 = int(np.ceil(z / t["step_s"]))
+        if i0 + h > m:
+            break
+        stop = int(np.floor(st_[j + 1] / t["step_s"])) if j + 1 < len(st_) else m
+        mask = np.arange(i0, i0 + h) < stop
+        rows.append(np.where(mask[:, None], sv[i0:i0 + h], np.nan))
+        re_.append(np.where(mask, pe[i0:i0 + h], np.nan))
+        ri_.append(np.where(mask, pi[i0:i0 + h], np.nan))
+    out = {"bursts": int(len(st_)), "scored": len(rows), "rested_samples": int(calm.sum()),
+           "silences_under_3_5_s": int(np.sum(st_[1:] - en_[:-1] < 3.5)), "silences": int(max(len(st_) - 1, 0))}
+    if not rows or not calm.any():
+        return out
+    traj = np.nanmean(np.stack(rows), 0)
+    rested = sv[calm].mean(0)
+    v = {}
+    for q, name in enumerate(TRACE_VARS):
+        r = recovery_s(traj[:, q], float(rested[q]), t["step_s"], t["recover"])
+        lowers = bool(np.sign(traj[0, q] - rested[q]) == LOWERS[name])
+        v[name] = {"rested": round(float(rested[q]), 4), "at_end": round(float(traj[0, q]), 4), "recovery_s": r, "lowers": lowers,
+                   "holder": bool(lowers and (r is None or r >= t["holder_min_s"])),
+                   "ruled_out": bool(not lowers or (r is not None and r <= t["ruled_out_s"])),
+                   "trace": [round(float(x), 4) for x in traj[::5, q]]}
+    rate = lambda x: [round(float(y), 1) for y in np.nanmean(np.stack(x), 0)[::5]]  # noqa: E731
+    return out | {"vars": v, "e_spikes_per_s": rate(re_), "i_spikes_per_s": rate(ri_),
+                  "rested_e_per_s": round(float(pe[calm].mean()), 1), "rested_i_per_s": round(float(pi[calm].mean()), 1),
+                  "holders": [q for q in TRACE_VARS if v[q]["holder"]]}
 
 
 def pop_bursts(counts_ms: np.ndarray, n_exc: int, b=BURST) -> list[tuple[int, int]]:
@@ -496,6 +583,31 @@ def episodes(out: Path, params: dict, workers: int, smoke: bool, score_only: boo
             "merged": merged_readings(rows, pz["quiet_s"], BRD.real_quiet()) if rows else {}}
 
 
+def trace_main(out: Path, params: dict, smoke: bool, score_only: bool, t=TRACE) -> dict:
+    tz = t | SMOKE_TRACE if smoke else dict(t)
+    arms = TRACE_ARMS[:1] if smoke else TRACE_ARMS
+    g, t_wall = Guard("trace", out), time.time()
+    stem = job_key("trace", {"params": params, "trace": tz, "arms": arms, "smoke": smoke})
+    raw = out / "raw.npz"
+    if score_only:
+        z = np.load(raw)
+        if str(z["stem"]) != stem:
+            raise SystemExit(f"{raw} is from other settings")
+        ce, ci, st, n, ne = z["ce"], z["ci"], z["st"], int(z["n"]), int(z["ne"])
+    else:
+        c = Group(group_config(params, tz["seed"], len(arms), smoke))
+        c.set_parts([a for _, a, _ in arms], [s_ for _, _, s_ in arms])
+        run_phase(c, tz["warm_s"] * 1000, g, stem, "warm")
+        ce, ci, st = trace_phase(c, tz["quiet_s"] * 1000, g, stem, tz)
+        n, ne = c.n_per_well, c.n_exc
+        np.savez_compressed(raw, ce=ce, ci=ci, st=st, n=n, ne=ne, stem=stem)
+    wells = [{"part": p, "scale": s_} | post_burst(ce[:, w], ci[:, w], st[:, w], ne, tz["quiet_s"], tz)
+             for w, (p, _, s_) in enumerate(arms)]
+    g.beat(1, 1, force=True)
+    return {"trace": tz, "arms": arms, "vars": TRACE_VARS, "lowers": LOWERS, "params": params, "n_per_group": n,
+            "n_exc": ne, "wells": wells, "wall_s": round(time.time() - t_wall, 1)}
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--out")
@@ -504,13 +616,14 @@ def main():
     ap.add_argument("--score-only", action="store_true")
     ap.add_argument("--slow", action="store_true")
     ap.add_argument("--episodes", action="store_true")
+    ap.add_argument("--trace", action="store_true")
     a = ap.parse_args()
     import faulthandler
 
     faulthandler.register(signal.SIGUSR1)
     torch.set_num_threads(4)
-    base = Path(a.out or ("outputs/group_screen_episodes" if a.episodes else "outputs/group_screen_slow" if a.slow
-                          else "outputs/group_screen"))
+    base = Path(a.out or ("outputs/group_screen_trace" if a.trace else "outputs/group_screen_episodes" if a.episodes
+                          else "outputs/group_screen_slow" if a.slow else "outputs/group_screen"))
     out = base / "smoke" if a.smoke else base
     if a.smoke and not a.score_only:
         shutil.rmtree(out, ignore_errors=True)
@@ -518,6 +631,14 @@ def main():
     params = base_params()
     print(json.dumps({"start": time.strftime("%Y-%m-%d %H:%M:%S"), "smoke": a.smoke, "workers": a.workers, "slow": a.slow,
                       "episodes": a.episodes}), flush=True)
+    if a.trace:
+        res = trace_main(out, params, a.smoke, a.score_only)
+        (out / "trace.json").write_text(json.dumps(res, indent=1, default=str))
+        print(json.dumps([{k: w.get(k) for k in ("part", "scale", "bursts", "scored", "silences", "silences_under_3_5_s",
+                                                  "holders", "rested_e_per_s", "rested_i_per_s")}
+                          | {"recovery_s": {q: v["recovery_s"] for q, v in w.get("vars", {}).items()}} for w in res["wells"]],
+                         indent=1), flush=True)
+        return
     if a.episodes:
         res = episodes(out, params, a.workers, a.smoke, a.score_only)
         (out / "episode_screen.json").write_text(json.dumps(res, indent=1, default=str))
