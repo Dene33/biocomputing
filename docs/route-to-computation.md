@@ -1581,6 +1581,30 @@ above:
     - Shown, not scored: the 66 stored arms and F-ignite (measured while running, no raw spikes kept) and the one-group screens (neuron detector, kicks to random cells). On the
       model's own sweep the rule moves pulse replies by at most 2.5 points, so F-ignite's verdicts stand until they are re-measured.
     - Under the user's rule the 1x model still fails on quiet rows alone: burst length, join time and firing inside a burst.
+  - **Locality screen (written on 7 December before its first seed; the user's "do the locality screen" of 7 December).** Ledger record `F-locality`;
+    `scripts/locality_screen.py`; results in `outputs/locality_screen/locality.json`.
+    - Question: do shorter connections inside each closed group slow the spread and lengthen bursts (the four shape rows) while the rest of the card holds?
+    - Evidence: real bursts reach a neighbour 200 µm away in 81–92 ms, the model's in 34 ms, and conduction is not the cause (F-burst-spread). Shorter reach was tried once,
+      before closed groups and the axon pulse (F-structure-1: 60 and 120 µm), and judged only on groups, replies, wires and calm; rate and bursts per minute stayed within 1.2× of
+      the base, burst length 364 and 407 ms against 406. Join time, build-up, firing inside a burst and pulses were never measured.
+    - Arms, on the 1x model (r059_04, 3 closed groups, axon pulse, recovery 0.3 s), seeds 0 and 1 (8 organoids each): control (reach 255 µm); reach 100 µm; reach 60 µm;
+      excitation 100 µm with inhibition kept at 255 µm. The number of synapses per neuron is kept. No strength is retuned.
+    - Run: the card's protocol. 30 s warm-up, 10 quiet minutes, 30 s pause, fs369's sweep (200 whole-organoid pulses, 80–450 pC, 10 s apart), 30 s pause, 80 rested single
+      pulses of 400 pC on each electrode in turn. Raw electrode spikes are kept and scored afterwards with the 3 ms rule, so every row is like for like. The control's quiet
+      phase must repeat the stored pre-test row (checked during the run) and burst_rise's spikes.
+    - Reading, fixed in code: the card's verdict on each arm. Else *shape*: an arm brings at least 3 of the 4 shape rows inside while rate, bursts per minute and both
+      correlations stay inside. Else *moves*: a must row whose distance outside its band, in band widths, is at most half the control's. A row inside for the control
+      and outside for an arm is flagged. Ties go to fewer changes, then the longer reach.
+    - Expected: shorter reach slows the join (more steps of recruitment); bursts may not lengthen (F-structure-1); the control gives the 1x model's first pulse rows measured
+      like real.
+    - Result (7 December; 8 runs, 3.1 hours on MPS; repeated exactly by `--score-only`). No. Shorter reach does not slow the spread: joining stays 53–72 ms (control 58; real
+      109–442; 1 of 32 organoids inside). Burst length stays 290–329 ms (control 317; real 396–2,355) and firing inside a burst 131–148 Hz (control 133; real 34–97). Rate, bursts
+      per minute and both correlations hold. Flagged: at 60 µm, and at 100 µm with inhibition at 255 µm, build-up falls from 20 to 15 ms and leaves the band (17.5–220).
+    - By the fixed rule the answer is *moves*, and only on the pulse trend: at 100 µm big pulses set the organoid off 58% of the time (control 29%) while small ones stay at 87%,
+      so the trend is −0.21 (control −0.60; real 0.005–0.33). Card: 6 of 12 (control, 100 µm), 5 of 12 (60 µm; 100/255 µm).
+    - The control's pulse rows, the first measured like real: small pulses 86% (real 2–40%), big 29% (inside), trend −0.60, single pulses 39% (real at most 11%). Its replies fall
+      as the charge rises (80–100 pC 97.5–100%, 450 pC 30%). The card's base now takes its pulses from this control (6 of 12, every row read); F-ignite is shown, not scored.
+    - The control repeated the stored pre-test rows and burst_rise's quiet spikes exactly. So connection reach is not what makes each step of recruitment fast.
   - **Refit with the grouped structure, step 4 (written on 3 December before its first seed and revised the same day after the second look, still before any seed; the user's decisions of 3 December: real
     charges, the settings below, the rate judged against fs369's range, a pause after 24 GPU-hours for a review).** `scripts/refit_grouped.py`. Base r059_04's size and wiring (12,519 neurons per organoid,
     radius 435 µm, 101 synapses per neuron, reach 255 µm), plasticity off.

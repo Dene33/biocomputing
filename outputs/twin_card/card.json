@@ -64,12 +64,12 @@
    "pulses": "fs369's sweep (80-450 pC, 20 per charge, 10 s apart) and rested 400 pC single pulses, F-ignite's reply rule"
   },
   "sources": {
-   "base_quiet": {
+   "base": {
     "dead_time": "FinalSpark's detector: a spike within 3 ms of the last on its electrode kept about half the time",
     "window": "600 s windows, recordings of at least 600 s",
     "pulses": "fs369's sweep (80-450 pC, 20 per charge, 10 s apart) and rested 400 pC single pulses, F-ignite's reply rule"
    },
-   "base_pulses": {
+   "f_ignite": {
     "dead_time": "none: F-ignite kept no raw spikes to apply it to",
     "window": "600 s windows, recordings of at least 600 s",
     "pulses": "fs369's sweep (80-450 pC, 20 per charge, 10 s apart) and rested 400 pC single pulses, F-ignite's reply rule"
@@ -106,7 +106,7 @@
    "a model electrode hears every spike of ~30-37 neurons within 50 um, a FinalSpark electrode mostly faint cells near threshold (finding electrode-model): a difference in the model, not in how it is measured, so the 3 ms rule does not remove it"
   ],
   "checks": {
-   "quiet_raw_and_rule": {
+   "raw_and_rule": {
     "rate_hz": [
      1.2734999999999999,
      1.1925
@@ -150,16 +150,60 @@
     "short_gaps": [
      0.07692307692307693,
      0.07692307692307693
+    ],
+    "small_all8": [
+     0.86,
+     0.855
+    ],
+    "large_all8": [
+     0.29166666666666663,
+     0.29166666666666663
+    ],
+    "trend": [
+     -0.6016666666666667,
+     -0.5983333333333334
+    ],
+    "single": [
+     0.38749999999999996,
+     0.38749999999999996
     ]
    },
-   "pulses_raw_and_rule": {
+   "pulses_raw_and_rule_by_charge": {
     "raw": {
      "80": {
       "median_organoid": 0.95,
       "organoids": 6
      },
+     "100": {
+      "median_organoid": 1.0,
+      "organoids": 6
+     },
+     "120": {
+      "median_organoid": 0.85,
+      "organoids": 6
+     },
+     "150": {
+      "median_organoid": 0.85,
+      "organoids": 6
+     },
+     "160": {
+      "median_organoid": 0.8,
+      "organoids": 6
+     },
      "200": {
-      "median_organoid": 0.6,
+      "median_organoid": 0.5,
+      "organoids": 6
+     },
+     "240": {
+      "median_organoid": 0.625,
+      "organoids": 6
+     },
+     "300": {
+      "median_organoid": 0.425,
+      "organoids": 6
+     },
+     "360": {
+      "median_organoid": 0.3,
       "organoids": 6
      },
      "450": {
@@ -172,12 +216,40 @@
       "median_organoid": 0.975,
       "organoids": 6
      },
+     "100": {
+      "median_organoid": 1.0,
+      "organoids": 6
+     },
+     "120": {
+      "median_organoid": 0.825,
+      "organoids": 6
+     },
+     "150": {
+      "median_organoid": 0.825,
+      "organoids": 6
+     },
+     "160": {
+      "median_organoid": 0.8,
+      "organoids": 6
+     },
      "200": {
-      "median_organoid": 0.6,
+      "median_organoid": 0.5,
+      "organoids": 6
+     },
+     "240": {
+      "median_organoid": 0.625,
+      "organoids": 6
+     },
+     "300": {
+      "median_organoid": 0.425,
+      "organoids": 6
+     },
+     "360": {
+      "median_organoid": 0.25,
       "organoids": 6
      },
      "450": {
-      "median_organoid": 0.325,
+      "median_organoid": 0.3,
       "organoids": 6
      }
     }
@@ -577,6 +649,12 @@
    "fs369": 0.09,
    "tum": null,
    "base": {
+    "value": 0.855,
+    "n": 6,
+    "in": false,
+    "inside": 0
+   },
+   "f_ignite": {
     "value": 0.87,
     "n": 13,
     "not_comparable": [
@@ -601,6 +679,12 @@
    "fs369": 0.25,
    "tum": null,
    "base": {
+    "value": 0.292,
+    "n": 6,
+    "in": true,
+    "inside": 6
+   },
+   "f_ignite": {
     "value": 0.383,
     "n": 13,
     "not_comparable": [
@@ -625,6 +709,12 @@
    "fs369": 0.135,
    "tum": null,
    "base": {
+    "value": -0.598,
+    "n": 6,
+    "in": false,
+    "inside": 0
+   },
+   "f_ignite": {
     "value": -0.527,
     "n": 13,
     "not_comparable": [
@@ -650,6 +740,12 @@
    "fs369": 0.0,
    "tum": null,
    "base": {
+    "value": 0.387,
+    "n": 6,
+    "in": false,
+    "inside": 0
+   },
+   "f_ignite": {
     "value": 0.312,
     "n": 13,
     "not_comparable": [
@@ -1595,10 +1691,16 @@
  ],
  "base_model": {
   "runs": [
-   "rise_2b7149a4",
-   "rise_832cdc22"
+   "control_8ea8623b",
+   "control_fe5c2f08"
   ],
-  "pulse_runs": "F-ignite, seeds 0, 1, 2, 3",
+  "source": "F-locality's control: quiet and pulses from one run, raw spikes kept",
+  "f_ignite_seeds": [
+   0,
+   1,
+   2,
+   3
+  ],
   "score": {
    "rate_hz": {
     "value": 1.192,
@@ -1667,38 +1769,34 @@
     "inside": 4
    },
    "small_all8": {
-    "value": 0.87,
-    "n": 13,
-    "not_comparable": [
-     "dead_time: none: F-ignite kept no raw spikes to apply it to (real: FinalSpark's detector: a spike within 3 ms of the last on its electrode kept about half the time)"
-    ]
+    "value": 0.855,
+    "n": 6,
+    "in": false,
+    "inside": 0
    },
    "large_all8": {
-    "value": 0.383,
-    "n": 13,
-    "not_comparable": [
-     "dead_time: none: F-ignite kept no raw spikes to apply it to (real: FinalSpark's detector: a spike within 3 ms of the last on its electrode kept about half the time)"
-    ]
+    "value": 0.292,
+    "n": 6,
+    "in": true,
+    "inside": 6
    },
    "trend": {
-    "value": -0.527,
-    "n": 13,
-    "not_comparable": [
-     "dead_time: none: F-ignite kept no raw spikes to apply it to (real: FinalSpark's detector: a spike within 3 ms of the last on its electrode kept about half the time)"
-    ]
+    "value": -0.598,
+    "n": 6,
+    "in": false,
+    "inside": 0
    },
    "single": {
-    "value": 0.312,
-    "n": 13,
-    "not_comparable": [
-     "dead_time: none: F-ignite kept no raw spikes to apply it to (real: FinalSpark's detector: a spike within 3 ms of the last on its electrode kept about half the time)"
-    ]
+    "value": 0.387,
+    "n": 6,
+    "in": false,
+    "inside": 0
    }
   },
   "verdict": {
    "pass": false,
    "passes_read_rows": false,
-   "inside": 5,
+   "inside": 6,
    "of": 12,
    "missed": {
     "quiet": [
@@ -1706,14 +1804,13 @@
      "join_ms",
      "burst_hz"
     ],
-    "pulse": []
+    "pulse": [
+     "small_all8",
+     "trend",
+     "single"
+    ]
    },
-   "unread": [
-    "small_all8",
-    "large_all8",
-    "trend",
-    "single"
-   ]
+   "unread": []
   }
  },
  "stored_arms": {

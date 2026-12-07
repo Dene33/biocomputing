@@ -1453,6 +1453,34 @@ EXPERIMENTS = (
         {"1x model with the rule": A("fails: burst length, joining and firing inside a burst outside; pulses unread"),
          "pulse check": A("80 pC 95 -> 97.5%, 200 pC 60%, 450 pC 32.5%")},
         ("F-card", "L-method-review", "L-electrode-reading", "F-ignite", "F-burst-rise")),
+    Exp("F-locality", "2026-12-07", "F",
+        "Do shorter connections inside each closed group slow the spread and lengthen bursts (the card's four shape rows) while "
+        "the rest of the card holds?", "fail",
+        "no: joining stays 53-72 ms (control 58; real 109-442, 1 of 32 organoids inside), burst length 290-329 ms (control "
+        "317; real 396-2,355) and firing inside a burst 131-148 Hz (control 133; real 34-97); at 60 um and at 100 um with "
+        "inhibition at 255 um build-up falls from 20 to 15 ms and leaves the band (flagged); rate, bursts per minute and both "
+        "correlations hold (1.19-1.31 Hz, 0.6-1.1 a minute); by the rule fixed before the run the answer is 'moves', on the "
+        "pulse trend only: at 100 um big pulses set it off 58% (control 29%) while small ones stay at 87%, so the trend is "
+        "-0.21 (control -0.60, real 0.005-0.33); card 6 of 12 (control, 100 um), 5 of 12 (60 um, 100/255 um); the control "
+        "gives the 1x model's first pulse rows measured like real: small 86% (real 2-40%), big 29% (in), trend -0.60, single "
+        "39% (real at most 11%); its replies fall with charge (80-100 pC 97.5-100%, 450 pC 30%); the card's base now takes "
+        "its pulses from this control (F-ignite shown, not scored); the control repeated the stored pre-test rows and "
+        "burst_rise's quiet spikes exactly",
+        "", ("outputs/locality_screen/locality.json", "outputs/twin_card/card.json"),
+        "the 1x model (r059_04, 3 closed groups at link 0, axon pulse 12 um, synapse recovery 0.3 s), plasticity off, synapses "
+        "per neuron kept, no strength retuned; seeds 0-1, 8 organoids per arm; the card's protocol: 30 s warm-up, 10 quiet "
+        "min, 30 s pause, fs369's sweep (200 whole-organoid pulses, 80-450 pC, 10 s apart), 30 s pause, 80 rested 400 pC "
+        "single pulses; raw electrode spikes kept and scored after with the 3 ms rule (twin_card.model_card); rule fixed in "
+        "code before the run: card pass, else 3 of 4 shape rows inside with rate, bursts per minute and both correlations "
+        "inside, else a must row at most half the control's distance outside its band, flags for rows leaving the band; "
+        "values are organoid medians (shape rows; burst length, joining, firing inside, build-up; pulses small, big, trend, "
+        "single); 3 workers on MPS, 3.1 h",
+        {"control": A("58; 317; 133; 20 ms; 86% / 29% / -0.60 / 39%; 6 of 12"),
+         "reach 100 um": A("53; 290; 131; 20 ms; 87% / 58% / -0.21 / 44%; 6 of 12; trend moves", length_um=100),
+         "reach 60 um": A("72; 329; 139; 15 ms (out); 94% / 51% / -0.36 / 51%; 5 of 12", length_um=60),
+         "excitation 100, inhibition 255 um": A("70; 298; 148; 15 ms (out); 79% / 47% / -0.33 / 31%; 5 of 12", length_um=100,
+                                                length_inh_um=255)},
+        ("F-card-method", "F-burst-spread", "F-structure-1", "F-ignite", "F-group-follow")),
 )
 
 FINDINGS = (
@@ -1573,7 +1601,7 @@ FINDINGS = (
             "decaying in 0.5 s and facilitation of 5-10 s, 85-96% (normal 61%; F-combo-silence)",
             ("F-pretest-2", "F-desk-check", "F-cap-search", "L-method-review", "L-mechanism-checks", "F-ignite", "F-ignite-timing",
              "F-direct-share", "F-group-screen", "F-slow-screen", "F-readiness", "F-episode-screen", "F-combo-silence")),
-    Finding("fast-bursts", ("tau_exc_ms", "nmda_ratio", "tau_nmda_ms", "conduction_um_per_ms", "data"), "open",
+    Finding("fast-bursts", ("tau_exc_ms", "nmda_ratio", "tau_nmda_ms", "conduction_um_per_ms", "length_um", "length_inh_um", "data"), "open",
             "the model's group ignites in one fast step and stops: its spontaneous bursts rise from 10% of the peak to the peak in "
             "10-20 ms, real organoids' in 65-80 ms (per organoid 10-335 ms, fs369 and TU Munich), real activity climbs for ~300 ms "
             "before and holds 0.3-0.5 of the peak for 300 ms after; after a pulse real replies with a late burst hold a plateau to 1 s, "
@@ -1584,8 +1612,10 @@ FINDINGS = (
             "conductance-based synapses, gives the real rate, length and slow climb (F-slow-screen: 125 ms, 760-970 ms) but "
             "not the hold after the peak, and it makes almost every kick set the group off; the model's bursts have no starting "
             "point: their first spikes are spread over the whole group (0.91-0.97 of its radius), where the real leading "
-            "electrode changes from burst to burst (F-group-follow)",
-            ("F-burst-rise", "F-pretest-1", "F-group-screen", "F-burst-spread", "F-slow-screen", "F-group-follow")),
+            "electrode changes from burst to burst (F-group-follow); shorter connections inside the closed groups (100 and 60 um, "
+            "or 100 um with inhibition at 255 um) do not slow the joining (53-72 ms against the control's 58) nor lengthen bursts "
+            "(F-locality)",
+            ("F-burst-rise", "F-pretest-1", "F-group-screen", "F-burst-spread", "F-slow-screen", "F-group-follow", "F-locality")),
     Finding("burst-episodes", ("data", "stf_tau_ms", "stp_tau_rec_ms", "tau_adapt_ms", "adapt_inc", "slow_adapt_pool"), "open",
             "real organoids burst in episodes and are easier to set off right after a burst: spontaneous gaps median 8.5-8.7 s with "
             "a quarter under 4.5 s (CV 2.2-2.4), a pulse within 10 s of a burst sets the group off 1.1x as often as expected and "
@@ -1637,14 +1667,15 @@ FINDINGS = (
             "connections in organoids is unmeasured in what we found; the model changes strengths only",
             ("L-connection-growth",)),
     Finding("one-card", ("data",), "open",
-            "one fixed card scores every feature the same way on real and model spikes (twin_card.py); the 1x model is inside on "
-            "rate, bursts per minute and group separation and outside on burst shape (length, build-up, joining, in-burst firing) "
-            "and on every pulse feature but big pulses; past attempts moved the quiet features, never a group's return 3.5-10.5 s "
+            "one fixed card scores every feature the same way on real and model spikes (twin_card.py); the 1x model, every row "
+            "measured like real since F-locality's control, is inside on 6 of 12 must rows (rate, bursts per minute, build-up, "
+            "both group correlations, big pulses) and outside on burst length, joining, in-burst firing, small pulses, the "
+            "pulse trend and single pulses; past attempts moved the quiet features, never a group's return 3.5-10.5 s "
             "later; the user's rule (12 must rows, 5-95% of both datasets, one quiet miss, no pulse miss, organoid to organoid) "
             "passes 29 of 37 real recordings and fails the 1x model; a row is scored only when the source was measured as the "
             "real one was: the model's electrode spikes pass FinalSpark's 3 ms rule first, and runs that kept no raw spikes "
             "(the stored arms, F-ignite) or the one-group screens are shown, never scored (F-card-method)",
-            ("F-card", "F-card-method")),
+            ("F-card", "F-card-method", "F-locality")),
     Finding("f4-waits", ("fit_setting",), "open",
             "F4 (plasticity brakes on the fitted organoids, judged against le Feber's numbers) never ran: 0 eligible organoids on the fitted "
             "models; the structure work aimed at that; track F paused 3 Dec, the refit (step 4) and F4 wait for the user",

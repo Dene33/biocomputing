@@ -531,48 +531,60 @@ def real_ignition() -> list[dict]:
                            for o in s["organoids"]]} for s in ignition_sessions()]
 
 
-def run_ignite(dev, pz: dict, g, stem: str, quiet: tuple) -> dict:
+def deliver(dev, events: list, iz: dict, pz: dict, g, stem: str, phase: str) -> tuple:
     import torch
 
-    c, iz = dev.culture, pz["ignite"]
+    c = dev.culture
+    for _ in range(int(round(iz["pause_s"] * 1000 / IGNITE["chunk_ms"]))):
+        dev.step(IGNITE["chunk_ms"])
+    et, ec, st, neurons, dropped = [], [], [], [], dev.pulses_dropped
+    for i, (els, q) in enumerate(events):
+        if clv.stop_requested():
+            raise clv.Stopped(f"{stem} at {phase} pulse {i}/{len(events)} (redone on resume)")
+        st.append(float(c.t_ms))
+        chans = np.array([8 * w + x for w in range(4) for x in els] * 2)
+        n = len(chans) // 2
+        dev.stimulate(chans, np.r_[np.zeros(n), np.full(n, pz["pulse_gap_ms"])], np.full(2 * n, q / F.MAX_PC))
+        for k in range(int(round(iz["gap_ms"] / IGNITE["chunk_ms"]))):
+            a = float(c.t_ms)
+            b = dev.step(IGNITE["chunk_ms"])
+            et.append(a + b.times_ms)
+            ec.append(b.channels.astype(np.int16))
+            if k == 0 and dev.last_raster is not None:
+                neurons.append(neuron_reply(dev))
+        if g.due():
+            g.check(bool(torch.isfinite(c.v).all()), "culture.v has NaN/Inf")
+            g.beat(i, len(events), phase=phase)
+    g.check(dev.pulses_dropped == dropped, f"{dev.pulses_dropped - dropped} {phase} pulses dropped")
+    T, CH = np.concatenate(et), np.concatenate(ec).astype(int)
+    o = np.argsort(T, kind="stable")
+    return T[o], CH[o], np.array(st), neurons
+
+
+def ignite_well(t: np.ndarray, ch: np.ndarray, st: np.ndarray, q: np.ndarray, gap: np.ndarray, quiet: tuple, win) -> dict | None:
+    r = late_bursts(t, ch, st, quiet, win)
+    return None if r is None else ignition_shares(r, q, gap) | {"late": r["late"], "bins": r["bins"]}
+
+
+def ignite_phases(iz: dict) -> tuple:
+    return (("all8", [(list(range(8)), q) for q in iz["sweep"]], IGNITE["window_ms"]),
+            ("single", [([k % 8], iz["single_pc"]) for k in range(iz["single_n"])], IGNITE["single_window_ms"]))
+
+
+def run_ignite(dev, pz: dict, g, stem: str, quiet: tuple) -> dict:
+    iz = pz["ignite"]
     tq, cq, dur = quiet
     o = np.argsort(tq, kind="stable")
     tq, cq = tq[o] * 1000.0, cq[o]
-    phases = (("all8", [(list(range(8)), q) for q in iz["sweep"]], IGNITE["window_ms"]),
-              ("single", [([k % 8], iz["single_pc"]) for k in range(iz["single_n"])], IGNITE["single_window_ms"]))
     out = {}
-    for phase, events, win in phases:
-        for _ in range(int(round(iz["pause_s"] * 1000 / IGNITE["chunk_ms"]))):
-            dev.step(IGNITE["chunk_ms"])
-        et, ec, st, neurons, dropped = [], [], [], [], dev.pulses_dropped
-        for i, (els, q) in enumerate(events):
-            if clv.stop_requested():
-                raise clv.Stopped(f"{stem} at {phase} pulse {i}/{len(events)} (redone on resume)")
-            st.append(float(c.t_ms))
-            chans = np.array([8 * w + x for w in range(4) for x in els] * 2)
-            n = len(chans) // 2
-            dev.stimulate(chans, np.r_[np.zeros(n), np.full(n, pz["pulse_gap_ms"])], np.full(2 * n, q / F.MAX_PC))
-            for k in range(int(round(iz["gap_ms"] / IGNITE["chunk_ms"]))):
-                a = float(c.t_ms)
-                b = dev.step(IGNITE["chunk_ms"])
-                et.append(a + b.times_ms)
-                ec.append(b.channels.astype(np.int16))
-                if k == 0 and dev.last_raster is not None:
-                    neurons.append(neuron_reply(dev))
-            if g.due():
-                g.check(bool(torch.isfinite(c.v).all()), "culture.v has NaN/Inf")
-                g.beat(i, len(events), phase=phase)
-        g.check(dev.pulses_dropped == dropped, f"{dev.pulses_dropped - dropped} {phase} pulses dropped")
-        T, CH = np.concatenate(et), np.concatenate(ec).astype(int)
-        o = np.argsort(T, kind="stable")
-        T, CH, st = T[o], CH[o], np.array(st)
+    for phase, events, win in ignite_phases(iz):
+        T, CH, st, neurons = deliver(dev, events, iz, pz, g, stem, phase)
         q, gap = np.array([x[1] for x in events]), np.full(len(events), iz["gap_ms"])
         wells = []
         for w in range(4):
             m, mq = (CH >= 8 * w) & (CH < 8 * w + 8), (cq >= 8 * w) & (cq < 8 * w + 8)
-            r = late_bursts(T[m], CH[m] - 8 * w, st, (tq[mq], cq[mq] - 8 * w, dur), win)
-            wells.append(None if r is None else ignition_shares(r, q, gap) | {"late": r["late"], "bins": r["bins"]})
-        out[phase] = {"window_ms": list(win), "wells": wells, "neurons": neurons, "n_exc": c.n_exc}
+            wells.append(ignite_well(T[m], CH[m] - 8 * w, st, q, gap, (tq[mq], cq[mq] - 8 * w, dur), win))
+        out[phase] = {"window_ms": list(win), "wells": wells, "neurons": neurons, "n_exc": dev.culture.n_exc}
     return out
 
 

@@ -2026,11 +2026,11 @@ def test_twin_card_bands_scores_kept_counts_and_measures():
     assert b == {"p5": 1.0, "median": 10.0, "p95": 19.0, "n": 21}
     sc = TC.score([{"rate_hz": 0.5}, {"rate_hz": 1.0}, {"rate_hz": 30.0}, {"rate_hz": None}], {"rate_hz": b})
     assert sc["rate_hz"] == {"value": 1.0, "n": 3, "in": True, "inside": 1} and "bursts_min" not in sc
-    assert TC.differs(TC.REAL, "quiet") == [] and TC.differs(TC.SOURCE["base_quiet"], "pulse") == []
+    assert TC.differs(TC.REAL, "quiet") == [] and TC.differs(TC.SOURCE["base"], "pulse") == []
     assert [d.split(":")[0] for d in TC.differs(TC.SOURCE["stored_arms"], "quiet")] == ["dead_time"]
-    assert [d.split(":")[0] for d in TC.differs(TC.SOURCE["base_pulses"], "pulse")] == ["dead_time"]
+    assert [d.split(":")[0] for d in TC.differs(TC.SOURCE["f_ignite"], "pulse")] == ["dead_time"]
     assert [d.split(":")[0] for d in TC.differs(TC.SOURCE["screens"], "kick")] == ["pulses"]
-    other = TC.score([{"rate_hz": 1.0}, {"small_all8": 0.5}], {"rate_hz": b, "small_all8": b}, TC.SOURCE["base_pulses"])
+    other = TC.score([{"rate_hz": 1.0}, {"small_all8": 0.5}], {"rate_hz": b, "small_all8": b}, TC.SOURCE["f_ignite"])
     assert "in" not in other["rate_hz"] and "in" not in other["small_all8"] and other["small_all8"]["not_comparable"]
     assert not TC.verdict(TC.score([{f: 1.0 for k in ("quiet", "pulse") for f in TC.must_rows(k)}],
                                    {f: b for k in ("quiet", "pulse") for f in TC.must_rows(k)}, TC.SOURCE["stored_arms"]))["pass"]
@@ -2095,6 +2095,59 @@ def test_twin_card_bands_scores_kept_counts_and_measures():
     m = TC.measures(t, c, 600.0, np.hypot(*(xy[:, None] - xy[None]).transpose(2, 0, 1)))
     assert m["bursts_min"] == 7.5 and m["burst_ms"] == 130.0 and m["join_ms"] == 60.0 and m["short_gaps"] == 1.0
     assert m["within"] > 0.8 and abs(m["between"]) < 0.05 and m["ibi_cv"] < 0.01
+
+
+def test_card_scores_a_kept_run_and_the_locality_screen_reads_it(tmp_path):
+    TC, LS = load("twin_card"), load("locality_screen")
+
+    def burst(t0, w, n=10):
+        return [(t0 + 10.0 * k, 8 * w + c) for c in range(4) for k in range(n)]
+
+    def arrays(spikes):
+        a = np.array(sorted(spikes))
+        return a[:, 0], a[:, 1].astype(int)
+
+    wells = range(3)
+    qt, qc = arrays([s for w in wells for b in range(6) for s in burst(5000.0 + 10000.0 * b, w)] + [(30000.0, 24)])
+    st = np.array([100000.0, 110000.0, 120000.0, 130000.0])
+    sw_t, sw_c = arrays([s for w in wells for t0 in st[2:] for s in burst(t0 + 60.0, w)] + [(t0 + 20.0, 8 * w) for w in wells for t0 in st])
+    s1 = np.array([200000.0, 210000.0, 220000.0, 230000.0])
+    si_t, si_c = arrays([s for w in wells for s in burst(s1[0] + 60.0, w)] + [(t0 + 5.0, 8 * w) for w in wells for t0 in s1])
+    z = {"quiet_t_ms": qt, "quiet_ch": qc, "sweep_t_ms": sw_t, "sweep_ch": sw_c, "stim_ms": st, "charges": np.array([80, 80, 450, 450])}
+    zs = {"single_t_ms": si_t, "single_ch": si_c, "single_stim_ms": s1, "single_charges": np.full(4, 400)}
+    for rule in (False, True):
+        got = TC.run_pulses(z, zs, 60.0, (10000.0, 10000.0), rule)
+        assert got[:3] == [{"small_all8": 0.0, "large_all8": 1.0, "trend": 1.0, "single": 0.25}] * 3 and got[3] == {}
+    np.savez(tmp_path / "a.npz", **z)
+    np.savez(tmp_path / "a.single.npz", **zs)
+    lim = {f: {"p5": 0.0, "p95": 1.0} for f in TC.must_rows("pulse")}
+    card = TC.model_card([tmp_path / "a.npz"], [tmp_path / "a.single.npz"], 60.0, (10000.0, 10000.0), lim)
+    assert card["score"]["small_all8"] == {"value": 0.0, "n": 3, "in": True, "inside": 3} and card["score"]["trend"]["in"]
+    assert card["raw_and_rule"]["single"] == [0.25, 0.25] and set(card["pooled_events"]) == {"dip", "return", "handoff"}
+    assert card["verdict"]["missed"]["pulse"] == [] and not card["verdict"]["pass"]
+
+    base = {"length_um": 254.96, "w_exc": 2.21}
+    assert LS.arm_params("reach60", base)["length_um"] == 60.0 and "length_inh_um" not in LS.arm_params("reach60", base)
+    assert LS.arm_params("reach100_inh_base", base)["length_inh_um"] == 254.96 == LS.arm_params("control", base)["length_um"]
+    band = {"p5": 100.0, "p95": 300.0}
+    assert LS.distance(50.0, band) == 0.25 and LS.distance(200.0, band) == 0.0 and LS.distance(None, band) is None
+    bands = {f: band for f in LS.SHAPE + LS.HOLD}
+
+    def arm(vals, ok=False):
+        sc = {f: {"value": v, "in": bool(100.0 <= v <= 300.0)} for f, v in vals.items()}
+        return {"score": sc, "verdict": {"pass": ok}}
+
+    hold = {f: 200.0 for f in LS.HOLD}
+    ctl = hold | {"burst_ms": 50.0, "rise_ms": 200.0, "join_ms": 20.0, "burst_hz": 400.0}
+    arms = {"control": arm(ctl), "reach100": arm(ctl | {"join_ms": 70.0, "rate_hz": 350.0}),
+            "reach60": arm(ctl | {"join_ms": 45.0}), "reach100_inh_base": arm(ctl)}
+    r = LS.answer(arms, bands)
+    assert r["answer"] == "moves" and r["arm"] == "reach100" and r["moves"]["reach100"] == ["join_ms"]
+    assert r["moves"]["reach60"] == [] and r["flags"]["reach100"] == ["rate_hz"] and r["flags"]["reach60"] == []
+    arms["reach60"] = arm(ctl | {"join_ms": 150.0, "burst_ms": 150.0})
+    assert LS.answer(arms, bands)["answer"] == "shape" and LS.answer(arms, bands)["arm"] == "reach60"
+    arms["reach100_inh_base"]["verdict"]["pass"] = True
+    assert LS.answer(arms, bands)["answer"] == "passes" and LS.answer(arms, bands)["arm"] == "reach100_inh_base"
 
 
 def test_burst_episodes_local_variation_drift_surrogate_and_size_against_gaps():

@@ -50,7 +50,7 @@ PROMOTE = {"return": "must once every pulse and shape row passes"}
 REAL = dict(dead_time="FinalSpark's detector: a spike within 3 ms of the last on its electrode kept about half the time",
             window="600 s windows, recordings of at least 600 s",
             pulses="fs369's sweep (80-450 pC, 20 per charge, 10 s apart) and rested 400 pC single pulses, F-ignite's reply rule")
-SOURCE = {"base_quiet": dict(REAL), "base_pulses": REAL | dict(dead_time="none: F-ignite kept no raw spikes to apply it to"),
+SOURCE = {"base": dict(REAL), "f_ignite": REAL | dict(dead_time="none: F-ignite kept no raw spikes to apply it to"),
           "stored_arms": REAL | dict(dead_time="none: measured while running, no raw spikes kept"),
           "screens": dict(dead_time="no electrodes: bursts of the neuron population", window="the whole quiet stretch",
                           pulses="kicks straight to randomly chosen cells")}
@@ -70,6 +70,7 @@ SCREENS = (("group", "group_screen/group_screen.json", "F-group-screen"), ("slow
            ("combo", "group_screen_combo/combo_screen.json", "F-combo-silence"))
 SWEPT = ("group", "slow")
 IGNITE = ROOT / "outputs/refit_grouped/ignite.json"
+BASE_RUN = ROOT / "outputs/locality_screen"
 
 
 def med(x) -> float | None:
@@ -293,7 +294,31 @@ def base_model(npz: list[Path], quiet_s: float) -> tuple[list[dict], list[dict],
             t, ch = organoid_spikes(z, "quiet", w, True)
             rule.append(measures(t, ch, quiet_s, dist))
             recs.append(BRD.group_bursts(t, ch, quiet_s, S.quiet_labels(t / 1000.0, ch, quiet_s), BRD.GROUPS["merge_s"]))
-    return rule, raw, pooled(recs, 9)["events"]
+    return rule, raw, pooled(recs, 9)
+
+
+def run_pulses(z, zs, quiet_s: float, gaps: tuple, rule: bool) -> list[dict]:
+    out = []
+    for w in range(4):
+        quiet = (*organoid_spikes(z, "quiet", w, rule), quiet_s)
+        cells = [S.ignite_well(*organoid_spikes(x, part, w, rule), x[f"{pre}stim_ms"], x[f"{pre}charges"], np.full(len(x[f"{pre}stim_ms"]), gap),
+                               quiet, win)
+                 for x, part, pre, gap, win in ((z, "sweep", "", gaps[0], S.IGNITE["window_ms"]),
+                                                (zs, "single", "single_", gaps[1], S.IGNITE["single_window_ms"]))]
+        out.append(well_pulses(*cells))
+    return out
+
+
+def model_card(npz: list[Path], singles: list[Path], quiet_s: float, gaps: tuple, bands: dict) -> dict:
+    rule, raw, pool = base_model(npz, quiet_s)
+    pulses = {k: [x for p, q in zip(npz, singles) for x in run_pulses(np.load(p), np.load(q), quiet_s, gaps, k == "rule") if x]
+              for k in ("raw", "rule")}
+    cells = score(rule, bands) | score(pulses["rule"], bands) | score([{k: v for k, v in pool.items() if k != "events" and v is not None}], bands)
+    quiet_rows = [f for f, lv, kind, *_ in FEATURES if lv == "organoid" and kind == "quiet"]
+    pulse_rows = must_rows("pulse")
+    return {"score": cells, "verdict": verdict(cells), "pooled_events": pool["events"],
+            "raw_and_rule": {f: [med(r[f] for r in raw), med(r[f] for r in rule)] for f in quiet_rows}
+                            | {f: [med(r.get(f) for r in pulses["raw"]), med(r.get(f) for r in pulses["rule"])] for f in pulse_rows}}
 
 
 def pulse_check(npz: list[Path], quiet_s: float) -> dict:
@@ -369,7 +394,7 @@ def screen_runs() -> dict:
     return out
 
 
-def table(bands: dict, pts: dict, base: dict, stored: dict, screens: dict, events: dict) -> list[dict]:
+def table(bands: dict, pts: dict, base: dict, stored: dict, screens: dict, events: dict, fig: dict) -> list[dict]:
     rows = []
     for f, level, kind, tier, label in FEATURES:
         b = bands.get(f)
@@ -378,6 +403,8 @@ def table(bands: dict, pts: dict, base: dict, stored: dict, screens: dict, event
                "tum": None if pts["tum"].get(f) is None else round(pts["tum"][f], 3)}
         if level == "organoid":
             row["base"] = base.get(f) or ({"value": None, "too_few_bursts": events[f]} if f in events else None)
+            if f in fig:
+                row["f_ignite"] = fig[f]
             arms = [v["score"][f]["value"] for v in stored.values() if f in v["score"]]
             row["past_arms"] = {"arms": len(arms), "median": round(float(np.median(arms)), 3),
                                 "not_comparable": differs(SOURCE["stored_arms"], kind)} if arms else None
@@ -396,23 +423,23 @@ def main():
     out = Path(a.out)
     out.mkdir(parents=True, exist_ok=True)
     bands, pts, check = real_side()
-    npz = sorted((ROOT / "outputs/burst_rise/jobs").glob("rise_*.npz"))
-    quiet_s = float(json.loads((ROOT / "outputs/burst_rise/burst_rise.json").read_text())["proto"]["quiet_s"])
-    bm, raw, events = base_model(npz, quiet_s)
-    base = score(bm, bands, SOURCE["base_quiet"]) | score(model_pulses(), bands, SOURCE["base_pulses"])
+    lr = json.loads((BASE_RUN / "locality.json").read_text())
+    npz = [p for p in sorted((BASE_RUN / "jobs").glob("control_*.npz")) if not p.name.endswith(".single.npz")]
+    quiet_s = float(lr["proto"]["quiet_s"])
+    bc = model_card(npz, [p.with_name(f"{p.stem}.single.npz") for p in npz], quiet_s, (lr["run"]["gap_ms"], lr["single"]["gap_ms"]), bands)
+    base, events = bc["score"], bc["pooled_events"]
+    fig = score(model_pulses(), bands, SOURCE["f_ignite"])
     stored = {k: v | {"score": score(v.pop("rows"), bands, SOURCE["stored_arms"])} for k, v in stored_runs().items()}
-    quiet_rows = [f for f, lv, kind, *_ in FEATURES if lv == "organoid" and kind == "quiet"]
-    checks = {"quiet_raw_and_rule": {f: [med(r[f] for r in raw), med(r[f] for r in bm)] for f in quiet_rows},
-              "pulses_raw_and_rule": pulse_check(npz, quiet_s)}
+    checks = {"raw_and_rule": bc["raw_and_rule"], "pulses_raw_and_rule_by_charge": pulse_check(npz, quiet_s)}
     screens = screen_runs()
-    rows = table(bands, pts, base, stored, screens, events)
+    rows = table(bands, pts, base, stored, screens, events, fig)
     res = {"card": {k: (list(v) if isinstance(v, tuple) else v) for k, v in CARD.items()},
            "rule": RULE | {"must": {k: must_rows(k) for k in ("quiet", "pulse")}, "promote": PROMOTE},
            "method": {"real": REAL, "sources": SOURCE, "compared": COMPARE, "notes": list(NOTES), "checks": checks},
            "real_passing": check, "features": rows,
            "not_scored": [{"feature": k, "why": v} for k, v in NOT_SCORED],
-           "base_model": {"runs": [p.stem for p in npz], "pulse_runs": "F-ignite, seeds " + ", ".join(map(str, json.loads(IGNITE.read_text())["seeds"])),
-                          "score": base, "verdict": verdict(base)},
+           "base_model": {"runs": [p.stem for p in npz], "source": "F-locality's control: quiet and pulses from one run, raw spikes kept",
+                          "f_ignite_seeds": json.loads(IGNITE.read_text())["seeds"], "score": base, "verdict": verdict(base)},
            "stored_arms": {k: {"source": v["source"], "score": v["score"]} for k, v in stored.items()},
            "screens": screens,
            "data": "fs369 (FinalSpark, confidential, research use with citation): the quiet half hours before the 3 whole-array "
@@ -425,7 +452,8 @@ def main():
         cell = r.get("base") or {}
         show.append(f"{r['feature']:13s} {r['tier']:6s} real {b and [b['p5'], b['median'], b['p95']]}  fs369 {r['fs369']} "
                     f"tum {r['tum']}  base {cell.get('value')} {'IN' if cell.get('in') else 'out' if 'in' in cell else ''}"
-                    f"{' NOT COMPARABLE' if cell.get('not_comparable') else ''}  arms {(r.get('past_arms') or {}).get('median')}")
+                    f"{' NOT COMPARABLE' if cell.get('not_comparable') else ''}  arms {(r.get('past_arms') or {}).get('median')}"
+                    f"{'  f_ignite ' + str(r['f_ignite']['value']) if r.get('f_ignite') else ''}")
     print("\n".join(show), flush=True)
     print(f"real passing {check}\nbase {res['base_model']['verdict']}\nchecks {json.dumps(checks)}", flush=True)
 
