@@ -1375,6 +1375,54 @@ EXPERIMENTS = (
          "1x model": A("too few silences; whole group 100%; first spikes over 0.91-0.97 of the group's radius; 74% of its "
                        "excitatory cells fire")},
         ("F-silence", "F-burst-spread", "F-combo-silence", "F-structure-1")),
+
+    Exp("F-card", "2026-12-07", "F",
+        "On one fixed card (every feature, one band rule, the same code on real and model spikes), where is the 1x model inside "
+        "the real organoids' range, and what did the past attempts move?", "info",
+        "the 1x model is inside the real 5-95% band on rate (1.27 Hz; real 0.41-3.58), bursts per minute (0.6; 0-4.4), gap "
+        "irregularity, share of spikes in bursts, correlation within (0.75; 0.37-0.90) and between groups (0.02; -0.003-0.11), "
+        "short gaps (0.08, at the bottom of 0-0.82, median 0.5) and big whole-organoid pulses (38%, median organoid; 4-70%); it is "
+        "outside on burst length (317 ms; 398-2343, 2 of 8 organoids inside), build-up (17.5 ms; 17.6-220), electrodes joining "
+        "(58 ms; 110-442, 0 of 6), firing inside a burst (191 Hz; 34-97, 0 of 8), small pulses (87%, every model organoid "
+        "75-97%; 2-40%), the pulse trend (-0.53; +0.005-0.33) and rested single-electrode pulses (31%; 0 of 32 real, bound "
+        "11%); under the user's rule it fails: 5 of 12 must rows inside, 4 quiet misses (1 allowed), 3 pulse misses (none "
+        "allowed); real organoids pass the same rule: 29 of 38 recordings on the quiet must rows, 7 of 9 organoid-days on "
+        "whole-organoid pulses, 2 of 2 on single pulses; the after-burst windows cannot be read (1-2 bursts in them); of 66 "
+        "stored full-model arms 62-65 are inside on rate and bursts per minute, 49 and 50 on the groups, 15 of 58 on burst "
+        "length; none stored the shape rows past burst length or any pulse sweep, so 7 of 12 must rows are unread and no "
+        "stored arm can be judged (59 of 66 within the rule on the 5 they hold); in the one-group screens "
+        "no setting reaches a group's own return at 3.5-10.5 s (best 1.22x; real 2.14-2.85x), one reaches burst length "
+        "(excitatory adaptation off, 490 ms; 422-2295), five the shallow dip (the fast-adaptation arms), 9 of 64 small kicks "
+        "and 21 of 64 the kick trend; four settings are inside on both pulse must-haves (ceiling 0.5 at 1.7x 15% / +0.20, "
+        "conductance 0.5 at 1.7x, varied 0.5 at 1.0-1.1x) but each failed its own screen's stricter gate (small <= 11%, "
+        "rise >= 0.2, early reply, hold) and three burst 4-7 times a minute",
+        "", ("outputs/twin_card/card.json",),
+        "no run: twin_card.py scores fixed features on stored spikes and readings; real band = 5th-95th percentile across "
+        "recordings (fs369's 16 quiet organoid stretches and TU Munich's 45 recordings for quiet features; fs369's 9 "
+        "organoid-days of whole-organoid pulses at 80-160 / 300-450 pC; single pulses pooled, 0 of 32, Wilson bound); pooled "
+        "window ratios banded by a bootstrap over recordings of the counts each reading kept (the readings unchanged: "
+        "F-silence and F-group-follow regenerate to the same files); organoid level: spike_stats on 10 min windows, rise, "
+        "electrode spread, F-structure's correlations and 0.5 s merged gaps on the 1x model's 10 quiet minutes (F-burst-rise, "
+        "seeds 0-1, 8 organoids) and on stored arms (F-structure tests, F-excitation and pre-tests: rate, bursts, length, "
+        "irregularity, share, groups); pulses from F-ignite; group level (a proxy: one closed group, kicks straight to cells, "
+        "1% kick for a small pulse, 4-8% for a big one): the screens' own readings, per scale where a screen swept scales "
+        "(F-group-screen, F-slow-screen), per arm where scales were replicates (F-adapt-silence, F-combo-silence); "
+        "F-episode-screen read with the same arm reading; the rule is the user's (7 December, after the first card): 12 must rows "
+        "(rate, bursts per minute, both group correlations, burst length, build-up, joining, firing inside a burst; small "
+        "and big whole-organoid pulses, their trend, rested single pulses), ranges from fs369 and TU Munich together, one "
+        "quiet must row may miss and no pulse row, pulses compared organoid to organoid (the median of the model's 13 scored "
+        "organoids against real organoid-days; the same 20 pulses per charge; single pulses against the pooled bound), a "
+        "group's own return becomes must once the pulse and shape rows pass, other rows reported and flagged when they move "
+        "from inside to outside, the one-group screens only choose what to try; chosen after seeing that a per-row rule on "
+        "all 8 quiet must rows passes 15 of 38 real recordings at 5-95% and 0 at 25-75%; not scored: replies after pulse "
+        "trains (mapping protocol), runaway (F4), learning, reply shape (no real band yet); CPU only, 90 s",
+        {"1x model": A("fails: 5 of 12 must rows; outside on burst length, build-up, joining, in-burst firing, small "
+                       "pulses, trend, single pulses"),
+         "stored arms": A("66 arms: 40 inside on rate, bursts per minute and both group correlations; 15 of 58 on burst "
+                          "length; 7 of 12 must rows never stored"),
+         "screens": A("no group return; burst length only with adaptation off; 4 settings inside on both pulse features, "
+                      "none on their own gate")},
+        ("F-group-follow", "F-ignite", "F-burst-rise", "F-structure-1", "B-organoid-scorecard")),
 )
 
 FINDINGS = (
@@ -1558,6 +1606,13 @@ FINDINGS = (
             "structural rule (rewiring after input loss); organoids are still forming and pruning synapses; whether stimulation grows "
             "connections in organoids is unmeasured in what we found; the model changes strengths only",
             ("L-connection-growth",)),
+    Finding("one-card", ("data",), "open",
+            "one fixed card scores every feature the same way on real and model spikes (twin_card.py); the 1x model is inside on "
+            "rate, bursts per minute and group separation and outside on burst shape (length, build-up, joining, in-burst firing) "
+            "and on every pulse feature but big pulses; past attempts moved the quiet features, never a group's return 3.5-10.5 s "
+            "later; the user's rule (12 must rows, 5-95% of both datasets, one quiet miss, no pulse miss, organoid to organoid) "
+            "passes 29 of 38 real recordings and fails the 1x model",
+            ("F-card",)),
     Finding("f4-waits", ("fit_setting",), "open",
             "F4 (plasticity brakes on the fitted organoids, judged against le Feber's numbers) never ran: 0 eligible organoids on the fitted "
             "models; the structure work aimed at that; track F paused 3 Dec, the refit (step 4) and F4 wait for the user",

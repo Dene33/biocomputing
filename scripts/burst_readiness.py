@@ -222,7 +222,19 @@ def silence_verdict(bins: list[dict], s=SILENCE) -> str:
     return "flat"
 
 
-def silence_reading(recs: list[dict], src: int, merge_s: float, edges, s=SILENCE, e=EPISODE) -> dict:
+def keep_parts(keep: dict | None, obs: list, cp: list, hazard, edges) -> None:
+    if keep is None:
+        return
+    if "ev" not in keep:
+        keep |= dict(zip(("ev", "risk"), map(np.array, zip(*(hazard([x], edges) for x in obs)))))
+        keep["cev"], keep["crisk"] = np.zeros_like(keep["ev"]), np.zeros_like(keep["risk"])
+    for i, c in enumerate(cp):
+        n, rk = hazard([c], edges)
+        keep["cev"][i] += n
+        keep["crisk"][i] += rk
+
+
+def silence_reading(recs: list[dict], src: int, merge_s: float, edges, s=SILENCE, e=EPISODE, keep: dict | None = None) -> dict:
     recs = [merge_record(x, merge_s) for x in recs if len(x["st"]) >= 3]
     if not recs:
         return {"recordings": 0, "verdict": "too few"}
@@ -235,6 +247,7 @@ def silence_reading(recs: list[dict], src: int, merge_s: float, edges, s=SILENCE
             a, z = drift_surrogate(x["st"], x["en"], x["dur_s"], rng, e)
             cp.append(merge_record({"st": a, "en": z, "size": np.ones(len(a)), "dur_s": x["dur_s"]}, merge_s))
         n, rk = silence_hazard(cp, edges)
+        keep_parts(keep, recs, cp, silence_hazard, edges)
         sev.append(n)
         srisk.append(rk)
     sev, srisk = np.array(sev), np.array(srisk)
@@ -382,9 +395,7 @@ def episode_verdict(x: dict, e=EPISODE) -> dict:
 
 
 def real_quiet() -> dict:
-    _, orgs, sess = BR.fs369_data()
-    fs = [burst_record(*BR.quiet_of(tg, eg, x[3])) for x in sess if x[3] is not None for tg, eg in orgs]
-    return {"fs369": fs, "tum": [burst_record(t, e, dur) for t, e, dur in BR.tum_records()]}
+    return {k: [burst_record(*x) for x in v] for k, v in BR.real_stretches().items()}
 
 
 def model_quiet(npz: list[Path], quiet_s: float) -> list[dict]:
@@ -496,7 +507,8 @@ def follow_hazard(recs: list[dict], edges) -> tuple:
     return ev, risk
 
 
-def follow_reading(recs: list[dict], src: int, merge_s: float, edges, gz=GROUPS, s=SILENCE, e=EPISODE) -> dict:
+def follow_reading(recs: list[dict], src: int, merge_s: float, edges, gz=GROUPS, s=SILENCE, e=EPISODE,
+                   keep: dict | None = None) -> dict:
     recs = [x for x in recs if len(x["st"]) >= 3 and len(np.unique(x["dom"][x["dom"] >= 0])) >= 2]
     if not recs:
         return {"recordings": 0}
@@ -510,6 +522,7 @@ def follow_reading(recs: list[dict], src: int, merge_s: float, edges, gz=GROUPS,
             h = heads(a, z, merge_s)
             cp.append({"st": a[h], "en": np.maximum.reduceat(z, h), "dom": d[h], "dur_s": x["dur_s"]})
         n, rk = follow_hazard(cp, edges)
+        keep_parts(keep, recs, cp, follow_hazard, edges)
         sev.append(n)
         srisk.append(rk)
     sev, srisk = np.array(sev), np.array(srisk)[:, None, :]
@@ -643,9 +656,7 @@ def model_groups(npz: list[Path], quiet_s: float, gz=GROUPS) -> dict:
 
 
 def groups_main(out: Path, npz: list[Path], quiet_s: float, gz=GROUPS):
-    _, orgs, sess = BR.fs369_data()
-    real = {"fs369": [BR.quiet_of(tg, eg, x[3]) for x in sess if x[3] is not None for tg, eg in orgs],
-            "tum": list(BR.tum_records())}
+    real = BR.real_stretches()
     res = {"groups": {k: (list(v) if isinstance(v, tuple) else v) for k, v in gz.items()}}
     for i, (name, raw) in enumerate(real.items()):
         recs = [group_bursts(t, c, dur, S.quiet_labels(t / 1000.0, c, dur), gz["merge_s"]) for t, c, dur in raw]

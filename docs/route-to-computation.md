@@ -1554,6 +1554,23 @@ above:
       organoid as a whole shows no dip. So the target for one group is the return, not the absence of a quiet spell.
     - Real bursts take their whole group, like the model's (partly built in). The real leading electrode changes from burst to burst; in the model's neurons a burst has no starting point
       at all: its first spikes cover the whole group, so the group ignites everywhere at once.
+  - **One card for every feature (7 December; data only, no run; the user's "yes" of 7 December to building one fixed scorecard before any more tuning).** Ledger record `F-card`;
+    `scripts/twin_card.py`; results in `outputs/twin_card/card.json`.
+    - Setup: every feature measured by the same code on real and model spikes. The real band is the 5th–95th percentile across recordings (fs369 and TU Munich for quiet activity, fs369
+      for pulses). Organoid level: the 1x model's 10 quiet minutes, its pulse readings (F-ignite) and 66 stored full-model arms. Group level, a stand-in: the one-group screens' own readings.
+    - The rule (the user's decisions of 7 December, after the first card): 12 must rows. They are rate, bursts per minute, both group correlations, the four burst-shape rows
+      (length, build-up, join time, firing inside) and the four pulse rows (small and big whole-organoid pulses, their trend, rested single pulses). Ranges come from fs369 and
+      TU Munich together. One of the 8 quiet must rows may miss; no pulse row may. Pulses are compared organoid to organoid. A group's own return becomes a must once the pulse
+      and shape rows pass. Other rows are reported and flagged when they move from inside to outside. The one-group screens only choose what to try. Chosen after seeing that
+      a strict per-row rule fails most real organoids (5–95% on all 8 quiet rows passes 15 of 38 real recordings; 25–75% passes none); this rule passes 29 of 38 real
+      recordings, 7 of 9 organoid-days on whole-organoid pulses and both single-pulse days.
+    - The 1x model is inside on rate, bursts per minute, gap irregularity, share of spikes in bursts, both group correlations, short gaps (at the bottom of the band) and big pulses. It is
+      outside on burst length (317 ms; real 398–2,343), build-up, how fast the electrodes join (58 ms; 110–442), firing inside a burst (191 Hz; 34–97), small pulses (87%, every model organoid 75–97%; real 2–40%), the pulse
+      trend (wrong sign) and rested single pulses (31%; real 0 of 32). Under the rule it fails: 5 of 12 must rows, 4 quiet misses, 3 pulse misses. Its after-burst windows cannot
+      be read: too few bursts.
+    - Past attempts moved the quiet features: 40 of 66 stored arms are inside on rate, bursts per minute and both correlations; 15 of 58 on burst length. None of them stored the other shape rows or pulses, so none can be judged. In the one-group screens no setting
+      brings a group back at 3.5–10.5 s (best 1.2×; real 2.1–2.8×). Four settings are inside on both pulse features, but each failed its own screen's stricter gate.
+    - Not scored: replies after pulse trains, runaway under repeated pulses (F4), learning, and the early-reply and hold checks (no real band yet).
   - **Refit with the grouped structure, step 4 (written on 3 December before its first seed and revised the same day after the second look, still before any seed; the user's decisions of 3 December: real
     charges, the settings below, the rate judged against fs369's range, a pause after 24 GPU-hours for a review).** `scripts/refit_grouped.py`. Base r059_04's size and wiring (12,519 neurons per organoid,
     radius 435 µm, 101 synapses per neuron, reach 255 µm), plasticity off.

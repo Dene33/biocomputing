@@ -171,6 +171,11 @@ def quiet_of(tg: np.ndarray, eg: np.ndarray, span: tuple) -> tuple:
     return (tg[wq] - span[0]) / FD.MS, eg[wq], (span[1] - span[0]) / FD.S
 
 
+def real_stretches() -> dict:
+    _, orgs, sess = fs369_data()
+    return {"fs369": [quiet_of(tg, eg, x[3]) for x in sess if x[3] is not None for tg, eg in orgs], "tum": list(tum_records())}
+
+
 def tum_records():
     for p in sorted(PDT.fetch_tum(ROOT / "outputs/public_data/raw").glob("fs*-org*.mat")):
         ts, es, dur = PDT.tum_record(p)

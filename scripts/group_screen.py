@@ -693,7 +693,7 @@ def arm_readings(rows: list[dict], quiet_s: float, merge_s: float, edges) -> dic
         merged = [BRD.merge_record(x, merge_s) for x in rec[p]]
         gaps = np.concatenate([m["st"][1:] - m["en"][:-1] for m in merged])
         lens = np.concatenate([m["en"] - m["st"] for m in merged])
-        pb = [w["post_burst"] for w in ws if w["post_burst"].get("vars")]
+        pb = [w["post_burst"] for w in ws if w.get("post_burst", {}).get("vars")]
         med = lambda q: (float(np.median([x["vars"][q]["recovery_s"] for x in pb if x["vars"][q]["recovery_s"] is not None]))  # noqa: E731
                          if any(x["vars"][q]["recovery_s"] is not None for x in pb) else None)
         by_scale = {}

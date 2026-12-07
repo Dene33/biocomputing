@@ -1896,6 +1896,8 @@ def test_adapt_screen_excitatory_only_adaptation_and_verdict():
     assert x["verdict"] == "excitatory adaptation holds it", x
     assert ratio["control"] == 0.0 and ratio["adapt_e_1s"] < ratio["adapt_e_0.5s"] and min(ratio["adapt_e_0.5s"], ratio["adapt_e_off"]) >= 0.8
     assert x["arms"]["control"]["under_10_5_s"] < x["arms"]["adapt_e_off"]["under_10_5_s"] and x["arms"]["control"]["burst_ms"] == 300.0
+    bare = [{"wells": [{k: v for k, v in w.items() if k != "post_burst"} for w in row["wells"]]} for row in rows]
+    assert GS.arm_readings(bare, 1200.0, 0.5, (0.5, 3.5, 10.5))["control"]["window"] == x["arms"]["control"]["window"]
     arm = lambda ratio, bursts=20, sil=100: {"window": {"silences": sil, "bins": [{"ratio": ratio, "bursts": bursts}]}}  # noqa: E731
     v = GS.adapt_verdict
     assert v({"control": arm(0.3), "adapt_e_1s": arm(0.4), "adapt_e_0.5s": arm(0.5), "adapt_e_off": arm(0.6)})["verdict"] == "not excitatory adaptation"
@@ -2015,6 +2017,76 @@ def test_group_bursts_split_follow_ups_by_group_and_score_coverage_and_leaders()
     assert hv["coverage"][0] == 0.5 and hv["start_reading"] == "varied" and hv["coverage_reading"] == "partial"
     pos = np.array([[0.0, 0.0], [10.0, 0.0], [300.0, 0.0], [305.0, 0.0], [310.0, 0.0]])
     assert RD.true_labels(pos, np.array([2, 2, 1, 1, 0]), np.array([[0.0, 5.0], [306.0, 0.0], [900.0, 0.0]]), 60.0).tolist() == [2, 1, -1]
+
+
+def test_twin_card_bands_scores_kept_counts_and_measures():
+    TC, RD = load("twin_card"), load("burst_readiness")
+    assert TC.band([1.0, None, 2.0]) is None
+    b = TC.band(list(np.arange(21.0)))
+    assert b == {"p5": 1.0, "median": 10.0, "p95": 19.0, "n": 21}
+    sc = TC.score([{"rate_hz": 0.5}, {"rate_hz": 1.0}, {"rate_hz": 30.0}, {"rate_hz": None}], {"rate_hz": b})
+    assert sc["rate_hz"] == {"value": 1.0, "n": 3, "in": True, "inside": 1} and "bursts_min" not in sc
+
+    def train(seed):
+        g = np.random.default_rng(seed)
+        st = np.cumsum(1.0 + g.exponential(6.0, 120))
+        st = st[st < 1700.0]
+        return {"st": st, "en": st + 0.3, "size": np.ones(len(st)), "dur_s": 1800.0, "dom": np.arange(len(st)) % 2}
+
+    recs, kp, kf = [train(k) for k in range(6)], {}, {}
+    sil = dict(RD.SILENCE, surrogates=30)
+    plain = RD.silence_reading(recs, 0, 0.5, (0.5, 3.5, 10.5), sil)
+    kept = RD.silence_reading(recs, 0, 0.5, (0.5, 3.5, 10.5), sil, keep=kp)
+    assert kept == plain and kp["ev"].shape == (6, 2) and kp["cev"].shape == (6, 2)
+    full = kp["ev"].sum(0) / kp["risk"].sum(0) / (kp["cev"].sum(0) / kp["crisk"].sum(0))
+    assert np.allclose(full, [x["ratio"] for x in plain["bins"]], atol=1e-3)
+    gz = RD.GROUPS | {"shuffles": 30}
+    fol = RD.follow_reading(recs, 0, 0.5, (0.5, 3.5, 10.5), gz, keep=kf)
+    assert fol == RD.follow_reading(recs, 0, 0.5, (0.5, 3.5, 10.5), gz) and kf["ev"].shape == (6, 2, 2)
+    other = kf["ev"][:, 1].sum(0) / kf["risk"].sum(0) / (kf["cev"][:, 1].sum(0) / kf["crisk"].sum(0))
+    assert np.allclose(other, [x["ratio"] for x in fol["other"]], atol=1e-3)
+    for k, j, oth in ((kp, 1, False), (kf, 0, True)):
+        bb = TC.boot_band(k, np.random.default_rng(1), j, oth)
+        ref = other[0] if oth else full[1]
+        assert bb["n"] == 6 and bb["p5"] <= ref <= bb["p95"]
+
+    kicks = {"arms": {"a@1": {"share": {"0.01": [1, 10, 0.1], "0.04": [4, 10, 0.4], "0.08": [6, 10, 0.6]}},
+                      "a@2": {"share": {"0.01": [9, 10, 0.9], "0.04": [9, 10, 0.9], "0.08": [9, 10, 0.9]}},
+                      "b@1": {"spont_per_min": [2.0]}}}
+    one, both = TC.kick_cells(kicks, "a", "a@1"), TC.kick_cells(kicks, "a")
+    assert np.isclose(one["g_small"], 0.1) and np.isclose(one["g_trend"], 0.4)
+    assert np.isclose(both["g_small"], 0.5) and np.isclose(both["g_trend"], 0.2) and TC.kick_cells(kicks, "b") == {}
+
+    w8 = {"by_charge": {q: {"rested": [h, 20]} for q, h in (("80", 2), ("160", 4), ("200", 9), ("300", 8), ("450", 12))}}
+    w1 = {"by_charge": {"400": {"rested": [1, 10]}}}
+    wp = TC.well_pulses(w8, w1)
+    assert np.isclose(wp["small_all8"], 0.15) and np.isclose(wp["large_all8"], 0.5) and np.isclose(wp["trend"], 0.35) and wp["single"] == 0.1
+    assert TC.well_pulses(None, None) == {} and set(TC.well_pulses(None, w1)) == {"single"}
+
+    must = {f: {"in": True} for k in ("quiet", "pulse") for f in TC.must_rows(k)}
+    one, pulse = must | {"join_ms": {"in": False}}, must | {"trend": {"in": False}}
+    gone = {f: v for f, v in must.items() if f != "single"}
+    assert TC.verdict(must)["pass"] and TC.verdict(must)["inside"] == TC.verdict(must)["of"] == 12 and TC.verdict(one)["pass"]
+    assert not TC.verdict(one | {"burst_hz": {"in": False}})["pass"] and TC.verdict(pulse)["missed"]["pulse"] == ["trend"]
+    assert not TC.verdict(pulse)["pass"] and not TC.verdict(gone)["pass"] and TC.verdict(gone)["passes_read_rows"]
+    assert TC.verdict(gone)["unread"] == ["single"]
+    lim = {f: {"p5": 0.0, "p95": 1.0} for k in ("quiet", "pulse") for f in TC.must_rows(k)}
+    q = {f: 0.5 for f in TC.must_rows("quiet")}
+    days = [{"small_all8": 0.5, "large_all8": 0.5, "trend": 0.0}, {"small_all8": 0.5, "large_all8": 2.0, "trend": 1.5}]
+    rc = TC.real_check({"quiet": [q, q | {"rate_hz": 2.0}, q | {"rate_hz": 2.0, "within": 2.0}, q | {"rise_ms": None}],
+                        "pulse_all8": days, "pulse_single": [{"single": 0.0}]}, lim)
+    assert rc == {"quiet": [2, 3], "pulse_all8": [1, 2], "pulse_single": [1, 1]}
+
+    sp = []
+    for k, T in enumerate(np.arange(2.0, 598.0, 8.0)):
+        sp += [(T * 1000.0 + c % 4 * 20.0 + 5.0 * j, c) for c in (range(4) if k % 2 == 0 else range(4, 8)) for j in range(15)]
+    g = np.random.default_rng(0)
+    sp = sorted(sp + [(x, c) for c in range(8) for x in g.uniform(0, 600000.0, 60)])
+    t, c = np.array([x[0] for x in sp]), np.array([x[1] for x in sp])
+    xy = np.arange(8)[:, None] * np.array([200.0, 0.0])
+    m = TC.measures(t, c, 600.0, np.hypot(*(xy[:, None] - xy[None]).transpose(2, 0, 1)))
+    assert m["bursts_min"] == 7.5 and m["burst_ms"] == 130.0 and m["join_ms"] == 60.0 and m["short_gaps"] == 1.0
+    assert m["within"] > 0.8 and abs(m["between"]) < 0.05 and m["ibi_cv"] < 0.01
 
 
 def test_burst_episodes_local_variation_drift_surrogate_and_size_against_gaps():
