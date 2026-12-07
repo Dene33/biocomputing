@@ -47,6 +47,17 @@ FEATURES = (
 RULE = dict(datasets=("fs369", "tum"), quiet_misses=1, pulse_misses=0, pulse_unit="organoid",
             others="reported; a row that moves from inside to outside is flagged", screens="choose what to try; passes count at organoid level")
 PROMOTE = {"return": "must once every pulse and shape row passes"}
+REAL = dict(dead_time="FinalSpark's detector: a spike within 3 ms of the last on its electrode kept about half the time",
+            window="600 s windows, recordings of at least 600 s",
+            pulses="fs369's sweep (80-450 pC, 20 per charge, 10 s apart) and rested 400 pC single pulses, F-ignite's reply rule")
+SOURCE = {"base_quiet": dict(REAL), "base_pulses": REAL | dict(dead_time="none: F-ignite kept no raw spikes to apply it to"),
+          "stored_arms": REAL | dict(dead_time="none: measured while running, no raw spikes kept"),
+          "screens": dict(dead_time="no electrodes: bursts of the neuron population", window="the whole quiet stretch",
+                          pulses="kicks straight to randomly chosen cells")}
+COMPARE = {"quiet": ("dead_time", "window"), "pooled": ("dead_time",), "pulse": ("dead_time", "pulses"), "kick": ("pulses",)}
+NOTES = ("fs369's whole-organoid pulse sweeps are days 1-9; the model is fitted to day 13, the day of the single pulses",
+         "a model electrode hears every spike of ~30-37 neurons within 50 um, a FinalSpark electrode mostly faint cells near "
+         "threshold (finding electrode-model): a difference in the model, not in how it is measured, so the 3 ms rule does not remove it")
 NOT_SCORED = (("replies", "Reply size by gap and by group after pulse trains (needs the mapping protocol; not stored as spikes)"),
               ("runaway", "Repeated pulses do not let one input take over (needs plasticity runs, F4)"),
               ("reply_shape", "Early reply (14-50 ms) growing with pulse size and activity holding 0.3-1 s after a set-off "
@@ -215,8 +226,10 @@ def real_side(c=CARD) -> tuple[dict, dict, dict]:
     per = {k: [] for k, *_ in FEATURES}
     pts, keeps, groups = {}, {}, {"g_bursts_min": [], "g_burst_ms": []}
     quiet_rows = []
+    short = {}
     for i, (name, raw) in enumerate(BR.real_stretches().items()):
-        rows = [measures(t, ch, dur, dist) for t, ch, dur in raw]
+        rows = [measures(t, ch, dur, dist) for t, ch, dur in raw if dur >= c["window_s"]]
+        short[name] = sum(dur < c["window_s"] for _, _, dur in raw)
         quiet_rows += rows
         recs = [BRD.group_bursts(t, ch, dur, S.quiet_labels(t / 1000.0, ch, dur), BRD.GROUPS["merge_s"]) for t, ch, dur in raw]
         k = {}
@@ -239,36 +252,67 @@ def real_side(c=CARD) -> tuple[dict, dict, dict]:
     bands["single"] = single_band()
     bands |= {"g_dip": bands["dip"], "g_return": bands["return"], "g_small": bands["small_all8"], "g_trend": bands["trend"]}
     pts["fs369"] |= {f: med(v) for f, v in pl.items()} | {"single": med(rp["single"])}
-    return bands, pts, real_check({"quiet": quiet_rows, "pulse_all8": rp["days"], "pulse_single": [{"single": v} for v in rp["single"]]},
-                                  bands)
+    check = real_check({"quiet": quiet_rows, "pulse_all8": rp["days"], "pulse_single": [{"single": v} for v in rp["single"]]}, bands)
+    return bands, pts, check | {"shorter_than_a_window_left_out": short}
 
 
-def score(values: list[dict], bands: dict) -> dict:
+def differs(tag: dict, kind: str) -> list[str]:
+    return [f"{k}: {tag.get(k)} (real: {REAL[k]})" for k in COMPARE[kind] if tag.get(k) != REAL[k]]
+
+
+def score(values: list[dict], bands: dict, tag: dict = REAL) -> dict:
     out = {}
-    for f, *_ in FEATURES:
+    for f, _, kind, *_ in FEATURES:
         x = [v[f] for v in values if v.get(f) is not None]
         b = bands.get(f)
         if not x:
             continue
         m = float(np.median(x))
         cell = {"value": round(m, 3), "n": len(x)}
-        if b:
+        diff = differs(tag, kind)
+        if diff:
+            cell["not_comparable"] = diff
+        elif b:
             cell |= {"in": bool(b["p5"] <= m <= b["p95"]), "inside": int(sum(b["p5"] <= v <= b["p95"] for v in x))}
         out[f] = cell
     return out
 
 
-def base_model(npz: list[Path], quiet_s: float) -> tuple[list[dict], dict]:
-    dist, out = S.pair_dist(BR.model_xy()), []
-    recs = []
+def organoid_spikes(z, part: str, w: int, rule: bool) -> tuple:
+    m = (z[f"{part}_ch"] >= 8 * w) & (z[f"{part}_ch"] < 8 * w + 8)
+    t, ch = z[f"{part}_t_ms"][m], z[f"{part}_ch"][m] - 8 * w
+    return BR.dead_time(t, ch) if rule else (t, ch)
+
+
+def base_model(npz: list[Path], quiet_s: float) -> tuple[list[dict], list[dict], dict]:
+    dist, rule, raw, recs = S.pair_dist(BR.model_xy()), [], [], []
     for p in npz:
         z = np.load(p)
         for w in range(4):
-            m = (z["quiet_ch"] >= 8 * w) & (z["quiet_ch"] < 8 * w + 8)
-            t, ch = z["quiet_t_ms"][m], z["quiet_ch"][m] - 8 * w
-            out.append(measures(t, ch, quiet_s, dist))
+            raw.append(measures(*organoid_spikes(z, "quiet", w, False), quiet_s, dist))
+            t, ch = organoid_spikes(z, "quiet", w, True)
+            rule.append(measures(t, ch, quiet_s, dist))
             recs.append(BRD.group_bursts(t, ch, quiet_s, S.quiet_labels(t / 1000.0, ch, quiet_s), BRD.GROUPS["merge_s"]))
-    return out + model_pulses(), pooled(recs, 9)["events"]
+    return rule, raw, pooled(recs, 9)["events"]
+
+
+def pulse_check(npz: list[Path], quiet_s: float) -> dict:
+    out = {}
+    for name, rule in (("raw", False), ("rule", True)):
+        hits = {}
+        for p in npz:
+            z = np.load(p)
+            q, t0 = z["charges"], float(z["sweep_start_ms"])
+            for w in range(4):
+                ts, cs = organoid_spikes(z, "sweep", w, rule)
+                r = S.late_bursts(ts - t0, cs, z["stim_ms"] - t0, (*organoid_spikes(z, "quiet", w, rule), quiet_s), S.IGNITE["window_ms"])
+                if r is None:
+                    continue
+                hit = np.array(r["late"]) >= r["threshold"]
+                for c in np.unique(q):
+                    hits.setdefault(str(int(c)), []).append(float(hit[q == c].mean()))
+        out[name] = {c: {"median_organoid": round(med(v), 3), "organoids": len(v)} for c, v in sorted(hits.items(), key=lambda x: int(x[0]))}
+    return out
 
 
 def stored_runs() -> dict:
@@ -334,11 +378,13 @@ def table(bands: dict, pts: dict, base: dict, stored: dict, screens: dict, event
                "tum": None if pts["tum"].get(f) is None else round(pts["tum"][f], 3)}
         if level == "organoid":
             row["base"] = base.get(f) or ({"value": None, "too_few_bursts": events[f]} if f in events else None)
-            arms = [v["score"][f] for v in stored.values() if f in v["score"] and "in" in v["score"][f]]
-            row["past_arms_in"] = [sum(a["in"] for a in arms), len(arms)] if arms else None
+            arms = [v["score"][f]["value"] for v in stored.values() if f in v["score"]]
+            row["past_arms"] = {"arms": len(arms), "median": round(float(np.median(arms)), 3),
+                                "not_comparable": differs(SOURCE["stored_arms"], kind)} if arms else None
         else:
             cells = {k: v["values"].get(f) for k, v in screens.items() if v["values"].get(f) is not None}
-            row["screens"] = {k: {"value": round(x, 3), "in": bool(b and b["p5"] <= x <= b["p95"])} for k, x in cells.items()}
+            row["screens"] = {k: {"value": round(x, 3), "proxy_in": bool(b and b["p5"] <= x <= b["p95"])} for k, x in cells.items()}
+            row["not_comparable"] = differs(SOURCE["screens"], kind)
         rows.append(row)
     return rows
 
@@ -352,19 +398,22 @@ def main():
     bands, pts, check = real_side()
     npz = sorted((ROOT / "outputs/burst_rise/jobs").glob("rise_*.npz"))
     quiet_s = float(json.loads((ROOT / "outputs/burst_rise/burst_rise.json").read_text())["proto"]["quiet_s"])
-    bm, events = base_model(npz, quiet_s)
-    base = score(bm, bands)
-    stored = {k: v | {"score": score(v.pop("rows"), bands)} for k, v in stored_runs().items()}
-    stored = {k: v | {"verdict": verdict(v["score"])} for k, v in stored.items()}
+    bm, raw, events = base_model(npz, quiet_s)
+    base = score(bm, bands, SOURCE["base_quiet"]) | score(model_pulses(), bands, SOURCE["base_pulses"])
+    stored = {k: v | {"score": score(v.pop("rows"), bands, SOURCE["stored_arms"])} for k, v in stored_runs().items()}
+    quiet_rows = [f for f, lv, kind, *_ in FEATURES if lv == "organoid" and kind == "quiet"]
+    checks = {"quiet_raw_and_rule": {f: [med(r[f] for r in raw), med(r[f] for r in bm)] for f in quiet_rows},
+              "pulses_raw_and_rule": pulse_check(npz, quiet_s)}
     screens = screen_runs()
     rows = table(bands, pts, base, stored, screens, events)
     res = {"card": {k: (list(v) if isinstance(v, tuple) else v) for k, v in CARD.items()},
            "rule": RULE | {"must": {k: must_rows(k) for k in ("quiet", "pulse")}, "promote": PROMOTE},
+           "method": {"real": REAL, "sources": SOURCE, "compared": COMPARE, "notes": list(NOTES), "checks": checks},
            "real_passing": check, "features": rows,
            "not_scored": [{"feature": k, "why": v} for k, v in NOT_SCORED],
            "base_model": {"runs": [p.stem for p in npz], "pulse_runs": "F-ignite, seeds " + ", ".join(map(str, json.loads(IGNITE.read_text())["seeds"])),
                           "score": base, "verdict": verdict(base)},
-           "stored_arms": {k: {"source": v["source"], "score": v["score"], "verdict": v["verdict"]} for k, v in stored.items()},
+           "stored_arms": {k: {"source": v["source"], "score": v["score"]} for k, v in stored.items()},
            "screens": screens,
            "data": "fs369 (FinalSpark, confidential, research use with citation): the quiet half hours before the 3 whole-array "
                    "sweeps and the hour-309 session, and its pulse sessions (F-ignite); TU Munich organoids recorded on FinalSpark's "
@@ -375,12 +424,10 @@ def main():
         b = r["real"]
         cell = r.get("base") or {}
         show.append(f"{r['feature']:13s} {r['tier']:6s} real {b and [b['p5'], b['median'], b['p95']]}  fs369 {r['fs369']} "
-                    f"tum {r['tum']}  base {cell.get('value')} {'IN' if cell.get('in') else 'out' if 'in' in cell else ''}  "
-                    f"arms {r.get('past_arms_in')}  screens {r.get('screens')}")
+                    f"tum {r['tum']}  base {cell.get('value')} {'IN' if cell.get('in') else 'out' if 'in' in cell else ''}"
+                    f"{' NOT COMPARABLE' if cell.get('not_comparable') else ''}  arms {(r.get('past_arms') or {}).get('median')}")
     print("\n".join(show), flush=True)
-    sv = [v["verdict"] for v in stored.values()]
-    print(f"rule {res['rule']}\nreal passing {check}\nbase {res['base_model']['verdict']}\nstored arms passing their read rows "
-          f"{sum(v['passes_read_rows'] for v in sv)} of {len(sv)}", flush=True)
+    print(f"real passing {check}\nbase {res['base_model']['verdict']}\nchecks {json.dumps(checks)}", flush=True)
 
 
 if __name__ == "__main__":

@@ -1423,6 +1423,36 @@ EXPERIMENTS = (
          "screens": A("no group return; burst length only with adaptation off; 4 settings inside on both pulse features, "
                       "none on their own gate")},
         ("F-group-follow", "F-ignite", "F-burst-rise", "F-structure-1", "B-organoid-scorecard")),
+
+    Exp("F-card-method", "2026-12-07", "F",
+        "Does the card compare like with like (the same detector, windows and pulse protocol on the real and the model side), "
+        "and does any past result it uses come from a different method?", "info",
+        "no, in four places, now fixed: (1) the model's electrode spikes had no dead time, where FinalSpark's detector keeps a "
+        "spike within 3 ms of the last on its electrode about half the time (L-electrode-reading); with that rule applied the "
+        "1x model's firing inside a burst falls from 191 to 133 Hz (real 34-97), the correlation within a group from 0.75 to "
+        "0.62 (real 0.37-0.90), the rate from 1.27 to 1.19 Hz, the share of spikes in bursts from 0.18 to 0.13 and build-up "
+        "rises from 17.5 to 20 ms (now inside 17.5-220); burst length, joining, bursts per minute and between-group "
+        "correlation do not move; (2) the 66 stored arms and F-ignite were measured while running, without the rule, and kept "
+        "no raw spikes, so they are shown and not scored (F-card's 40 of 66 stored arms inside were read across methods); on "
+        "the 1x model's own 60-pulse sweep the rule moves the share of burst-sized replies by at most 2.5 points (80 pC 95% to "
+        "97.5%, 200 pC 60%, 450 pC 32.5%, median of 6 organoids), so F-ignite's pulse verdicts stand but stay unscored until "
+        "re-measured; (3) the one-group screens count bursts of the neuron population and kick random cells: a stand-in, "
+        "never scored against real; (4) two TU Munich recordings shorter than a 10 min window had been measured on shorter "
+        "windows: left out of the per-window rows (real recordings passing the quiet must rows now 29 of 37); unchanged: "
+        "group correlations already use 10 min windows on both sides, and the model's electrodes are FinalSpark's 2-4-2 grid "
+        "at 200 um numbered differently (the same distances); under the user's rule the 1x model still fails on quiet rows "
+        "alone (burst length 317 ms, joining 58 ms, firing inside a burst 133 Hz outside; 1 allowed), its pulse rows unread; "
+        "not removable by measuring: a model electrode hears every spike of ~30-37 neurons within 50 um (electrode-model), "
+        "and fs369's whole-organoid sweeps are days 1-9 where the model is fitted to day 13",
+        "", ("outputs/twin_card/card.json",),
+        "no run: twin_card.py gives every source a method tag (detector dead time, window, pulse protocol) and scores a row "
+        "only when the source's tag matches the real one; BR.dead_time (3 ms, half kept, seed 17) on the model's electrode "
+        "spikes before every measure; the burst_rise run's sweep (20 pulses each at 80, 200 and 450 pC, seeds 0-1) re-read "
+        "with and without the rule by F-ignite's reply rule; prompted by the user's ask of 7 December that past results "
+        "measured differently are never mixed; CPU only, 2 min",
+        {"1x model with the rule": A("fails: burst length, joining and firing inside a burst outside; pulses unread"),
+         "pulse check": A("80 pC 95 -> 97.5%, 200 pC 60%, 450 pC 32.5%")},
+        ("F-card", "L-method-review", "L-electrode-reading", "F-ignite", "F-burst-rise")),
 )
 
 FINDINGS = (
@@ -1611,8 +1641,10 @@ FINDINGS = (
             "rate, bursts per minute and group separation and outside on burst shape (length, build-up, joining, in-burst firing) "
             "and on every pulse feature but big pulses; past attempts moved the quiet features, never a group's return 3.5-10.5 s "
             "later; the user's rule (12 must rows, 5-95% of both datasets, one quiet miss, no pulse miss, organoid to organoid) "
-            "passes 29 of 38 real recordings and fails the 1x model",
-            ("F-card",)),
+            "passes 29 of 37 real recordings and fails the 1x model; a row is scored only when the source was measured as the "
+            "real one was: the model's electrode spikes pass FinalSpark's 3 ms rule first, and runs that kept no raw spikes "
+            "(the stored arms, F-ignite) or the one-group screens are shown, never scored (F-card-method)",
+            ("F-card", "F-card-method")),
     Finding("f4-waits", ("fit_setting",), "open",
             "F4 (plasticity brakes on the fitted organoids, judged against le Feber's numbers) never ran: 0 eligible organoids on the fitted "
             "models; the structure work aimed at that; track F paused 3 Dec, the refit (step 4) and F4 wait for the user",

@@ -2026,6 +2026,14 @@ def test_twin_card_bands_scores_kept_counts_and_measures():
     assert b == {"p5": 1.0, "median": 10.0, "p95": 19.0, "n": 21}
     sc = TC.score([{"rate_hz": 0.5}, {"rate_hz": 1.0}, {"rate_hz": 30.0}, {"rate_hz": None}], {"rate_hz": b})
     assert sc["rate_hz"] == {"value": 1.0, "n": 3, "in": True, "inside": 1} and "bursts_min" not in sc
+    assert TC.differs(TC.REAL, "quiet") == [] and TC.differs(TC.SOURCE["base_quiet"], "pulse") == []
+    assert [d.split(":")[0] for d in TC.differs(TC.SOURCE["stored_arms"], "quiet")] == ["dead_time"]
+    assert [d.split(":")[0] for d in TC.differs(TC.SOURCE["base_pulses"], "pulse")] == ["dead_time"]
+    assert [d.split(":")[0] for d in TC.differs(TC.SOURCE["screens"], "kick")] == ["pulses"]
+    other = TC.score([{"rate_hz": 1.0}, {"small_all8": 0.5}], {"rate_hz": b, "small_all8": b}, TC.SOURCE["base_pulses"])
+    assert "in" not in other["rate_hz"] and "in" not in other["small_all8"] and other["small_all8"]["not_comparable"]
+    assert not TC.verdict(TC.score([{f: 1.0 for k in ("quiet", "pulse") for f in TC.must_rows(k)}],
+                                   {f: b for k in ("quiet", "pulse") for f in TC.must_rows(k)}, TC.SOURCE["stored_arms"]))["pass"]
 
     def train(seed):
         g = np.random.default_rng(seed)

@@ -1571,6 +1571,16 @@ above:
     - Past attempts moved the quiet features: 40 of 66 stored arms are inside on rate, bursts per minute and both correlations; 15 of 58 on burst length. None of them stored the other shape rows or pulses, so none can be judged. In the one-group screens no setting
       brings a group back at 3.5–10.5 s (best 1.2×; real 2.1–2.8×). Four settings are inside on both pulse features, but each failed its own screen's stricter gate.
     - Not scored: replies after pulse trains, runaway under repeated pulses (F4), learning, and the early-reply and hold checks (no real band yet).
+  - **Like with like on the card (7 December; data only, no run; the user's ask that past results measured differently are never mixed).** Ledger record `F-card-method`;
+    `scripts/twin_card.py`; results in `outputs/twin_card/card.json`.
+    - Every source now carries a method tag (detector dead time, window, pulse protocol). A row is scored only when the source's tag matches the real one; otherwise it is
+      shown with the reason and never counted.
+    - Fixed: the model's electrode spikes pass FinalSpark's 3 ms rule (a spike within 3 ms of the last on its electrode kept about half the time) before every measure. Firing inside
+      a burst falls from 191 to 133 Hz (real 34–97), within-group correlation from 0.75 to 0.62, build-up rises from 17.5 to 20 ms (now inside). Two TU Munich recordings shorter than
+      a 10 min window are left out of the per-window rows.
+    - Shown, not scored: the 66 stored arms and F-ignite (measured while running, no raw spikes kept) and the one-group screens (neuron detector, kicks to random cells). On the
+      model's own sweep the rule moves pulse replies by at most 2.5 points, so F-ignite's verdicts stand until they are re-measured.
+    - Under the user's rule the 1x model still fails on quiet rows alone: burst length, join time and firing inside a burst.
   - **Refit with the grouped structure, step 4 (written on 3 December before its first seed and revised the same day after the second look, still before any seed; the user's decisions of 3 December: real
     charges, the settings below, the rate judged against fs369's range, a pause after 24 GPU-hours for a review).** `scripts/refit_grouped.py`. Base r059_04's size and wiring (12,519 neurons per organoid,
     radius 435 µm, 101 synapses per neuron, reach 255 µm), plasticity off.
