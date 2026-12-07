@@ -1959,6 +1959,64 @@ def test_burst_silence_hazard_and_delayed_or_immediate_peak():
         "recordings": 0, "verdict": "too few"}
 
 
+def test_group_bursts_split_follow_ups_by_group_and_score_coverage_and_leaders():
+    RD = load("burst_readiness")
+
+    def burst(T, offs):
+        return [(T + o + 5.0 * j, c) for c, o in offs.items() for j in range(6)]
+
+    sp = sorted(burst(1000, {0: 0, 1: 10, 2: 20}) + burst(1300, {2: 0, 0: 5, 1: 9}) + burst(8000, {3: 0, 4: 5, 5: 10})
+                + burst(12000, {3: 0, 0: 5, 1: 10, 2: 15}))
+    t, c = np.array([x[0] for x in sp]), np.array([x[1] for x in sp])
+    lab = np.array([0, 0, 0, 1, 1, 1, -1, -1])
+    r = RD.group_bursts(t, c, 30.0, lab, 0.5)
+    assert r["dom"].tolist() == [0, 1, 0] and np.allclose(r["st"], [1.0, 8.0, 12.0]) and r["size"].tolist() == [36.0, 18.0, 24.0]
+    assert {k: round(v) for k, v in r["on"][0].items()} == {0: 1000, 1: 1010, 2: 1020} and round(r["on"][2][3]) == 12000
+    assert [len(x["st"]) for x in RD.group_trains([r])] == [2, 2]
+    assert RD.group_bursts(t[:0], c[:0], 30.0, lab, 0.5)["dom"].shape == (0,)
+
+    rec = {"st": np.array([0.0, 3.0, 10.0]), "en": np.array([1.0, 4.0, 11.0]), "dom": np.array([0, 1, 1]), "dur_s": 20.0}
+    ev, risk = RD.follow_hazard([rec], (0.5, 1.0, 2.0, 3.5))
+    assert ev.tolist() == [[0, 0, 0], [0, 0, 1]] and risk.tolist() == [1.5, 3.0, 3.0]
+
+    rng = np.random.default_rng(3)
+    st0 = np.sort(rng.uniform(0, 500, 20))
+    st0 = st0 + np.arange(20) * 3.0
+    labs = np.arange(20) % 3
+    a = RD.drift_surrogate(st0, st0 + labs + 1.0, 600.0, np.random.default_rng(5))
+    b = RD.drift_surrogate(st0, st0 + labs + 1.0, 600.0, np.random.default_rng(5), labels=labs)
+    assert np.array_equal(a[0], b[0]) and np.array_equal(a[1], b[1]) and np.allclose(b[1] - b[0], b[2] + 1.0)
+
+    def pairs(seed):
+        g, st, dom, t_ = np.random.default_rng(seed), [], [], 5.0
+        while t_ < 1700.0:
+            st += [t_, t_ + 1.0 + g.uniform(4.0, 6.0)]
+            dom += [0, 1]
+            t_ = st[-1] + 1.0 + 10.0 + g.exponential(40.0)
+        st = np.array(st)
+        return {"st": st, "en": st + 1.0, "size": np.ones(len(st)), "dur_s": 1800.0, "dom": np.array(dom),
+                "lab": np.array([0, 0, 1, 1, -1, -1, -1, -1]), "on": [{0: 0.0, 1: 1.0} if d == 0 else {2: 0.0, 3: 1.0} for d in dom]}
+
+    recs = [pairs(k) for k in range(4)]
+    gz = RD.GROUPS | {"shuffles": 40}
+    win = RD.follow_reading(recs, 0, 0.5, gz["window_s"], gz)
+    within = RD.silence_reading(RD.group_trains(recs), 0, 0.5, gz["edges_s"], RD.SILENCE | {"surrogates": 40})
+    v = RD.group_verdict(within, win, gz)
+    assert win["recordings"] == 4 and win["other"][1]["ratio"] > 1.5 and win["same"][1]["bursts"] == 0 and v["verdict"] == "between"
+    assert RD.follow_reading([recs[0] | {"dom": np.zeros(len(recs[0]["dom"]), int)}], 0, 0.5, gz["window_s"], gz) == {"recordings": 0}
+    assert RD.group_verdict({"verdict": "delayed", "bins": [{"from": 5.0, "bursts": 9, "ratio": 2.0}]}, win, gz)["verdict"] == "both"
+    assert RD.group_verdict({"verdict": "flat", "bins": []}, {"recordings": 0}, gz)["verdict"] == "neither"
+
+    cv = RD.coverage_reading(recs, 0, gz)
+    assert cv["coverage"][1] == 1.0 and cv["whole_share"] == 1.0 and cv["coverage_reading"] == "whole"
+    assert cv["top_leader"][1] == 1.0 and cv["start_reading"] == "fixed" and 0.5 <= cv["top_leader_chance"][1] < 0.8
+    half = [x | {"on": [{0: 1.0 * (k // 2 % 2), 1: 1.0 - k // 2 % 2} if d == 0 else {2: 0.0} for k, d in enumerate(x["dom"])]} for x in recs]
+    hv = RD.coverage_reading(half, 0, gz)
+    assert hv["coverage"][0] == 0.5 and hv["start_reading"] == "varied" and hv["coverage_reading"] == "partial"
+    pos = np.array([[0.0, 0.0], [10.0, 0.0], [300.0, 0.0], [305.0, 0.0], [310.0, 0.0]])
+    assert RD.true_labels(pos, np.array([2, 2, 1, 1, 0]), np.array([[0.0, 5.0], [306.0, 0.0], [900.0, 0.0]]), 60.0).tolist() == [2, 1, -1]
+
+
 def test_burst_episodes_local_variation_drift_surrogate_and_size_against_gaps():
     RD = load("burst_readiness")
     assert RD.lv_terms(np.arange(5) * 10.0).tolist() == [0.0, 0.0, 0.0] and len(RD.lv_terms([1.0, 2.0])) == 0

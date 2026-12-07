@@ -25,6 +25,9 @@ EPISODE = dict(sigma_s=150.0, grid_s=1.0, surrogates=200, seed=31, min_bursts=10
 SILENCE = dict(merge_s=0.5, edges_s=(0.5, 1.0, 2.0, 3.5, 5.0, 7.5, 10.5),
                checks=((0.0, (0.0, 0.5, 1.0, 2.0, 3.5, 5.0, 7.5, 10.5)), (1.0, (1.0, 2.0, 3.5, 5.0, 7.5, 10.5))),
                surrogates=200, seed=37, min_events=5, delayed_ratio=2 / 3, peak_from_s=1.0, q=(2.5, 97.5))
+GROUPS = dict(merge_s=0.5, edges_s=SILENCE["edges_s"], window_s=(0.5, 3.5, 10.5), within_peak=1.5, between_min=1.5,
+              partial_max=0.75, whole_min=0.9, fixed_min=0.8, varied_max=0.5, min_bursts=5, shuffles=200, seed=41,
+              keeps=(0.36, 0.31), near_um=60.0, start_share=0.1, bin_ms=5.0, lead_ms=100.0, pairs=2000)
 _ERF = np.frompyfunc(math.erf, 1, 1)
 
 
@@ -119,15 +122,16 @@ def drift_density(starts_s, dur_s: float, e=EPISODE) -> tuple:
     return tg, np.exp(-0.5 * z ** 2).sum(1) / mass + 1e-12
 
 
-def drift_surrogate(starts_s, ends_s, dur_s: float, rng, e=EPISODE) -> tuple:
+def drift_surrogate(starts_s, ends_s, dur_s: float, rng, e=EPISODE, labels=None) -> tuple:
     st = np.asarray(starts_s, float)
     d = np.asarray(ends_s, float) - st
     tg, lam = drift_density(st, dur_s, e)
     cdf = np.cumsum(lam) / lam.sum()
     x = np.sort(np.interp(rng.random(len(st)), cdf, tg)) * (max(dur_s - d.sum(), 1e-9) / dur_s)
-    dd = rng.permutation(d)
+    k = rng.permutation(len(d))
+    dd = d[k]
     s_new = x + np.r_[0.0, np.cumsum(dd)[:-1]]
-    return s_new, s_new + dd
+    return (s_new, s_new + dd) if labels is None else (s_new, s_new + dd, np.asarray(labels)[k])
 
 
 def hazard(recs: list, edges) -> tuple:
@@ -439,6 +443,239 @@ def silence_main(out: Path, npz: list[Path], quiet_s: float, s=SILENCE):
                      indent=1), flush=True)
 
 
+def heads(st: np.ndarray, en: np.ndarray, merge_s: float) -> np.ndarray:
+    return np.flatnonzero(np.r_[True, st[1:] - en[:-1] >= merge_s]) if len(st) else np.zeros(0, int)
+
+
+def group_bursts(t_ms, ch, dur_s: float, lab: np.ndarray, merge_s: float) -> dict:
+    t_ms, ch, lab = np.asarray(t_ms, float), np.asarray(ch, int), np.asarray(lab, int)
+    pieces = BR.onsets(t_ms, ch, dur_s)
+    st = np.array([p[0] for p in pieces], float) / 1000.0
+    en = np.array([p[1] for p in pieces], float) / 1000.0
+    h = heads(st, en, merge_s)
+    by_ch = [np.sort(t_ms[ch == c]) for c in range(len(lab))]
+    groups = np.unique(lab[lab >= 0])
+    on_all, dom, size = [], [], []
+    for a, b in zip(h, np.r_[h[1:], len(st)].astype(int)):
+        on: dict[int, float] = {}
+        for p in pieces[a:b]:
+            for c, x in p[2].items():
+                on[c] = min(x, on.get(c, np.inf))
+        s_ms, e_ms = st[a] * 1000.0, en[a:b].max() * 1000.0
+        n = np.array([np.searchsorted(x, e_ms, "right") - np.searchsorted(x, s_ms) for x in by_ch], float)
+        best = max(((n[lab == g].sum(), int(g)) for g in groups), default=(0.0, -1))
+        on_all.append(on)
+        dom.append(best[1] if best[0] > 0 else -1)
+        size.append(n.sum())
+    return {"st": st[h], "en": np.maximum.reduceat(en, h) if len(h) else en, "size": np.array(size, float),
+            "dur_s": float(dur_s), "lab": lab, "on": on_all, "dom": np.array(dom, int)}
+
+
+def group_trains(recs: list[dict], dominant: bool = False) -> list[dict]:
+    out = []
+    for r in recs:
+        part = [{int(r["lab"][c]) for c in on if r["lab"][c] >= 0} for on in r["on"]]
+        for g in np.unique(r["lab"][r["lab"] >= 0]):
+            k = r["dom"] == g if dominant else np.array([int(g) in p for p in part], bool)
+            out.append({"st": r["st"][k], "en": r["en"][k], "size": r["size"][k], "dur_s": r["dur_s"]})
+    return out
+
+
+def follow_hazard(recs: list[dict], edges) -> tuple:
+    edges = np.asarray(edges, float)
+    ev, risk = np.zeros((2, len(edges) - 1)), np.zeros(len(edges) - 1)
+    for x in recs:
+        st, en, dom = x["st"], x["en"], x["dom"]
+        if len(st) == 0:
+            continue
+        spans = np.r_[st[1:] - en[:-1], x["dur_s"] - en[-1]]
+        for i, g in enumerate(spans):
+            risk += np.clip(np.minimum(edges[1:], g) - edges[:-1], 0.0, None)
+            if i < len(st) - 1 and edges[0] <= g < edges[-1] and dom[i] >= 0 and dom[i + 1] >= 0:
+                ev[int(dom[i + 1] != dom[i]), np.searchsorted(edges, g, "right") - 1] += 1
+    return ev, risk
+
+
+def follow_reading(recs: list[dict], src: int, merge_s: float, edges, gz=GROUPS, s=SILENCE, e=EPISODE) -> dict:
+    recs = [x for x in recs if len(x["st"]) >= 3 and len(np.unique(x["dom"][x["dom"] >= 0])) >= 2]
+    if not recs:
+        return {"recordings": 0}
+    rng = np.random.default_rng([gz["seed"], src, len(edges)])
+    ev, risk = follow_hazard(recs, edges)
+    sev, srisk = [], []
+    for _ in range(gz["shuffles"]):
+        cp = []
+        for x in recs:
+            a, z, d = drift_surrogate(x["st"], x["en"], x["dur_s"], rng, e, labels=x["dom"])
+            h = heads(a, z, merge_s)
+            cp.append({"st": a[h], "en": np.maximum.reduceat(z, h), "dom": d[h], "dur_s": x["dur_s"]})
+        n, rk = follow_hazard(cp, edges)
+        sev.append(n)
+        srisk.append(rk)
+    sev, srisk = np.array(sev), np.array(srisk)[:, None, :]
+    with np.errstate(all="ignore"):
+        base = sev.sum(0) / srisk.sum(0)
+        each = np.divide(sev, srisk, out=np.full(sev.shape, np.nan), where=srisk > 0) / base
+    band = np.nanpercentile(each, s["q"], axis=0)
+    out = {"recordings": len(recs), "silences": int(sum(len(x["st"]) - 1 for x in recs))}
+    for j, name in enumerate(("same", "other")):
+        out[name] = [{"from": float(lo), "to": float(hi), "bursts": int(n),
+                      "ratio": round(float(n / rk / b0), 3) if rk > 0 and b0 > 0 else None,
+                      "drift_band": [round(float(v), 3) for v in bd]}
+                     for lo, hi, n, rk, b0, bd in zip(edges[:-1], edges[1:], ev[j], risk, base[j], band[:, j].T)]
+    return out
+
+
+def group_verdict(within: dict, window: dict, gz=GROUPS, s=SILENCE) -> dict:
+    late = [b["ratio"] for b in within.get("bins", []) if b["from"] >= gz["window_s"][1] and b["bursts"] >= s["min_events"]
+            and b["ratio"] is not None]
+    peak = max(late, default=None)
+    is_within = within.get("verdict") == "delayed" and peak is not None and peak >= gz["within_peak"]
+    other = window["other"][-1]["ratio"] if window.get("recordings") else None
+    is_between = other is not None and other >= gz["between_min"]
+    names = {(True, False): "within", (False, True): "between", (True, True): "both", (False, False): "neither"}
+    return {"within_peak": peak, "other_late": other, "verdict": names[(is_within, is_between)]}
+
+
+def coverage_reading(recs: list[dict], src: int, gz=GROUPS) -> dict:
+    rng = np.random.default_rng([gz["seed"], 100 + src])
+    cov, sizes, top, chance = [], [], [], []
+    for r in recs:
+        lab = r["lab"]
+        for g in np.unique(lab[lab >= 0]):
+            mem = np.flatnonzero(lab == g)
+            leads, opts = [], []
+            for k in np.flatnonzero(r["dom"] == g):
+                on = r["on"][k]
+                j = [int(c) for c in mem if int(c) in on]
+                cov.append(len(j) / len(mem))
+                sizes.append(len(mem))
+                if len(j) >= 2:
+                    leads.append(min(j, key=on.get))
+                    opts.append(j)
+            if len(leads) >= gz["min_bursts"]:
+                top.append(np.bincount(leads, minlength=len(lab)).max() / len(leads))
+                chance.append(float(np.mean([np.bincount([o[rng.integers(len(o))] for o in opts], minlength=len(lab)).max()
+                                             / len(opts) for _ in range(gz["shuffles"])])))
+    if not cov:
+        return {"bursts": 0}
+    mc, mt = float(np.median(cov)), (float(np.median(top)) if top else None)
+    return {"bursts": len(cov), "coverage": quant(cov), "whole_share": round(float(np.mean(np.array(cov) == 1.0)), 3),
+            "group_size": quant(sizes), "groups_scored": len(top), "top_leader": quant(top), "top_leader_chance": quant(chance),
+            "coverage_reading": "partial" if mc <= gz["partial_max"] else "whole" if mc >= gz["whole_min"] else "most",
+            "start_reading": None if mt is None else "fixed" if mt >= gz["fixed_min"] else "varied" if mt <= gz["varied_max"]
+            else "mixed"}
+
+
+def true_labels(pos: np.ndarray, group: np.ndarray, xy: np.ndarray, near_um: float) -> np.ndarray:
+    lab = np.full(len(xy), -1)
+    for k, p in enumerate(xy):
+        g = group[np.hypot(*(pos - p).T) <= near_um]
+        if len(g):
+            lab[k] = int(np.bincount(g).argmax())
+    return lab
+
+
+def neuron_starts(rec: dict, tw: np.ndarray, iw: np.ndarray, pos: np.ndarray, members_of, rng, gz=GROUPS) -> dict:
+    cover, pair, centre_d, rand, spread = [], [], [], [], []
+    for g in np.unique(rec["dom"][rec["dom"] >= 0]):
+        mem = members_of(int(g))
+        c = pos[mem].mean(0)
+        rad = float(np.sqrt(((pos[mem] - c) ** 2).sum(1).mean()))
+        a, b = rng.integers(mem.sum(), size=(2, gz["pairs"]))
+        rand.append(float(np.median(np.hypot(*(pos[mem][a] - pos[mem][b]).T))) / rad)
+        starts = []
+        for k in np.flatnonzero(rec["dom"] == g):
+            s_ms, e_ms = rec["st"][k] * 1000.0, rec["en"][k] * 1000.0
+            sel = (tw >= s_ms - gz["lead_ms"]) & (tw < e_ms) & mem[iw]
+            tt, ii = tw[sel], iw[sel]
+            cover.append(len(np.unique(ii[tt >= s_ms])) / mem.sum())
+            edges = np.arange(s_ms - gz["lead_ms"], e_ms + gz["bin_ms"], gz["bin_ms"])
+            h = np.histogram(tt, bins=edges)[0]
+            if not len(h) or h.max() == 0:
+                continue
+            first = edges[np.flatnonzero(h[:h.argmax() + 1] >= gz["start_share"] * h.max())[0]]
+            pick = (tt >= first) & (tt < first + 2 * gz["bin_ms"])
+            p0 = pos[ii[pick]]
+            starts.append(p0.mean(0))
+            spread.append(float(np.sqrt(((p0 - p0.mean(0)) ** 2).sum(1).mean())) / rad)
+        starts = np.array(starts)
+        centre_d += (np.hypot(*(starts - c).T) / rad).tolist() if len(starts) else []
+        iu = np.triu_indices(len(starts), 1)
+        pair += (np.hypot(*(starts[iu[0]] - starts[iu[1]]).T) / rad).tolist() if len(starts) > 1 else []
+    return {"cover": cover, "pair": pair, "centre": centre_d, "random_pair": rand, "spread": spread}
+
+
+def model_groups(npz: list[Path], quiet_s: float, gz=GROUPS) -> dict:
+    labelled, truth, thinned, starts, agree = [], [], {k: [] for k in gz["keeps"]}, [], 0
+    for si, p in enumerate(npz):
+        z, r = np.load(p), np.load(ROOT / "outputs/replay_page/rise/rec" / f"{p.stem}.npz")
+        dt, n, t0 = float(r["dt_ms"]), int(r["n_per_well"]), float(r["quiet_t0_ms"])
+        tn, nid = r["t_step"] * dt - t0, r["neuron"]
+        keep = (tn >= 0) & (tn < quiet_s * 1000.0)
+        tn, nid = tn[keep], nid[keep]
+        for w in range(4):
+            m = (z["quiet_ch"] >= 8 * w) & (z["quiet_ch"] < 8 * w + 8)
+            tq, cq = z["quiet_t_ms"][m], z["quiet_ch"][m] - 8 * w
+            pos, grp, exc = r["pos"][w * n:(w + 1) * n, :2], r["group"][w * n:(w + 1) * n], r["exc"][w * n:(w + 1) * n].astype(bool)
+            tl = true_labels(pos, grp, r["xy"][8 * w:8 * w + 8], gz["near_um"])
+            ql = S.quiet_labels(tq / 1000.0, cq, quiet_s)
+            agree += int(all(len({int(a) for a in tl[ql == v]}) == 1 for v in np.unique(ql[ql >= 0])))
+            labelled.append(group_bursts(tq, cq, quiet_s, ql, gz["merge_s"]))
+            rec = group_bursts(tq, cq, quiet_s, tl, gz["merge_s"])
+            truth.append(rec)
+            for kp in gz["keeps"]:
+                th = np.random.default_rng([gz["seed"], si, w, int(round(kp * 100))]).random(len(tq)) < kp
+                thinned[kp].append(group_bursts(tq[th], cq[th], quiet_s, tl, gz["merge_s"]))
+            mw = (nid // n) == w
+            starts.append(neuron_starts(rec, tn[mw], nid[mw] - w * n, pos, lambda g: exc & (grp == g),  # noqa: B023
+                                        np.random.default_rng([gz["seed"], si, w])))
+    pool = {k: sum((x[k] for x in starts), []) for k in ("cover", "pair", "centre", "random_pair", "spread")}
+    return {"organoids": len(truth), "quiet_labels_match_groups": agree,
+            "follow": follow_reading(truth, 9, gz["merge_s"], gz["window_s"]),
+            "within": silence_reading(group_trains(truth), 9, gz["merge_s"], gz["edges_s"]),
+            "coverage_quiet_labels": coverage_reading(labelled, 9), "coverage": coverage_reading(truth, 10),
+            "coverage_thinned": {str(k): coverage_reading(v, 11 + i) for i, (k, v) in enumerate(thinned.items())},
+            "neurons": {"group_cells_firing": quant(pool["cover"]), "start_pair_over_radius": quant(pool["pair"]),
+                        "random_pair_over_radius": quant(pool["random_pair"]), "start_from_centre_over_radius": quant(pool["centre"]),
+                        "start_spikes_spread_over_radius": quant(pool["spread"]),
+                        "bursts": len(pool["cover"])}}
+
+
+def groups_main(out: Path, npz: list[Path], quiet_s: float, gz=GROUPS):
+    _, orgs, sess = BR.fs369_data()
+    real = {"fs369": [BR.quiet_of(tg, eg, x[3]) for x in sess if x[3] is not None for tg, eg in orgs],
+            "tum": list(BR.tum_records())}
+    res = {"groups": {k: (list(v) if isinstance(v, tuple) else v) for k, v in gz.items()}}
+    for i, (name, raw) in enumerate(real.items()):
+        recs = [group_bursts(t, c, dur, S.quiet_labels(t / 1000.0, c, dur), gz["merge_s"]) for t, c, dur in raw]
+        n_groups = [len(np.unique(r["lab"][r["lab"] >= 0])) for r in recs]
+        within = silence_reading(group_trains(recs), i, gz["merge_s"], gz["edges_s"])
+        window = follow_reading(recs, i, gz["merge_s"], gz["window_s"])
+        res[name] = {"recordings": len(recs), "with_groups": int(sum(g >= 1 for g in n_groups)),
+                     "two_or_more": int(sum(g >= 2 for g in n_groups)), "bursts": int(sum(len(r["st"]) for r in recs)),
+                     "unassigned": int(sum((r["dom"] < 0).sum() for r in recs)), "within": within,
+                     "follow": follow_reading(recs, i, gz["merge_s"], gz["edges_s"]), "follow_window": window,
+                     "verdict": group_verdict(within, window), "coverage": coverage_reading(recs, i),
+                     "within_window": silence_reading(group_trains(recs), i, gz["merge_s"], gz["window_s"]),
+                     "checks": {"dominant_only": silence_reading(group_trains(recs, True), i, gz["merge_s"], gz["edges_s"]),
+                                "merge_1s": silence_reading(group_trains([group_bursts(t, c, dur, r["lab"], 1.0) for (t, c, dur), r
+                                                                          in zip(raw, recs)]), i, 1.0, SILENCE["checks"][1][1])}}
+    res["model_1x"] = model_groups(npz, quiet_s, gz)
+    res["data"] = ("fs369 (FinalSpark, confidential, research use with citation): the quiet half hours before the 3 whole-array sweeps and "
+                   "the hour-309 session, 4 organoids each; TU Munich organoids recorded on FinalSpark's Neuroplatform, Zenodo "
+                   "10.5281/zenodo.22755004 (CC-BY 4.0); the model's burst_rise run (seeds 0-1, 10 quiet minutes, electrode detector) "
+                   "and its neuron recording from replay_page.py (checked spike for spike against it)")
+    (out / "groups.json").write_text(json.dumps(res, indent=1, default=str))
+    pick = lambda x: {k: x[k] for k in ("coverage", "whole_share", "top_leader", "top_leader_chance", "coverage_reading",  # noqa: E731
+                                        "start_reading") if k in x}
+    print(json.dumps({k: {"verdict": res[k]["verdict"], "within": [b["ratio"] for b in res[k]["within"].get("bins", [])],
+                          "other": [b["ratio"] for b in res[k]["follow"].get("other", [])],
+                          "same": [b["ratio"] for b in res[k]["follow"].get("same", [])], "coverage": pick(res[k]["coverage"])}
+                      for k in real} | {"model": {"coverage": pick(res["model_1x"]["coverage"]), "neurons": res["model_1x"]["neurons"]}},
+                     indent=1, default=str), flush=True)
+
+
 def real_side(r=READY) -> dict:
     ev, orgs, sess = BR.fs369_data()
     rows, starts = [], []
@@ -508,6 +745,7 @@ def main():
     ap.add_argument("--out", default="outputs/burst_readiness")
     ap.add_argument("--episodes", action="store_true")
     ap.add_argument("--silence", action="store_true")
+    ap.add_argument("--groups", action="store_true")
     a = ap.parse_args()
     out = Path(a.out)
     out.mkdir(parents=True, exist_ok=True)
@@ -524,6 +762,8 @@ def main():
         return episodes_main(out, npz, pz["quiet_s"])
     if a.silence:
         return silence_main(out, npz, pz["quiet_s"])
+    if a.groups:
+        return groups_main(out, npz, pz["quiet_s"])
     ignite = sorted((ROOT / "outputs/refit_grouped/jobs").glob(f"ignite_{G.IGNITE_ARM}_*.json"))
     real = real_side()
     model = model_side(npz, pz["quiet_s"], rz["pause_s"])

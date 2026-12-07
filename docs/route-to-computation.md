@@ -1543,6 +1543,17 @@ above:
       pairs, 56% real.
     - Kicks get worse: a 1% kick sets the group off 85% (5 s pair) and 96% (10 s pair) of the time, against 61% normal and at most 11% real. The pairs make the group readier
       everywhere, not just after a burst.
+  - **Same group or another? (7 December; data only, no run; the user's "go ahead" of 7 December, after the replay page showed the model's wedge-shaped bursts).** Ledger record
+    `F-group-follow`; `scripts/burst_readiness.py --groups`; results in `outputs/burst_readiness/groups.json`.
+    - Setup: F-silence's quiet stretches split by electrode group (groups found from quiet activity as in F-structure; each merged burst given the group carrying most of its spikes). A
+      group's own bursts read by silence against drift copies; the organoid's next burst split into the same or another group. Coverage and leading electrode per group. The model's
+      neurons from the replay recording. Rule fixed in code before the reading: 'within' if a group's own train peaks ≥ 1.5× at 3.5–10.5 s after a dip (F-silence's rule), 'between' if
+      another group's follow-ups reach ≥ 1.5× there.
+    - Verdict: within, in fs369 and TU Munich. A group comes back 3.5–10.5 s after its own last burst (2.6× and 2.4×; the model group 0.83×, best tried 1.22×). Before that it has a short,
+      shallow dip of its own (TU Munich 0.6–0.7× at 0.5–2 s; fs369 inside the copies' range). Other groups fill those first seconds (1.8× and 1.5× at 0.5–3.5 s), which is why the
+      organoid as a whole shows no dip. So the target for one group is the return, not the absence of a quiet spell.
+    - Real bursts take their whole group, like the model's (partly built in). The real leading electrode changes from burst to burst; in the model's neurons a burst has no starting point
+      at all: its first spikes cover the whole group, so the group ignites everywhere at once.
   - **Refit with the grouped structure, step 4 (written on 3 December before its first seed and revised the same day after the second look, still before any seed; the user's decisions of 3 December: real
     charges, the settings below, the rate judged against fs369's range, a pause after 24 GPU-hours for a review).** `scripts/refit_grouped.py`. Base r059_04's size and wiring (12,519 neurons per organoid,
     radius 435 µm, 101 synapses per neuron, reach 255 µm), plasticity off.

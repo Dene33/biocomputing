@@ -1332,6 +1332,49 @@ EXPERIMENTS = (
          "excitatory 0.5 s + facilitation 10 s": A("1.03x, 1.20x (late rise; 1.46x at 1.1x); 1% kick 88-100%",
                                                    tau_adapt_ms="500, excitatory cells only", stf_tau_ms=10000, w_exc="1.1-1.2x")},
         ("F-adapt-silence", "F-silence", "F-episode-screen", "F-group-screen")),
+
+    Exp("F-group-follow", "2026-12-07", "F",
+        "When a real burst is followed by another 3.5-10.5 s later, is it the same group again or another group, and does a real "
+        "burst take its whole group from the same start each time?", "info",
+        "the same group: a group's own next burst is likeliest 3.5-10.5 s after its last (fs369 2.31 / 2.84 / 2.47x at 3.5-5 / "
+        "5-7.5 / 7.5-10.5 s, TU Munich 2.76 / 2.61 / 1.95x; copies' upper range 1.17-1.30) and less likely in its first seconds "
+        "(TU Munich 0.59 / 0.66x at 0.5-1 / 1-2 s, below the copies' range; fs369 1.26 / 0.85 / 0.74x at 0.5-1 / 1-2 / 2-3.5 s, "
+        "inside it; "
+        "0.33-0.53x in both counting only bursts the group leads), so a real group has a short, shallow quiet spell; the "
+        "organoid shows none (F-silence) because other groups fill it: the organoid's next burst comes from another group "
+        "1.82x (fs369) and 1.49x (TU Munich) as often as in copies at 0.5-3.5 s (upper 1.30, 1.24) and from the same group "
+        "0.46x and 1.23x, then from the same group 2.91x and 3.08x at 3.5-10.5 s (another group 1.26x, 1.10x); the rule gives "
+        "'within' in both; so the single-group screens aimed at the right place, but the target is the same group coming back "
+        "3.5-10.5 s later (2.57x and 2.43x over that window, the model group 0.83x, best tried 1.22x) after a dip shallower "
+        "and shorter than the model's (0.87x and 1.13x over 0.5-3.5 s, the model group 0.21x); real bursts take their whole "
+        "group (median all its electrodes; 91% and 77% of bursts) like the model's (100%), which is partly built in (groups "
+        "are electrodes firing together, median 3, and a burst needs 3); the leading electrode changes: a group's commonest "
+        "leader leads 50% and 60% of its bursts where a random pick of the joined electrodes gives 45% and 43%; the model's "
+        "bursts have no starting point: in its neurons the first spikes of a burst are spread over the whole group (0.91-0.97 "
+        "of the group's radius at 2-10% of the peak), so the group ignites everywhere at once, and 74% of its excitatory "
+        "cells fire; the full model bursts too rarely to split (42 group silences)",
+        "", ("outputs/burst_readiness/groups.json",),
+        "no run: F-silence's quiet stretches (fs369 16 organoid stretches, 10 with electrode groups, 8 with two or more; TU "
+        "Munich 45 recordings, 38 and 27) and the 1x model's 10 quiet minutes (F-burst-rise, seeds 0-1, 8 organoids) with its "
+        "neuron recording from replay_page.py (checked spike for spike against the stored run); groups per recording from "
+        "quiet activity as in F-structure (electrodes clustered by correlation of 100 ms counts); electrode-detector bursts "
+        "merged at 0.5 s, each given the group carrying most of its spikes; a group's own train is the bursts it joins (>= 1 "
+        "electrode), read by silence against 200 drift copies as in F-silence; the organoid's next burst split into the same "
+        "or another group against copies that keep each burst's group; leader = the group's earliest electrode in bursts it "
+        "leads with >= 2 of its electrodes joined (groups with >= 5), against a random pick; rule fixed in code before the "
+        "reading: 'within' if a group's own train is delayed (F-silence's rule) with a peak >= 1.5x at 3.5-10.5 s, 'between' "
+        "if another group's follow-ups at 3.5-10.5 s reach >= 1.5x the copies, else both or neither; coverage partial <= "
+        "0.75, whole >= 0.9; start fixed >= 0.8, varied <= 0.5; disclosed: the organoid-level shape was known (F-silence), the "
+        "split had not been seen; added after the first reading: the spread of a model burst's first spikes (averaged start "
+        "points sat at the group's centre by construction), the 0.5-3.5 / 3.5-10.5 s windows and two checks (only bursts the "
+        "group leads; 1 s merge: both still delayed); F-silence re-run to the same file after the drift copies learned to "
+        "carry groups; CPU only, 30 s",
+        {"fs369": A("own group 0.85-0.74x, then 2.3-2.8x; another group at 0.5-3.5 s 1.82x; whole group 91%; leader 50% "
+                    "(random 45%)"),
+         "TU Munich": A("own group 0.59-0.66x, then 2.0-2.8x; another group 1.49x; whole group 77%; leader 60% (43%)"),
+         "1x model": A("too few silences; whole group 100%; first spikes over 0.91-0.97 of the group's radius; 74% of its "
+                       "excitatory cells fire")},
+        ("F-silence", "F-burst-spread", "F-combo-silence", "F-structure-1")),
 )
 
 FINDINGS = (
@@ -1401,8 +1444,10 @@ FINDINGS = (
             ("F-f3-fit", "F-f3b-refit")),
     Finding("closed-groups", ("groups", "group_link", "length_um", "length_inh_um"), "works",
             "real organoids are split into local groups and need closed groups in the model: 3 groups at link 0 give them in 8 of 8 "
-            "organoids; shorter connections or wider inhibition give none, and even a 1% link merges them",
-            ("F-f4-check", "F-structure-1", "F-structure-2")),
+            "organoids; shorter connections or wider inhibition give none, and even a 1% link merges them; real groups still hand "
+            "over within seconds: after a burst the organoid's next one comes from another group 1.5-1.8x as often as chance at "
+            "0.5-3.5 s (F-group-follow), which closed groups cannot do",
+            ("F-f4-check", "F-structure-1", "F-structure-2", "F-group-follow")),
     Finding("soma-pulse-leak", ("stim_length_um", "k_pc", "group_gap_um", "w_inh"), "dead end",
             "with the cell-body pulse the leak into neighbour groups is the pulse's wide weak reach: a 50-150 um gap doesn't stop it, a "
             "smaller reach trades it for unreliable replies, weaker inhibition overshoots",
@@ -1459,8 +1504,10 @@ FINDINGS = (
             "at real electrode rates) and each electrode climbs twice as slowly as the model's (25-30 against 15 ms) after a slow "
             "creep, so each step of recruitment is too fast (F-burst-spread); excitation carried more by slow NMDA synapses, with "
             "conductance-based synapses, gives the real rate, length and slow climb (F-slow-screen: 125 ms, 760-970 ms) but "
-            "not the hold after the peak, and it makes almost every kick set the group off",
-            ("F-burst-rise", "F-pretest-1", "F-group-screen", "F-burst-spread", "F-slow-screen")),
+            "not the hold after the peak, and it makes almost every kick set the group off; the model's bursts have no starting "
+            "point: their first spikes are spread over the whole group (0.91-0.97 of its radius), where the real leading "
+            "electrode changes from burst to burst (F-group-follow)",
+            ("F-burst-rise", "F-pretest-1", "F-group-screen", "F-burst-spread", "F-slow-screen", "F-group-follow")),
     Finding("burst-episodes", ("data", "stf_tau_ms", "stp_tau_rec_ms", "tau_adapt_ms", "adapt_inc", "slow_adapt_pool"), "open",
             "real organoids burst in episodes and are easier to set off right after a burst: spontaneous gaps median 8.5-8.7 s with "
             "a quarter under 4.5 s (CV 2.2-2.4), a pulse within 10 s of a burst sets the group off 1.1x as often as expected and "
@@ -1486,9 +1533,14 @@ FINDINGS = (
             "decay, not its size: decaying in 0.5 s or switched off, the chance of a burst 0.5-3.5 s after the last is at the drift "
             "copies' level (0.94x, 1.21x; normal 0.22x, 1 s 0.51x, half the step 0.18x), but no setting gives the real 2.1-2.2x at "
             "3.5-10.5 s (0.83-1.14x), so without the spell the model's next burst ignores the last one (F-adapt-silence); "
-            "adding facilitation of 5 or 10 s to that 0.5 s adaptation lifts it above the copies but only to 1.2x (F-combo-silence)",
+            "adding facilitation of 5 or 10 s to that 0.5 s adaptation lifts it above the copies but only to 1.2x (F-combo-silence); "
+            "split by group, the late rise is the same group coming back (2.4-2.6x at 3.5-10.5 s) after a short, shallow dip of "
+            "its own (TU Munich 0.6-0.7x at 0.5-2 s, fs369 0.7-0.9x at 1-3.5 s inside the copies' range; 0.3-0.5x counting "
+            "only bursts it leads), and other groups fill the first 3.5 s "
+            "(1.5-1.8x), so the organoid shows no dip; the target for one group is that return, not the absence of a spell: the "
+            "model group's spell is deeper and longer (0.21x over 0.5-3.5 s) and it does not come back (0.83x) (F-group-follow)",
             ("F-readiness", "L-burst-episodes", "F-episodes", "F-episode-screen", "F-silence", "L-silence-reading", "F-trace",
-             "F-adapt-silence", "F-combo-silence")),
+             "F-adapt-silence", "F-combo-silence", "F-group-follow")),
     Finding("electrode-model", ("detect_at_um", "false_positive_hz", "data"), "open",
             "the model's electrode is not FinalSpark's detector: it counts every spike of ~30-37 neurons within 50 um plus 0.5 false "
             "spikes/s, with no dead time; FinalSpark thresholds at 6x the median noise SD and records a crossing within 3 ms of the last "
