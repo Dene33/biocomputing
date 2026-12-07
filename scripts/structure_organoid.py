@@ -496,7 +496,7 @@ def quiet_before(ev: dict, first: int) -> tuple[int, int] | None:
     return (lo, hi) if hi - lo >= IGNITE["min_quiet_s"] * FD.S else None
 
 
-def real_ignition() -> list[dict]:
+def ignition_sessions() -> list[dict]:
     import real_pathways as RP
 
     rec = FD.load_record(FD.FS["fs369"], "fs369")
@@ -510,18 +510,25 @@ def real_ignition() -> list[dict]:
         gap = np.r_[np.inf, np.diff(tt) / FD.MS]
         sel = np.r_[np.diff(tt) / FD.MS, np.inf] >= win[1]
         span = quiet_before(ev, int(tt[0]))
-        row = {"kind": kind, "hour": round(float(tt[0] - rec["t"][0]) / (3600 * FD.S), 1), "window_ms": list(win), "organoids": []}
+        row = {"kind": kind, "hour": round(float(tt[0] - rec["t"][0]) / (3600 * FD.S), 1), "window_ms": list(win), "tt": tt, "q": q,
+               "mask": ev["mask"][idx], "gap": gap, "sel": sel, "span": span, "organoids": []}
         for g in range(4):
             og = (e // 8) == g
             tg, eg = t[og], e[og] - 8 * g
-            r = None
+            quiet = r = None
             if span is not None:
                 wq = (tg >= span[0]) & (tg < span[1])
                 quiet = ((tg[wq] - span[0]) / FD.MS, eg[wq], (span[1] - span[0]) / FD.S)
                 r = late_bursts((tg - tt[0]) / FD.MS, eg, (tt[sel] - tt[0]) / FD.MS, quiet, win)
-            row["organoids"].append(None if r is None else ignition_shares(r, q[sel], gap[sel]))
+            row["organoids"].append({"t": tg, "e": eg, "quiet": quiet, "r": r})
         out.append(row)
     return out
+
+
+def real_ignition() -> list[dict]:
+    return [{"kind": s["kind"], "hour": s["hour"], "window_ms": s["window_ms"],
+             "organoids": [None if o["r"] is None else ignition_shares(o["r"], s["q"][s["sel"]], s["gap"][s["sel"]])
+                           for o in s["organoids"]]} for s in ignition_sessions()]
 
 
 def run_ignite(dev, pz: dict, g, stem: str, quiet: tuple) -> dict:

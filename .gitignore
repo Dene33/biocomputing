@@ -40,3 +40,4 @@ outputs/day_drift/day_drift.json
 outputs/day_drift/real_*.json
 outputs/real_pathways/
 outputs/organoid_scorecard/spontaneous.json
+outputs/replay_page/

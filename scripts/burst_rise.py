@@ -208,15 +208,21 @@ def model_xy() -> np.ndarray:
     return MEA(make_mea_config("fs8", seed=0), torch.zeros((4, 3)), torch.device("cpu")).xy[:8].astype(float)
 
 
-def spread(t_ms: np.ndarray, ch: np.ndarray, dur_s: float, dist: np.ndarray, sp=SPREAD) -> dict:
+def onsets(t_ms: np.ndarray, ch: np.ndarray, dur_s: float) -> list[tuple[float, float, dict]]:
     _, _, nb, bl = PDT.network_bursts(t_ms / 1000.0, ch, dur_s, 8)
-    starts = np.array([x[0] for x in bl]) * 1000.0
-    by_ch = {c: np.sort(t_ms[ch == c]) for c in range(8)}
-    spans, lags, per_ch, width = [], [], {c: [] for c in range(8)}, []
+    starts, out = np.array([x[0] for x in bl]) * 1000.0, []
     for s, e, _ in nb:
         s, e, on = s * 1000.0, e * 1000.0, {}
         for j in range(np.searchsorted(starts, s), np.searchsorted(starts, e, "right")):
             on.setdefault(int(bl[j][2]), float(starts[j]))
+        out.append((s, e, on))
+    return out
+
+
+def spread(t_ms: np.ndarray, ch: np.ndarray, dur_s: float, dist: np.ndarray, sp=SPREAD) -> dict:
+    by_ch = {c: np.sort(t_ms[ch == c]) for c in range(8)}
+    spans, lags, per_ch, width = [], [], {c: [] for c in range(8)}, []
+    for s, e, on in onsets(t_ms, ch, dur_s):
         lead = min(on, key=on.get)
         spans.append(max(on.values()) - on[lead])
         width.append(len(on))
@@ -276,7 +282,7 @@ def spread_reading(real: dict, model: dict, rule=SPREAD, keys=("fs369", "tum")) 
     return out
 
 
-def job_run(job) -> dict:
+def job_run(job, on_step=None, after=None) -> dict:
     name, params, seed, pz, rz, sweep, model, expect, out = job
     stem = job_key(name, {"params": params, "seed": seed, "proto": pz, "run": rz, "sweep": sweep, "model": model})
     t_wall, g = time.time(), Guard(f"{name}_s{seed}", out)
@@ -294,6 +300,8 @@ def job_run(job) -> dict:
     def chunk(ms: float):
         a = float(c.t_ms)
         b = dev.step(ms)
+        if on_step is not None:
+            on_step(a, dev)
         per = (dev.last_raster.float() @ M).reshape(-1, per_sub, wells).sum(1)
         return a + b.times_ms, b.channels.astype(np.int16), per.round().to(torch.int32).cpu().numpy()
 
@@ -347,6 +355,8 @@ def job_run(job) -> dict:
     row["wall_s"] = round(time.time() - t_wall, 1)
     p.with_suffix(".json").write_text(json.dumps(row))
     g.beat(1, 1, force=True, wall_s=row["wall_s"])
+    if after is not None:
+        after(dev, g, stem)
     return row
 
 
@@ -410,6 +420,27 @@ def reading(real: dict, model: dict) -> dict:
             "evoked": {"fs369": ev(real["evoked"]), "model": ev(model["evoked"])}}
 
 
+def rise_setup(smoke: bool, out: Path) -> tuple:
+    src = S.SMOKE_PROTO if smoke else G.PROTO
+    pz = {k: src.get(k, G.PROTO[k]) for k in PROTO_KEYS}
+    rz = SMOKE_RUN if smoke else RUN
+    sweep = list(CHARGES) if smoke else [q for q in S.real_sweep(rz["per_charge"]) if q in CHARGES]
+    model = dict(D.SMOKE_MODEL) if smoke else {}
+    params = G.pretest_params(G.IGNITE_ARM, dict(D.candidates(False))[S.BASE])
+    seeds = SEEDS[:1] if smoke else SEEDS
+    expect = {}
+    for s_ in seeds:
+        old = None if smoke else S.load_row((f"p_{G.IGNITE_ARM}", params, s_, G.protocol(False), {}, ROOT / "outputs/refit_grouped"))
+        if not smoke and old is None:
+            raise SystemExit(f"GUARD FAIL: no stored pre-test row for seed {s_}")
+        expect[s_] = None if old is None else {k: old[k] for k in GUARD_KEYS}
+    return [("rise", params, s_, pz, rz, sweep, model, expect[s_], out) for s_ in seeds], pz, rz, sweep, params, seeds
+
+
+def stem(j) -> str:
+    return job_key(j[0], {"params": j[1], "seed": j[2], "proto": j[3], "run": j[4], "sweep": j[5], "model": j[6]})
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--out", default="outputs/burst_rise")
@@ -426,21 +457,7 @@ def main():
     if a.smoke and not a.score_only:
         shutil.rmtree(out, ignore_errors=True)
     out.mkdir(parents=True, exist_ok=True)
-    src = S.SMOKE_PROTO if a.smoke else G.PROTO
-    pz = {k: src.get(k, G.PROTO[k]) for k in PROTO_KEYS}
-    rz = SMOKE_RUN if a.smoke else RUN
-    sweep = list(CHARGES) if a.smoke else [q for q in S.real_sweep(rz["per_charge"]) if q in CHARGES]
-    model = dict(D.SMOKE_MODEL) if a.smoke else {}
-    params = G.pretest_params(G.IGNITE_ARM, dict(D.candidates(False))[S.BASE])
-    seeds = SEEDS[:1] if a.smoke else SEEDS
-    expect = {}
-    for s_ in seeds:
-        old = None if a.smoke else S.load_row((f"p_{G.IGNITE_ARM}", params, s_, G.protocol(False), {}, ROOT / "outputs/refit_grouped"))
-        if not a.smoke and old is None:
-            raise SystemExit(f"GUARD FAIL: no stored pre-test row for seed {s_}")
-        expect[s_] = None if old is None else {k: old[k] for k in GUARD_KEYS}
-    jobs = [("rise", params, s_, pz, rz, sweep, model, expect[s_], out) for s_ in seeds]
-    stem = lambda j: job_key(j[0], {"params": j[1], "seed": j[2], "proto": j[3], "run": j[4], "sweep": j[5], "model": j[6]})  # noqa: E731
+    jobs, pz, rz, sweep, params, seeds = rise_setup(a.smoke, out)
     print(json.dumps({"start": time.strftime("%Y-%m-%d %H:%M:%S"), "smoke": a.smoke, "workers": a.workers, "pulses": len(sweep)}),
           flush=True)
     if not a.score_only:

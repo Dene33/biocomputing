@@ -232,7 +232,7 @@ def kicked(c: Group, f: float, rng: np.random.Generator) -> torch.Tensor:
 
 
 def run_phase(c: Group, ms: float, g, stem: str, phase: str, kicks: list | None = None, pz: dict | None = None,
-              rng=None) -> np.ndarray:
+              rng=None, on_step=None) -> np.ndarray:
     steps = int(round(ms / c.cfg.dt_ms))
     per_ms = int(round(1.0 / c.cfg.dt_ms))
     buf = torch.zeros(steps, c.cfg.wells, dtype=torch.int32, device=c.device)
@@ -248,6 +248,8 @@ def run_phase(c: Group, ms: float, g, stem: str, phase: str, kicks: list | None 
             current[pulse[s]] = pz["stim_current"]
         spikes = c.substep(current)
         current = None
+        if on_step is not None:
+            on_step(spikes)
         buf[s] = spikes.view(c.cfg.wells, c.n_per_well)[:, : c.n_exc].sum(1)
         if s % 2000 == 0:
             if clv.stop_requested():
@@ -266,7 +268,7 @@ def sample(c: Group) -> torch.Tensor:
                         e(c.i_nmda), e(c.v)], 1)
 
 
-def trace_phase(c: Group, ms: float, g, stem: str, t=TRACE) -> tuple:
+def trace_phase(c: Group, ms: float, g, stem: str, t=TRACE, on_step=None) -> tuple:
     steps = int(round(ms / c.cfg.dt_ms))
     per_ms, per_s = int(round(1.0 / c.cfg.dt_ms)), int(round(t["sample_ms"] / c.cfg.dt_ms))
     w, n, ne = c.cfg.wells, c.n_per_well, c.n_exc
@@ -274,7 +276,10 @@ def trace_phase(c: Group, ms: float, g, stem: str, t=TRACE) -> tuple:
     ci = torch.zeros(steps, w, dtype=torch.int32, device=c.device)
     st = torch.zeros(steps // per_s, w, len(TRACE_VARS), device=c.device)
     for s_ in range(steps):
-        sp = c.substep().view(w, n)
+        sp = c.substep()
+        if on_step is not None:
+            on_step(sp)
+        sp = sp.view(w, n)
         ce[s_], ci[s_] = sp[:, :ne].sum(1), sp[:, ne:].sum(1)
         if (s_ + 1) % per_s == 0:
             st[s_ // per_s] = sample(c)
@@ -452,7 +457,7 @@ def stem_of(job) -> str:
     return job_key(name, {"params": params, "seed": seed, "proto": pz, "smoke": smoke} | ({"arms": arms} if arms else {}))
 
 
-def job_run(job) -> dict:
+def job_run(job, on_step=None) -> dict:
     name, params, seed, pz, smoke, out, given = job
     stem = stem_of(job)
     t_wall, g = time.time(), Guard(f"{name}_s{seed}", out)
@@ -460,21 +465,21 @@ def job_run(job) -> dict:
     c = Group(group_config(params, seed, len(arms), smoke))
     c.set_parts([a for _, a, _ in arms], [s for _, _, s in arms])
     rng = np.random.default_rng([seed, 7])
-    run_phase(c, pz["warm_s"] * 1000, g, stem, "warm")
+    run_phase(c, pz["warm_s"] * 1000, g, stem, "warm", on_step=on_step)
     if pz.get("trace"):
-        quiet, ci, st = trace_phase(c, pz["quiet_s"] * 1000, g, stem)
+        quiet, ci, st = trace_phase(c, pz["quiet_s"] * 1000, g, stem, on_step=on_step)
         (out / "jobs").mkdir(parents=True, exist_ok=True)
         np.savez_compressed(out / "jobs" / f"{stem}.npz", ce=quiet, ci=ci, st=st)
         traced = [{"quiet_bursts": quiet_bursts(quiet[:, w], c.n_exc),
                    "post_burst": post_burst(quiet[:, w], ci[:, w], st[:, w], c.n_exc, pz["quiet_s"])} for w in range(len(arms))]
     else:
-        quiet = run_phase(c, pz["quiet_s"] * 1000, g, stem, "quiet")
+        quiet = run_phase(c, pz["quiet_s"] * 1000, g, stem, "quiet", on_step=on_step)
         traced = [{} for _ in arms]
     if pz.get("trace") and not pz.get("repeats"):
         wells = [{"part": p, "scale": s} | traced[w] for w, (p, _, s) in enumerate(arms)]
     elif pz.get("repeats"):
         sizes = schedule(pz)
-        kicks = run_phase(c, len(sizes) * pz["gap_s"] * 1000, g, stem, "kicks", sizes, pz, rng)
+        kicks = run_phase(c, len(sizes) * pz["gap_s"] * 1000, g, stem, "kicks", sizes, pz, rng, on_step)
         kick_t = np.arange(len(sizes)) * int(pz["gap_s"] * 1000)
         wells = [{"part": p, "scale": s} | well_reading(quiet[:, w], kicks[:, w], kick_t, sizes, c.n_exc, seed,
                                                         shape=bool(pz.get("shape")))
@@ -575,6 +580,10 @@ def run_all(jobs: list, workers: int, score_only: bool) -> list[dict]:
     return [json.loads(path(j).read_text()) for j in jobs if path(j).exists()]
 
 
+def slow_proto(smoke: bool) -> dict:
+    return (PROTO | SMOKE_PROTO if smoke else dict(PROTO)) | {"shape": True}
+
+
 def slow(out: Path, params: dict, workers: int, smoke: bool, score_only: bool) -> dict:
     ppz = PILOT | SMOKE_PILOT if smoke else dict(PILOT)
     pilot = pilot_reading(run_all([("pilot", params, SEEDS[0], ppz, smoke, out, slow_arms(smoke, PILOT_SCALES))], workers,
@@ -584,7 +593,7 @@ def slow(out: Path, params: dict, workers: int, smoke: bool, score_only: bool) -
     print(json.dumps({"pilot_done": time.strftime("%Y-%m-%d %H:%M:%S"), "scales": scales, "wells": len(arms)}), flush=True)
     if not arms:
         raise SystemExit("no part bursts in the pilot")
-    pz = (PROTO | SMOKE_PROTO if smoke else dict(PROTO)) | {"shape": True}
+    pz = slow_proto(smoke)
     seeds = SEEDS[:1] if smoke else SEEDS
     rows = run_all([("slow", params, s_, pz, smoke, out, arms) for s_ in seeds], workers, score_only)
     return {"pilot_proto": ppz, "pilot_scales": PILOT_SCALES, "pilot": pilot, "pick": PICK, "scales": scales, "proto": pz,

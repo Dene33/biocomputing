@@ -1,0 +1,671 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Real organoid vs model: what actually happens</title>
+<style>
+:root{color-scheme:dark;--bg:#141414;--surface:#191919;--panel:#202020;--line:#2e2e2e;--text:#efefef;--muted:#9c9c9c;--faint:#6b6b6b;
+--real:#338ced;--model:#e76624;--aqua:#00a888;--stim:#f2c94c;--e:#ffb27a;--i:#4fd1c5}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:14px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+header{padding:20px 28px 8px;max-width:1500px;margin:0 auto}
+h1{font-size:22px;margin:0 0 6px;font-weight:650;letter-spacing:-.01em}
+.sub{color:var(--muted);margin:0 0 10px;max-width:1100px}
+.notice{display:inline-block;border:1px solid #5a4a1a;background:#2a2410;color:#e8d9a8;border-radius:6px;padding:4px 10px;font-size:12.5px;margin-bottom:10px}
+.gloss{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:12.5px;color:var(--muted);margin:6px 0 4px}
+.gloss b{color:var(--text);font-weight:600}
+nav{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line)}
+nav .in{max-width:1500px;margin:0 auto;padding:0 28px;display:flex;gap:4px}
+nav button{background:none;border:0;color:var(--muted);font:inherit;padding:12px 14px;cursor:pointer;border-bottom:2px solid transparent}
+nav button.on{color:var(--text);border-bottom-color:var(--text)}
+main{max-width:1500px;margin:0 auto;padding:14px 28px 40px}
+section{display:none}section.on{display:block}
+.lead{color:var(--muted);margin:2px 0 12px;max-width:1100px}
+.controls{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin:0 0 12px;padding:8px 10px;background:var(--surface);border:1px solid var(--line);border-radius:8px}
+.controls button,.controls select,.panel select,.chip{background:#2a2a2a;color:var(--text);border:1px solid #3a3a3a;border-radius:6px;padding:5px 10px;font:inherit;font-size:13px;cursor:pointer}
+.controls button.primary{background:#efefef;color:#141414;border-color:#efefef;min-width:76px;font-weight:600}
+.controls label{color:var(--muted);font-size:13px;display:flex;align-items:center;gap:6px}
+.pair{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:10px 12px 12px;min-width:0}
+.panel h3{margin:0;font-size:15px;display:flex;align-items:center;gap:8px}
+.dot{width:10px;height:10px;border-radius:50%;display:inline-block}
+.ph{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:6px}
+.ph h3,.ph label{white-space:nowrap;flex:none}
+.panel select{max-width:64%;min-width:0;flex:0 1 auto;font-size:12.5px;text-overflow:ellipsis}
+.row{display:flex;gap:10px;align-items:stretch}
+canvas{display:block;width:100%}
+.map{height:290px;background:#161616;border-radius:8px}
+.strip{height:150px;margin-top:8px;background:#161616;border-radius:8px}
+.over{height:30px;margin-top:6px;background:#161616;border-radius:6px;cursor:pointer}
+.meter{height:56px;margin-top:6px;background:#161616;border-radius:6px}
+.tally{height:92px;margin-top:6px;background:#161616;border-radius:6px}
+.read{font-size:12.5px;color:var(--muted);margin-top:6px;min-height:36px}
+.read b{color:var(--text);font-weight:600}
+.legend{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:12px;color:var(--muted);margin-top:6px}
+.legend span{display:flex;align-items:center;gap:5px}
+.look{margin-top:14px;display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:14px}
+.box{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:12px 14px}
+.box h4{margin:0 0 6px;font-size:14px}
+.box ul{margin:0;padding-left:18px}.box li{margin:4px 0}
+.src{color:var(--faint);font-size:11.5px}
+.chips{display:flex;flex-wrap:wrap;gap:3px;margin-top:6px;max-height:64px;overflow:auto}
+.pchip{width:13px;height:13px;border-radius:50%;border:2px solid var(--muted);cursor:pointer;padding:0;background:none}
+.pchip.hit{background:var(--muted)}
+.pchip.cur{outline:2px solid var(--text);outline-offset:1px}
+.real .pchip{border-color:var(--real)}.real .pchip.hit{background:var(--real)}
+.model .pchip{border-color:var(--model)}.model .pchip.hit{background:var(--model)}
+.filters{display:flex;flex-wrap:wrap;gap:4px;margin-top:6px}
+.chip{padding:2px 8px;font-size:12px}.chip.on{background:#efefef;color:#141414}
+table{border-collapse:collapse;width:100%;font-size:12.5px}
+th,td{text-align:left;padding:5px 8px;border-bottom:1px solid var(--line);vertical-align:top}
+th{color:var(--muted);font-weight:500}
+td.num{font-variant-numeric:tabular-nums}
+svg text{fill:var(--muted);font-size:11px;font-family:inherit}
+.hint{font-size:12px;color:var(--faint)}
+footer{max-width:1500px;margin:0 auto;padding:0 28px 40px;color:var(--muted);font-size:12.5px}
+footer h4{color:var(--text);margin:18px 0 6px}
+@media (max-width:1000px){.pair,.look{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<header>
+<h1>Real organoid vs model: what actually happens</h1>
+<p class="sub">Every animation replays recorded activity, unchanged. Left: real organoids (FinalSpark's fs369, plus TU Munich's public organoids). Right: our current model organoid (fitted to fs369, learning switched off). Both are seen through the same 8 electrodes; the model also lets you see its neurons.</p>
+<div class="notice">Data: FinalSpark (fs369, confidential, research use with citation) and TU Munich (Zenodo 10.5281/zenodo.22755004, CC-BY 4.0). This file stays on this computer: do not upload or share it.</div>
+<div class="gloss">
+<span><b>Electrode</b> a sensor under the organoid; it hears spikes of nearby cells</span>
+<span><b>Spike</b> one cell firing once</span>
+<span><b>Burst</b> the organoid's own event: many cells of one group firing together for a fraction of a second</span>
+<span><b>Pulse</b> a short electric shock we send through electrodes; it may set off a burst</span>
+<span><b>Group</b> cells that burst together; real electrodes fall into groups that burst separately, so the model is cut into 3 regions by straight lines with no connections across them (hence its wedge-shaped bursts)</span>
+<span><b>Kick</b> forcing a share of one group's cells to fire at once</span>
+</div>
+</header>
+<nav><div class="in">
+<button data-s="quiet" class="on">1 · Quiet activity</button>
+<button data-s="burst">2 · One burst, slowed down</button>
+<button data-s="pulse">3 · Pulses after a rest</button>
+<button data-s="fix">4 · What we tried</button>
+</div></nav>
+<main>
+<section id="s-quiet" class="on"></section>
+<section id="s-burst"></section>
+<section id="s-pulse"></section>
+<section id="s-fix"></section>
+</main>
+<footer id="foot"></footer>
+<script>
+const D = /*DATA*/null;
+const COL = {real: "#338ced", model: "#e76624", aqua: "#00a888", e: "#ffb27a", i: "#4fd1c5", stim: "#f2c94c", text: "#efefef",
+  muted: "#9c9c9c", faint: "#6b6b6b", grid: "#2b2b2b", band: "rgba(255,255,255,0.07)"};
+const $ = (s, r = document) => r.querySelector(s);
+const el = (tag, attrs = {}, ...kids) => {
+  const n = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs)) {
+    if (k === "class") n.className = v; else if (k === "html") n.innerHTML = v; else if (k.startsWith("on")) n.addEventListener(k.slice(2), v);
+    else n.setAttribute(k, v);
+  }
+  for (const k of kids) if (k != null) n.append(k);
+  return n;
+};
+const fmt = (x, d = 1) => (x == null || Number.isNaN(x)) ? "–" : Number(x).toFixed(d);
+const pct = x => x == null ? "–" : Math.round(100 * x) + "%";
+const clock = ms => { const s = Math.max(0, ms) / 1000, m = Math.floor(s / 60); return `${m}:${(s - 60 * m).toFixed(1).padStart(4, "0")}`; };
+
+function bytes(s) { const b = atob(s), u = new Uint8Array(b.length); for (let k = 0; k < b.length; k++) u[k] = b.charCodeAt(k); return u; }
+async function gunzip(s) { return new Response(new Blob([bytes(s)]).stream().pipeThrough(new DecompressionStream("gzip"))).arrayBuffer(); }
+const memo = new Map();
+function once(key, f) { if (!memo.has(key)) memo.set(key, f()); return memo.get(key); }
+async function times(s, res) { const d = new Int32Array(await gunzip(s)), t = new Float64Array(d.length); let a = 0; for (let k = 0; k < d.length; k++) { a += d[k]; t[k] = a / res; } return t; }
+const spikesOf = sp => !sp ? null : once(sp, async () => ({t: await times(sp.t, sp.res), c: new Uint8Array(await gunzip(sp.c))}));
+const neuronsOf = nu => !nu ? null : once(nu, async () => ({t: await times(nu.t, nu.res), i: new Uint16Array(await gunzip(nu.i))}));
+const layoutOf = key => once("L" + key, async () => {
+  const L = D.layouts[key], out = {xy: L.xy || [], n: L.n};
+  if (L.pos) { out.pos = new Int16Array(await gunzip(L.pos)); out.exc = new Uint8Array(await gunzip(L.exc)); out.group = new Uint8Array(await gunzip(L.group)); }
+  return out;
+});
+function lower(a, x) { let lo = 0, hi = a.length; while (lo < hi) { const m = (lo + hi) >> 1; if (a[m] < x) lo = m + 1; else hi = m; } return lo; }
+function hidpi(c) {
+  const r = c.getBoundingClientRect(), d = window.devicePixelRatio || 1, w = Math.max(10, Math.round(r.width * d)), h = Math.max(10, Math.round(r.height * d));
+  if (c.width !== w || c.height !== h) { c.width = w; c.height = h; }
+  const g = c.getContext("2d"); g.setTransform(d, 0, 0, d, 0, 0); return [g, r.width, r.height];
+}
+const glowOf = speed => Math.min(3000, Math.max(2, 140 * speed));
+
+const UM = 470;
+class MapView {
+  constructor(canvas, side) { this.c = canvas; this.side = side; this.base = null; this.key = null; this.order = null; }
+  async setLayout(key, disc) { this.layout = await layoutOf(key); this.key = key; this.disc = disc; this.base = null; }
+  geom(w, h) { const s = (Math.min(w, h) / 2 - 14) / UM; return {s, cx: w / 2, cy: h / 2}; }
+  baseLayer(w, h) {
+    if (this.base && this.base.w === w && this.base.h === h) return this.base.c;
+    const d = window.devicePixelRatio || 1, c = document.createElement("canvas"); c.width = w * d; c.height = h * d;
+    const g = c.getContext("2d"); g.setTransform(d, 0, 0, d, 0, 0);
+    const {s, cx, cy} = this.geom(w, h), L = this.layout;
+    g.strokeStyle = "#2a2a2a"; g.lineWidth = 1;
+    for (let x = -400; x <= 400; x += 200) { g.beginPath(); g.moveTo(cx + x * s, cy - UM * s); g.lineTo(cx + x * s, cy + UM * s); g.stroke(); g.beginPath(); g.moveTo(cx - UM * s, cy + x * s); g.lineTo(cx + UM * s, cy + x * s); g.stroke(); }
+    if (this.disc) { g.strokeStyle = "#3a3a3a"; g.setLineDash([3, 4]); g.beginPath(); g.arc(cx, cy, this.disc * s, 0, 2 * Math.PI); g.stroke(); g.setLineDash([]); }
+    if (L && L.pos) {
+      for (let k = 0; k < L.n; k++) { g.fillStyle = L.exc[k] ? "#4a4038" : "#2f4544"; g.fillRect(cx + L.pos[2 * k] * s - 0.6, cy + L.pos[2 * k + 1] * s - 0.6, 1.2, 1.2); }
+    }
+    g.fillStyle = COL.faint; g.font = "10px system-ui"; g.fillText("200 µm grid", 8, h - 8);
+    this.base = {w, h, c}; return c;
+  }
+  draw(now, glow, sp, nu, opts = {}) {
+    const [g, w, h] = hidpi(this.c), {s, cx, cy} = this.geom(w, h), L = this.layout;
+    g.clearRect(0, 0, w, h); g.drawImage(this.baseLayer(w, h), 0, 0, w, h);
+    if (nu && L && L.pos && opts.neurons !== false) {
+      const a = lower(nu.t, now - glow), b = lower(nu.t, now + 1e-9), bins = 4;
+      for (let q = 0; q < bins; q++) {
+        for (const [isE, color] of [[1, COL.e], [0, COL.i]]) {
+          g.globalAlpha = 1 - q / bins; g.fillStyle = color;
+          for (let k = a; k < b; k++) {
+            const age = (now - nu.t[k]) / glow; if (Math.min(bins - 1, Math.floor(age * bins)) !== q) continue;
+            const id = nu.i[k]; if (L.exc[id] !== isE) continue;
+            g.fillRect(cx + L.pos[2 * id] * s - 1.3, cy + L.pos[2 * id + 1] * s - 1.3, 2.6, 2.6);
+          }
+        }
+      }
+      g.globalAlpha = 1;
+    }
+    const xy = L ? L.xy : [];
+    if (xy.length && sp) {
+      const act = new Float64Array(8), a = lower(sp.t, now - glow), b = lower(sp.t, now + 1e-9);
+      for (let k = a; k < b; k++) act[sp.c[k]] += 1;
+      const color = COL[this.side];
+      for (let e = 0; e < xy.length; e++) {
+        const rate = act[e] / (glow / 1000), v = rate / (rate + 40), x = cx + xy[e][0] * s, y = cy + xy[e][1] * s, r = 13;
+        if (v > 0.02) { const gr = g.createRadialGradient(x, y, 2, x, y, r * (1.4 + 2.2 * v)); gr.addColorStop(0, color); gr.addColorStop(1, "rgba(0,0,0,0)"); g.globalAlpha = Math.min(1, 0.25 + v); g.fillStyle = gr; g.beginPath(); g.arc(x, y, r * (1.4 + 2.2 * v), 0, 2 * Math.PI); g.fill(); g.globalAlpha = 1; }
+        const lab = opts.order ? opts.order[e] : String(e + 1);
+        g.lineWidth = 2; g.strokeStyle = color; g.fillStyle = opts.order && lab ? color : "#161616"; g.beginPath(); g.arc(x, y, 9, 0, 2 * Math.PI); g.fill(); g.stroke();
+        if (opts.stim && opts.stim.els.includes(e)) { g.strokeStyle = COL.stim; g.lineWidth = 3; g.beginPath(); g.arc(x, y, 14, 0, 2 * Math.PI); g.stroke(); }
+        g.fillStyle = opts.order ? "#141414" : COL.text; g.font = opts.order ? "700 11px system-ui" : "10px system-ui"; g.textAlign = "center"; g.textBaseline = "middle";
+        if (lab) g.fillText(lab, x, y + 0.5);
+        g.textAlign = "start"; g.textBaseline = "alphabetic";
+      }
+    }
+    if (opts.stim && opts.stim.flash) { g.fillStyle = COL.stim; g.font = "600 12px system-ui"; g.fillText("⚡ pulse", 10, 18); }
+    if (opts.kick) { g.fillStyle = COL.stim; g.font = "600 12px system-ui"; g.fillText(opts.kick, 10, 18); }
+    if (opts.label) { g.fillStyle = COL.muted; g.font = "11px system-ui"; g.textAlign = "end"; g.fillText(opts.label, w - 8, 16); g.textAlign = "start"; }
+  }
+}
+
+function drawStrip(c, side, w0, w1, now, sp, bursts, opts = {}) {
+  const [g, w, h] = hidpi(c), color = COL[side], top = 52, rowH = (h - top - 16) / 8, X = t => (t - w0) / (w1 - w0) * w;
+  g.clearRect(0, 0, w, h);
+  g.fillStyle = COL.band;
+  for (const [a, b] of bursts || []) { const x0 = X(a * 1000), x1 = X(b * 1000); if (x1 < 0 || x0 > w) continue; g.fillRect(Math.max(0, x0), 0, Math.min(w, x1) - Math.max(0, x0) + 1, h - 14); }
+  if (opts.window) { g.fillStyle = "rgba(242,201,76,0.10)"; const x0 = X(opts.window[0]), x1 = X(opts.window[1]); g.fillRect(x0, 0, x1 - x0, h - 14); }
+  for (const t of opts.marks || []) { const x = X(t); g.strokeStyle = opts.markColor || COL.stim; g.lineWidth = opts.markColor ? 1 : 2; g.beginPath(); g.moveTo(x, 0); g.lineTo(x, h - 14); g.stroke(); }
+  const bins = Math.max(40, Math.min(300, Math.round(w / 3))), cnt = new Float64Array(bins), bw = (w1 - w0) / bins;
+  if (sp) {
+    const a = lower(sp.t, w0), b = lower(sp.t, opts.future ? w1 : Math.min(w1, now));
+    g.strokeStyle = color; g.globalAlpha = 0.9; g.lineWidth = 1; g.beginPath();
+    for (let k = a; k < b; k++) { const x = X(sp.t[k]), y = top + sp.c[k] * rowH; g.moveTo(x, y + 1); g.lineTo(x, y + rowH - 1); const q = Math.floor((sp.t[k] - w0) / bw); if (q >= 0 && q < bins) cnt[q]++; }
+    g.stroke(); g.globalAlpha = 1;
+  }
+  if (opts.trace) for (let q = 0; q < bins; q++) cnt[q] = opts.trace(w0 + q * bw, w0 + (q + 1) * bw);
+  if (opts.smooth) { const k = opts.smooth, src = Float64Array.from(cnt); for (let q = 0; q < bins; q++) { let a = 0, n = 0; for (let j = Math.max(0, q - k); j <= Math.min(bins - 1, q + k); j++) { a += src[j]; n++; } cnt[q] = a / n; } }
+  const shown = opts.future ? bins : Math.min(bins, Math.ceil((now - w0) / bw));
+  const ref = opts.traceMax || Math.max(1, ...cnt);
+  g.strokeStyle = COL.text; g.lineWidth = 1.5; g.beginPath();
+  for (let q = 0; q < shown; q++) { const x = (q + 0.5) * w / bins, y = top - 6 - Math.min(1, cnt[q] / ref) * (top - 12); q ? g.lineTo(x, y) : g.moveTo(x, y); }
+  g.stroke();
+  g.fillStyle = COL.faint; g.font = "10px system-ui"; g.textAlign = "end"; g.fillText(opts.traceLabel || "white line: all electrodes together", w - 6, 11); g.textAlign = "start";
+  if (!opts.trace) for (let e = 0; e < 8; e++) g.fillText(String(e + 1), 2, top + e * rowH + rowH * 0.7);
+  if (opts.rows) opts.rows(g, X, top, h - top - 16);
+  if (opts.window) { const x0 = X(opts.window[0]); g.font = "10px system-ui"; g.fillStyle = "rgba(22,22,22,0.9)"; g.fillRect(x0 + 1, h - 28, g.measureText("counted").width + 6, 13); g.fillStyle = COL.stim; g.fillText("counted", x0 + 4, h - 18); }
+  const px = X(now); g.strokeStyle = COL.text; g.lineWidth = 1; g.globalAlpha = 0.6; g.beginPath(); g.moveTo(px, 0); g.lineTo(px, h - 14); g.stroke(); g.globalAlpha = 1;
+  g.fillStyle = COL.faint; g.font = "10px system-ui";
+  const ticks = opts.ticks || [];
+  for (const [t, lab] of ticks) { const x = X(t); g.fillText(lab, Math.min(w - 30, Math.max(0, x - 8)), h - 3); }
+}
+
+function drawOver(c, side, dur, bursts, now) {
+  const [g, w, h] = hidpi(c); g.clearRect(0, 0, w, h);
+  g.fillStyle = COL[side];
+  for (const [a, b] of bursts) { const x0 = a / dur * w; g.fillRect(x0, 6, Math.max(1.5, (b - a) / dur * w), h - 12); }
+  const x = now / 1000 / dur * w; g.fillStyle = COL.text; g.fillRect(x - 1, 0, 2, h);
+  g.fillStyle = COL.faint; g.font = "10px system-ui"; g.fillText("whole recording · click to jump", 6, h - 3);
+}
+
+function silenceAt(bursts, s) {
+  let last = null, inside = false, next = null;
+  for (const [a, b] of bursts) { if (a <= s && s < b) { inside = true; break; } if (b <= s) last = b; if (a > s) { next = a; break; } }
+  return {inside, since: last == null ? null : s - last, next};
+}
+
+function drawMeter(c, side, bursts, s) {
+  const [g, w, h] = hidpi(c), max = 15, X = v => 8 + v / max * (w - 16), st = silenceAt(bursts, s);
+  g.clearRect(0, 0, w, h);
+  g.fillStyle = "rgba(231,102,36,0.14)"; g.fillRect(X(0.5), 18, X(3.5) - X(0.5), 18);
+  g.fillStyle = "rgba(51,140,237,0.16)"; g.fillRect(X(3.5), 18, X(10.5) - X(3.5), 18);
+  g.fillStyle = COL.faint; g.font = "10px system-ui";
+  g.fillText("model goes quiet", X(0.5) + 3, 31); g.fillText("real: next burst likeliest", X(3.5) + 3, 31);
+  for (const v of [0, 0.5, 3.5, 10.5, 15]) g.fillText(v === 15 ? "15 s" : String(v), X(v) - 4, h - 4);
+  g.fillStyle = COL.muted; g.font = "11px system-ui";
+  let msg;
+  if (st.inside) msg = "in a burst now";
+  else if (st.since == null) msg = "no burst yet";
+  else { msg = `${fmt(st.since)} s since the last burst ended`; const x = X(Math.min(max, st.since)); g.fillStyle = COL[side]; g.fillRect(x - 2, 14, 4, 26); }
+  g.fillStyle = COL.text; g.fillText(msg, 8, 12);
+}
+
+function nextCounts(bursts, upto) {
+  const E = D.next_edges_s, out = new Array(E.length + 1).fill(0);
+  for (let k = 1; k < bursts.length; k++) {
+    if (bursts[k][0] > upto) break;
+    const gap = bursts[k][0] - bursts[k - 1][1]; let q = 0;
+    if (gap < E[0]) continue;
+    while (q < E.length - 1 && gap >= E[q + 1]) q++;
+    out[gap >= E[E.length - 1] ? E.length : q + 1]++;
+  }
+  return out;
+}
+
+function drawTally(c, side, bursts, upto, whole) {
+  const [g, w, h] = hidpi(c), E = D.next_edges_s, so = nextCounts(bursts, upto), labels = [];
+  for (let k = 0; k < E.length - 1; k++) labels.push(`${E[k]}–${E[k + 1]}`); labels.push(">10.5");
+  const vals = so.slice(1), all = whole ? whole.slice(1) : null, ref = Math.max(1, ...vals, ...(all || [0]));
+  const n = labels.length, bw = (w - 20) / n;
+  g.clearRect(0, 0, w, h); g.fillStyle = COL.text; g.font = "11px system-ui";
+  g.fillText(`Next burst came after … (so far ${vals.reduce((a, b) => a + b, 0)}${all ? `; whole recording ${all.reduce((a, b) => a + b, 0)}` : ""})`, 8, 12);
+  for (let k = 0; k < n; k++) {
+    const x = 10 + k * bw, base = h - 16, H = h - 34;
+    if (all) { g.strokeStyle = COL.faint; g.lineWidth = 1; g.strokeRect(x + 3, base - all[k] / ref * H, bw - 6, all[k] / ref * H); }
+    g.fillStyle = COL[side]; const v = vals[k] / ref * H; g.fillRect(x + 5, base - v, bw - 10, v);
+    g.fillStyle = COL.faint; g.font = "10px system-ui"; g.textAlign = "center"; g.fillText(labels[k] + (k < n - 1 ? "" : ""), x + bw / 2, h - 4); g.textAlign = "start";
+  }
+}
+
+function legendRow(items) { return el("div", {class: "legend"}, ...items.map(([c, t]) => el("span", {}, el("i", {class: "dot", style: `background:${c}`}), t))); }
+
+class Side {
+  constructor(parent, side, title, items, opts = {}) {
+    this.side = side; this.items = items; this.opts = opts;
+    this.sel = el("select", {onchange: () => this.pick(+this.sel.value)});
+    let group = null;
+    items.forEach((it, k) => {
+      const lab = it.source === "fs369" ? "fs369 (FinalSpark)" : it.source === "tum" ? "TU Munich (public)" : "";
+      if (lab && (!group || group.label !== lab)) { group = el("optgroup", {label: lab}); this.sel.append(group); }
+      const few = it.bursts && it.bursts.length < D.min_bursts ? " · few bursts" : "";
+      const o = el("option", {value: k}, `${it.label}${it.per_min != null ? ` · ${fmt(it.per_min, 1)} bursts/min` : ""}${few}`);
+      (group || this.sel).append(o);
+    });
+    this.nt = el("label", {class: "hint"}, el("input", {type: "checkbox", checked: "", onchange: () => this.scene.render()}), " neurons");
+    const head = el("div", {class: "ph"}, el("h3", {}, el("i", {class: "dot", style: `background:${COL[side]}`}), title), this.sel);
+    this.root = el("div", {class: `panel ${side}`}, head);
+    this.mapC = el("canvas", {class: "map"}); this.root.append(this.mapC);
+    this.map = new MapView(this.mapC, side);
+    this.extra = el("div"); this.root.append(this.extra);
+    parent.append(this.root);
+  }
+  get showNeurons() { return $("input", this.nt).checked; }
+  async pick(k) {
+    if (!this.items.length) { this.root.append(el("p", {class: "read"}, "No example in this recording fits this scene.")); return; }
+    this.k = k; this.item = this.items[k]; this.sel.value = k;
+    const disc = this.item.layout === "real" ? 0 : /^s\d+w\d+$/.test(this.item.layout) ? 435 : 251;
+    await this.map.setLayout(this.item.layout, disc);
+    this.sp = await spikesOf(this.item.spikes); this.nu = await neuronsOf(this.item.neurons);
+    if (this.nu && !this.nt.isConnected) $(".ph", this.root).insertBefore(this.nt, this.sel);
+    if (!this.nu && this.nt.isConnected) this.nt.remove();
+    if (this.onpick) await this.onpick(); this.scene.render();
+  }
+}
+
+class Scene {
+  constructor(id) { this.id = id; this.root = document.getElementById("s-" + id); this.playing = false; this.speed = 1; this.sides = []; }
+  controls(speeds, def, extra = []) {
+    this.btn = el("button", {class: "primary", onclick: () => this.toggle()}, "▶ Play");
+    this.spd = el("select", {onchange: () => { this.speed = +this.spd.value; this.render(); }});
+    for (const [v, lab] of speeds) this.spd.append(el("option", {value: v}, lab));
+    this.spd.value = def; this.speed = def;
+    this.tdisp = el("span", {class: "hint"});
+    this.root.append(el("div", {class: "controls"}, this.btn, el("label", {}, "speed", this.spd), ...extra, this.tdisp));
+  }
+  toggle(on) { this.playing = on == null ? !this.playing : on; this.btn.textContent = this.playing ? "❚❚ Pause" : "▶ Play"; }
+  tick(dt) { if (this.playing) this.advance(dt * this.speed); this.render(); }
+}
+
+function lookBox(title, bullets, src) {
+  return el("div", {class: "box"}, el("h4", {}, title), el("ul", {}, ...bullets.map(b => el("li", {html: b}))), src ? el("div", {class: "src", html: src}) : null);
+}
+const median = a => { const s = [...a].sort((x, y) => x - y), m = s.length >> 1; return s.length ? (s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2) : null; };
+const R = (q, d = 0) => q == null ? "–" : (Array.isArray(q) ? q[1] : q).toFixed(d);
+const F = D.facts;
+
+function svgChart(w, h, draw) {
+  const ns = "http://www.w3.org/2000/svg", s = document.createElementNS(ns, "svg");
+  s.setAttribute("viewBox", `0 0 ${w} ${h}`); s.setAttribute("width", "100%");
+  const add = (tag, a, txt) => { const n = document.createElementNS(ns, tag); for (const [k, v] of Object.entries(a)) n.setAttribute(k, v); if (txt != null) n.textContent = txt; s.append(n); return n; };
+  draw(add); return s;
+}
+function tip(n, text) { const t = document.createElementNS("http://www.w3.org/2000/svg", "title"); t.textContent = text; n.append(t); }
+
+function nextBurstChart(series) {
+  const bins = F.next_burst.fs369.map(b => `${b[0]}–${b[1]} s`), w = 560, h = 230, L = 46, Rr = 120, T = 16, B = 34;
+  const ymax = Math.max(2.6, ...series.flatMap(s => s.data.map(b => b[2] || 0))) * 1.05;
+  const X = k => L + (k + 0.5) * (w - L - Rr) / bins.length, Y = v => T + (1 - v / ymax) * (h - T - B);
+  return svgChart(w, h, add => {
+    for (const v of [0, 1, 2, 3].filter(v => v <= ymax)) { add("line", {x1: L, x2: w - Rr, y1: Y(v), y2: Y(v), stroke: v === 1 ? "#5a5a5a" : "#2b2b2b", "stroke-dasharray": v === 1 ? "4 4" : ""}); add("text", {x: L - 6, y: Y(v) + 4, "text-anchor": "end"}, v + "×"); }
+    add("text", {x: L - 6, y: T - 4, "text-anchor": "end"}, "chance");
+    bins.forEach((b, k) => add("text", {x: X(k), y: h - B + 16, "text-anchor": "middle"}, b));
+    add("text", {x: (L + w - Rr) / 2, y: h - 4, "text-anchor": "middle"}, "time since the last burst ended");
+    for (const s of series) {
+      const pts = s.data.map((b, k) => [X(k), Y(b[2] || 0)]);
+      add("polyline", {points: pts.map(p => p.join(",")).join(" "), fill: "none", stroke: s.color, "stroke-width": 2, "stroke-dasharray": s.dash || ""});
+      s.data.forEach((b, k) => { const c = add("circle", {cx: pts[k][0], cy: pts[k][1], r: 4.5, fill: s.color, stroke: "#191919", "stroke-width": 2}); tip(c, `${s.name}, ${bins[k]}: ${fmt(b[2], 2)}× (random-timing range ${fmt(b[3], 2)}–${fmt(b[4], 2)}×)`); });
+    }
+    const labs = [[Y(1) + 4, "1× = random", COL.muted], ...series.map(s => [Y(s.data[s.data.length - 1][2] || 0) + 4, s.short, COL.text])].sort((a, b) => a[0] - b[0]);
+    labs.forEach((l, k) => { if (k) l[0] = Math.max(l[0], labs[k - 1][0] + 13); add("text", {x: w - Rr + 6, y: l[0], fill: l[2]}, l[1]); });
+  });
+}
+
+function rangeChart(rows, unit, title, max) {
+  const w = 300, h = 34 + rows.length * 30, L = 92, Rr = 20, X = v => L + v / max * (w - L - Rr);
+  return svgChart(w, h, add => {
+    add("text", {x: 0, y: 12, fill: COL.text}, title);
+    for (const v of [0, max / 2, max]) { add("line", {x1: X(v), x2: X(v), y1: 20, y2: h - 14, stroke: "#2b2b2b"}); add("text", {x: X(v), y: h - 2, "text-anchor": "middle"}, Math.round(v) + (v === max ? " " + unit : "")); }
+    rows.forEach(([name, q, color], k) => {
+      const y = 34 + k * 30; add("text", {x: L - 8, y: y + 4, "text-anchor": "end"}, name);
+      if (!q) return;
+      add("line", {x1: X(q[0]), x2: X(Math.min(q[2], max)), y1: y, y2: y, stroke: color, "stroke-width": 2});
+      const c = add("circle", {cx: X(Math.min(q[1], max)), cy: y, r: 5, fill: color, stroke: "#191919", "stroke-width": 2});
+      tip(c, `${name}: median ${q[1]} ${unit} (middle half ${q[0]}–${q[2]})`);
+      add("text", {x: X(Math.min(q[1], max)) + 8, y: y - 6, fill: COL.text}, `${q[1]} ${unit}`);
+    });
+  });
+}
+
+function igniteChart(kind) {
+  const m = F.ignite[kind].model, r = F.ignite[kind].real, qs = [...new Set([...Object.keys(m), ...Object.keys(r)])].map(Number).sort((a, b) => a - b);
+  const w = kind === "all8" ? 560 : 200, h = 220, L = 40, T = 18, B = 40, gw = (w - L - 10) / qs.length, Y = v => T + (1 - v) * (h - T - B);
+  return svgChart(w, h, add => {
+    for (const v of [0, 0.5, 1]) { add("line", {x1: L, x2: w - 10, y1: Y(v), y2: Y(v), stroke: "#2b2b2b"}); add("text", {x: L - 6, y: Y(v) + 4, "text-anchor": "end"}, Math.round(v * 100) + "%"); }
+    qs.forEach((q, k) => {
+      const x = L + k * gw;
+      [[r[q], COL.real, "real"], [m[q], COL.model, "model"]].forEach(([c, col, who], j) => {
+        if (!c) return; const v = c[2], bw = Math.min(16, gw / 2 - 4), xx = x + gw / 2 - bw - 1 + j * (bw + 2);
+        const n = add("rect", {x: xx, y: Y(v), width: bw, height: Math.max(1, Y(0) - Y(v)), rx: 2, fill: col}); tip(n, `${who}, ${q} pC: ${c[0]} of ${c[1]} rested pulses set the group off (${pct(v)})`);
+      });
+      add("text", {x: x + gw / 2, y: h - B + 14, "text-anchor": "middle"}, q);
+    });
+    add("text", {x: (L + w) / 2, y: h - 6, "text-anchor": "middle"}, "pulse charge (pC)");
+  });
+}
+
+const scenes = {};
+
+/* ---------- scene 1: quiet ---------- */
+function quietScene() {
+  const S = new Scene("quiet"); scenes.quiet = S;
+  S.root.append(el("p", {class: "lead", html: "Nothing is done to either organoid here: this is what each does on its own. Watch <b>when bursts come</b>, and <b>what happens right after one</b>. The grey bands in the timeline mark bursts (pieces under 0.5 s apart counted as one burst, as in our analyses)."}));
+  S.controls([[1, "1× (real time)"], [2, "2×"], [5, "5×"], [10, "10×"], [20, "20×"]], 5);
+  const pair = el("div", {class: "pair"}); S.root.append(pair);
+  const real = [...D.quiet.fs369, ...D.quiet.tum];
+  const mk = (side, title, items) => {
+    const P = new Side(pair, side, title, items); P.scene = S; P.now = 0;
+    P.stripC = el("canvas", {class: "strip"}); P.overC = el("canvas", {class: "over", onclick: e => { const r = P.overC.getBoundingClientRect(); P.now = (e.clientX - r.left) / r.width * P.item.dur_s * 1000; S.render(); }});
+    P.meterC = el("canvas", {class: "meter"}); P.tallyC = el("canvas", {class: "tally"}); P.read = el("div", {class: "read"});
+    P.extra.append(P.stripC, P.overC, P.meterC, P.tallyC, P.read);
+    if (side === "model") P.extra.append(legendRow([[COL.e, "excitatory neuron fires"], [COL.i, "inhibitory neuron fires"], [COL.model, "electrode hears spikes"]]));
+    else P.extra.append(legendRow([[COL.real, "electrode hears spikes"]]));
+    P.onpick = async () => { P.now = 0; };
+    S.sides.push(P); return P;
+  };
+  mk("real", "Real organoid", real); mk("model", "Model organoid", D.quiet.model);
+  S.advance = dt => { for (const P of S.sides) { P.now += dt; if (P.now > P.item.dur_s * 1000) P.now = 0; } };
+  S.render = () => {
+    for (const P of S.sides) {
+      if (!P.item) continue;
+      const glow = glowOf(S.speed), it = P.item;
+      P.map.draw(P.now, glow, P.sp, P.showNeurons ? P.nu : null, {label: P.side === "model" && P.nu ? "top view · 12,519 neurons" : "top view · only the 8 electrodes can be seen"});
+      const w1 = P.now, w0 = w1 - 60000, ticks = []; for (let t = Math.ceil(w0 / 10000) * 10000; t <= w1; t += 10000) ticks.push([t, t >= 0 ? clock(t) : ""]);
+      drawStrip(P.stripC, P.side, w0, w1, P.now, P.sp, it.bursts, {ticks});
+      drawOver(P.overC, P.side, it.dur_s, it.bursts, P.now);
+      drawMeter(P.meterC, P.side, it.bursts, P.now / 1000);
+      drawTally(P.tallyC, P.side, it.bursts, P.now / 1000, it.next_counts);
+      const so = it.bursts.filter(b => b[0] * 1000 <= P.now).length;
+      P.read.innerHTML = `<b>${clock(P.now)}</b> of ${clock(it.dur_s * 1000)} · bursts so far <b>${so}</b> · whole recording: <b>${fmt(it.per_min, 1)}</b> bursts/min, typical gap <b>${fmt(it.median_gap_s, 1)} s</b>, silences ending within 10.5 s <b>${pct(it.under_10_5)}</b>`;
+    }
+    S.tdisp.textContent = "Strip: last 60 s. Each tick is one spike on one electrode; the white line is all electrodes together.";
+  };
+  const nb = F.next_burst, sil = nb.silences;
+  const chart = nextBurstChart([{name: "fs369", short: "fs369", data: nb.fs369, color: COL.real}, {name: "TU Munich", short: "TU Munich", data: nb.tum, color: COL.real, dash: "5 4"},
+    {name: "model group (1.1–1.2×)", short: "model group", data: nb.model_group, color: COL.model}]);
+  const all = s => D.quiet[s].filter(x => x.bursts.length >= D.min_bursts);
+  const under = s => median(all(s).map(x => x.under_10_5).filter(x => x != null)), gap = s => median(all(s).map(x => x.median_gap_s).filter(x => x != null));
+  S.root.append(el("div", {class: "look"},
+    lookBox("What to look for", [
+      `<b>Real bursts come in clusters.</b> A burst is often followed by another within seconds: across these recordings a typical stretch has ${pct(under("fs369"))} (fs369) and ${pct(under("tum"))} (TU Munich) of its silences ending within 10.5 s, against ${pct(under("model"))} in the model. Typical gaps: ${fmt(gap("fs369"), 1)} s and ${fmt(gap("tum"), 1)} s real, ${fmt(gap("model"), 1)} s model.`,
+      `<b>Right after a burst the model goes quiet</b>: its next burst almost never comes within 3.5 s (orange zone in the meter; ${fmt(F.model_early, 2)}× chance over 0.5–3.5 s, measured in one group of the model). Real organoids don't go quiet: their next burst is likeliest 3.5–10.5 s later (blue zone).`,
+      `<b>The model's electrodes blaze in a burst</b> (${fmt(F.electrode_hz.model, 0)} spikes/s per electrode, real ${fmt(F.electrode_hz.fs369, 0)} and ${fmt(F.electrode_hz.tum, 0)}): the model's electrode counts every spike of the ~30–37 cells within 50 µm, which FinalSpark's detector does not.`,
+      `Model view: <b>between bursts its neurons barely fire</b>; in a burst a whole group lights up at once.`],
+      `Sources: these replays; ledger records F-readiness, F-episodes, F-silence, F-trace. Examples are ordered by a rule: first the stretch whose burst rate is closest to the typical rate of its source (among stretches with at least ${D.min_bursts} bursts).`),
+    el("div", {class: "box"}, el("h4", {}, "Chance of the next burst, by time since the last one ended"), chart,
+      el("div", {class: "src", html: `1× = what random timing at the recording's own slowly changing rate would give. Real: fs369 ${sil.fs369} silences, TU Munich ${sil.tum}. Model: one group cut from the model at 1.1–1.2× strength (${sil.model_group} silences); the full model bursts too rarely to measure this (${sil.model_1x} silences in 80 minutes). Hover a point for its range. Source: F-silence, F-combo-silence.`}))));
+  return S;
+}
+
+/* ---------- scene 2: burst ---------- */
+function burstScene() {
+  const S = new Scene("burst"); scenes.burst = S; S.rt = D.pulse_ms[0];
+  S.root.append(el("p", {class: "lead", html: "One burst, slowed down. Both sides start 0.5 s before their burst begins. Watch <b>how the burst builds up</b> (the white line) and <b>in what order the electrodes join</b>: an electrode fills in when it joins, and its number is its place in the order; empty rings have not joined yet (an electrode joins when it fires a run of at least 3 close spikes, as in our spread analysis). Bursts here are the detector's own, without merging."}));
+  S.controls([[0.02, "1/50"], [0.05, "1/20"], [0.1, "1/10"], [0.2, "1/5"], [0.5, "1/2"]], 0.05);
+  const pair = el("div", {class: "pair"}); S.root.append(pair);
+  const real = [...D.quiet.fs369, ...D.quiet.tum].filter(x => x.nb.length), model = D.quiet.model.filter(x => x.nb.length);
+  const mk = (side, title, items) => {
+    const P = new Side(pair, side, title, items); P.scene = S;
+    P.bnav = el("div", {class: "filters"}, el("button", {class: "chip", onclick: () => P.go(-1)}, "◀ previous burst"), el("span", {class: "hint"}), el("button", {class: "chip", onclick: () => P.go(1)}, "next burst ▶"));
+    P.stripC = el("canvas", {class: "strip"}); P.read = el("div", {class: "read"});
+    P.extra.append(P.bnav, P.stripC, P.read);
+    P.go = d => { P.b = (P.b + d + P.item.nb.length) % P.item.nb.length; P.setBurst(); S.rt = D.pulse_ms[0]; S.render(); };
+    P.setBurst = () => {
+      const [a, b, on] = P.item.nb[P.b]; P.t0 = a * 1000; P.dur = (b - a) * 1000;
+      const ord = on.map((t, e) => [t, e]).filter(x => x[0] != null).sort((x, y) => x[0] - y[0]);
+      P.rank = new Array(8).fill(null); ord.forEach(([t, e], k) => P.rank[e] = {k: k + 1, t: P.t0 + t});
+      P.span = ord.length > 1 ? ord[ord.length - 1][0] - ord[0][0] : null;
+      $("span", P.bnav).textContent = `burst ${P.b + 1} of ${P.item.nb.length} · ${Math.round(P.dur)} ms long`;
+    };
+    P.onpick = async () => { const d = P.item.nb.map(b => b[1] - b[0]), m = median(d); P.b = d.reduce((j, x, k) => Math.abs(x - m) < Math.abs(d[j] - m) ? k : j, 0); P.setBurst(); S.rt = D.pulse_ms[0]; };
+    S.sides.push(P); return P;
+  };
+  mk("real", "Real organoid", real); mk("model", "Model organoid", model);
+  S.advance = dt => { S.rt += dt; if (S.rt > D.pulse_ms[1]) { S.rt = D.pulse_ms[1]; S.toggle(false); } };
+  const origToggle = S.toggle.bind(S); S.toggle = on => { if ((on == null ? !S.playing : on) && S.rt >= D.pulse_ms[1]) S.rt = D.pulse_ms[0]; origToggle(on); };
+  S.render = () => {
+    for (const P of S.sides) {
+      if (P.t0 == null) continue;
+      const now = P.t0 + S.rt, order = P.rank.map(r => r && r.t <= now ? String(r.k) : null);
+      P.map.draw(now, glowOf(S.speed), P.sp, P.showNeurons ? P.nu : null, {order, label: `${Math.round(S.rt)} ms from burst start`});
+      const ticks = []; for (let t = -500; t <= 1500; t += 250) ticks.push([P.t0 + t, `${t} ms`]);
+      drawStrip(P.stripC, P.side, P.t0 + D.pulse_ms[0], P.t0 + D.pulse_ms[1], now, P.sp, [[P.t0 / 1000, P.t0 / 1000 + P.dur / 1000]], {ticks, smooth: 2,
+        marks: P.rank.filter(Boolean).map(r => r.t), markColor: "rgba(255,255,255,0.25)"});
+      P.read.innerHTML = `This burst: the electrodes joined over <b>${P.span == null ? "–" : Math.round(P.span) + " ms"}</b>, first to last (${P.rank.filter(Boolean).length} of 8 joined). From: ${P.item.label}.`;
+    }
+    S.tdisp.textContent = `${Math.round(S.rt)} ms from burst start`;
+  };
+  S.root.append(el("div", {class: "look"},
+    lookBox("What to look for", [
+      `<b>Real bursts build up slowly</b>: from 10% to 90% of the peak in ${R(F.rise.fs369)} ms (fs369) and ${R(F.rise.tum)} ms (TU Munich). The model jumps in <b>${R(F.rise.model)} ms</b>.`,
+      `<b>Real bursts spread</b>: the electrodes join one after another over ${R(F.spread.fs369)}–${R(F.spread.tum)} ms. The model's join within <b>${R(F.spread.model)} ms</b>, nearly at once.`,
+      `<b>Real bursts last longer</b> (median ${R(F.duration.fs369)} ms fs369, ${R(F.duration.tum)} ms TU Munich; model ${R(F.duration.model)} ms), and real activity keeps going after the peak; the model's stops.`,
+      `Model view: one group lights up almost all together.`],
+      "The numbers come from all bursts in these recordings (F-burst-rise, F-burst-spread); the readout under each strip is for the one burst shown, using first spikes."),
+    el("div", {class: "box"}, el("h4", {}, "Across all bursts (median, bar = middle half)"),
+      el("div", {class: "row"}, rangeChart([["fs369", F.rise.fs369, COL.real], ["TU Munich", F.rise.tum, COL.real], ["model", F.rise.model, COL.model]], "ms", "build-up time (10% → 90% of peak)", 250),
+        rangeChart([["fs369", F.spread.fs369, COL.real], ["TU Munich", F.spread.tum, COL.real], ["model", F.spread.model, COL.model]], "ms", "time for the electrodes to join", 450)))));
+  return S;
+}
+
+/* ---------- scene 3: pulses ---------- */
+function pulseScene() {
+  const S = new Scene("pulse"); scenes.pulse = S; S.rt = D.pulse_ms[0]; S.auto = true;
+  S.root.append(el("p", {class: "lead", html: "A pulse after at least 5 s of rest. A filled dot means the pulse <b>set the whole group off</b>: in the counted window (yellow) there were as many spikes as at the start of the organoid's smallest spontaneous bursts. Pick a charge, then play pulse after pulse."}));
+  const autoBox = el("label", {}, el("input", {type: "checkbox", checked: "", onchange: e => S.auto = e.target.checked}), "next pulse automatically");
+  S.controls([[0.05, "1/20"], [0.1, "1/10"], [0.2, "1/5"], [0.5, "1/2"], [1, "1×"]], 0.2, [autoBox]);
+  const pair = el("div", {class: "pair"}); S.root.append(pair);
+  const mk = (side, title, items) => {
+    const P = new Side(pair, side, title, items); P.scene = S; P.charge = null;
+    P.filt = el("div", {class: "filters"}); P.chips = el("div", {class: "chips"}); P.stripC = el("canvas", {class: "strip"}); P.read = el("div", {class: "read"});
+    P.extra.append(P.filt, P.chips, P.stripC, P.read);
+    P.list = () => P.item.pulses.map((p, k) => [p, k]).filter(([p]) => p.rested && (P.charge == null || p.pc === P.charge));
+    P.build = () => {
+      P.filt.innerHTML = ""; const qs = [...new Set(P.item.pulses.filter(p => p.rested).map(p => p.pc))].sort((a, b) => a - b);
+      if (P.charge != null && !qs.includes(P.charge)) P.charge = null;
+      const add = (q, lab) => P.filt.append(el("button", {class: "chip" + (P.charge === q ? " on" : ""), onclick: () => { P.charge = q; P.build(); P.at = 0; S.rt = D.pulse_ms[0]; S.render(); }}, lab));
+      add(null, "all charges"); qs.forEach(q => add(q, q + " pC"));
+      P.chips.innerHTML = ""; P.list().forEach(([p], j) => P.chips.append(el("button", {class: "pchip" + (p.hit ? " hit" : "") + (j === P.at ? " cur" : ""), title: `${p.pc} pC · ${p.hit ? "set the group off" : "did not"} (${p.late} spikes counted, mark ${P.item.threshold})`, onclick: () => { P.at = j; S.rt = D.pulse_ms[0]; P.build(); S.render(); }})));
+    };
+    P.onpick = async () => { P.at = 0; P.build(); S.rt = D.pulse_ms[0]; };
+    S.sides.push(P); return P;
+  };
+  const rl = D.pulses.real.filter(x => x.pulses.some(p => p.rested)), ml = D.pulses.model;
+  mk("real", "Real organoid", rl); mk("model", "Model organoid", ml);
+  S.advance = dt => {
+    S.rt += dt;
+    if (S.rt > D.pulse_ms[1]) {
+      if (S.auto) { for (const P of S.sides) { const n = P.list().length; P.at = n ? (P.at + 1) % n : 0; P.build(); } S.rt = D.pulse_ms[0]; }
+      else { S.rt = D.pulse_ms[1]; S.toggle(false); }
+    }
+  };
+  S.render = () => {
+    for (const P of S.sides) {
+      if (!P.item) continue;
+      const L = P.list(); if (!L.length) continue;
+      const [p] = L[Math.min(P.at, L.length - 1)], now = p.t + S.rt, glow = glowOf(S.speed);
+      P.map.draw(now, glow, P.sp, P.showNeurons ? P.nu : null, {stim: {els: S.rt >= 0 && S.rt < 15 + glow ? p.els : [], flash: S.rt >= 0 && S.rt < 15 + glow}, label: `${Math.round(S.rt)} ms after the pulse`});
+      const ticks = []; for (let t = -500; t <= 1500; t += 250) ticks.push([p.t + t, `${t} ms`]);
+      drawStrip(P.stripC, P.side, p.t + D.pulse_ms[0], p.t + D.pulse_ms[1], now, P.sp, [], {ticks, smooth: 2, marks: [p.t], window: [p.t + P.item.window_ms[0], p.t + P.item.window_ms[1]]});
+      const shown = L.length, hits = L.filter(([q]) => q.hit).length;
+      P.read.innerHTML = `This pulse: <b>${p.pc} pC</b> on electrode${p.els.length > 1 ? "s" : ""} ${p.els.map(e => e + 1).join(", ")} · <b>${p.hit ? "set the group off" : "did not set it off"}</b> (${p.late} spike${p.late === 1 ? "" : "s"} counted, mark ${P.item.threshold}). In this recording ${hits} of ${shown} such pulses set it off (${pct(hits / shown)}).`;
+    }
+    S.tdisp.textContent = `${Math.round(S.rt)} ms after the pulse`;
+  };
+  const ig = F.ignite, lowR = ["80", "100", "120", "150", "160"].map(q => ig.all8.real[q]), lowM = ["80", "100", "120", "150", "160"].map(q => ig.all8.model[q]);
+  const share = cs => { const k = cs.reduce((a, c) => a + c[0], 0), n = cs.reduce((a, c) => a + c[1], 0); return [k, n]; };
+  const [rk, rn] = share(lowR), [mk_, mn] = share(lowM), sR = ig.single.real["400"], sM = ig.single.model["400"];
+  S.root.append(el("div", {class: "look"},
+    lookBox("What to look for", [
+      `<b>Small pulses rarely set off a rested real organoid</b>: ${pct(rk / rn)} of pulses at 80–160 pC on all 8 electrodes (${rk} of ${rn}), and ${sR[0]} of ${sR[1]} pulses on a single electrode. The model goes off after <b>${pct(mk_ / mn)}</b> (${mk_} of ${mn}) and <b>${pct(sM[2])}</b> (${sM[0]} of ${sM[1]}).`,
+      `<b>The trend runs the wrong way</b>: bigger pulses set real organoids off more often, the model less often.`,
+      `Model view: the pulse itself fires only some neurons (on all 8 electrodes at 450 pC, 3–7% of a group's excitatory cells); within 50 ms the group spreads it to 34–40% of them and then falls silent.`],
+      "Chart and these shares: all pulses of the F-ignite run and fs369's sessions (days 1–9 for all 8 electrodes; hour 309 for one electrode). The replays on this page re-record the same model and count with the same rule, so their own shares can differ a little."),
+    el("div", {class: "box"}, el("h4", {}, "Share of rested pulses that set the whole group off"),
+      el("div", {class: "row"}, el("div", {style: "flex:3"}, el("div", {class: "hint"}, "all 8 electrodes at once"), igniteChart("all8")), el("div", {style: "flex:1"}, el("div", {class: "hint"}, "one electrode"), igniteChart("single"))),
+      legendRow([[COL.real, "real (fs369)"], [COL.model, "model"]]))));
+  return S;
+}
+
+/* ---------- scene 4: fixes ---------- */
+function fixScene() {
+  const S = new Scene("fix"); scenes.fix = S; S.mode = "quiet"; S.rt = D.pulse_ms[0]; S.size = 0.01;
+  S.root.append(el("p", {class: "lead", html: "Our attempts to make the model behave like the real organoids, side by side with the base model. These tests use <b>one group cut from the model</b> (4,173 neurons, slightly stronger connections so it bursts often enough to measure) and <b>kicks straight to its neurons</b>, so there are no electrodes here: the strip shows how many neurons fire, and a sample of 150 neurons."}));
+  const modeSel = el("select", {onchange: () => { S.mode = modeSel.value; S.rt = D.pulse_ms[0]; S.speed = S.mode === "kicks" ? 0.2 : 5; S.spd.value = S.speed; for (const P of S.sides) { P.now = 0; P.at = 0; } S.render(); }}, el("option", {value: "quiet"}, "quiet minutes"), el("option", {value: "kicks"}, "kicks"));
+  const sizeSel = el("select", {onchange: () => { S.size = +sizeSel.value; for (const P of S.sides) P.at = 0; S.rt = D.pulse_ms[0]; S.render(); }});
+  for (const s of [0.0025, 0.005, 0.01, 0.02, 0.04, 0.08]) sizeSel.append(el("option", {value: s}, `${s * 100}% kick`));
+  sizeSel.value = 0.01; S.modeSel = modeSel;
+  S.controls([[0.1, "1/10"], [0.2, "1/5"], [1, "1×"], [5, "5×"], [10, "10×"]], 5, [el("label", {}, "show", modeSel), el("label", {}, "kick size", sizeSel)]);
+  const pair = el("div", {class: "pair"}); S.root.append(pair);
+  const base = D.fix.filter(x => x.part === "control" && x.layout === "combo"), others = D.fix.filter(x => !(x.part === "control" && x.layout === "combo"));
+  const mk = (side, title, items) => {
+    const P = new Side(pair, side, title, items); P.scene = S; P.now = 0; P.at = 0;
+    P.stripC = el("canvas", {class: "strip"}); P.meterC = el("canvas", {class: "meter"}); P.read = el("div", {class: "read"});
+    P.extra.append(P.stripC, P.meterC, P.read, legendRow([[COL.e, "excitatory neuron fires"], [COL.i, "inhibitory neuron fires"]]));
+    P.onpick = async () => {
+      P.kn = await neuronsOf(P.item.kicks.neurons); P.now = 0; P.at = 0;
+      const ne = P.item.n_exc, n = D.layouts[P.item.layout].n; P.row = new Int16Array(n).fill(-1);
+      for (let k = 0; k < 120; k++) P.row[Math.floor(k * ne / 120)] = k; for (let k = 0; k < 30; k++) P.row[ne + Math.floor(k * (n - ne) / 30)] = 120 + k;
+    };
+    S.sides.push(P); return P;
+  };
+  mk("model", "Base model (one group)", base); mk("model", "Changed model (one group)", others);
+  const rowsOf = (P, nu) => (g, X, top, H) => {
+    const a = lower(nu.t, P.w0), b = lower(nu.t, P.nowS), rh = H / 150; g.globalAlpha = 0.85;
+    for (let k = a; k < b; k++) { const r = P.row[nu.i[k]]; if (r < 0) continue; g.fillStyle = r < 120 ? COL.e : COL.i; g.fillRect(X(nu.t[k]), top + r * rh, 1.2, Math.max(1, rh)); }
+    g.globalAlpha = 1;
+  };
+  const traceOf = (P, nu) => (a, b) => { let c = 0; const lo = lower(nu.t, a), hi = lower(nu.t, b); for (let k = lo; k < hi; k++) if (nu.i[k] < P.item.n_exc) c++; return c; };
+  S.advance = dt => {
+    if (S.mode === "quiet") { for (const P of S.sides) { P.now += dt; if (P.now > P.item.dur_s * 1000) P.now = 0; } return; }
+    S.rt += dt;
+    if (S.rt > D.pulse_ms[1]) { for (const P of S.sides) { const n = P.item.kicks.size.filter(x => x === S.size).length; P.at = n ? (P.at + 1) % n : 0; } S.rt = D.pulse_ms[0]; }
+  };
+  S.render = () => {
+    for (const P of S.sides) {
+      if (!P.item || !P.row) continue;
+      const it = P.item, glow = glowOf(S.speed);
+      P.meterC.style.display = S.mode === "quiet" ? "" : "none";
+      if (S.mode === "quiet") {
+        P.nowS = P.now; P.w0 = P.now - 60000;
+        P.map.draw(P.now, glow, null, P.showNeurons ? P.nu : null, {label: "top view · 4,173 neurons"});
+        const ticks = []; for (let t = Math.ceil(P.w0 / 10000) * 10000; t <= P.now; t += 10000) ticks.push([t, t >= 0 ? clock(t) : ""]);
+        drawStrip(P.stripC, "model", P.w0, P.now, P.now, null, it.bursts, {ticks, trace: traceOf(P, P.nu), traceMax: it.n_exc * 0.08, traceLabel: "excitatory spikes (sample of 150 neurons below)", rows: rowsOf(P, P.nu)});
+        drawMeter(P.meterC, "model", it.bursts, P.now / 1000);
+        P.read.innerHTML = `<b>${clock(P.now)}</b> of ${clock(it.dur_s * 1000)} · ${fmt(it.per_min, 1)} bursts/min, typical gap ${fmt(it.median_gap_s, 1)} s, silences ending within 10.5 s ${pct(it.under_10_5)}`;
+      } else {
+        const ks = it.kicks.t.map((t, k) => [t, it.kicks.size[k]]).filter(x => x[1] === S.size); if (!ks.length) continue;
+        const t0 = ks[Math.min(P.at, ks.length - 1)][0], now = t0 + S.rt; P.nowS = now; P.w0 = t0 + D.pulse_ms[0];
+        P.map.draw(now, glow, null, P.showNeurons ? P.kn : null, {kick: S.rt >= 0 && S.rt < 15 + glow ? `⚡ kick: ${S.size * 100}% of the neurons` : null, label: `${Math.round(S.rt)} ms after the kick`});
+        const ticks = []; for (let t = -500; t <= 1500; t += 250) ticks.push([t0 + t, `${t} ms`]);
+        drawStrip(P.stripC, "model", t0 + D.pulse_ms[0], t0 + D.pulse_ms[1], now, null, [], {ticks, marks: [t0], trace: traceOf(P, P.kn), traceMax: it.n_exc * 0.08, traceLabel: "excitatory spikes (sample of 150 neurons below)", rows: rowsOf(P, P.kn)});
+        const k1 = it.summary.kick_1pct; P.read.innerHTML = `Kick ${Math.min(P.at, ks.length - 1) + 1} of ${ks.length} at this size. In the screen, ${k1 ? `${k1[0]} of ${k1[1]} 1% kicks (${pct(k1[2])})` : "–"} set this setting off; real organoids: at most ${pct(F.small_max)}.`;
+      }
+    }
+    S.tdisp.textContent = S.mode === "quiet" ? "Strip: last 60 s" : `${Math.round(S.rt)} ms after the kick`;
+  };
+  const real = "<b>real organoids</b>", rpm = median([...D.quiet.fs369, ...D.quiet.tum].filter(x => x.bursts.length >= D.min_bursts).map(x => x.per_min));
+  const trs = D.fix.map(x => { const s = x.summary, a = s.after_burst; return el("tr", {}, el("td", {}, x.label + (x.layout === "slow" && x.part === "control" ? " · second run" : "")),
+    el("td", {class: "num"}, fmt(x.per_min, 1)), el("td", {class: "num"}, `${fmt(median(x.bursts.map(([a, b]) => (b - a) * 1000)), 0)} (${x.bursts.length})`),
+    el("td", {class: "num"}, a ? `${fmt(a[0], 2)}× / ${fmt(a[1], 2)}×` : "not measured"), el("td", {class: "num"}, s.kick_1pct ? pct(s.kick_1pct[2]) : "–"), el("td", {class: "src"}, s.run)); });
+  S.root.append(el("div", {class: "look"},
+    lookBox("What to look for", [
+      "<b>The quiet spell after a burst</b> disappears when excitatory cells' tiredness fades in 0.5 s instead of 1.9 s (compare the meter).",
+      "<b>Long, slow bursts</b> come with slow NMDA-carried excitation (median bursts of 0.9–1.1 s in these replays, like real ones).",
+      `<b>But the changes that bring bursts closer to real ones also make a 1% kick set the group off more often</b> (slow NMDA excitation, long facilitation with or without the faster tiredness; see the table, or switch to “kicks” at 1%). Real organoids rarely go off after a small pulse (≤ ${pct(F.small_max)}).`,
+      "None of these settings gives the real organoids' delayed readiness (next burst likeliest 3.5–10.5 s later at about 2.2× chance)."],
+      "Sources: F-adapt-silence, F-combo-silence, F-slow-screen, F-group-screen. Settings at the strength shown; one seed replayed, numbers in the table pool the screen's seeds."),
+    el("div", {class: "box"}, el("h4", {}, "Each setting in numbers"),
+      el("table", {}, el("thead", {}, el("tr", {}, el("th", {}, "setting"), el("th", {}, "bursts/min (replay)"), el("th", {}, "burst length, ms (replay; bursts)"), el("th", {}, "chance of next burst 0.5–3.5 s / 3.5–10.5 s (1.1, 1.15, 1.2× pooled)"), el("th", {}, "1% kick sets it off"), el("th", {}, "run"))),
+        el("tbody", {}, ...trs, el("tr", {}, el("td", {html: real}), el("td", {class: "num"}, `${fmt(rpm, 1)} (typical stretch)`), el("td", {class: "num"}, `${R(F.duration.fs369)}, ${R(F.duration.tum)}`), el("td", {class: "num"}, `${fmt(F.real_after.fs369[0], 2)}–${fmt(F.real_after.tum[0], 2)}× / ${fmt(F.real_after.tum[1], 2)}–${fmt(F.real_after.fs369[1], 2)}×`), el("td", {class: "num"}, `≤ ${pct(F.small_max)}`), el("td", {class: "src"}, "fs369, TU Munich")))))));
+  return S;
+}
+
+function footer() {
+  const f = $("#foot");
+  f.innerHTML = `<h4>How this page was made</h4>
+  <ul>
+  <li>Real: fs369's quiet half hours before its 3 whole-array pulse sessions and its hour-309 session (4 organoids each; organoids with fewer than ${D.min_bursts} bursts are listed last), and TU Munich's 45 organoid recordings. Pulses: fs369's whole-array sessions (each pulse 10 s after the last) and its single-electrode session (only pulses after ≥ 5 s of rest). Organoids that never burst in the quiet half hour can't be scored and are left out, as in our analyses.</li>
+  <li>Model: our current model organoid (fitted to fs369, 3 closed groups, axon pulse, learning off), seeds 0–1, 4 organoids each. It was re-run to record every neuron, and the run was checked to repeat the stored run spike for spike before it was kept (burst_rise; F-burst-rise). The single-electrode pulses were added at the end of that run, as in F-ignite.</li>
+  <li>Scene 4: one group cut from the model, re-run from the F-combo-silence and F-slow-screen runs (seed 0), also checked to repeat them exactly.</li>
+  <li>Bursts: our electrode detector (runs of close spikes on at least 3 electrodes), with pieces under ${D.merge_s} s apart counted as one burst; for the single group, the group detector on its excitatory spikes, merged the same way.</li>
+  <li>“Set the group off”: the rule of F-ignite: in the counted window after the pulse, at least as many spikes as the first 250 ms of the organoid's smallest spontaneous bursts (10th percentile).</li>
+  <li>Electrode positions: FinalSpark's 2-4-2 layout at 200 µm pitch, as in our analyses. The real organoid's outline is not known and is not drawn.</li>
+  <li>Built ${D.built} by scripts/replay_page.py.</li></ul>`;
+}
+
+let active = null;
+async function show(id) {
+  for (const b of document.querySelectorAll("nav button")) b.classList.toggle("on", b.dataset.s === id);
+  for (const s of document.querySelectorAll("section")) s.classList.toggle("on", s.id === "s-" + id);
+  if (active) active.toggle(false);
+  const S = scenes[id]; active = S;
+  S.load ??= (async () => { for (const P of S.sides) await P.pick(0); S.ready = true; })();
+  await S.load; if (active === S) S.render();
+}
+document.querySelectorAll("nav button").forEach(b => b.addEventListener("click", () => show(b.dataset.s)));
+quietScene(); burstScene(); pulseScene(); fixScene(); footer();
+let last = performance.now();
+function frame(t) { requestAnimationFrame(frame); const dt = Math.min(100, t - last); last = t; if (active && active.ready) active.tick(dt); }
+const Q = new URLSearchParams(location.search);
+show(scenes[location.hash.slice(1)] ? location.hash.slice(1) : "quiet").then(() => {
+  if (Q.has("mode") && active.modeSel) { active.modeSel.value = Q.get("mode"); active.modeSel.dispatchEvent(new Event("change")); }
+  if (Q.has("t")) { const t = +Q.get("t"); active.rt = t; for (const P of active.sides) P.now = t * 1000; active.render(); }
+  if (Q.has("play")) active.toggle(true);
+  requestAnimationFrame(frame);
+});
+window.addEventListener("resize", () => { for (const s of Object.values(scenes)) for (const P of s.sides) P.map.base = null; });
+</script>
+</body>
+</html>

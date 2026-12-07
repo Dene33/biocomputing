@@ -198,13 +198,12 @@ def test_finalspark_derived_tables_stay_out_of_git():
     import subprocess
 
     derived = ["outputs/day_drift/day_drift.json", "outputs/day_drift/real_*.json", "outputs/real_pathways/*",
-               "outputs/organoid_scorecard/spontaneous.json", "outputs/public_data/raw/*"]
+               "outputs/organoid_scorecard/spontaneous.json", "outputs/public_data/raw/*", "outputs/replay_page/*"]
     tracked = subprocess.run(["git", "ls-files", "--", *derived], cwd=SCRIPTS.parent, capture_output=True, text=True,
                              check=True).stdout.split()
     assert not tracked, tracked
-    probe = SCRIPTS.parent / "outputs/real_pathways/probe.json"
-    ignored = subprocess.run(["git", "check-ignore", "-q", str(probe)], cwd=SCRIPTS.parent).returncode == 0
-    assert ignored
+    for probe in ("outputs/real_pathways/probe.json", "outputs/replay_page/probe.json"):
+        assert subprocess.run(["git", "check-ignore", "-q", str(SCRIPTS.parent / probe)], cwd=SCRIPTS.parent).returncode == 0
 
 
 LEDGER = load("ledger")
@@ -2121,3 +2120,38 @@ def test_refit_grouped_proposals_are_spaced_and_one_leaves_the_best_family():
     assert np.linalg.norm(pts[-1] - best) >= st["family"]
     top = G.choose_confirm(models, rows, st | {"confirm": 3}, fit, tg)
     assert len(top) == 3 and top[0]["posterior_loss"] <= top[-1]["posterior_loss"]
+
+
+def test_replay_tapes_record_neuron_spikes_and_stop_on_a_different_run():
+    from types import SimpleNamespace
+
+    import pytest
+    import torch
+
+    RP = load("replay_page")
+    ref = np.array([[1, 0], [0, 2], [1, 2]])
+    tape = RP.GroupTape([1], 3, 2, 2, 2, ref, 2, 6)
+    steps = [[0, 0, 0, 1, 0, 0], [0, 0, 0, 0, 1, 1], [1, 0, 0, 0, 0, 0], [0, 0, 0, 0, 0, 0], [0, 0, 0, 1, 1, 0],
+             [0, 0, 0, 0, 0, 1], [1, 0, 1, 0, 1, 0], [0, 0, 0, 1, 0, 0]]
+    for s in steps:
+        tape(torch.tensor(s, dtype=torch.float32))
+    tape.flush()
+    t, i = RP.flat(tape.t, tape.i)
+    assert t.tolist() == [0, 1, 1, 4, 4, 5, 6, 7] and i.tolist() == [0, 1, 2, 0, 1, 2, 1, 0]
+    assert tape.done == 3
+    bad = RP.GroupTape([1], 3, 2, 2, 2, ref + np.array([[0, 0], [0, 0], [0, 1]]), 2, 6)
+    with pytest.raises(RP.GuardFail):
+        for s in steps:
+            bad(torch.tensor(s, dtype=torch.float32))
+        bad.flush()
+    culture = SimpleNamespace(cfg=SimpleNamespace(n_neurons=2, wells=2, dt_ms=0.5), n=4, device="cpu",
+                              excitatory=torch.tensor([True, False, True, True]))
+    dev = SimpleNamespace(culture=culture, last_raster=torch.tensor([[1, 1, 0, 1], [1, 0, 1, 1]], dtype=torch.bool))
+    rt = RP.RiseTape({"quiet_per_ms": np.array([[2, 3]])}, [(0, 1, "quiet_per_ms")])
+    rt(10.0, dev)
+    rt(11.0, dev)
+    assert rt.t0 == 10.0 and rt.calls == 2 and rt.t[0].tolist() == [20, 20, 20, 21, 21, 21] and rt.i[1].tolist() == [0, 1, 3, 0, 2, 3]
+    with pytest.raises(RP.GuardFail):
+        RP.RiseTape({"quiet_per_ms": np.array([[2, 2]])}, [(0, 1, "quiet_per_ms")])(10.0, dev)
+    assert RP.rise_chunks({"quiet_s": 0.2}, {"gap_ms": 2000.0, "chunk_ms": 1000.0}, 1) == [
+        (0, 100, "quiet_per_ms"), (100, 200, "quiet_per_ms"), (0, 1000, "sweep_per_ms"), (1000, 2000, "sweep_per_ms")]
