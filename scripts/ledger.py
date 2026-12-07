@@ -1300,7 +1300,39 @@ EXPERIMENTS = (
          "excitatory 0.5 s": A("0.94x (60), 1.04x; 0.9 s; 340 ms", tau_adapt_ms="500, excitatory cells only"),
          "excitatory half step": A("0.18x (11), 1.14x; 3.35 s; 350 ms", adapt_inc="x0.5, excitatory cells only"),
          "excitatory none": A("1.21x (91; 1.69x at 0.5-1 s), 0.93x; 0.15 s; 490 ms", adapt_inc="0, excitatory cells only")},
-        ("F-trace", "F-silence", "F-episode-screen")),)
+        ("F-trace", "F-silence", "F-episode-screen")),
+    Exp("F-combo-silence", "2026-12-06", "F",
+        "With the quiet spell gone (excitatory adaptation decaying in 0.5 s), does facilitation of 5 or 10 s give the real "
+        "readiness, the next burst likeliest 3.5-10.5 s after the last, and does it make small kicks set the group off more?", "fail",
+        "no: both pairs lift the chance of a burst 3.5-10.5 s after the last above the drift copies' range, but only to 1.22x "
+        "(facilitation 5 s, upper 1.14) and 1.20x (10 s, upper 1.12), where fs369 and TU Munich reach 2.17x and 2.14x; at "
+        "0.5-3.5 s they reach 0.77x and 1.03x (real 1.15-1.17x) and neither re-ignites at once (0.61x and 0.55x at 0.5-1 s); "
+        "with 5 s the rise is a peak at 3.5-5 s (1.54x, upper 1.30) and 7.5-10.5 s (1.31x, upper 1.25), with 10 s it is flat "
+        "(1.10-1.25x from 1 to 10.5 s); facilitation 10 s alone keeps the spell (0.36x) and gives no late rise at these "
+        "strengths (0.98x; 1.93x only at 1.3x in F-silence); the 0.5 s adaptation alone repeats F-adapt-silence (0.81x, "
+        "0.93x); silences under 10.5 s 21% (normal), 31% (0.5 s), 28% (10 s), 40% (pair 5 s), 46% (pair 10 s), real 56%; "
+        "bursts 2.0 / 2.3 / 2.3 / 2.7 / 3.0 a minute; the excitatory voltage is back after 0.9 s in both pairs, and only the "
+        "inhibitory cells' facilitation is still away from rest beyond 2 s after a burst; kicks get worse: 1% kicks set the "
+        "group off 61% (normal), 63% (0.5 s), 88% (10 s), 85% (pair 5 s) and 96% (pair 10 s) of the time, real mark <= 11%; "
+        "no setting passes the kick gate",
+        "", ("outputs/group_screen_combo/combo_screen.json",),
+        "as F-adapt-silence (the F-group-screen group, per-neuron excitatory adaptation, 1.1 / 1.15 / 1.2x strength, seeds "
+        "0-3, 3 min warm-up, 20 quiet min sampled every 10 ms, merged bursts against drift copies, pooled over strengths and "
+        "seeds, 472-717 silences per setting), then the F-group-screen kicks (60 kicks of 0.25-8% over 480 s, 8 s apart) read "
+        "against its gate; five settings; rule fixed in code before the run: a pair is real-like if its 3.5-10.5 s chance is "
+        "above the copies' range and >= 1.5x, its 0.5-3.5 s chance >= 0.8x and its 0.5-1 s chance not above the copies' "
+        "range, 'late rise' if only above the range at 3.5-10.5 s, else 'no rise'; >= 30 silences each; kicks reported, not "
+        "gated; a 3.5 min full-size check through the reading before the run (not kept); 4 x 84 min side by side on MPS; the "
+        "saved runs re-read to the same file",
+        {"normal": A("0.5-3.5 s 0.22x, 3.5-10.5 s 0.83x; 1% kick 48-78%", w_exc="1.1-1.2x"),
+         "excitatory 0.5 s": A("0.81x, 0.93x; 1% kick 43-78%", tau_adapt_ms="500, excitatory cells only", w_exc="1.1-1.2x"),
+         "facilitation 10 s": A("0.36x, 0.98x; 1% kick 68-100%", stf_tau_ms=10000, w_exc="1.1-1.2x"),
+         "excitatory 0.5 s + facilitation 5 s": A("0.77x, 1.22x (late rise; 1.54x at 3.5-5 s); 1% kick 73-100%",
+                                                  tau_adapt_ms="500, excitatory cells only", stf_tau_ms=5000, w_exc="1.1-1.2x"),
+         "excitatory 0.5 s + facilitation 10 s": A("1.03x, 1.20x (late rise; 1.46x at 1.1x); 1% kick 88-100%",
+                                                   tau_adapt_ms="500, excitatory cells only", stf_tau_ms=10000, w_exc="1.1-1.2x")},
+        ("F-adapt-silence", "F-silence", "F-episode-screen", "F-group-screen")),
+)
 
 FINDINGS = (
     Finding("relay-not-compute", ("source", "decoder", "features", "encoding", "nmda_ratio"), "dead end",
@@ -1414,9 +1446,10 @@ FINDINGS = (
             "(80-100% of kicks of every size; F-slow-screen): in this model what makes bursts slow and long also makes a rested group "
             "easier to set off, where real organoids have both slow, long bursts and rare ignition; real ignition is not gated by a "
             "slow recovery but rises for 10-20 s after a burst (burst-episodes, F-readiness); facilitation of 2.5-10 s and a 30 s "
-            "adaptation pool leave 1% kicks going off 25-100% of the time (F-episode-screen)",
+            "adaptation pool leave 1% kicks going off 25-100% of the time (F-episode-screen); with the excitatory cells' adaptation "
+            "decaying in 0.5 s and facilitation of 5-10 s, 85-96% (normal 61%; F-combo-silence)",
             ("F-pretest-2", "F-desk-check", "F-cap-search", "L-method-review", "L-mechanism-checks", "F-ignite", "F-ignite-timing",
-             "F-direct-share", "F-group-screen", "F-slow-screen", "F-readiness", "F-episode-screen")),
+             "F-direct-share", "F-group-screen", "F-slow-screen", "F-readiness", "F-episode-screen", "F-combo-silence")),
     Finding("fast-bursts", ("tau_exc_ms", "nmda_ratio", "tau_nmda_ms", "conduction_um_per_ms", "data"), "open",
             "the model's group ignites in one fast step and stops: its spontaneous bursts rise from 10% of the peak to the peak in "
             "10-20 ms, real organoids' in 65-80 ms (per organoid 10-335 ms, fs369 and TU Munich), real activity climbs for ~300 ms "
@@ -1452,9 +1485,10 @@ FINDINGS = (
             "F-trace, timing, not cause); changing only the excitatory cells' adaptation shows it is the cause, through its slow "
             "decay, not its size: decaying in 0.5 s or switched off, the chance of a burst 0.5-3.5 s after the last is at the drift "
             "copies' level (0.94x, 1.21x; normal 0.22x, 1 s 0.51x, half the step 0.18x), but no setting gives the real 2.1-2.2x at "
-            "3.5-10.5 s (0.83-1.14x), so without the spell the model's next burst ignores the last one (F-adapt-silence)",
+            "3.5-10.5 s (0.83-1.14x), so without the spell the model's next burst ignores the last one (F-adapt-silence); "
+            "adding facilitation of 5 or 10 s to that 0.5 s adaptation lifts it above the copies but only to 1.2x (F-combo-silence)",
             ("F-readiness", "L-burst-episodes", "F-episodes", "F-episode-screen", "F-silence", "L-silence-reading", "F-trace",
-             "F-adapt-silence")),
+             "F-adapt-silence", "F-combo-silence")),
     Finding("electrode-model", ("detect_at_um", "false_positive_hz", "data"), "open",
             "the model's electrode is not FinalSpark's detector: it counts every spike of ~30-37 neurons within 50 um plus 0.5 false "
             "spikes/s, with no dead time; FinalSpark thresholds at 6x the median noise SD and records a crossing within 3 ms of the last "

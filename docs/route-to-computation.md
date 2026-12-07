@@ -1533,6 +1533,16 @@ above:
     - But no setting gives the real readiness: at 3.5–10.5 s they reach 0.83–1.14×, where fs369 and TU Munich reach 2.2× (at 0.5–3.5 s, 1.15–1.17×). With the spell gone, the next burst
       simply ignores the last one. Without excitatory adaptation the group also re-ignites at once (1.69× at 0.5–1 s) and bursts last longer (490 ms against 330–350 ms; real 690–1,410 ms).
       Kicks were not tested.
+  - **Spell gone plus slow facilitation (6 December; model-only screen; the user's "let's do the next step" of 6 December).** Ledger record `F-combo-silence`;
+    `scripts/group_screen.py --combo`; results in `outputs/group_screen_combo/combo_screen.json`.
+    - Setup: as above, with five settings: normal, excitatory adaptation decaying in 0.5 s, facilitation of 10 s alone, and the 0.5 s adaptation with facilitation of 5 s or 10 s. After the
+      quiet minutes, the group screen's 60 kicks (0.25–8%). 472–717 silences per setting. Rule fixed in code before the run: a pair is real-like if its chance at 3.5–10.5 s is above the
+      copies' range and ≥ 1.5×, at 0.5–3.5 s ≥ 0.8×, and it does not re-ignite at once (0.5–1 s within the copies' range).
+    - Verdict: a late rise only. Both pairs rise above the copies at 3.5–10.5 s, but to 1.22× (5 s) and 1.20× (10 s), where real organoids reach 2.1–2.2×. At 0.5–3.5 s they reach 0.77× and
+      1.03×, with no re-ignition at once. Facilitation of 10 s alone keeps the spell (0.36×) and gives no late rise at these strengths. Silences under 10.5 s: 21% normal, 40% and 46% with the
+      pairs, 56% real.
+    - Kicks get worse: a 1% kick sets the group off 85% (5 s pair) and 96% (10 s pair) of the time, against 61% normal and at most 11% real. The pairs make the group readier
+      everywhere, not just after a burst.
   - **Refit with the grouped structure, step 4 (written on 3 December before its first seed and revised the same day after the second look, still before any seed; the user's decisions of 3 December: real
     charges, the settings below, the rate judged against fs369's range, a pause after 24 GPU-hours for a review).** `scripts/refit_grouped.py`. Base r059_04's size and wiring (12,519 neurons per organoid,
     radius 435 µm, 101 synapses per neuron, reach 255 µm), plasticity off.

@@ -1907,6 +1907,26 @@ def test_adapt_screen_excitatory_only_adaptation_and_verdict():
     assert v({"control": arm(0.3, sil=29), "adapt_e_1s": arm(0.5), "adapt_e_0.5s": arm(0.9), "adapt_e_off": arm(0.9)})["verdict"] == "too few"
 
 
+def test_combo_screen_verdict_and_kick_pooling():
+    GS = load("group_screen")
+
+    def arm(early, late, first=1.0, sil=100):
+        return {"window": {"silences": sil, "bins": [{"ratio": early, "drift_band": [0.75, 1.25]},
+                                                     {"ratio": late, "drift_band": [0.8, 1.2]}]},
+                "bins": {"bins": [{"ratio": first, "drift_band": [0.5, 1.5]}]}}
+
+    v = lambda *a, **k: GS.combo_arm(arm(*a, **k))["verdict"]  # noqa: E731
+    assert v(0.9, 1.8) == "real-like" and GS.combo_arm(arm(0.9, 1.8))["late_band_hi"] == 1.2
+    assert v(0.9, 1.3) == v(0.5, 1.8) == v(0.9, 1.8, first=1.7) == "late rise"
+    assert v(0.9, 1.1) == v(0.9, None) == "no rise" and v(0.9, 1.8, sil=29) == "too few"
+    kicks = {"arms": {"a@1.1": {"share": {"0.01": [3, 10, 0.3]}}, "a@1.2": {"share": {"0.01": [1, 10, 0.1]}},
+                      "b@1.1": {"checks": {"spont": False}}}}
+    assert GS.kick_share(kicks, "a") == [4, 20, 0.2] and GS.kick_share(kicks, "b") is None
+    arms = GS.combo_arms(False)
+    assert len(arms) == 15 and {a[0] for a in arms} == set(GS.COMBO_PARTS) and [a[0] for a in GS.combo_arms(True)] == list(GS.SMOKE_COMBO)
+    assert all(GS.COMBO_PARTS[p]["adapt_e_ms"] == 500.0 for p in GS.COMBO_RULE["combos"])
+
+
 def test_burst_silence_hazard_and_delayed_or_immediate_peak():
     RD = load("burst_readiness")
     rec = {"st": np.array([0.0, 3.0, 10.0]), "en": np.array([1.0, 4.0, 11.0]), "size": np.ones(3), "dur_s": 20.0}

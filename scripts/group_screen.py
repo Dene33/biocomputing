@@ -89,6 +89,13 @@ ADAPT_PROTO = dict(warm_s=180.0, quiet_s=1200.0, trace=True)
 SMOKE_ADAPT = ("control", "adapt_e_off")
 ADAPT_RULE = dict(merge_s=0.5, edges_s=(0.5, 3.5, 10.5), quiet_max=0.7, lifted_min=0.8, lifted_events=5, min_silences=30,
                   fast=("adapt_e_0.5s", "adapt_e_off"), order=("control", "adapt_e_1s", "adapt_e_0.5s"))
+COMBO_PARTS = {"control": {}, "adapt_e_0.5s": {"adapt_e_ms": 500.0}, "facil_10s": {"stf_ms": 10000.0},
+               "adapt_e_0.5s_facil_5s": {"adapt_e_ms": 500.0, "stf_ms": 5000.0},
+               "adapt_e_0.5s_facil_10s": {"adapt_e_ms": 500.0, "stf_ms": 10000.0}}
+COMBO_PROTO = PROTO | dict(warm_s=180.0, quiet_s=1200.0, shape=True, trace=True)
+SMOKE_COMBO = ("control", "adapt_e_0.5s_facil_10s")
+COMBO_RULE = dict(merge_s=0.5, edges_s=(0.5, 3.5, 10.5), early_min=0.8, late_min=1.5, min_silences=30,
+                  combos=("adapt_e_0.5s_facil_5s", "adapt_e_0.5s_facil_10s"))
 LOWERS = {"adapt_e": 1, "adapt_i": -1, "store_e": -1, "store_i": 1, "facil_e": -1, "facil_i": 1, "exc_in_e": -1, "inh_in_e": 1,
           "nmda_in_e": -1, "v_e": -1}
 
@@ -463,7 +470,7 @@ def job_run(job) -> dict:
     else:
         quiet = run_phase(c, pz["quiet_s"] * 1000, g, stem, "quiet")
         traced = [{} for _ in arms]
-    if pz.get("trace"):
+    if pz.get("trace") and not pz.get("repeats"):
         wells = [{"part": p, "scale": s} | traced[w] for w, (p, _, s) in enumerate(arms)]
     elif pz.get("repeats"):
         sizes = schedule(pz)
@@ -471,7 +478,7 @@ def job_run(job) -> dict:
         kick_t = np.arange(len(sizes)) * int(pz["gap_s"] * 1000)
         wells = [{"part": p, "scale": s} | well_reading(quiet[:, w], kicks[:, w], kick_t, sizes, c.n_exc, seed,
                                                         shape=bool(pz.get("shape")))
-                 | ({"quiet_bursts": quiet_bursts(quiet[:, w], c.n_exc)} if pz.get("episodes") else {})
+                 | ({"quiet_bursts": quiet_bursts(quiet[:, w], c.n_exc)} if pz.get("episodes") else {}) | traced[w]
                  for w, (p, _, s) in enumerate(arms)]
     else:
         wells = [{"part": p, "scale": s} | spont_reading(quiet[:, w], c.n_exc, True)[0] for w, (p, _, s) in enumerate(arms)]
@@ -698,6 +705,65 @@ def arm_readings(rows: list[dict], quiet_s: float, merge_s: float, edges) -> dic
     return arms
 
 
+def combo_arm(x: dict, r=COMBO_RULE) -> dict:
+    w = x.get("window", {})
+    if w.get("silences", 0) < r["min_silences"]:
+        return {"verdict": "too few"}
+    early, late = w["bins"]
+    first = x["bins"]["bins"][0]
+    out = {"early": early["ratio"], "late": late["ratio"], "late_band_hi": late["drift_band"][1],
+           "at_once": first["ratio"] is not None and first["ratio"] > first["drift_band"][1]}
+    rise = late["ratio"] is not None and late["ratio"] > late["drift_band"][1]
+    if rise and late["ratio"] >= r["late_min"] and early["ratio"] is not None and early["ratio"] >= r["early_min"] and not out["at_once"]:
+        v = "real-like"
+    elif rise:
+        v = "late rise"
+    else:
+        v = "no rise"
+    return out | {"verdict": v}
+
+
+def kick_share(kicks: dict, part: str, size=GATE["small"]) -> list | None:
+    cells = [v["share"][str(size)] for a, v in kicks["arms"].items() if a.split("@")[0] == part and "share" in v]
+    if not cells:
+        return None
+    hits, n = sum(c[0] for c in cells), sum(c[1] for c in cells)
+    return [hits, n, round(hits / n, 3)]
+
+
+def combo_reading(rows: list[dict], quiet_s: float, r=COMBO_RULE) -> dict:
+    arms = arm_readings(rows, quiet_s, r["merge_s"], r["edges_s"])
+    kicks = reading(rows, COMBO_PARTS, SLOW_GATE)
+    each = {p: combo_arm(v, r) for p, v in arms.items()}
+    vs = [each.get(p, {}).get("verdict") for p in r["combos"]]
+    v = "real-like readiness" if "real-like" in vs else "late rise only" if "late rise" in vs else "too few" if "too few" in vs else "no rise"
+    return {"arms": arms, "rule": r, "each": each, "verdict": v, "kicks": kicks,
+            "kick_1pct": {p: kick_share(kicks, p) for p in arms}}
+
+
+def combo_arms(smoke: bool) -> list[tuple[str, dict, float]]:
+    return [(p, COMBO_PARTS[p], s_) for p in (SMOKE_COMBO if smoke else tuple(COMBO_PARTS))
+            for s_ in (ADAPT_SCALES[:1] if smoke else ADAPT_SCALES)]
+
+
+def combo_jobs(params: dict, pz: dict, seeds, smoke: bool, out: Path) -> list:
+    return [("combo", params, s_, pz, smoke, out, combo_arms(smoke)) for s_ in seeds]
+
+
+def combo(out: Path, params: dict, workers: int, smoke: bool, score_only: bool) -> dict:
+    pz = COMBO_PROTO | SMOKE_PROTO if smoke else dict(COMBO_PROTO)
+    seeds = ADAPT_SEEDS[:1] if smoke else ADAPT_SEEDS
+    rows = run_all(combo_jobs(params, pz, seeds, smoke, out), workers, score_only)
+    real = {k: BRD.silence_reading(v, i, COMBO_RULE["merge_s"], COMBO_RULE["edges_s"])
+            for i, (k, v) in enumerate(BRD.real_quiet().items())} if not smoke else {}
+    return {"proto": pz, "params": params, "parts": COMBO_PARTS, "scales": ADAPT_SCALES, "seeds": list(seeds), "trace": TRACE,
+            "kicks": KICKS, "gate": SLOW_GATE, "burst": BURST, "episode": BRD.EPISODE,
+            "n_per_group": rows[0]["n_per_group"] if rows else None, "wall_s": [r["wall_s"] for r in rows],
+            "real": {k: {"silences": v.get("silences"), "ratio": [b["ratio"] for b in v.get("bins", [])],
+                         "band_hi": [b["drift_band"][1] for b in v.get("bins", [])]} for k, v in real.items()},
+            "reading": combo_reading(rows, pz["quiet_s"]) if rows else {}}
+
+
 def adapt(out: Path, params: dict, workers: int, smoke: bool, score_only: bool) -> dict:
     pz = ADAPT_PROTO | SMOKE_TRACE if smoke else dict(ADAPT_PROTO)
     seeds = ADAPT_SEEDS[:1] if smoke else ADAPT_SEEDS
@@ -722,12 +788,13 @@ def main():
     ap.add_argument("--episodes", action="store_true")
     ap.add_argument("--trace", action="store_true")
     ap.add_argument("--adapt", action="store_true")
+    ap.add_argument("--combo", action="store_true")
     a = ap.parse_args()
     import faulthandler
 
     faulthandler.register(signal.SIGUSR1)
     torch.set_num_threads(4)
-    base = Path(a.out or ("outputs/group_screen_adapt" if a.adapt else "outputs/group_screen_trace" if a.trace else "outputs/group_screen_episodes" if a.episodes
+    base = Path(a.out or ("outputs/group_screen_combo" if a.combo else "outputs/group_screen_adapt" if a.adapt else "outputs/group_screen_trace" if a.trace else "outputs/group_screen_episodes" if a.episodes
                           else "outputs/group_screen_slow" if a.slow else "outputs/group_screen"))
     out = base / "smoke" if a.smoke else base
     if a.smoke and not a.score_only:
@@ -736,6 +803,17 @@ def main():
     params = base_params()
     print(json.dumps({"start": time.strftime("%Y-%m-%d %H:%M:%S"), "smoke": a.smoke, "workers": a.workers, "slow": a.slow,
                       "episodes": a.episodes}), flush=True)
+    if a.combo:
+        res = combo(out, params, a.workers, a.smoke, a.score_only)
+        (out / "combo_screen.json").write_text(json.dumps(res, indent=1, default=str))
+        x = res["reading"]
+        print(json.dumps({"verdict": x.get("verdict"), "each": x.get("each"), "kick_1pct": x.get("kick_1pct"),
+                          "kick_passing": x.get("kicks", {}).get("passing"), "real": res["real"], "arms": {
+            p: {"silences": v["window"].get("silences"), "window": [b["ratio"] for b in v["window"].get("bins", [])],
+                "bins": [b["ratio"] for b in v["bins"].get("bins", [])], "per_min": v["bursts_per_min"],
+                "under_10_5_s": v["under_10_5_s"], "burst_ms": v["burst_ms"], "recovery_s": v["recovery_s"]}
+            for p, v in x.get("arms", {}).items()}}, indent=1), flush=True)
+        return
     if a.adapt:
         res = adapt(out, params, a.workers, a.smoke, a.score_only)
         (out / "adapt_screen.json").write_text(json.dumps(res, indent=1, default=str))
