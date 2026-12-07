@@ -1853,6 +1853,60 @@ def test_post_burst_trace_samples_and_recovery_times():
         "bursts": 0, "scored": 0, "rested_samples": 3000, "silences_under_3_5_s": 0, "silences": 0}
 
 
+def test_adapt_screen_excitatory_only_adaptation_and_verdict():
+    import dataclasses
+    import math
+
+    import torch
+
+    GS = load("group_screen")
+    cfg = dataclasses.replace(GS.group_config(GS.base_params(), 0, 2, True), device="cpu")
+
+    def stepped(arms, steps=300):
+        c = GS.Group(cfg)
+        c.set_parts(arms, [1.3, 1.3])
+        spikes = torch.stack([c.substep() for _ in range(steps)])
+        return c, spikes
+
+    base, s0 = stepped([{}, {}])
+    same, s1 = stepped([{"adapt_e_ms": cfg.tau_adapt_ms}, {"adapt_e_x": 1.0}])
+    assert s0.sum() > 0 and torch.equal(s0, s1) and torch.equal(base.v, same.v) and torch.equal(base.i_adapt, same.i_adapt)
+    assert base.adapt_step is None
+    off, _ = stepped([{"adapt_e_x": 0.0}, {"adapt_e_ms": 500.0}], 1)
+    n, ne = off.n_per_well, off.n_exc
+    s2 = torch.stack([off.substep(torch.full((2 * n,), 100.0)) for _ in range(20)])
+    assert s2[:, :ne].sum() > 0 and s2[:, ne:n].sum() > 0 and s2[:, n:n + ne].sum() > 0
+    assert off.i_adapt[:ne].abs().sum() == 0 and off.i_adapt[ne:n].sum() > 0 and off.i_adapt[n:n + ne].sum() > 0
+    assert math.isclose(float(off.adapt_decay[n]), math.exp(-cfg.dt_ms / 500.0), rel_tol=1e-6)
+    assert math.isclose(float(off.adapt_decay[n + ne]), math.exp(-cfg.dt_ms / cfg.tau_adapt_ms), rel_tol=1e-6)
+    assert float(off.adapt_step[n]) == float(off.adapt_step[ne]) == float(torch.tensor(cfg.adapt_inc))
+    assert [a[0] for a in GS.adapt_arms(True)] == list(GS.SMOKE_ADAPT) and len(GS.adapt_arms(False)) == 15
+    r = np.random.default_rng(5)
+
+    def well(part, dead):
+        gaps = dead + r.exponential(8.0, 400)
+        st = np.cumsum(gaps + 0.3)
+        st = st[st < 1190.0]
+        return {"part": part, "scale": 1.1, "quiet_bursts": [[int(t * 1000), int(t * 1000) + 300, 100] for t in st],
+                "post_burst": {}}
+
+    rows = [{"wells": [well("control", 4.0), well("adapt_e_1s", 1.5), well("adapt_e_0.5s", 0.0), well("adapt_e_off", 0.0)]}
+            for _ in range(2)]
+    x = GS.adapt_reading(rows, 1200.0)
+    ratio = x["ratio_0.5_3.5"]
+    assert x["verdict"] == "excitatory adaptation holds it", x
+    assert ratio["control"] == 0.0 and ratio["adapt_e_1s"] < ratio["adapt_e_0.5s"] and min(ratio["adapt_e_0.5s"], ratio["adapt_e_off"]) >= 0.8
+    assert x["arms"]["control"]["under_10_5_s"] < x["arms"]["adapt_e_off"]["under_10_5_s"] and x["arms"]["control"]["burst_ms"] == 300.0
+    arm = lambda ratio, bursts=20, sil=100: {"window": {"silences": sil, "bins": [{"ratio": ratio, "bursts": bursts}]}}  # noqa: E731
+    v = GS.adapt_verdict
+    assert v({"control": arm(0.3), "adapt_e_1s": arm(0.4), "adapt_e_0.5s": arm(0.5), "adapt_e_off": arm(0.6)})["verdict"] == "not excitatory adaptation"
+    assert v({"control": arm(0.3), "adapt_e_1s": arm(0.4), "adapt_e_0.5s": arm(0.9), "adapt_e_off": arm(0.6)})["verdict"] == "partly"
+    assert v({"control": arm(0.3), "adapt_e_1s": arm(1.0), "adapt_e_0.5s": arm(0.9), "adapt_e_off": arm(0.9)})["verdict"] == "partly"
+    assert v({"control": arm(0.3), "adapt_e_1s": arm(0.5), "adapt_e_0.5s": arm(0.9, 4), "adapt_e_off": arm(0.9)})["verdict"] == "partly"
+    assert v({"control": arm(0.8), "adapt_e_1s": arm(0.9), "adapt_e_0.5s": arm(1.0), "adapt_e_off": arm(1.0)})["verdict"] == "control not quiet"
+    assert v({"control": arm(0.3, sil=29), "adapt_e_1s": arm(0.5), "adapt_e_0.5s": arm(0.9), "adapt_e_off": arm(0.9)})["verdict"] == "too few"
+
+
 def test_burst_silence_hazard_and_delayed_or_immediate_peak():
     RD = load("burst_readiness")
     rec = {"st": np.array([0.0, 3.0, 10.0]), "en": np.array([1.0, 4.0, 11.0]), "size": np.ones(3), "dur_s": 20.0}

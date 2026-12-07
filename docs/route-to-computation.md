@@ -1522,6 +1522,17 @@ above:
     - Excitatory cells hardly fire between bursts at any time (0–0.1 spikes a second in the whole group at rest, none in the 10 s after a burst). What a burst changes is how far below
       threshold they sit.
     - So the model's quiet spell lines up with its excitatory cells' own 1.9 s adaptation, which outlasts the drop in inhibition. Whether changing it changes the silence needs its own run.
+  - **Is excitatory adaptation the cause? (6 December; model-only screen; the user's "continue with the next step" of 6 December).** Ledger record `F-adapt-silence`;
+    `scripts/group_screen.py --adapt`; results in `outputs/group_screen_adapt/adapt_screen.json`.
+    - Setup: the same group with adaptation set per cell type. Only the excitatory cells change: normal (1.9 s), decaying in 1 s or 0.5 s with the same step, half the step at 1.9 s, or
+      none; inhibitory cells keep theirs. Each at 1.1, 1.15 and 1.2× strength, 4 seeds, 3 minutes' warm-up and 20 quiet minutes, 472–592 silences per setting. Read: the chance of a burst
+      0.5–3.5 s and 3.5–10.5 s after the last one ends, against F-episodes' drift copies. Rule fixed in code before the run: with the normal setting still quiet (≤ 0.7×), "holds it" if the
+      0.5 s and no-adaptation settings reach ≥ 0.8× and the order is normal < 1 s < 0.5 s; "not" if both stay ≤ 0.7×.
+    - Verdict: it holds it, through its slow decay, not its size. At 0.5–3.5 s: normal 0.22×, 1 s 0.51×, 0.5 s 0.94×, none 1.21× (the copies' range 0.75–1.25); half the step leaves the
+      spell (0.18×). The order holds at each strength. The excitatory voltage comes back after 4.15, 1.85, 0.9 and 0.15 s.
+    - But no setting gives the real readiness: at 3.5–10.5 s they reach 0.83–1.14×, where fs369 and TU Munich reach 2.2× (at 0.5–3.5 s, 1.15–1.17×). With the spell gone, the next burst
+      simply ignores the last one. Without excitatory adaptation the group also re-ignites at once (1.69× at 0.5–1 s) and bursts last longer (490 ms against 330–350 ms; real 690–1,410 ms).
+      Kicks were not tested.
   - **Refit with the grouped structure, step 4 (written on 3 December before its first seed and revised the same day after the second look, still before any seed; the user's decisions of 3 December: real
     charges, the settings below, the rate judged against fs369's range, a pause after 24 GPU-hours for a review).** `scripts/refit_grouped.py`. Base r059_04's size and wiring (12,519 neurons per organoid,
     radius 435 µm, 101 synapses per neuron, reach 255 µm), plasticity off.

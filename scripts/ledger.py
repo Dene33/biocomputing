@@ -1273,7 +1273,34 @@ EXPERIMENTS = (
          "facilitation 5 s": A("43; 4.5 s, 4.1 s, inhibitory facilitation 9.2 s; 0.7 s; 0.1 s, then below rest",
                                stf_tau_ms=5000, w_exc="1.169x")},
         ("F-episode-screen", "F-silence", "L-silence-reading")),
-)
+    Exp("F-adapt-silence", "2026-12-06", "F",
+        "Is the excitatory cells' adaptation what keeps the model's group quiet for ~3.5 s after a burst: if only their "
+        "adaptation decays faster, is smaller or is gone, does the next burst come as soon as drift alone gives?", "pass",
+        "yes, through its slow decay, not its size: the chance of a burst 0.5-3.5 s after the last one ends, against drift "
+        "copies, is 0.22x with the normal adaptation (1.9 s), 0.51x with 1 s, 0.94x with 0.5 s and 1.21x with none (copies' "
+        "range 0.75-1.25), and 0.18x with half the step at 1.9 s; the order normal < 1 s < 0.5 s also holds at each strength "
+        "(normal 0.15-0.29x, 1 s 0.36-0.62x, 0.5 s 0.78-1.27x, none 0.98-1.49x, half step 0.10-0.38x at 1.1 / 1.15 / 1.2x); the excitatory voltage "
+        "comes back after 4.15 / 1.85 / 0.9 / 0.15 s (half step 3.35 s); but no setting gives the real readiness: at 3.5-10.5 s "
+        "they reach 0.83-1.14x where fs369 and TU Munich reach 2.17x and 2.14x (at 0.5-3.5 s 1.15x and 1.17x), so with the "
+        "spell gone the next burst ignores the last one; without excitatory adaptation the group re-ignites at once (1.69x at "
+        "0.5-1 s, above the copies' 1.50) and bursts last longer (median 490 ms against 330-350 ms; real merged bursts "
+        "690-1,410 ms); silences under 10.5 s 21% (normal), 28% (1 s), 34% (0.5 s), 37% (none), real 56%; bursts 2.0-2.5 a "
+        "minute in every setting; kicks not tested",
+        "", ("outputs/group_screen_adapt/adapt_screen.json",),
+        "the F-group-screen group (4,173 neurons, 3,338 excitatory, the 1x model, plasticity off); new per-neuron adaptation: "
+        "excitatory cells take their own decay time and step, inhibitory cells keep 1.9 s and 0.64 (a test shows the new path "
+        "repeats the old one bit for bit); five settings at 1.1 / 1.15 / 1.2x strength, seeds 0-3, 3 min warm-up, 20 quiet min, "
+        "sampled every 10 ms as in F-trace; merged bursts (0.5 s) against F-episodes' drift copies, one bin 0.5-3.5 s and one "
+        "3.5-10.5 s, pooled over strengths and seeds (472-592 silences per setting); rule fixed in code before the run: the "
+        "normal setting <= 0.7x at 0.5-3.5 s, then 'holds it' if 0.5 s and none reach >= 0.8x with >= 5 bursts there and "
+        "normal < 1 s < 0.5 s, 'not' if both stay <= 0.7x, else 'partly'; >= 30 silences each; a 2 min full-size check "
+        "through the reading before the run (not kept); 4 x 62 min side by side on MPS",
+        {"normal (1.9 s)": A("0.5-3.5 s 0.22x (11 bursts), 3.5-10.5 s 0.83x; voltage back 4.15 s; bursts 330 ms"),
+         "excitatory 1 s": A("0.51x (30), 0.95x; 1.85 s; 330 ms", tau_adapt_ms="1000, excitatory cells only"),
+         "excitatory 0.5 s": A("0.94x (60), 1.04x; 0.9 s; 340 ms", tau_adapt_ms="500, excitatory cells only"),
+         "excitatory half step": A("0.18x (11), 1.14x; 3.35 s; 350 ms", adapt_inc="x0.5, excitatory cells only"),
+         "excitatory none": A("1.21x (91; 1.69x at 0.5-1 s), 0.93x; 0.15 s; 490 ms", adapt_inc="0, excitatory cells only")},
+        ("F-trace", "F-silence", "F-episode-screen")),)
 
 FINDINGS = (
     Finding("relay-not-compute", ("source", "decoder", "features", "encoding", "nmda_ratio"), "dead end",
@@ -1401,7 +1428,7 @@ FINDINGS = (
             "conductance-based synapses, gives the real rate, length and slow climb (F-slow-screen: 125 ms, 760-970 ms) but "
             "not the hold after the peak, and it makes almost every kick set the group off",
             ("F-burst-rise", "F-pretest-1", "F-group-screen", "F-burst-spread", "F-slow-screen")),
-    Finding("burst-episodes", ("data", "stf_tau_ms", "stp_tau_rec_ms", "tau_adapt_ms", "slow_adapt_pool"), "open",
+    Finding("burst-episodes", ("data", "stf_tau_ms", "stp_tau_rec_ms", "tau_adapt_ms", "adapt_inc", "slow_adapt_pool"), "open",
             "real organoids burst in episodes and are easier to set off right after a burst: spontaneous gaps median 8.5-8.7 s with "
             "a quarter under 4.5 s (CV 2.2-2.4), a pulse within 10 s of a burst sets the group off 1.1x as often as expected and "
             "after a long quiet 0.6-0.9x (raw 33-56% against 2-8.5%); the model's bursts are spread out (median gap 51 s, CV 0.93) "
@@ -1422,8 +1449,12 @@ FINDINGS = (
             "model, but the net EPSP there was unchanged (L-silence-reading); in the model's group that quiet spell lines up with "
             "the excitatory cells' own 1.9 s adaptation (90% gone after 4.4-4.5 s), not with inhibition, which falls below its "
             "resting level for 4-5 s after a burst because the inhibitory cells adapt too, nor with the store (back in 0.7 s; "
-            "F-trace, timing, not cause)",
-            ("F-readiness", "L-burst-episodes", "F-episodes", "F-episode-screen", "F-silence", "L-silence-reading", "F-trace")),
+            "F-trace, timing, not cause); changing only the excitatory cells' adaptation shows it is the cause, through its slow "
+            "decay, not its size: decaying in 0.5 s or switched off, the chance of a burst 0.5-3.5 s after the last is at the drift "
+            "copies' level (0.94x, 1.21x; normal 0.22x, 1 s 0.51x, half the step 0.18x), but no setting gives the real 2.1-2.2x at "
+            "3.5-10.5 s (0.83-1.14x), so without the spell the model's next burst ignores the last one (F-adapt-silence)",
+            ("F-readiness", "L-burst-episodes", "F-episodes", "F-episode-screen", "F-silence", "L-silence-reading", "F-trace",
+             "F-adapt-silence")),
     Finding("electrode-model", ("detect_at_um", "false_positive_hz", "data"), "open",
             "the model's electrode is not FinalSpark's detector: it counts every spike of ~30-37 neurons within 50 um plus 0.5 false "
             "spikes/s, with no dead time; FinalSpark thresholds at 6x the median noise SD and records a crossing within 3 ms of the last "

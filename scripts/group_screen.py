@@ -81,6 +81,14 @@ TRACE = dict(seed=0, warm_s=180.0, quiet_s=900.0, sample_ms=10, merge_s=0.5, aft
              rested_before_s=2.0, recover=0.9, holder_min_s=2.0, ruled_out_s=0.5)
 SMOKE_TRACE = dict(warm_s=1.0, quiet_s=5.0)
 TRACE_VARS = ("adapt_e", "adapt_i", "store_e", "store_i", "facil_e", "facil_i", "exc_in_e", "inh_in_e", "nmda_in_e", "v_e")
+ADAPT_PARTS = {"control": {}, "adapt_e_1s": {"adapt_e_ms": 1000.0}, "adapt_e_0.5s": {"adapt_e_ms": 500.0},
+               "adapt_e_half": {"adapt_e_x": 0.5}, "adapt_e_off": {"adapt_e_x": 0.0}}
+ADAPT_SCALES = (1.1, 1.15, 1.2)
+ADAPT_SEEDS = (0, 1, 2, 3)
+ADAPT_PROTO = dict(warm_s=180.0, quiet_s=1200.0, trace=True)
+SMOKE_ADAPT = ("control", "adapt_e_off")
+ADAPT_RULE = dict(merge_s=0.5, edges_s=(0.5, 3.5, 10.5), quiet_max=0.7, lifted_min=0.8, lifted_events=5, min_silences=30,
+                  fast=("adapt_e_0.5s", "adapt_e_off"), order=("control", "adapt_e_1s", "adapt_e_0.5s"))
 LOWERS = {"adapt_e": 1, "adapt_i": -1, "store_e": -1, "store_i": 1, "facil_e": -1, "facil_i": 1, "exc_in_e": -1, "inh_in_e": 1,
           "nmda_in_e": -1, "v_e": -1}
 
@@ -102,6 +110,13 @@ class Group(OrganoidCulture):
         cfg, each = self.cfg, lambda xs: torch.tensor(xs, device=dev).repeat_interleave(n)  # noqa: E731
         self.stf_decay = (each([math.exp(-cfg.dt_ms / a.get("stf_ms", cfg.stf_tau_ms)) for a in arms])
                           if any("stf_ms" in a for a in arms) else None)
+        self.adapt_decay = self.adapt_step = None
+        if any("adapt_e_ms" in a or "adapt_e_x" in a for a in arms):
+            ne, ni = self.n_exc, n - self.n_exc
+            two = lambda es, is_: torch.cat([torch.tensor([x] * ne + [y] * ni) for x, y in zip(es, is_)]).to(dev)  # noqa: E731
+            base_d = math.exp(-cfg.dt_ms / cfg.tau_adapt_ms)
+            self.adapt_decay = two([math.exp(-cfg.dt_ms / a.get("adapt_e_ms", cfg.tau_adapt_ms)) for a in arms], [base_d] * wells)
+            self.adapt_step = two([cfg.adapt_inc * a.get("adapt_e_x", 1.0) for a in arms], [cfg.adapt_inc] * wells)
         self.slow_inc = self.slow_decay = None
         if any("slow_ms" in a for a in arms):
             total = cfg.adapt_inc * cfg.tau_adapt_ms
@@ -143,7 +158,9 @@ class Group(OrganoidCulture):
         self.i_inh *= math.exp(-dt / cfg.tau_inh_ms)
         if cfg.nmda_ratio:
             self.i_nmda *= math.exp(-dt / cfg.tau_nmda_ms)
-        if cfg.adapt_inc:
+        if cfg.adapt_inc and self.adapt_step is not None:
+            self.i_adapt = self.i_adapt * self.adapt_decay + self.adapt_step * spikes
+        elif cfg.adapt_inc:
             self.i_adapt = self.i_adapt * math.exp(-dt / cfg.tau_adapt_ms) + cfg.adapt_inc * spikes
         if self.slow_inc is not None:
             self.i_slow = self.i_slow * self.slow_decay + self.slow_inc * spikes
@@ -437,8 +454,18 @@ def job_run(job) -> dict:
     c.set_parts([a for _, a, _ in arms], [s for _, _, s in arms])
     rng = np.random.default_rng([seed, 7])
     run_phase(c, pz["warm_s"] * 1000, g, stem, "warm")
-    quiet = run_phase(c, pz["quiet_s"] * 1000, g, stem, "quiet")
-    if pz.get("repeats"):
+    if pz.get("trace"):
+        quiet, ci, st = trace_phase(c, pz["quiet_s"] * 1000, g, stem)
+        (out / "jobs").mkdir(parents=True, exist_ok=True)
+        np.savez_compressed(out / "jobs" / f"{stem}.npz", ce=quiet, ci=ci, st=st)
+        traced = [{"quiet_bursts": quiet_bursts(quiet[:, w], c.n_exc),
+                   "post_burst": post_burst(quiet[:, w], ci[:, w], st[:, w], c.n_exc, pz["quiet_s"])} for w in range(len(arms))]
+    else:
+        quiet = run_phase(c, pz["quiet_s"] * 1000, g, stem, "quiet")
+        traced = [{} for _ in arms]
+    if pz.get("trace"):
+        wells = [{"part": p, "scale": s} | traced[w] for w, (p, _, s) in enumerate(arms)]
+    elif pz.get("repeats"):
         sizes = schedule(pz)
         kicks = run_phase(c, len(sizes) * pz["gap_s"] * 1000, g, stem, "kicks", sizes, pz, rng)
         kick_t = np.arange(len(sizes)) * int(pz["gap_s"] * 1000)
@@ -608,6 +635,83 @@ def trace_main(out: Path, params: dict, smoke: bool, score_only: bool, t=TRACE) 
             "n_exc": ne, "wells": wells, "wall_s": round(time.time() - t_wall, 1)}
 
 
+def adapt_arms(smoke: bool) -> list[tuple[str, dict, float]]:
+    return [(p, ADAPT_PARTS[p], s_) for p in (SMOKE_ADAPT if smoke else tuple(ADAPT_PARTS))
+            for s_ in (ADAPT_SCALES[:1] if smoke else ADAPT_SCALES)]
+
+
+def adapt_verdict(arms: dict, r=ADAPT_RULE) -> dict:
+    first = lambda a: arms[a]["window"]["bins"][0] if arms.get(a, {}).get("window", {}).get("bins") else None  # noqa: E731
+    enough = {a: arms.get(a, {}).get("window", {}).get("silences", 0) >= r["min_silences"] for a in r["order"] + r["fast"]}
+    if not all(enough.values()):
+        return {"verdict": "too few", "enough": enough}
+    ratio = {a: first(a)["ratio"] for a in enough}
+    quiet = {a: ratio[a] is not None and ratio[a] <= r["quiet_max"] for a in ratio}
+    lifted = {a: ratio[a] is not None and ratio[a] >= r["lifted_min"] and first(a)["bursts"] >= r["lifted_events"] for a in ratio}
+    ordered = all(ratio[a] is not None and ratio[b] is not None and ratio[a] < ratio[b]
+                  for a, b in zip(r["order"], r["order"][1:]))
+    if not quiet["control"]:
+        v = "control not quiet"
+    elif all(lifted[a] for a in r["fast"]) and ordered:
+        v = "excitatory adaptation holds it"
+    elif all(quiet[a] for a in r["fast"]):
+        v = "not excitatory adaptation"
+    else:
+        v = "partly"
+    return {"verdict": v, "ratio_0.5_3.5": ratio, "quiet": quiet, "lifted": lifted, "ordered": ordered}
+
+
+def adapt_reading(rows: list[dict], quiet_s: float, r=ADAPT_RULE) -> dict:
+    arms = arm_readings(rows, quiet_s, r["merge_s"], r["edges_s"])
+    return {"arms": arms, "rule": r} | adapt_verdict(arms, r)
+
+
+def arm_readings(rows: list[dict], quiet_s: float, merge_s: float, edges) -> dict:
+    by, rec = {}, {}
+    for row in rows:
+        for w in row["wells"]:
+            by.setdefault(w["part"], []).append(w)
+            rec.setdefault(w["part"], []).append(BRD.episode_record(w, quiet_s))
+    arms = {}
+    for i, (p, ws) in enumerate(by.items()):
+        merged = [BRD.merge_record(x, merge_s) for x in rec[p]]
+        gaps = np.concatenate([m["st"][1:] - m["en"][:-1] for m in merged])
+        lens = np.concatenate([m["en"] - m["st"] for m in merged])
+        pb = [w["post_burst"] for w in ws if w["post_burst"].get("vars")]
+        med = lambda q: (float(np.median([x["vars"][q]["recovery_s"] for x in pb if x["vars"][q]["recovery_s"] is not None]))  # noqa: E731
+                         if any(x["vars"][q]["recovery_s"] is not None for x in pb) else None)
+        by_scale = {}
+        for s_ in sorted({w["scale"] for w in ws}):
+            sub = [x for x, w in zip(rec[p], ws) if w["scale"] == s_]
+            x = BRD.silence_reading(sub, 100 + 10 * i + len(by_scale), merge_s, edges)
+            by_scale[str(s_)] = {"silences": x.get("silences", 0), "ratio": [b["ratio"] for b in x.get("bins", [])],
+                                 "bursts": [b["bursts"] for b in x.get("bins", [])],
+                                 "per_min": round(float(np.mean([len(m["st"]) for m, w in zip(merged, ws) if w["scale"] == s_]))
+                                                  / (quiet_s / 60), 2)}
+        arms[p] = {"recordings": len(ws), "window": BRD.silence_reading(rec[p], 50 + i, merge_s, edges),
+                   "bins": BRD.silence_reading(rec[p], 70 + i, merge_s, BRD.SILENCE["edges_s"]),
+                   "by_scale": by_scale, "bursts_per_min": round(float(np.mean([len(m["st"]) for m in merged])) / (quiet_s / 60), 2),
+                   "under_10_5_s": round(float(np.mean(gaps < 10.5)), 3) if len(gaps) else None,
+                   "burst_ms": round(float(np.median(lens)) * 1000, 1) if len(lens) else None,
+                   "recovery_s": {q: med(q) for q in ("adapt_e", "v_e", "store_e", "inh_in_e", "adapt_i")} if pb else {},
+                   "holders": sorted({h for x in pb for h in x["holders"]})}
+    return arms
+
+
+def adapt(out: Path, params: dict, workers: int, smoke: bool, score_only: bool) -> dict:
+    pz = ADAPT_PROTO | SMOKE_TRACE if smoke else dict(ADAPT_PROTO)
+    seeds = ADAPT_SEEDS[:1] if smoke else ADAPT_SEEDS
+    rows = run_all([("adapt", params, s_, pz, smoke, out, adapt_arms(smoke)) for s_ in seeds], workers, score_only)
+    real = {k: BRD.silence_reading(v, i, ADAPT_RULE["merge_s"], ADAPT_RULE["edges_s"])
+            for i, (k, v) in enumerate(BRD.real_quiet().items())} if not smoke else {}
+    return {"proto": pz, "params": params, "parts": ADAPT_PARTS, "scales": ADAPT_SCALES, "seeds": list(seeds), "trace": TRACE,
+            "adapt": "per neuron: excitatory cells take adapt_e_ms (decay time) and adapt_e_x (step, x adapt_inc); inhibitory cells "
+                     "keep tau_adapt_ms and adapt_inc", "burst": BURST, "episode": BRD.EPISODE,
+            "n_per_group": rows[0]["n_per_group"] if rows else None, "wall_s": [r["wall_s"] for r in rows],
+            "real": {k: {"silences": v.get("silences"), "ratio": [b["ratio"] for b in v.get("bins", [])]} for k, v in real.items()},
+            "reading": adapt_reading(rows, pz["quiet_s"]) if rows else {}}
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--out")
@@ -617,12 +721,13 @@ def main():
     ap.add_argument("--slow", action="store_true")
     ap.add_argument("--episodes", action="store_true")
     ap.add_argument("--trace", action="store_true")
+    ap.add_argument("--adapt", action="store_true")
     a = ap.parse_args()
     import faulthandler
 
     faulthandler.register(signal.SIGUSR1)
     torch.set_num_threads(4)
-    base = Path(a.out or ("outputs/group_screen_trace" if a.trace else "outputs/group_screen_episodes" if a.episodes
+    base = Path(a.out or ("outputs/group_screen_adapt" if a.adapt else "outputs/group_screen_trace" if a.trace else "outputs/group_screen_episodes" if a.episodes
                           else "outputs/group_screen_slow" if a.slow else "outputs/group_screen"))
     out = base / "smoke" if a.smoke else base
     if a.smoke and not a.score_only:
@@ -631,6 +736,16 @@ def main():
     params = base_params()
     print(json.dumps({"start": time.strftime("%Y-%m-%d %H:%M:%S"), "smoke": a.smoke, "workers": a.workers, "slow": a.slow,
                       "episodes": a.episodes}), flush=True)
+    if a.adapt:
+        res = adapt(out, params, a.workers, a.smoke, a.score_only)
+        (out / "adapt_screen.json").write_text(json.dumps(res, indent=1, default=str))
+        x = res["reading"]
+        print(json.dumps({k: x.get(k) for k in ("verdict", "ratio_0.5_3.5", "ordered")} | {"real": res["real"], "arms": {
+            p: {"silences": v["window"].get("silences"), "window": [b["ratio"] for b in v["window"].get("bins", [])],
+                "bins": [b["ratio"] for b in v["bins"].get("bins", [])], "per_min": v["bursts_per_min"],
+                "burst_ms": v["burst_ms"], "recovery_s": v["recovery_s"]} for p, v in x.get("arms", {}).items()}},
+                         indent=1), flush=True)
+        return
     if a.trace:
         res = trace_main(out, params, a.smoke, a.score_only)
         (out / "trace.json").write_text(json.dumps(res, indent=1, default=str))

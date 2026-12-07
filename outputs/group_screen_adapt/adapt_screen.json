@@ -1,0 +1,1001 @@
+{
+ "proto": {
+  "warm_s": 180.0,
+  "quiet_s": 1200.0,
+  "trace": true
+ },
+ "params": {
+  "n_neurons": 12519,
+  "radius_um": 434.830819,
+  "synapses_per_neuron": 101.080687,
+  "length_um": 254.958913,
+  "w_exc": 2.209029,
+  "w_inh": -11.151634,
+  "background_rate_hz": 3.196213,
+  "noise_std": 1.007771,
+  "stp_u": 0.534003,
+  "stp_tau_rec_ms": 300.0,
+  "nmda_ratio": 0.224976,
+  "stf_tau_ms": 629.109091,
+  "adapt_inc": 0.64023,
+  "tau_adapt_ms": 1902.871441,
+  "k_pc": 0.279875,
+  "stim_length_um": 94.955582,
+  "groups": 3,
+  "group_link": 0.0,
+  "stim_mode": "axon",
+  "axon_reach_um": 12.0
+ },
+ "parts": {
+  "control": {},
+  "adapt_e_1s": {
+   "adapt_e_ms": 1000.0
+  },
+  "adapt_e_0.5s": {
+   "adapt_e_ms": 500.0
+  },
+  "adapt_e_half": {
+   "adapt_e_x": 0.5
+  },
+  "adapt_e_off": {
+   "adapt_e_x": 0.0
+  }
+ },
+ "scales": [
+  1.1,
+  1.15,
+  1.2
+ ],
+ "seeds": [
+  0,
+  1,
+  2,
+  3
+ ],
+ "trace": {
+  "seed": 0,
+  "warm_s": 180.0,
+  "quiet_s": 900.0,
+  "sample_ms": 10,
+  "merge_s": 0.5,
+  "after_s": 10.0,
+  "step_s": 0.1,
+  "rested_after_s": 10.0,
+  "rested_before_s": 2.0,
+  "recover": 0.9,
+  "holder_min_s": 2.0,
+  "ruled_out_s": 0.5
+ },
+ "adapt": "per neuron: excitatory cells take adapt_e_ms (decay time) and adapt_e_x (step, x adapt_inc); inhibitory cells keep tau_adapt_ms and adapt_inc",
+ "burst": {
+  "bin_ms": 10,
+  "above_mean": 5.0,
+  "min_share": 0.005,
+  "merge_bins": 5,
+  "min_bins": 3,
+  "size_ms": 250,
+  "q": 10,
+  "min_bursts": 5,
+  "n_random": 3000
+ },
+ "episode": {
+  "sigma_s": 150.0,
+  "grid_s": 1.0,
+  "surrogates": 200,
+  "seed": 31,
+  "min_bursts": 10,
+  "q_hi": 97.5,
+  "alpha": 0.05,
+  "short_s": 10.5,
+  "episode_gap_s": 20.5,
+  "min_episode": 3,
+  "hazard_edges_s": [
+   0.0,
+   10.5,
+   20.5,
+   40.5,
+   80.5,
+   Infinity
+  ],
+  "sigma_check_s": [
+   60.0
+  ]
+ },
+ "n_per_group": 4173,
+ "wall_s": [
+  3701.7,
+  3689.4,
+  3681.5,
+  3704.4
+ ],
+ "real": {
+  "fs369": {
+   "silences": 493,
+   "ratio": [
+    1.147,
+    2.173
+   ]
+  },
+  "tum": {
+   "silences": 1270,
+   "ratio": [
+    1.171,
+    2.141
+   ]
+  }
+ },
+ "reading": {
+  "arms": {
+   "control": {
+    "recordings": 12,
+    "window": {
+     "recordings": 12,
+     "merge_s": 0.5,
+     "silences": 472,
+     "bins": [
+      {
+       "from": 0.5,
+       "to": 3.5,
+       "bursts": 11,
+       "risk_min": 23.93,
+       "per_min": 0.46,
+       "ratio": 0.215,
+       "drift_band": [
+        0.756,
+        1.242
+       ]
+      },
+      {
+       "from": 3.5,
+       "to": 10.5,
+       "bursts": 87,
+       "risk_min": 49.86,
+       "per_min": 1.745,
+       "ratio": 0.832,
+       "drift_band": [
+        0.828,
+        1.182
+       ]
+      }
+     ],
+     "verdict": "delayed"
+    },
+    "bins": {
+     "recordings": 12,
+     "merge_s": 0.5,
+     "silences": 472,
+     "bins": [
+      {
+       "from": 0.5,
+       "to": 1.0,
+       "bursts": 1,
+       "risk_min": 4.03,
+       "per_min": 0.248,
+       "ratio": 0.119,
+       "drift_band": [
+        0.365,
+        1.596
+       ]
+      },
+      {
+       "from": 1.0,
+       "to": 2.0,
+       "bursts": 3,
+       "risk_min": 8.02,
+       "per_min": 0.374,
+       "ratio": 0.173,
+       "drift_band": [
+        0.594,
+        1.474
+       ]
+      },
+      {
+       "from": 2.0,
+       "to": 3.5,
+       "bursts": 7,
+       "risk_min": 11.88,
+       "per_min": 0.589,
+       "ratio": 0.275,
+       "drift_band": [
+        0.617,
+        1.415
+       ]
+      },
+      {
+       "from": 3.5,
+       "to": 5.0,
+       "bursts": 17,
+       "risk_min": 11.56,
+       "per_min": 1.47,
+       "ratio": 0.689,
+       "drift_band": [
+        0.623,
+        1.428
+       ]
+      },
+      {
+       "from": 5.0,
+       "to": 7.5,
+       "bursts": 34,
+       "risk_min": 18.28,
+       "per_min": 1.86,
+       "ratio": 0.891,
+       "drift_band": [
+        0.69,
+        1.416
+       ]
+      },
+      {
+       "from": 7.5,
+       "to": 10.5,
+       "bursts": 36,
+       "risk_min": 20.02,
+       "per_min": 1.798,
+       "ratio": 0.855,
+       "drift_band": [
+        0.707,
+        1.298
+       ]
+      }
+     ],
+     "verdict": "delayed"
+    },
+    "by_scale": {
+     "1.1": {
+      "silences": 123,
+      "ratio": [
+       0.289,
+       1.432
+      ],
+      "bursts": [
+       3,
+       29
+      ],
+      "per_min": 1.59
+     },
+     "1.15": {
+      "silences": 175,
+      "ratio": [
+       0.242,
+       0.604
+      ],
+      "bursts": [
+       5,
+       26
+      ],
+      "per_min": 2.24
+     },
+     "1.2": {
+      "silences": 174,
+      "ratio": [
+       0.148,
+       0.744
+      ],
+      "bursts": [
+       3,
+       32
+      ],
+      "per_min": 2.23
+     }
+    },
+    "bursts_per_min": 2.02,
+    "under_10_5_s": 0.208,
+    "burst_ms": 330.0,
+    "recovery_s": {
+     "adapt_e": 4.4,
+     "v_e": 4.15,
+     "store_e": 0.7,
+     "inh_in_e": 0.1,
+     "adapt_i": 4.0
+    },
+    "holders": [
+     "adapt_e",
+     "v_e"
+    ]
+   },
+   "adapt_e_1s": {
+    "recordings": 12,
+    "window": {
+     "recordings": 12,
+     "merge_s": 0.5,
+     "silences": 509,
+     "bins": [
+      {
+       "from": 0.5,
+       "to": 3.5,
+       "bursts": 30,
+       "risk_min": 25.55,
+       "per_min": 1.174,
+       "ratio": 0.51,
+       "drift_band": [
+        0.775,
+        1.235
+       ]
+      },
+      {
+       "from": 3.5,
+       "to": 10.5,
+       "bursts": 111,
+       "risk_min": 51.25,
+       "per_min": 2.166,
+       "ratio": 0.949,
+       "drift_band": [
+        0.85,
+        1.146
+       ]
+      }
+     ],
+     "verdict": "delayed"
+    },
+    "bins": {
+     "recordings": 12,
+     "merge_s": 0.5,
+     "silences": 509,
+     "bins": [
+      {
+       "from": 0.5,
+       "to": 1.0,
+       "bursts": 1,
+       "risk_min": 4.34,
+       "per_min": 0.231,
+       "ratio": 0.098,
+       "drift_band": [
+        0.404,
+        1.747
+       ]
+      },
+      {
+       "from": 1.0,
+       "to": 2.0,
+       "bursts": 6,
+       "risk_min": 8.63,
+       "per_min": 0.695,
+       "ratio": 0.298,
+       "drift_band": [
+        0.616,
+        1.494
+       ]
+      },
+      {
+       "from": 2.0,
+       "to": 3.5,
+       "bursts": 23,
+       "risk_min": 12.58,
+       "per_min": 1.829,
+       "ratio": 0.819,
+       "drift_band": [
+        0.623,
+        1.389
+       ]
+      },
+      {
+       "from": 3.5,
+       "to": 5.0,
+       "bursts": 22,
+       "risk_min": 12.0,
+       "per_min": 1.834,
+       "ratio": 0.793,
+       "drift_band": [
+        0.695,
+        1.354
+       ]
+      },
+      {
+       "from": 5.0,
+       "to": 7.5,
+       "bursts": 31,
+       "risk_min": 18.9,
+       "per_min": 1.64,
+       "ratio": 0.712,
+       "drift_band": [
+        0.708,
+        1.323
+       ]
+      },
+      {
+       "from": 7.5,
+       "to": 10.5,
+       "bursts": 58,
+       "risk_min": 20.35,
+       "per_min": 2.85,
+       "ratio": 1.242,
+       "drift_band": [
+        0.7,
+        1.304
+       ]
+      }
+     ],
+     "verdict": "delayed"
+    },
+    "by_scale": {
+     "1.1": {
+      "silences": 126,
+      "ratio": [
+       0.36,
+       0.744
+      ],
+      "bursts": [
+       4,
+       17
+      ],
+      "per_min": 1.62
+     },
+     "1.15": {
+      "silences": 184,
+      "ratio": [
+       0.622,
+       0.98
+      ],
+      "bursts": [
+       14,
+       43
+      ],
+      "per_min": 2.35
+     },
+     "1.2": {
+      "silences": 199,
+      "ratio": [
+       0.447,
+       1.005
+      ],
+      "bursts": [
+       12,
+       51
+      ],
+      "per_min": 2.54
+     }
+    },
+    "bursts_per_min": 2.17,
+    "under_10_5_s": 0.277,
+    "burst_ms": 330.0,
+    "recovery_s": {
+     "adapt_e": 2.4,
+     "v_e": 1.85,
+     "store_e": 0.7,
+     "inh_in_e": 0.1,
+     "adapt_i": 4.05
+    },
+    "holders": [
+     "adapt_e",
+     "v_e"
+    ]
+   },
+   "adapt_e_0.5s": {
+    "recordings": 12,
+    "window": {
+     "recordings": 12,
+     "merge_s": 0.5,
+     "silences": 530,
+     "bins": [
+      {
+       "from": 0.5,
+       "to": 3.5,
+       "bursts": 60,
+       "risk_min": 25.81,
+       "per_min": 2.325,
+       "ratio": 0.939,
+       "drift_band": [
+        0.746,
+        1.252
+       ]
+      },
+      {
+       "from": 3.5,
+       "to": 10.5,
+       "bursts": 121,
+       "risk_min": 48.89,
+       "per_min": 2.475,
+       "ratio": 1.037,
+       "drift_band": [
+        0.823,
+        1.18
+       ]
+      }
+     ],
+     "verdict": "flat"
+    },
+    "bins": {
+     "recordings": 12,
+     "merge_s": 0.5,
+     "silences": 530,
+     "bins": [
+      {
+       "from": 0.5,
+       "to": 1.0,
+       "bursts": 2,
+       "risk_min": 4.51,
+       "per_min": 0.444,
+       "ratio": 0.19,
+       "drift_band": [
+        0.389,
+        1.695
+       ]
+      },
+      {
+       "from": 1.0,
+       "to": 2.0,
+       "bursts": 21,
+       "risk_min": 8.87,
+       "per_min": 2.368,
+       "ratio": 0.981,
+       "drift_band": [
+        0.619,
+        1.429
+       ]
+      },
+      {
+       "from": 2.0,
+       "to": 3.5,
+       "bursts": 37,
+       "risk_min": 12.43,
+       "per_min": 2.977,
+       "ratio": 1.228,
+       "drift_band": [
+        0.67,
+        1.354
+       ]
+      },
+      {
+       "from": 3.5,
+       "to": 5.0,
+       "bursts": 21,
+       "risk_min": 11.76,
+       "per_min": 1.786,
+       "ratio": 0.722,
+       "drift_band": [
+        0.64,
+        1.39
+       ]
+      },
+      {
+       "from": 5.0,
+       "to": 7.5,
+       "bursts": 56,
+       "risk_min": 18.01,
+       "per_min": 3.109,
+       "ratio": 1.297,
+       "drift_band": [
+        0.727,
+        1.296
+       ]
+      },
+      {
+       "from": 7.5,
+       "to": 10.5,
+       "bursts": 44,
+       "risk_min": 19.12,
+       "per_min": 2.302,
+       "ratio": 0.976,
+       "drift_band": [
+        0.736,
+        1.254
+       ]
+      }
+     ],
+     "verdict": "delayed"
+    },
+    "by_scale": {
+     "1.1": {
+      "silences": 145,
+      "ratio": [
+       1.268,
+       0.792
+      ],
+      "bursts": [
+       18,
+       21
+      ],
+      "per_min": 1.86
+     },
+     "1.15": {
+      "silences": 161,
+      "ratio": [
+       0.784,
+       1.167
+      ],
+      "bursts": [
+       13,
+       38
+      ],
+      "per_min": 2.06
+     },
+     "1.2": {
+      "silences": 224,
+      "ratio": [
+       0.89,
+       1.063
+      ],
+      "bursts": [
+       29,
+       62
+      ],
+      "per_min": 2.85
+     }
+    },
+    "bursts_per_min": 2.26,
+    "under_10_5_s": 0.342,
+    "burst_ms": 340.0,
+    "recovery_s": {
+     "adapt_e": 1.2,
+     "v_e": 0.9,
+     "store_e": 0.7,
+     "inh_in_e": 0.1,
+     "adapt_i": 4.1
+    },
+    "holders": []
+   },
+   "adapt_e_half": {
+    "recordings": 12,
+    "window": {
+     "recordings": 12,
+     "merge_s": 0.5,
+     "silences": 514,
+     "bins": [
+      {
+       "from": 0.5,
+       "to": 3.5,
+       "bursts": 11,
+       "risk_min": 26.03,
+       "per_min": 0.423,
+       "ratio": 0.184,
+       "drift_band": [
+        0.779,
+        1.242
+       ]
+      },
+      {
+       "from": 3.5,
+       "to": 10.5,
+       "bursts": 134,
+       "risk_min": 52.97,
+       "per_min": 2.53,
+       "ratio": 1.136,
+       "drift_band": [
+        0.82,
+        1.193
+       ]
+      }
+     ],
+     "verdict": "delayed"
+    },
+    "bins": {
+     "recordings": 12,
+     "merge_s": 0.5,
+     "silences": 514,
+     "bins": [
+      {
+       "from": 0.5,
+       "to": 1.0,
+       "bursts": 2,
+       "risk_min": 4.36,
+       "per_min": 0.458,
+       "ratio": 0.203,
+       "drift_band": [
+        0.521,
+        1.567
+       ]
+      },
+      {
+       "from": 1.0,
+       "to": 2.0,
+       "bursts": 2,
+       "risk_min": 8.7,
+       "per_min": 0.23,
+       "ratio": 0.102,
+       "drift_band": [
+        0.584,
+        1.404
+       ]
+      },
+      {
+       "from": 2.0,
+       "to": 3.5,
+       "bursts": 7,
+       "risk_min": 12.97,
+       "per_min": 0.54,
+       "ratio": 0.233,
+       "drift_band": [
+        0.64,
+        1.36
+       ]
+      },
+      {
+       "from": 3.5,
+       "to": 5.0,
+       "bursts": 21,
+       "risk_min": 12.63,
+       "per_min": 1.663,
+       "ratio": 0.744,
+       "drift_band": [
+        0.653,
+        1.389
+       ]
+      },
+      {
+       "from": 5.0,
+       "to": 7.5,
+       "bursts": 44,
+       "risk_min": 19.61,
+       "per_min": 2.244,
+       "ratio": 1.003,
+       "drift_band": [
+        0.708,
+        1.314
+       ]
+      },
+      {
+       "from": 7.5,
+       "to": 10.5,
+       "bursts": 69,
+       "risk_min": 20.74,
+       "per_min": 3.327,
+       "ratio": 1.468,
+       "drift_band": [
+        0.736,
+        1.284
+       ]
+      }
+     ],
+     "verdict": "delayed"
+    },
+    "by_scale": {
+     "1.1": {
+      "silences": 154,
+      "ratio": [
+       0.375,
+       0.966
+      ],
+      "bursts": [
+       6,
+       32
+      ],
+      "per_min": 1.98
+     },
+     "1.15": {
+      "silences": 177,
+      "ratio": [
+       0.097,
+       1.192
+      ],
+      "bursts": [
+       2,
+       50
+      ],
+      "per_min": 2.26
+     },
+     "1.2": {
+      "silences": 183,
+      "ratio": [
+       0.134,
+       1.174
+      ],
+      "bursts": [
+       3,
+       52
+      ],
+      "per_min": 2.34
+     }
+    },
+    "bursts_per_min": 2.19,
+    "under_10_5_s": 0.282,
+    "burst_ms": 350.0,
+    "recovery_s": {
+     "adapt_e": 4.4,
+     "v_e": 3.3499999999999996,
+     "store_e": 0.7,
+     "inh_in_e": 0.1,
+     "adapt_i": 4.1
+    },
+    "holders": [
+     "adapt_e",
+     "v_e"
+    ]
+   },
+   "adapt_e_off": {
+    "recordings": 12,
+    "window": {
+     "recordings": 12,
+     "merge_s": 0.5,
+     "silences": 592,
+     "bins": [
+      {
+       "from": 0.5,
+       "to": 3.5,
+       "bursts": 91,
+       "risk_min": 27.67,
+       "per_min": 3.289,
+       "ratio": 1.206,
+       "drift_band": [
+        0.775,
+        1.217
+       ]
+      },
+      {
+       "from": 3.5,
+       "to": 10.5,
+       "bursts": 128,
+       "risk_min": 51.61,
+       "per_min": 2.48,
+       "ratio": 0.931,
+       "drift_band": [
+        0.854,
+        1.158
+       ]
+      }
+     ],
+     "verdict": "immediate"
+    },
+    "bins": {
+     "recordings": 12,
+     "merge_s": 0.5,
+     "silences": 592,
+     "bins": [
+      {
+       "from": 0.5,
+       "to": 1.0,
+       "bursts": 23,
+       "risk_min": 4.93,
+       "per_min": 4.661,
+       "ratio": 1.686,
+       "drift_band": [
+        0.513,
+        1.498
+       ]
+      },
+      {
+       "from": 1.0,
+       "to": 2.0,
+       "bursts": 30,
+       "risk_min": 9.42,
+       "per_min": 3.184,
+       "ratio": 1.147,
+       "drift_band": [
+        0.649,
+        1.401
+       ]
+      },
+      {
+       "from": 2.0,
+       "to": 3.5,
+       "bursts": 38,
+       "risk_min": 13.31,
+       "per_min": 2.854,
+       "ratio": 1.068,
+       "drift_band": [
+        0.699,
+        1.372
+       ]
+      },
+      {
+       "from": 3.5,
+       "to": 5.0,
+       "bursts": 31,
+       "risk_min": 12.42,
+       "per_min": 2.497,
+       "ratio": 0.927,
+       "drift_band": [
+        0.69,
+        1.32
+       ]
+      },
+      {
+       "from": 5.0,
+       "to": 7.5,
+       "bursts": 47,
+       "risk_min": 18.9,
+       "per_min": 2.487,
+       "ratio": 0.922,
+       "drift_band": [
+        0.772,
+        1.26
+       ]
+      },
+      {
+       "from": 7.5,
+       "to": 10.5,
+       "bursts": 50,
+       "risk_min": 20.3,
+       "per_min": 2.464,
+       "ratio": 0.924,
+       "drift_band": [
+        0.751,
+        1.258
+       ]
+      }
+     ],
+     "verdict": "immediate"
+    },
+    "by_scale": {
+     "1.1": {
+      "silences": 146,
+      "ratio": [
+       1.195,
+       0.952
+      ],
+      "bursts": [
+       16,
+       26
+      ],
+      "per_min": 1.88
+     },
+     "1.15": {
+      "silences": 203,
+      "ratio": [
+       1.487,
+       0.889
+      ],
+      "bursts": [
+       39,
+       42
+      ],
+      "per_min": 2.59
+     },
+     "1.2": {
+      "silences": 243,
+      "ratio": [
+       0.977,
+       0.92
+      ],
+      "bursts": [
+       36,
+       60
+      ],
+      "per_min": 3.09
+     }
+    },
+    "bursts_per_min": 2.52,
+    "under_10_5_s": 0.37,
+    "burst_ms": 490.0,
+    "recovery_s": {
+     "adapt_e": null,
+     "v_e": 0.15000000000000002,
+     "store_e": 0.8,
+     "inh_in_e": 0.2,
+     "adapt_i": 4.25
+    },
+    "holders": []
+   }
+  },
+  "rule": {
+   "merge_s": 0.5,
+   "edges_s": [
+    0.5,
+    3.5,
+    10.5
+   ],
+   "quiet_max": 0.7,
+   "lifted_min": 0.8,
+   "lifted_events": 5,
+   "min_silences": 30,
+   "fast": [
+    "adapt_e_0.5s",
+    "adapt_e_off"
+   ],
+   "order": [
+    "control",
+    "adapt_e_1s",
+    "adapt_e_0.5s"
+   ]
+  },
+  "verdict": "excitatory adaptation holds it",
+  "ratio_0.5_3.5": {
+   "control": 0.215,
+   "adapt_e_1s": 0.51,
+   "adapt_e_0.5s": 0.939,
+   "adapt_e_off": 1.206
+  },
+  "quiet": {
+   "control": true,
+   "adapt_e_1s": true,
+   "adapt_e_0.5s": false,
+   "adapt_e_off": false
+  },
+  "lifted": {
+   "control": false,
+   "adapt_e_1s": false,
+   "adapt_e_0.5s": true,
+   "adapt_e_off": true
+  },
+  "ordered": true
+ }
+}
