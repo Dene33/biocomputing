@@ -1605,6 +1605,21 @@ above:
     - The control's pulse rows, the first measured like real: small pulses 86% (real 2–40%), big 29% (inside), trend −0.60, single pulses 39% (real at most 11%). Its replies fall
       as the charge rises (80–100 pC 97.5–100%, 450 pC 30%). The card's base now takes its pulses from this control (6 of 12, every row read); F-ignite is shown, not scored.
     - The control repeated the stored pre-test rows and burst_rise's quiet spikes exactly. So connection reach is not what makes each step of recruitment fast.
+  - **How a real burst starts (7 December; data and reading, no run; the user's "desk check" of 7 December: a part that gives slow bursts and rare set-offs together).** Ledger
+    records `L-partial-events` (reading) and `F-burst-starts`; `scripts/burst_starts.py`; results in `outputs/burst_starts/starts.json`.
+    - Reading: in dissociated cultures most bursts begin with a 22–230 ms pre-burst at a leader electrode, small precursor events often die out, and 2–4 electrodes lead (Eckmann
+      et al. 2008); a quorum model makes leaders the neurons with the most inputs (Eckmann et al. 2010). Structure decides how much of a network a burst takes: uniform
+      cultures are all-or-none, clustered or weakly coupled modular ones give local and partial events (Okujeni et al. 2017; Yamamoto et al. 2018). No culture study found that
+      measures burst shape or set-off with slow (GABA-B) inhibition.
+    - Rule fixed in code before the reading: a burst starts at a site if, 100–400 ms before the first electrode's onset, the leader is raised at least twice as much as the
+      electrodes that join later and at least twice the model's ratio (the model's bursts start everywhere, so it shows the detector's bias); small events gather at the leader
+      if they sit on the top leading electrode at least 1.5× as often as its share of spikes.
+    - Mixed. The leader is at 5.4× (fs369) and 3.3× (TU Munich) its baseline, and the electrodes that join later are already at 2.7× and 2.3×; the model's 1.5× and 1.2×. Locality
+      1.95 and 1.42, 1.56× and 1.14× the model's. Small events do not gather at the leader (0.88×, 1.14×) and the top electrode leads 27% and 40% of bursts: no fixed starters.
+      Real organoids warm up across the patch before a burst; the model barely does.
+    - Added after the first reading, events per minute by electrodes reached (1 / 2 / 3 / 4): fs369 10.1 / 2.0 / 0.80 / 0.25, TU Munich 16.5 / 2.5 / 0.81 / 0.42, the model 0.85 /
+      0.06 / 0.50 / 0.13. Real activity is mostly local and falls smoothly with size; the model is all-or-none, its bursts take a group's electrodes at once, and two-electrode
+      events (two sites 200 µm apart, so not one cell) are 33–40× rarer. The locality arms change none of it.
   - **Refit with the grouped structure, step 4 (written on 3 December before its first seed and revised the same day after the second look, still before any seed; the user's decisions of 3 December: real
     charges, the settings below, the rate judged against fs369's range, a pause after 24 GPU-hours for a review).** `scripts/refit_grouped.py`. Base r059_04's size and wiring (12,519 neurons per organoid,
     radius 435 µm, 101 synapses per neuron, reach 255 µm), plasticity off.

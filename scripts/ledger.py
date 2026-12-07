@@ -1481,6 +1481,58 @@ EXPERIMENTS = (
          "excitation 100, inhibition 255 um": A("70; 298; 148; 15 ms (out); 79% / 47% / -0.33 / 31%; 5 of 12", length_um=100,
                                                 length_inh_um=255)},
         ("F-card-method", "F-burst-spread", "F-structure-1", "F-ignite", "F-group-follow")),
+    Exp("L-partial-events", "2026-12-07", "L",
+        "What in the literature gives slow bursts and rare set-offs together: burst-starting cells, slow inhibition, or something else?",
+        "info",
+        "burst starters are well documented in dissociated cultures: 73-94% of bursts begin with a pre-burst of 22-230 ms that "
+        "starts at a leader electrode with a local response around it, precursor 'small events' often die out, and 2-4 "
+        "electrodes per culture are significant leaders, stable for a day (Eckmann et al. 2008); a small subset of neurons is "
+        "recruited tens of ms before the rest in a threshold-governed network spike of 0.1-0.2 s, with effectively scale-free "
+        "connectivity (Eytan and Marom 2006); a quorum-percolation model makes the first-to-fire neurons those with the highest "
+        "in-degree (a tail of ~10% with many inputs) and notes slow recruitment over hundreds of ms at 'burst initiation "
+        "zones' rich in excitatory and poor in inhibitory cells in 1D cultures (Eckmann et al. 2010); stimulating leaders gives "
+        "faster, not stronger, early replies (Pasquale et al. 2017, no set-off probabilities); bursts nucleate at a few sites "
+        "by noise focusing (Orlandi et al. 2013, abstract); structure decides how much of a network a burst takes: four "
+        "coupled modules are richest near disconnection, stronger coupling gives coherent all-or-none bursts and weaker keeps "
+        "activity in modules (Yamamoto et al. 2018), and clustered cultures start bursts more easily but recruit the network "
+        "incompletely, with neurons inside clusters getting stronger input, while uniform cultures are least varied "
+        "(Okujeni et al. 2017); slow (GABA-B) inhibition: no culture study found that measures burst shape or set-off with "
+        "it; tested against fs369 and TU Munich in F-burst-starts",
+        "", (),
+        "reading, no run (the user's 'desk check' of 7 December): Eckmann, Jacobi, Marom, Moses and Zbinden 2008 (arXiv "
+        "0707.4487, read), Eckmann, Moses, Stetter, Tlusty and Zbinden 2010 (arXiv 1009.5355, read in part), Eytan and Marom "
+        "2006 (J Neurosci, PMC6674346, abstract verified), Pasquale, Martinoia and Chiappalone 2017 (Sci Rep, PMC5567348, in "
+        "part) and 2013 (BMC Neurosci poster abstract), Orlandi et al. 2013 (BMC Neurosci abstract), Yamamoto et al. 2018 "
+        "(Sci Adv, PMC6235526, abstract verified), Okujeni, Kandler and Egert 2017 (J Neurosci, PMC6596716, abstract "
+        "verified); not readable: the 2024 Nature Communications leader-neuron recording (login)",
+        {}, ("L-mechanism-checks", "L-silence-reading", "F-burst-spread", "F-locality")),
+    Exp("F-burst-starts", "2026-12-07", "F",
+        "Does a real burst start at one site (the leading electrode rises first and failed small events gather there) or "
+        "everywhere at once, and how does the model compare?", "info",
+        "mixed by the rule fixed before the reading: 100-400 ms before the first electrode's onset the leader is at 5.4x "
+        "(fs369) and 3.3x (TU Munich) its own baseline and the electrodes that join later already at 2.7x and 2.3x, so "
+        "locality 1.95 and 1.42 against the model's 1.25 (leader 1.5x, others 1.2x): 1.56x and 1.14x the model's, short of "
+        "'a site' (>= 2 and >= 2x the model) and in TU Munich 'everywhere' (< 1.25x); small events (runs on 1-2 electrodes "
+        "that never reach a third) do not gather at the top leader (0.88x and 1.14x its spike share; rule >= 1.5x), and the "
+        "top electrode leads 27% and 40% of bursts: no fixed burst starters at the electrodes; real organoids warm up across "
+        "the patch before a burst, the model's barely; added after the first reading: events per minute by electrodes "
+        "reached are 10.1 / 2.0 / 0.80 / 0.25 (fs369) and 16.5 / 2.5 / 0.81 / 0.42 (TU Munich) for 1 / 2 / 3 / 4 electrodes, "
+        "falling smoothly, against the model's 0.85 / 0.06 / 0.50 / 0.13: all-or-none, its bursts take a group's electrodes "
+        "at once, two-electrode events (two sites 200 um apart, not one cell) 33-40x rarer than real; 9 small events per "
+        "burst real, 1.2 in the model; the locality arms change none of it (two-electrode 0.05-0.16 a minute)",
+        "", ("outputs/burst_starts/starts.json",),
+        "no run, CPU 15 s: fs369's 16 quiet organoid stretches (575 bursts) and TU Munich's 45 recordings (1,437), the model "
+        "from F-locality's control (8 organoids, 51 bursts) with the 3 ms rule; the burst detector of the card (runs of >= 4 "
+        "close spikes per electrode, merged; >= 3 electrodes a burst, 1-2 a small event); leader = earliest onset; spikes "
+        "100-400 ms before its onset against 1.3-2.3 s before, scaled, for bursts >= 2.5 s after the last; rule fixed in "
+        "code before the reading (burst_starts.START): 'a site' if locality >= 2 and >= 2x the model's in both datasets, "
+        "'everywhere' if < 1.25x in both, else mixed; small events gather if >= 1.5x the leader's spike share",
+        {"fs369": A("leader 5.36x, others 2.74x, locality 1.95 (1.56x model); small events 10.5 a minute, 9.3 per burst, "
+                    "0.88x at the leader; top leads 27%"),
+         "TU Munich": A("leader 3.33x, others 2.34x, locality 1.42 (1.14x model); small events 8.4 a minute, 8.8 per burst, "
+                        "1.14x at the leader; top leads 40%"),
+         "model control": A("leader 1.52x, others 1.22x, locality 1.25; small events 1.0 a minute, 1.2 per burst")},
+        ("L-partial-events", "F-burst-spread", "F-group-follow", "L-mechanism-checks", "F-locality")),
 )
 
 FINDINGS = (
@@ -1676,6 +1728,14 @@ FINDINGS = (
             "real one was: the model's electrode spikes pass FinalSpark's 3 ms rule first, and runs that kept no raw spikes "
             "(the stored arms, F-ignite) or the one-group screens are shown, never scored (F-card-method)",
             ("F-card", "F-card-method", "F-locality")),
+    Finding("partial-events", ("data", "groups", "group_link"), "open",
+            "real organoids have many events that stay local (10-16 a minute on one electrode, 2.0-2.5 on two) and fewer that "
+            "spread, falling smoothly with size, and every electrode that joins a burst is already raised 2.3-2.7x 100-400 ms "
+            "before the first onset; the model is all-or-none (0.85 and 0.06 a minute; a burst takes its group's electrodes "
+            "at once) and barely warms up (1.2x); shorter reach changes none of it; there are no fixed leaders at the "
+            "electrodes; in cultures, uniform networks are the least varied while clustered or weakly coupled modular ones "
+            "give local and partial events (Okujeni et al. 2017, Yamamoto et al. 2018); untested in the model",
+            ("F-burst-starts", "L-partial-events", "F-locality")),
     Finding("f4-waits", ("fit_setting",), "open",
             "F4 (plasticity brakes on the fitted organoids, judged against le Feber's numbers) never ran: 0 eligible organoids on the fitted "
             "models; the structure work aimed at that; track F paused 3 Dec, the refit (step 4) and F4 wait for the user",

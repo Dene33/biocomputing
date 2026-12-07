@@ -2097,6 +2097,32 @@ def test_twin_card_bands_scores_kept_counts_and_measures():
     assert m["within"] > 0.8 and abs(m["between"]) < 0.05 and m["ibi_cv"] < 0.01
 
 
+def test_burst_starts_tell_a_local_start_from_one_everywhere():
+    BS = load("burst_starts")
+    g = np.random.default_rng(0)
+
+    def rec(pre_on, small_ch):
+        sp = [(x, c) for c in range(8) for x in g.uniform(0, 600000.0, 300)]
+        for T in np.arange(10000.0, 590000.0, 10000.0):
+            sp += [(T + 10.0 * k, 0) for k in range(10)]
+            sp += [(T + 50.0 + 20.0 * c + 10.0 * k, c) for c in range(1, 8) for k in range(10)]
+            sp += [(T + d, c) for c in pre_on for d in (-380.0, -240.0, -110.0)]
+            sp += [(T + 5000.0 + 20.0 * k, small_ch) for k in range(4)]
+        a = np.array(sorted(sp))
+        return a[:, 0], a[:, 1].astype(int)
+
+    site = BS.starts(*rec([0], 0), 600.0)
+    every = BS.starts(*rec(range(8), 3), 600.0)
+    assert site["bursts"] == every["bursts"] == site["clean"] == 58 and site["small"] >= 50
+    s, e = BS.summary([site]), BS.summary([every])
+    assert s["locality"] > 5.0 and 0.7 < e["locality"] < 1.4 and s["top_leads"] > 0.9
+    assert site["gather"] > 3.0 and every["gather"] < 0.5
+    r = BS.reading({"fs369": s, "tum": s, "model": e})
+    assert r["answer"] == "starts at a site" and r["small_events_gather_at_the_leader"]
+    assert BS.reading({"fs369": e, "tum": s, "model": e})["answer"] == "mixed"
+    assert BS.reading({"fs369": e, "tum": e, "model": e})["answer"] == "starts everywhere"
+
+
 def test_card_scores_a_kept_run_and_the_locality_screen_reads_it(tmp_path):
     TC, LS = load("twin_card"), load("locality_screen")
 
