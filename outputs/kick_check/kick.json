@@ -1,0 +1,928 @@
+{
+ "question": "Do the clump arms go off less often than the control for the same direct kick, or is their lower set-off only a smaller kick?",
+ "rule": {
+  "kick": "excitatory neurons a pulse fires directly (the axon reach rule at its charge): for a whole-organoid pulse all 8 electrodes of the organoid together, for a single pulse its one electrode",
+  "cells": "whole-organoid pulses: one cell per organoid and charge (20 pulses); single pulses: one cell per organoid and electrode (10 pulses); set off as the card counts it (the 3 ms rule, a burst-sized reply in the window)",
+  "match": "a clump cell is matched by the control cells of the same kind whose kick is within a factor 1.25 (zero only with zero); its expected set-off is their pooled share; gap = (set off - expected) over the matched pulses",
+  "readable": "an arm and kind is read if at least half its pulses are matched",
+  "answer": "kick if every read clump arm and kind has |gap| <= 0.10; clustering if every one has gap <= -0.15; not comparable if fewer than 2 are read; else mixed",
+  "report": "kicks by charge and by electrode, set-off by kick, unmatched pulses below or above the control's kicks, the largest kick into one group as a check, the sub-group arm's gap, replies already high 14-50 ms after the pulse"
+ },
+ "thresholds": {
+  "match": 1.25,
+  "cover": 0.5,
+  "same": 0.1,
+  "less": -0.15,
+  "readable": 2,
+  "small_pc": [
+   80,
+   160
+  ],
+  "early_bin": 0
+ },
+ "gaps": {
+  "clump50/all8": {
+   "pulses": 1200,
+   "coverage": 0.95,
+   "set_off": 0.578,
+   "expected": 0.69,
+   "gap": -0.112,
+   "below_control": [
+    40,
+    0.775
+   ],
+   "above_control": [
+    20,
+    0.95
+   ]
+  },
+  "clump50/single": {
+   "pulses": 480,
+   "coverage": 0.875,
+   "set_off": 0.288,
+   "expected": 0.468,
+   "gap": -0.18,
+   "below_control": [
+    40,
+    0.05
+   ],
+   "above_control": [
+    20,
+    0.4
+   ]
+  },
+  "clump80/all8": {
+   "pulses": 1200,
+   "coverage": 0.967,
+   "set_off": 0.448,
+   "expected": 0.625,
+   "gap": -0.177,
+   "below_control": [
+    40,
+    0.625
+   ],
+   "above_control": [
+    0,
+    null
+   ]
+  },
+  "clump80/single": {
+   "pulses": 480,
+   "coverage": 0.625,
+   "set_off": 0.29,
+   "expected": 0.485,
+   "gap": -0.195,
+   "below_control": [
+    140,
+    0.043
+   ],
+   "above_control": [
+    40,
+    0.425
+   ]
+  }
+ },
+ "reading": {
+  "answer": "mixed",
+  "read": {
+   "clump50/all8": -0.112,
+   "clump50/single": -0.18,
+   "clump80/all8": -0.177,
+   "clump80/single": -0.195
+  }
+ },
+ "check_top_group": {
+  "gaps": {
+   "clump50/all8": {
+    "pulses": 1200,
+    "coverage": 0.933,
+    "set_off": 0.582,
+    "expected": 0.702,
+    "gap": -0.12,
+    "below_control": [
+     0,
+     null
+    ],
+    "above_control": [
+     80,
+     0.713
+    ]
+   },
+   "clump50/single": {
+    "pulses": 480,
+    "coverage": 0.875,
+    "set_off": 0.288,
+    "expected": 0.468,
+    "gap": -0.18,
+    "below_control": [
+     40,
+     0.05
+    ],
+    "above_control": [
+     20,
+     0.4
+    ]
+   },
+   "clump80/all8": {
+    "pulses": 1200,
+    "coverage": 0.917,
+    "set_off": 0.444,
+    "expected": 0.545,
+    "gap": -0.101,
+    "below_control": [
+     0,
+     null
+    ],
+    "above_control": [
+     100,
+     0.57
+    ]
+   },
+   "clump80/single": {
+    "pulses": 480,
+    "coverage": 0.625,
+    "set_off": 0.29,
+    "expected": 0.485,
+    "gap": -0.195,
+    "below_control": [
+     140,
+     0.043
+    ],
+    "above_control": [
+     40,
+     0.425
+    ]
+   }
+  },
+  "reading": {
+   "answer": "mixed",
+   "read": {
+    "clump50/all8": -0.12,
+    "clump50/single": -0.18,
+    "clump80/all8": -0.101,
+    "clump80/single": -0.195
+   }
+  }
+ },
+ "sub_groups": {
+  "all8": {
+   "pulses": 1600,
+   "coverage": 0.887,
+   "set_off": 0.787,
+   "expected": 0.718,
+   "gap": 0.069,
+   "below_control": [
+    180,
+    0.811
+   ],
+   "above_control": [
+    0,
+    null
+   ]
+  },
+  "single": {
+   "pulses": 640,
+   "coverage": 0.953,
+   "set_off": 0.47,
+   "expected": 0.441,
+   "gap": 0.029,
+   "below_control": [
+    30,
+    0.033
+   ],
+   "above_control": [
+    0,
+    null
+   ]
+  }
+ },
+ "arms": {
+  "control": {
+   "runs": [
+    "control_fe5c2f08",
+    "control_8ea8623b"
+   ],
+   "kick_by_charge_median": {
+    "80": 35.0,
+    "100": 50.0,
+    "120": 62.0,
+    "150": 89.0,
+    "160": 97.0,
+    "200": 138.0,
+    "240": 228.0,
+    "300": 284.5,
+    "360": 326.5,
+    "450": 469.5
+   },
+   "kick_single": {
+    "min": 1,
+    "median": 39.0,
+    "max": 172,
+    "zero": 0,
+    "electrodes": 64
+   },
+   "small_all8": {
+    "set_off": 0.835,
+    "early": 1.0,
+    "kick_median": 81.5
+   },
+   "all8": {
+    "set_off": 0.626,
+    "early": 0.973
+   },
+   "single": {
+    "set_off": 0.358,
+    "early": 0.815
+   },
+   "set_off_by_kick": {
+    "all8": [
+     {
+      "kick": [
+       16,
+       32
+      ],
+      "pulses": 40,
+      "set_off": 0.975,
+      "early": 1.0
+     },
+     {
+      "kick": [
+       32,
+       64
+      ],
+      "pulses": 180,
+      "set_off": 0.85,
+      "early": 1.0
+     },
+     {
+      "kick": [
+       64,
+       128
+      ],
+      "pulses": 220,
+      "set_off": 0.877,
+      "early": 1.0
+     },
+     {
+      "kick": [
+       128,
+       256
+      ],
+      "pulses": 360,
+      "set_off": 0.669,
+      "early": 1.0
+     },
+     {
+      "kick": [
+       256,
+       512
+      ],
+      "pulses": 360,
+      "set_off": 0.314,
+      "early": 0.964
+     },
+     {
+      "kick": [
+       512,
+       1024
+      ],
+      "pulses": 40,
+      "set_off": 0.3,
+      "early": 0.525
+     }
+    ],
+    "single": [
+     {
+      "kick": [
+       2,
+       4
+      ],
+      "pulses": 30,
+      "set_off": 0.667,
+      "early": 0.4
+     },
+     {
+      "kick": [
+       4,
+       8
+      ],
+      "pulses": 20,
+      "set_off": 0.7,
+      "early": 0.8
+     },
+     {
+      "kick": [
+       8,
+       16
+      ],
+      "pulses": 30,
+      "set_off": 0.8,
+      "early": 1.0
+     },
+     {
+      "kick": [
+       16,
+       32
+      ],
+      "pulses": 90,
+      "set_off": 0.556,
+      "early": 1.0
+     },
+     {
+      "kick": [
+       32,
+       64
+      ],
+      "pulses": 200,
+      "set_off": 0.255,
+      "early": 0.97
+     },
+     {
+      "kick": [
+       64,
+       128
+      ],
+      "pulses": 60,
+      "set_off": 0.083,
+      "early": 0.6
+     },
+     {
+      "kick": [
+       128,
+       256
+      ],
+      "pulses": 50,
+      "set_off": 0.16,
+      "early": 0.26
+     }
+    ]
+   }
+  },
+  "clump50": {
+   "runs": [
+    "clump50_9783cda9",
+    "clump50_f1fa3de9"
+   ],
+   "kick_by_charge_median": {
+    "80": 30.5,
+    "100": 57.5,
+    "120": 77.5,
+    "150": 102.0,
+    "160": 104.5,
+    "200": 126.5,
+    "240": 178.5,
+    "300": 242.0,
+    "360": 282.0,
+    "450": 364.0
+   },
+   "kick_single": {
+    "min": 0,
+    "median": 19.5,
+    "max": 524,
+    "zero": 4,
+    "electrodes": 64
+   },
+   "small_all8": {
+    "set_off": 0.655,
+    "early": 1.0,
+    "kick_median": 53.0
+   },
+   "all8": {
+    "set_off": 0.591,
+    "early": 0.937
+   },
+   "single": {
+    "set_off": 0.273,
+    "early": 0.494
+   },
+   "set_off_by_kick": {
+    "all8": [
+     {
+      "kick": [
+       16,
+       32
+      ],
+      "pulses": 100,
+      "set_off": 0.7,
+      "early": 1.0
+     },
+     {
+      "kick": [
+       32,
+       64
+      ],
+      "pulses": 260,
+      "set_off": 0.696,
+      "early": 1.0
+     },
+     {
+      "kick": [
+       64,
+       128
+      ],
+      "pulses": 300,
+      "set_off": 0.707,
+      "early": 1.0
+     },
+     {
+      "kick": [
+       128,
+       256
+      ],
+      "pulses": 260,
+      "set_off": 0.446,
+      "early": 1.0
+     },
+     {
+      "kick": [
+       256,
+       512
+      ],
+      "pulses": 180,
+      "set_off": 0.344,
+      "early": 0.906
+     },
+     {
+      "kick": [
+       512,
+       1024
+      ],
+      "pulses": 100,
+      "set_off": 0.68,
+      "early": 0.41
+     }
+    ],
+    "single": [
+     {
+      "kick": [
+       0,
+       1
+      ],
+      "pulses": 40,
+      "set_off": 0.05,
+      "early": 0.025
+     },
+     {
+      "kick": [
+       2,
+       4
+      ],
+      "pulses": 40,
+      "set_off": 0.125,
+      "early": 0.0
+     },
+     {
+      "kick": [
+       4,
+       8
+      ],
+      "pulses": 40,
+      "set_off": 0.05,
+      "early": 0.0
+     },
+     {
+      "kick": [
+       8,
+       16
+      ],
+      "pulses": 80,
+      "set_off": 0.475,
+      "early": 0.85
+     },
+     {
+      "kick": [
+       16,
+       32
+      ],
+      "pulses": 100,
+      "set_off": 0.51,
+      "early": 0.82
+     },
+     {
+      "kick": [
+       32,
+       64
+      ],
+      "pulses": 80,
+      "set_off": 0.175,
+      "early": 0.525
+     },
+     {
+      "kick": [
+       64,
+       128
+      ],
+      "pulses": 50,
+      "set_off": 0.18,
+      "early": 0.62
+     },
+     {
+      "kick": [
+       128,
+       256
+      ],
+      "pulses": 30,
+      "set_off": 0.067,
+      "early": 0.433
+     },
+     {
+      "kick": [
+       256,
+       512
+      ],
+      "pulses": 10,
+      "set_off": 0.1,
+      "early": 0.0
+     },
+     {
+      "kick": [
+       512,
+       1024
+      ],
+      "pulses": 10,
+      "set_off": 0.7,
+      "early": 0.0
+     }
+    ]
+   }
+  },
+  "clump80": {
+   "runs": [
+    "clump80_2330361c",
+    "clump80_1c3ff864"
+   ],
+   "kick_by_charge_median": {
+    "80": 32.0,
+    "100": 41.5,
+    "120": 55.0,
+    "150": 107.0,
+    "160": 110.5,
+    "200": 126.5,
+    "240": 144.5,
+    "300": 209.5,
+    "360": 261.5,
+    "450": 351.0
+   },
+   "kick_single": {
+    "min": 0,
+    "median": 8.0,
+    "max": 445,
+    "zero": 11,
+    "electrodes": 64
+   },
+   "small_all8": {
+    "set_off": 0.507,
+    "early": 0.752,
+    "kick_median": 97.0
+   },
+   "all8": {
+    "set_off": 0.454,
+    "early": 0.677
+   },
+   "single": {
+    "set_off": 0.229,
+    "early": 0.302
+   },
+   "set_off_by_kick": {
+    "all8": [
+     {
+      "kick": [
+       16,
+       32
+      ],
+      "pulses": 100,
+      "set_off": 0.63,
+      "early": 0.9
+     },
+     {
+      "kick": [
+       32,
+       64
+      ],
+      "pulses": 140,
+      "set_off": 0.8,
+      "early": 1.0
+     },
+     {
+      "kick": [
+       64,
+       128
+      ],
+      "pulses": 180,
+      "set_off": 0.511,
+      "early": 0.861
+     },
+     {
+      "kick": [
+       128,
+       256
+      ],
+      "pulses": 460,
+      "set_off": 0.293,
+      "early": 0.589
+     },
+     {
+      "kick": [
+       256,
+       512
+      ],
+      "pulses": 220,
+      "set_off": 0.441,
+      "early": 0.555
+     },
+     {
+      "kick": [
+       512,
+       1024
+      ],
+      "pulses": 100,
+      "set_off": 0.46,
+      "early": 0.35
+     }
+    ],
+    "single": [
+     {
+      "kick": [
+       0,
+       1
+      ],
+      "pulses": 90,
+      "set_off": 0.022,
+      "early": 0.011
+     },
+     {
+      "kick": [
+       1,
+       2
+      ],
+      "pulses": 50,
+      "set_off": 0.08,
+      "early": 0.0
+     },
+     {
+      "kick": [
+       2,
+       4
+      ],
+      "pulses": 10,
+      "set_off": 0.0,
+      "early": 0.0
+     },
+     {
+      "kick": [
+       4,
+       8
+      ],
+      "pulses": 80,
+      "set_off": 0.113,
+      "early": 0.025
+     },
+     {
+      "kick": [
+       8,
+       16
+      ],
+      "pulses": 80,
+      "set_off": 0.525,
+      "early": 0.75
+     },
+     {
+      "kick": [
+       16,
+       32
+      ],
+      "pulses": 40,
+      "set_off": 0.425,
+      "early": 0.975
+     },
+     {
+      "kick": [
+       32,
+       64
+      ],
+      "pulses": 10,
+      "set_off": 0.9,
+      "early": 0.6
+     },
+     {
+      "kick": [
+       64,
+       128
+      ],
+      "pulses": 40,
+      "set_off": 0.05,
+      "early": 0.45
+     },
+     {
+      "kick": [
+       128,
+       256
+      ],
+      "pulses": 40,
+      "set_off": 0.2,
+      "early": 0.3
+     },
+     {
+      "kick": [
+       256,
+       512
+      ],
+      "pulses": 40,
+      "set_off": 0.425,
+      "early": 0.175
+     }
+    ]
+   }
+  },
+  "modules": {
+   "runs": [
+    "modules_ae81a83f",
+    "modules_54e811f8"
+   ],
+   "kick_by_charge_median": {
+    "80": 18.5,
+    "100": 36.5,
+    "120": 45.0,
+    "150": 62.0,
+    "160": 67.0,
+    "200": 99.0,
+    "240": 164.0,
+    "300": 195.0,
+    "360": 227.5,
+    "450": 328.5
+   },
+   "kick_single": {
+    "min": 0,
+    "median": 23.0,
+    "max": 149,
+    "zero": 1,
+    "electrodes": 64
+   },
+   "small_all8": {
+    "set_off": 0.863,
+    "early": 0.96,
+    "kick_median": 39.5
+   },
+   "all8": {
+    "set_off": 0.789,
+    "early": 0.965
+   },
+   "single": {
+    "set_off": 0.45,
+    "early": 0.584
+   },
+   "set_off_by_kick": {
+    "all8": [
+     {
+      "kick": [
+       8,
+       16
+      ],
+      "pulses": 80,
+      "set_off": 0.75,
+      "early": 0.675
+     },
+     {
+      "kick": [
+       16,
+       32
+      ],
+      "pulses": 260,
+      "set_off": 0.881,
+      "early": 0.977
+     },
+     {
+      "kick": [
+       32,
+       64
+      ],
+      "pulses": 260,
+      "set_off": 0.831,
+      "early": 1.0
+     },
+     {
+      "kick": [
+       64,
+       128
+      ],
+      "pulses": 360,
+      "set_off": 0.831,
+      "early": 1.0
+     },
+     {
+      "kick": [
+       128,
+       256
+      ],
+      "pulses": 440,
+      "set_off": 0.761,
+      "early": 1.0
+     },
+     {
+      "kick": [
+       256,
+       512
+      ],
+      "pulses": 180,
+      "set_off": 0.622,
+      "early": 0.967
+     },
+     {
+      "kick": [
+       512,
+       1024
+      ],
+      "pulses": 20,
+      "set_off": 0.6,
+      "early": 0.1
+     }
+    ],
+    "single": [
+     {
+      "kick": [
+       0,
+       1
+      ],
+      "pulses": 10,
+      "set_off": 0.0,
+      "early": 0.0
+     },
+     {
+      "kick": [
+       1,
+       2
+      ],
+      "pulses": 20,
+      "set_off": 0.05,
+      "early": 0.0
+     },
+     {
+      "kick": [
+       2,
+       4
+      ],
+      "pulses": 40,
+      "set_off": 0.05,
+      "early": 0.025
+     },
+     {
+      "kick": [
+       4,
+       8
+      ],
+      "pulses": 70,
+      "set_off": 0.329,
+      "early": 0.4
+     },
+     {
+      "kick": [
+       8,
+       16
+      ],
+      "pulses": 90,
+      "set_off": 0.467,
+      "early": 0.611
+     },
+     {
+      "kick": [
+       16,
+       32
+      ],
+      "pulses": 170,
+      "set_off": 0.512,
+      "early": 0.8
+     },
+     {
+      "kick": [
+       32,
+       64
+      ],
+      "pulses": 130,
+      "set_off": 0.423,
+      "early": 0.5
+     },
+     {
+      "kick": [
+       64,
+       128
+      ],
+      "pulses": 100,
+      "set_off": 0.7,
+      "early": 0.81
+     },
+     {
+      "kick": [
+       128,
+       256
+      ],
+      "pulses": 10,
+      "set_off": 0.8,
+      "early": 0.8
+     }
+    ]
+   }
+  }
+ },
+ "sub_groups_kicks_equal_control": false,
+ "data": "the model only: F-locality's control and F-clusters' arms (seeds 0-1, 8 organoids each), networks rebuilt as run and checked against the neurons each run saved as fired; pulses scored as the card scores them"
+}

@@ -1582,6 +1582,41 @@ EXPERIMENTS = (
          "pilot 2 sub-groups, link 0.003": A("pilot: 0.15 bursts a minute, no shape row read; dropped", modules=2,
                                              module_link=0.003)},
         ("F-burst-starts", "L-partial-events", "F-locality", "F-structure-2")),
+    Exp("F-kick", "2026-12-08", "F",
+        "Do the clump arms go off less often than the control for the same direct kick, or is their lower set-off only a smaller "
+        "kick?", "mixed",
+        "not a smaller kick: at the same kick clumped organoids go off less in all four comparisons (gaps -0.11 whole-organoid "
+        "and -0.18 single for clumps of 50%, -0.18 and -0.20 for 80%; 62.5-97% of pulses matched), but one falls short of the "
+        "-0.15 the rule set, so by the rule fixed before the reading the answer is 'mixed' (the largest kick into one group "
+        "gives the same); in the control a smaller kick sets the organoid off more often, not less: whole-organoid pulses "
+        "firing 16-32 excitatory neurons directly 97.5%, 256-512 neurons 31%, single pulses firing 2-8 neurons 68% (50 "
+        "pulses), 64-256 neurons 8-16%; clumps of 80% fire more neurons with small whole-organoid pulses than the control "
+        "(median 97 against 81.5) yet go off after 51% of them (control 84%, pooled); clumps make single-pulse kicks uneven "
+        "(0-524 and 0-445 neurons, median 19.5 and 8, 4 and 11 of 64 electrodes firing none; control 1-172, median 39) and "
+        "a single pulse firing 1-8 neurons sets a clumped organoid off 9% of the time (80 and 140 pulses) against the "
+        "control's 68%: where the kick lands counts, not only its size; sub-groups go off as the control does at the same "
+        "kick (+0.07, +0.03) though they fire about half the neurons (80 pC: median 18.5 against 35), because the axon "
+        "pulse fires every neuron whose straight axon to any target passes the electrode, so rewiring changes the kick; "
+        "96-100% of the control's whole-organoid pulses below 512 neurons are followed by burst-level firing 14-50 ms "
+        "later: the group goes off at once after almost every pulse, and the card's 50-300 ms set-off falls at big kicks "
+        "because the reply is over by then",
+        "", ("outputs/kick_check/kick.json",),
+        "no run, 53 s: the networks of F-locality's control and F-clusters' arms (seeds 0-1, 8 organoids each) rebuilt as run, "
+        "each checked against the neurons its run saved as fired at 800 pC; the kick is the excitatory neurons a pulse fires "
+        "directly at its charge (all 8 electrodes of an organoid for a whole-organoid pulse, one electrode for a single "
+        "pulse); set-offs per pulse as the card counts them (the 3 ms rule), checked against the card's numbers for every "
+        "organoid; rule fixed in code before the reading (kick_check.KICK): cells per organoid and charge (20 pulses) or "
+        "per organoid and electrode (10), a clump cell matched by the control cells within a factor 1.25 in kick, an arm "
+        "and kind read if half its pulses are matched; kick if every read gap is within 0.10, clustering if every one is "
+        "at most -0.15, else mixed",
+        {"control": A("whole-organoid 80-160 pC: kick median 81.5, set off 84%; single: kick 1-172 (median 39), set off 36%"),
+         "clumps 50%, 8 of 25 um": A("gap -0.11 / -0.18; small kick median 53, set off 66%; single kick 0-524 (median "
+                                     "19.5), set off 27%", clump_share=0.5, clumps=8, clump_um=25),
+         "clumps 80%, 8 of 25 um": A("gap -0.18 / -0.20; small kick median 97, set off 51%; single kick 0-445 (median 8), "
+                                     "set off 23%", clump_share=0.8, clumps=8, clump_um=25),
+         "2 sub-groups, link 0.01": A("gap +0.07 / +0.03; small kick median 39.5, set off 86%; single kick 0-149 (median "
+                                      "23), set off 45%", modules=2, module_link=0.01)},
+        ("F-clusters", "F-direct-share", "F-ignite-timing")),
 )
 
 FINDINGS = (
@@ -1659,13 +1694,17 @@ FINDINGS = (
             "with the cell-body pulse the leak into neighbour groups is the pulse's wide weak reach: a 50-150 um gap doesn't stop it, a "
             "smaller reach trades it for unreliable replies, weaker inhibition overshoots",
             ("F-structure-1", "F-structure-2", "F-reply-fade", "F-gap", "F-reach-inhibition")),
-    Finding("axon-pulse", ("stim_mode", "axon_reach_um"), "works",
+    Finding("axon-pulse", ("stim_mode", "axon_reach_um", "modules", "clump_share"), "works",
             "an axon pulse (as the literature describes a short pulse) stops the leak; at 12 um with recovery 0.3 s it meets the 5-part "
             "structure rule, confirmed on fresh seeds; replies 2-5x real on 38-pulse trains at 800 pC, of real size at short gaps on "
             "fs369's own sequence at 400 pC (0.92x); with all 8 electrodes at 450 pC it fires 3-7% of the excitatory neurons "
             "directly, which the group spreads to 34-40% within 50 ms before falling silent, where real replies after 14 ms grow with "
-            "charge: the spread is the rested group's, not the pulse's reach (rested-group-ignites)",
-            ("F-literature-pulse", "F-axon-pulse", "F-axon-reach", "F-excitation", "F-pretest-1", "F-ignite-timing", "F-direct-share")),
+            "charge: the spread is the rested group's, not the pulse's reach (rested-group-ignites); it fires every neuron whose "
+            "straight axon to any of its targets passes within reach, so rewiring alone changes the kick: 2 sub-groups per group "
+            "fire about half the neurons (80 pC: median 18.5 against 35) and clumps make single-electrode kicks uneven (0-524 "
+            "neurons; control 1-172) (F-kick)",
+            ("F-literature-pulse", "F-axon-pulse", "F-axon-reach", "F-excitation", "F-pretest-1", "F-ignite-timing", "F-direct-share",
+             "F-kick")),
     Finding("recovery-circle", ("stp_tau_rec_ms", "stp_u", "stf_tau_ms"), "dead end",
             "no synapse recovery and release gives real replies at every gap: 2.8 s (fitted) tires the axon-pulsed group, 0.3 s ends that "
             "but a pulse after a rest sets the whole group off, 3 s with release 0.05-0.1 removes only the early jump, release 0.25 gives "
@@ -1681,7 +1720,7 @@ FINDINGS = (
             "read replies on fs369's own stimulation sequence: trains of 38 pulses overstate them (reweighted 0.59-0.74 of reported)",
             ("F-second-look", "F-pretest-1")),
     Finding("rested-group-ignites", ("adapt_inc", "tau_adapt_ms", "stp_tau_rec_ms", "stp_u", "w_exc", "w_inh", "exc_ceiling", "inh_floor",
-                                     "gain_spread", "kick_inhibition", "stf_tau_ms", "slow_adapt_pool"), "open",
+                                     "gain_spread", "kick_inhibition", "stf_tau_ms", "slow_adapt_pool", "clump_share"), "open",
             "a rested group fires as a whole (replies 4.8-23x after 5 s, real 1.25-2.06x): the group's own ignition as its store refills, "
             "not the pulsed neurons' store and not adaptation; the 800 pC gap is how many neurons the pulse fires; no untried setting caps "
             "it; release does not weaken a rested synapse in this model (efficacy / stp_u), so the settings that make a group burst on its "
@@ -1699,9 +1738,12 @@ FINDINGS = (
             "easier to set off, where real organoids have both slow, long bursts and rare ignition; real ignition is not gated by a "
             "slow recovery but rises for 10-20 s after a burst (burst-episodes, F-readiness); facilitation of 2.5-10 s and a 30 s "
             "adaptation pool leave 1% kicks going off 25-100% of the time (F-episode-screen); with the excitatory cells' adaptation "
-            "decaying in 0.5 s and facilitation of 5-10 s, 85-96% (normal 61%; F-combo-silence)",
+            "decaying in 0.5 s and facilitation of 5-10 s, 85-96% (normal 61%; F-combo-silence); in the whole model a smaller "
+            "kick sets the organoid off more often, not less (single pulses firing 2-8 neurons 68%, 64-256 neurons 8-16%), and "
+            "clumps lower set-offs at the same kick (11-20 points), most where a single pulse lands among few neurons (1-8 "
+            "neurons: 9% against the control's 68%): where a kick lands counts, not only its size (F-kick)",
             ("F-pretest-2", "F-desk-check", "F-cap-search", "L-method-review", "L-mechanism-checks", "F-ignite", "F-ignite-timing",
-             "F-direct-share", "F-group-screen", "F-slow-screen", "F-readiness", "F-episode-screen", "F-combo-silence")),
+             "F-direct-share", "F-group-screen", "F-slow-screen", "F-readiness", "F-episode-screen", "F-combo-silence", "F-kick")),
     Finding("fast-bursts", ("tau_exc_ms", "nmda_ratio", "tau_nmda_ms", "conduction_um_per_ms", "length_um", "length_inh_um", "modules",
                          "module_link", "data"), "open",
             "the model's group ignites in one fast step and stops: its spontaneous bursts rise from 10% of the peak to the peak in "

@@ -2205,6 +2205,31 @@ def test_cluster_screen_picks_the_strongest_setting_that_holds_and_reads_partial
     assert CS.answer(arms, bands, ["clump50", "clump80", "modules"])["answer"] == "passes"
 
 
+def test_kick_check_matches_cells_on_kick_size_and_reads_kick_or_clustering():
+    K = load("kick_check")
+    assert K.near(100, 124, 1.25) and not K.near(100, 126, 1.25) and K.near(0, 0, 1.25) and not K.near(0, 1, 1.25)
+    ref = [(100, 18, 20, 0, 80), (200, 10, 20, 0, 160), (400, 4, 20, 0, 450)]
+    m = K.matched([(110, 9, 20, 0, 80), (30, 1, 20, 0, 80), (900, 0, 20, 0, 450)], ref)
+    assert m["coverage"] == round(20 / 60, 3) and m["expected"] == 0.9 and m["gap"] == -0.45
+    assert m["below_control"] == [20, 0.05] and m["above_control"] == [20, 0.0]
+    m = K.matched([(110, 18, 20, 0, 80), (180, 10, 20, 0, 160), (210, 12, 20, 0, 160)], ref)
+    assert m["coverage"] == 1.0 and m["expected"] == round((18 + 10 + 10) / 60, 3) and m["gap"] == round(2 / 60, 3)
+
+    def g(gap, cov=1.0):
+        return {"gap": gap, "coverage": cov}
+
+    assert K.answer({"a/all8": g(0.05), "a/single": g(-0.08), "b/all8": g(0.3, 0.4)})["answer"] == "kick"
+    assert K.answer({"a/all8": g(-0.2), "b/all8": g(-0.15)})["answer"] == "clustering"
+    assert K.answer({"a/all8": g(-0.2), "b/all8": g(0.0)})["answer"] == "mixed"
+    assert K.answer({"a/all8": g(-0.2), "b/all8": g(0.0, 0.49)})["answer"] == "not comparable"
+    hit = np.array([True, False, True, True, False, False, False, False, True, False])
+    p = {"single": {"hit": hit, "early": ~hit, "q": np.full(10, 400)}}
+    kick = {"single": [[5, 0, 0, 0, 0, 0, 0, 0], [7] * 8], "single_top_group": [[4] * 8, [7] * 8]}
+    cs = K.cells_of(kick, p, 0, "single")
+    assert cs[0] == (5, 2, 2, 0, 0) and cs[1] == (0, 0, 2, 2, 1) and len(cs) == 8 and sum(c[2] for c in cs) == 10
+    assert K.cells_of(kick, p, 0, "single", top=True)[0][0] == 4
+
+
 def test_burst_episodes_local_variation_drift_surrogate_and_size_against_gaps():
     RD = load("burst_readiness")
     assert RD.lv_terms(np.arange(5) * 10.0).tolist() == [0.0, 0.0, 0.0] and len(RD.lv_terms([1.0, 2.0])) == 0

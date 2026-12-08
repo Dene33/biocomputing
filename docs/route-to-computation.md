@@ -1659,6 +1659,30 @@ above:
       stay outside (real 2–40%, at most 11%, 0.005–0.33). Clumps of 80% give the real warm-up (leader 3.33×, others 2.06×, locality 1.62; real 3.33–5.36×, 2.34–2.74×,
       1.42–1.95), but through a fixed starter: the top electrode leads 63% of bursts (real 27–40%, control 31%). Firing inside a burst rises to 209 Hz, and build-up falls to 16 ms
       (flagged). Clumps of 50% and sub-groups give no warm-up (locality 1.03 and 0.68). Over a clump an electrode hears 5.5–329 neurons (median 11–27; control 34–55).
+  - **Is the clumps' pulse gain only a smaller kick? (written on 8 December before the reading; the user's "let's do that run first" of 8 December).** Ledger record
+    `F-kick`; `scripts/kick_check.py`; results in `outputs/kick_check/kick.json`. No GPU run: the networks of F-locality's control and F-clusters' arms are rebuilt as run.
+    - Question: clumps lowered small-pulse and single-pulse set-offs where sub-groups did not, and clumps move neurons away from many electrodes. Do clumped organoids go off
+      less often than the control for the same direct kick, or do they only get a smaller kick?
+    - Kick: the excitatory neurons a pulse fires directly at its charge (the axon reach rule). For a whole-organoid pulse, all 8 electrodes together; for a single pulse, its one
+      electrode. Each rebuilt network must fire the neurons its run saved, and the per-pulse set-offs must give the card's numbers for every organoid.
+    - Reading, fixed in code: one cell per organoid and charge (whole-organoid pulses, 20 pulses each) and per organoid and electrode (single pulses, 10 each). A clump cell is
+      matched by the control cells of the same kind whose kick is within a factor 1.25; the gap is its set-off minus theirs, over the matched pulses. An arm and kind is read if
+      at least half its pulses are matched. *Kick* if every read clump arm and kind is within 0.10; *clustering* if every one is at least 0.15 lower; *not comparable* if fewer
+      than 2 are read; else *mixed*.
+    - Reported: kicks by charge and by electrode, set-off by kick, pulses outside the control's kicks, the same reading with the largest kick into one group, the sub-groups'
+      gap, and replies already high 14–50 ms after the pulse (a group set off at once, then spent).
+    - Result (8 December; 53 s; every network fired the neurons its run saved and every organoid gave the card's numbers). Not a smaller kick. At the same kick clumped organoids
+      go off less in all four comparisons: −0.11 (whole-organoid) and −0.18 (single) for clumps of 50%, −0.18 and −0.20 for 80%, with 62.5–97% of pulses matched. One falls
+      short of −0.15, so by the fixed rule the answer is *mixed*; the largest kick into one group gives the same.
+    - In the control a smaller kick sets the organoid off more often, not less. Whole-organoid pulses firing 16–32 excitatory neurons directly set it off 97.5% of the time,
+      256–512 neurons 31%; single pulses firing 2–8 neurons 68% (50 pulses), 64–256 neurons 8–16%. Clumps of 80% fire more neurons with small whole-organoid pulses than the
+      control (median 97 against 81.5) yet go off after 51% of them (control 84%).
+    - Where the kick lands counts, not only its size. Clumps make single-electrode kicks uneven (0–524 and 0–445 neurons, median 19.5 and 8; control 1–172, median 39), and a
+      single pulse firing 1–8 neurons sets a clumped organoid off 9% of the time (80 and 140 pulses) against the control's 68%.
+    - The pulse's reach depends on the wiring. The axon pulse fires every neuron whose straight axon to any target passes the electrode, so sub-groups fire about half the
+      neurons (80 pC: median 18.5 against 35) and still go off as the control does at the same kick (+0.07, +0.03).
+    - 96–100% of the control's whole-organoid pulses below 512 neurons are followed by burst-level firing 14–50 ms later: the group goes off at once after almost every pulse, and
+      the card's 50–300 ms set-off falls at big kicks because the reply is already over.
   - **Refit with the grouped structure, step 4 (written on 3 December before its first seed and revised the same day after the second look, still before any seed; the user's decisions of 3 December: real
     charges, the settings below, the rate judged against fs369's range, a pause after 24 GPU-hours for a review).** `scripts/refit_grouped.py`. Base r059_04's size and wiring (12,519 neurons per organoid,
     radius 435 µm, 101 synapses per neuron, reach 255 µm), plasticity off.
