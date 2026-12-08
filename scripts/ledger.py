@@ -1748,6 +1748,45 @@ EXPERIMENTS = (
         "any; TU Munich's 45); the comparison was chosen after the geometry and before the data, but not written down "
         "first; exploratory, numbers from scratch scripts, not committed",
         {}, ("F-footprint", "L-organoid-on-array")),
+    Exp("F-structure-screen", "2026-12-08", "F",
+        "Does the real organoid's structure (about 5,300 cells as in Govindan's Table 6, a dome 250 um high on the "
+        "electrodes, a dense core) bring the 1x model inside the real range, above all the pulse rows, while the quiet rows "
+        "hold and the end electrodes stay covered?", "fail",
+        "no, by the rule written before the first seed: no arm passes and none moves a pulse row; pilot (seed 0, 10 quiet "
+        "minutes): at today's fitted weights 5,300 neurons nearly stop bursts, 0.15-0.25 a minute against the control's "
+        "0.55, too few to read the shape rows in any organoid (needed in 3 of 4), with the group correlation outside the "
+        "band for real and real_half (0.35-0.36) and the rate inside (0.64-0.74 Hz); a dense centred core in the full-size "
+        "tissue (dome_core) holds the quiet rows but leaves the end electrodes edge-like (18th percentile, shuffle p "
+        "0.0005; real 53rd-55th), so it was dropped; the dome alone went on; main (2 seeds, the full card, against "
+        "F-locality's control): the dome scores 6 of 12 with exactly the control's misses (burst length 291 ms, joining "
+        "70 ms, in-burst firing 128 Hz; small pulses 0.87 of all 8, trend -0.56, single pulses 0.34) and the distances in "
+        "band widths barely change (single 2.2 against 2.6, trend 1.7 against 1.9, small 1.23 against 1.21); outside the "
+        "rule: the dome brings the electrode rings closer to real, centre at the 38th percentile (TU Munich 38th, fs369 "
+        "47th) and ends at the 62nd (real 53rd-55th; the flat disc 51st and 38th), and moves big events from 3 electrodes "
+        "to 4 (0.38 and 0.48 a minute against 0.50 and 0.13); one-electrode events stay 0.85 a minute (real 10-16); the "
+        "weights were fitted to 12,519 neurons, so the screen does not test 5,300 cells after a refit (the refit waits for "
+        "the user)",
+        "", ("outputs/structure_screen/pilot.json", "outputs/structure_screen/structure.json"),
+        "run, about 55 min on the GPU (MPS, 3 workers), bit-repeatable (rescoring rebuilds both JSONs byte for byte): "
+        "structure_screen.py; base r059_04 as F-locality's control (12,519 neurons in a flat disc 870 um across and 150 um "
+        "thick, 3 closed groups, axon pulse 12 um, recovery 0.3 s), weights not refitted; new settings: dome_um (the disc "
+        "becomes a spherical cap that high, same radius) and density_shells (a neuron's keep-chance by its depth from the "
+        "tissue's centre, in equal shells); Table 6 core: Govindan's nuclei per mm3 in its first 8 shells over the densest "
+        "(1, 0.69, 0.75, 0.66, 0.51, 0.34, 0.18, 0.11), half = their square roots; neurons heard per electrode (median, seed "
+        "0): control 44, dome 45, dome_core 33, real_half 17, fewer 17, real 12; synapses per neuron 100 in every arm; "
+        "pilot as F-clusters' with real_half as real's fallback and an arm dropped if its ends are edge-like (mean "
+        "percentile at most 0.30, F-footprint's line); the control repeated F-locality's quiet spikes bit for bit; main: "
+        "the picks on seeds 0-1 with the full card (up to 4 arms, 1 picked); rule, report and caveats in the route doc "
+        "before the first seed",
+        {"real": A("pilot fails: 0.25 bursts a minute, shapes unread, correlation 0.35 out", n_neurons=5300, dome_um=250.0,
+                   density_shells="Table 6 core"),
+         "fewer": A("pilot fails: 0.2 bursts a minute, shapes unread", n_neurons=5300),
+         "dome": A("goes on; main 6 of 12 with the control's misses, rings closer to real", dome_um=250.0),
+         "dome_core": A("quiet rows hold, ends edge-like (18th percentile, p 0.0005): dropped", dome_um=250.0,
+                        density_shells="Table 6 core"),
+         "real_half": A("pilot fails: 0.15 bursts a minute, shapes unread, correlation 0.36 out", n_neurons=5300,
+                        dome_um=250.0, density_shells="Table 6 core, square roots")},
+        ("F-offset", "F-footprint", "L-organoid-on-array", "L-organoid-structure", "F-locality", "F-clusters")),
 )
 
 FINDINGS = (
@@ -1953,8 +1992,9 @@ FINDINGS = (
             "real one was: the model's electrode spikes pass FinalSpark's 3 ms rule first, and runs that kept no raw spikes "
             "(the stored arms, F-ignite) or the one-group screens are shown, never scored (F-card-method); the first arm "
             "whose quiet must rows pass (one miss, in-burst firing) is 2 sub-groups per group at link 0.01, 8 of 12, joining "
-            "and burst length just inside; its pulse rows fail as the control's (F-clusters)",
-            ("F-card", "F-card-method", "F-locality", "F-clusters")),
+            "and burst length just inside; its pulse rows fail as the control's (F-clusters); a dome 250 um high, the real "
+            "organoid's shape on the array, scores the control's 6 of 12 with the same misses (F-structure-screen)",
+            ("F-card", "F-card-method", "F-locality", "F-clusters", "F-structure-screen")),
     Finding("partial-events", ("data", "groups", "group_link", "clump_share", "clumps", "clump_um", "modules", "module_link"), "open",
             "real organoids have many events that stay local (10-16 a minute on one electrode, 2.0-2.5 on two) and fewer that "
             "spread, falling smoothly with size, and every electrode that joins a burst is already raised 2.3-2.7x 100-400 ms "
@@ -1967,6 +2007,16 @@ FINDINGS = (
             "warm-up (leader 3.3x, others 2.1x) but through a fixed starter (the top electrode leads 63%; real 27-40%) "
             "(F-clusters)",
             ("F-burst-starts", "L-partial-events", "F-locality", "F-clusters")),
+    Finding("real-structure", ("n_neurons", "radius_um", "thickness_um", "dome_um", "density_shells", "data"), "open",
+            "FinalSpark's organoid covers all 8 of its electrodes: its photo shows 1.2-1.35 mm of tissue over them through a "
+            "membrane hole of about 0.9 mm, one organoid per 8 electrodes (the user's reading), roughly centred, and the real "
+            "end electrodes rank at the 53rd-55th percentile; the only cell count (one HEPIA minibrain, the same protocol) is "
+            "5,329 cells of all types with a dense core thinning beyond 170 um, where the model holds 12,519 neurons evenly; "
+            "in the model at today's weights 5,300 neurons nearly stop bursts, a dense centred core leaves the end "
+            "electrodes edge-like (18th percentile), and a dome 250 um high changes no card row but brings the rings closer "
+            "to real (centre at TU Munich's 38th percentile, ends 62nd); the user's call of 8 December: keep the fitted "
+            "12,519 neurons, near the widely reported ~10,000 (a press figure; no FinalSpark paper gives a count)",
+            ("L-organoid-structure", "F-footprint", "L-organoid-on-array", "F-offset", "F-structure-screen")),
     Finding("f4-waits", ("fit_setting",), "open",
             "F4 (plasticity brakes on the fitted organoids, judged against le Feber's numbers) never ran: 0 eligible organoids on the fitted "
             "models; the structure work aimed at that; track F paused 3 Dec, the refit (step 4) and F4 wait for the user",

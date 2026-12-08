@@ -25,6 +25,8 @@ class CultureConfig:
     clump_share: float = 0.0
     clumps: int = 0
     clump_um: float = 0.0
+    dome_um: float = 0.0
+    density_shells: tuple = ()
     w_exc: float = 2.2
     w_inh: float = -6.0
     w_spread: float = 0.5
@@ -121,6 +123,8 @@ class OrganoidCulture:
         theta = 2 * math.pi * torch.rand(n, generator=g)
         z = cfg.thickness_um * torch.rand(n, generator=g)
         self.pos = torch.stack([r * torch.cos(theta) + k * cfg.well_spacing_um, r * torch.sin(theta), z], dim=1)
+        if cfg.dome_um > 0 or len(cfg.density_shells):
+            self.pos = self._shaped(seed, k)
         self.clump = self._clump(seed, k)
 
         re = torch.rand(n_exc, generator=g)
@@ -137,6 +141,53 @@ class OrganoidCulture:
         pre, post, w, delay = self._connect()
         return dict(pos=self.pos, exc=self.excitatory, group=self.group, module=self.module, clump=self.clump, a=a, b=b, c=c,
                     d=d, pre=pre, post=post, w=w, delay=delay)
+
+    def _height(self) -> float:
+        return self.cfg.dome_um if self.cfg.dome_um > 0 else self.cfg.thickness_um
+
+    def _inside(self, p: torch.Tensor) -> torch.Tensor:
+        cfg = self.cfg
+        if cfg.dome_um <= 0:
+            return torch.ones(len(p), dtype=torch.bool)
+        h, a = cfg.dome_um, cfg.radius_um
+        rs = (a * a + h * h) / (2 * h)
+        return (p[:, 2] >= 0) & (p[:, 0] ** 2 + p[:, 1] ** 2 + (p[:, 2] - (h - rs)) ** 2 <= rs * rs)
+
+    def depth(self, p: torch.Tensor) -> torch.Tensor:
+        cfg, h = self.cfg, self._height()
+        d = p.double() - torch.tensor([0.0, 0.0, h / 2], dtype=torch.float64)
+        dist = d.norm(dim=1)
+        u = d / dist.clamp_min(1e-12)[:, None]
+        inf = torch.full_like(dist, float("inf"))
+        down = torch.where(u[:, 2] < 0, (h / 2) / (-u[:, 2]).clamp_min(1e-12), inf)
+        if cfg.dome_um > 0:
+            a = cfg.radius_um
+            rs = (a * a + h * h) / (2 * h)
+            wz = h / 2 - (h - rs)
+            b = u[:, 2] * wz
+            out = -b + torch.sqrt(b * b - (wz * wz - rs * rs))
+        else:
+            side = torch.where(u[:, :2].norm(dim=1) > 0, cfg.radius_um / u[:, :2].norm(dim=1).clamp_min(1e-12), inf)
+            out = torch.minimum(side, torch.where(u[:, 2] > 0, (h / 2) / u[:, 2].clamp_min(1e-12), inf))
+        return (dist / torch.minimum(out, down)).clamp(0.0, 1.0)
+
+    def _shaped(self, seed: int, well: int, batch: int = 65536) -> torch.Tensor:
+        cfg, n, h = self.cfg, self.cfg.n_neurons, self._height()
+        g = torch.Generator(device="cpu").manual_seed(seed + 104729 + 4)
+        dens = torch.tensor(tuple(cfg.density_shells) or (1.0,), dtype=torch.float64)
+        dens = dens / dens.max()
+        out, have = [], 0
+        while have < n:
+            r = cfg.radius_um * torch.sqrt(torch.rand(batch, generator=g))
+            theta = 2 * math.pi * torch.rand(batch, generator=g)
+            p = torch.stack([r * torch.cos(theta), r * torch.sin(theta), h * torch.rand(batch, generator=g)], dim=1)
+            shell = (self.depth(p) * len(dens)).long().clamp(max=len(dens) - 1)
+            keep = self._inside(p) & (torch.rand(batch, generator=g, dtype=torch.float64) < dens[shell])
+            out.append(p[keep])
+            have += int(keep.sum())
+        p = torch.cat(out)[:n]
+        p[:, 0] += well * cfg.well_spacing_um
+        return p
 
     def _clump(self, seed: int, well: int, rounds: int = 500) -> torch.Tensor:
         cfg, n = self.cfg, len(self.pos)

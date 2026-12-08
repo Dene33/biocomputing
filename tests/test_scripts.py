@@ -2205,6 +2205,43 @@ def test_cluster_screen_picks_the_strongest_setting_that_holds_and_reads_partial
     assert CS.answer(arms, bands, ["clump50", "clump80", "modules"])["answer"] == "passes"
 
 
+def test_structure_screen_builds_the_core_from_table6_and_reads_passes_moves_or_no():
+    SS, LS, TC_ = load("structure_screen"), load("locality_screen"), load("twin_card")
+    assert len(SS.CORE) == 8 and SS.CORE[0] == 1.0 and SS.CORE[1] == 0.6926 and SS.CORE[-1] == 0.1072
+    assert all(abs(h * h - c) < 1e-3 for h, c in zip(SS.HALF, SS.CORE))
+    assert sum(SS.TABLE6["nuclei"]) == 5329 and SS.ARMS["real"]["n_neurons"] == 5300
+    p = SS.params_of(SS.ARMS["real"], {"length_um": 254.96, "w_exc": 2.21})
+    assert p["density_shells"] == list(SS.CORE) and p["dome_um"] == 250.0 and p["length_um"] == 254.96
+
+    def read(ok=True, end=0.4):
+        return {"score": {f: {"value": 1.0, "in": ok} for f in LS.HOLD} | {f: None for f in LS.SHAPE}, "shape_read": 4,
+                "footprint": {"end_pct": end}}
+
+    reads = {a: read() for a in list(SS.ARMS) + list(SS.EXTRA)}
+    assert SS.pick(reads) == ["real", "fewer", "dome", "dome_core"]
+    reads["real"], reads["dome"] = read(end=0.3), read(ok=False)
+    assert SS.pick(reads) == ["real_half", "fewer", "dome_core"]
+    reads["real_half"] = read(end=0.2)
+    assert SS.pick(reads) == ["fewer", "dome_core"]
+
+    quiet, pulse = TC_.must_rows("quiet"), TC_.must_rows("pulse")
+    bands = {f: {"p5": 100.0, "p95": 300.0} for f in quiet + pulse}
+
+    def arm(pulse_v=50.0, quiet_v=200.0, ok=False, end=0.4):
+        sc = {f: {"value": quiet_v, "in": 100.0 <= quiet_v <= 300.0} for f in quiet}
+        sc |= {f: {"value": pulse_v, "in": 100.0 <= pulse_v <= 300.0} for f in pulse}
+        return {"score": sc, "verdict": {"pass": ok}, "footprint": {"end_pct": end}}
+
+    arms = {"control": arm(), "real": arm(pulse_v=90.0, quiet_v=50.0), "fewer": arm(pulse_v=95.0), "dome": arm(ok=True, end=0.25)}
+    r = SS.answer(arms, bands, ["real", "fewer", "dome"])
+    assert r["answer"] == "moves" and r["arm"] == "fewer" and r["moved"] == ["fewer"] and r["edge_like"] == ["dome"]
+    assert r["card_passes"] == ["dome"] and r["passes"] == []
+    arms["dome"]["footprint"]["end_pct"] = 0.31
+    assert SS.answer(arms, bands, ["real", "fewer", "dome"])["answer"] == "passes"
+    arms["dome"]["verdict"]["pass"], arms["fewer"] = False, arm(pulse_v=70.0)
+    assert SS.answer(arms, bands, ["real", "fewer", "dome"])["answer"] == "no"
+
+
 def test_footprint_check_ranks_electrodes_by_ring_and_reads_edge_or_covered():
     FC = load("footprint_check")
     S_ = load("structure_organoid")

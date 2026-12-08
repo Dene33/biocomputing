@@ -645,6 +645,29 @@ def test_clumps_move_only_the_clumped_neurons_and_modules_nest_inside_groups():
     assert fingerprint(_organoid(groups=3, group_link=0.0, modules=2, module_link=1.0)) == fingerprint(plain)
 
 
+def test_dome_and_density_shells_reshape_only_the_positions():
+    plain = _organoid(groups=3, group_link=0.0)
+    assert torch.equal(_organoid(groups=3, group_link=0.0, dome_um=0.0, density_shells=()).pos, plain.pos)
+    dome = _organoid(groups=3, group_link=0.0, dome_um=250.0)
+    assert all(torch.equal(getattr(dome, k), getattr(plain, k)) for k in ("excitatory", "a", "b", "c", "d"))
+    assert torch.equal(dome.pos, _organoid(groups=3, group_link=0.0, dome_um=250.0).pos)
+    rs = (400.0**2 + 250.0**2) / 500.0
+    for w in range(2):
+        p = dome.pos[w * 1200:(w + 1) * 1200] - torch.tensor([w * 10000.0, 0.0, 0.0])
+        assert float(p[:, 2].min()) >= 0 and float(p[:, 2].max()) <= 250.0
+        assert float((p[:, 0] ** 2 + p[:, 1] ** 2 + (p[:, 2] - (250.0 - rs)) ** 2).max()) <= rs * rs + 1e-3
+        assert float(p[:, :2].norm(dim=1).max()) <= 400.001
+    assert abs(float((dome.pos[:, 2] > 150).float().mean()) - 0.182) < 0.03
+    inner = lambda c: float((c.depth(c.pos[:1200]) < 0.5).float().mean())  # noqa: E731
+    core = _organoid(groups=3, group_link=0.0, dome_um=250.0, density_shells=(1.0, 0.1))
+    assert abs(inner(dome) - 0.125) < 0.03 and abs(inner(core) - 0.125 / 0.2125) < 0.05
+    assert len(core.pos) == len(plain.pos) and torch.equal(core.excitatory, plain.excitatory)
+    flat = _organoid(groups=3, group_link=0.0, density_shells=(1.0, 0.1))
+    assert float(flat.pos[:1200, 2].max()) <= 150.0 and abs(inner(flat) - 0.125 / 0.2125) < 0.05
+    edge = torch.tensor([[400.0, 0.0, 0.0], [0.0, 0.0, 250.0], [0.0, 0.0, 0.0], [0.0, 0.0, 125.0]])
+    assert torch.allclose(dome.depth(edge), torch.tensor([1.0, 1.0, 1.0, 0.0], dtype=torch.float64), atol=1e-6)
+
+
 def test_group_gap_keeps_neurons_away_from_the_border_and_changes_nothing_else():
     def nearest_across(c):
         out = []

@@ -1749,6 +1749,56 @@ above:
     - Result: roughly centred. 24 of 49 real organoids have all 8 above 0.1 Hz (fs369 2 of 4, TU Munich 22 of 45, 13 more with 7), so at least half sit within
       about 0.2 mm of centre; silent electrodes are not at the rim (TU Munich: 14% of centre, 11% of middle, 13% of end electrodes never above 0.1 Hz).
     - Caveats: whether tissue over the disc itself is heard is unknown; TU Munich kept only organoids with at least 7 active electrodes; fs369 is 4 organoids.
+  - **The real organoid's structure in the model (written on 8 December before its first seed; the user's "yes" of 8 December to the drafted screen, one organoid per
+    site, roughly centred).** Ledger record `F-structure-screen`; `scripts/structure_screen.py`; results in `outputs/structure_screen/pilot.json` and
+    `outputs/structure_screen/structure.json`.
+    - Question: does the real organoid's structure (about 5,300 cells, a dome on the electrodes, a dense core) bring the model inside the real range, above all the
+      pulse rows, while the quiet rows hold and the end electrodes stay covered?
+    - Evidence: L-organoid-structure and L-organoid-on-array (the tissue touches the electrodes through a ~0.9 mm hole and is a dome above it; one HEPIA minibrain
+      holds 5,329 cells of all types, densest in the centre); F-footprint and F-offset (real end electrodes as active as the rest; organoids roughly centred);
+      F-kick (a smaller kick sets the control off more often, so the direction of the pulse rows is open). Cell count, dome and core were never tried.
+    - New settings, off by default (the network stays bit for bit the same; tested). `dome_um` makes the tissue a spherical cap of that height on the disc's base
+      instead of a flat sheet. `density_shells` gives relative densities in equal steps of depth, from the point at half the tissue's height (0) to the tissue's
+      surface along the same line (1). Positions come from their own random stream, so the neurons' other properties stay the same.
+    - The core: Govindan et al. 2021's Table 6 (one 12–16-week minibrain, nuclei of all types in 3D shells of 33.8 µm) as densities, the first 8 shells (to 270 µm,
+      the protocol paper's mean radius of 275 µm; the last two shells measure where the ball ends): relative 1, 0.69, 0.75, 0.66, 0.51, 0.34, 0.18, 0.11.
+    - Arms on the 1x model (as F-locality), everything else fixed: *real* (5,300 cells, a dome 250 µm high on the same 870 µm base, the core); *fewer* (5,300 cells in
+      today's flat disc); *dome* (the dome alone, density within 8% of today's); *dome_core* (dome and core at 12,519 cells); *real_half* (real with the core's contrast
+      halved, square roots; real's fallback only). The dome's 250 µm is the top of the sister device's 150–250 µm. Borrowed from other organoids: the cell count and
+      the core (HEPIA's minibrain), the dome's height (Stoppini's).
+    - Structure measured on the CPU before any run (seed 0, one organoid): neurons each electrode hears (sum of detection chances) 41 / 44 / 47 at least / median /
+      at most in the control, 8.5 / 12 / 17 real, 12 / 17 / 20 fewer, 44 / 45 / 52 dome, 27 / 33 / 36 dome_core, 12 / 17 / 21 real_half; synapses per neuron 100–102 in
+      every arm; neurons in the inner half of the depth get 1.13–1.16× the inputs of the rest with a core (1.06–1.10 without).
+    - Pilot: seed 0, 30 s warm-up, 10 quiet minutes, the 3 ms rule. An arm goes on if its medians over the 4 organoids keep rate, bursts per minute and both
+      correlations inside the card's bands with the four shape rows read in at least 3 of the 4, and its end electrodes are not edge-like (mean percentile above
+      0.30, F-footprint's edge line). real_half replaces real only if real fails and real_half goes on. The pilot's control must repeat F-locality's quiet spikes
+      bit for bit; the main run then takes F-locality's control.
+    - Main run: every arm that goes on (at most 4; the draft said 3, but the 5,300-cell arms hold 42% of the synapses, so the time should stay about the same), seeds 0–1, the
+      card protocol (fs369's sweep and rested single pulses).
+    - Rule, fixed in code before the run: *passes* if an arm passes the card (at most 1 quiet miss, no pulse miss) with its end electrodes not edge-like; else
+      *moves* if a pulse row moves (its distance outside the band at most half the control's, or inside) while no quiet row flags (inside for the control, outside
+      for the arm); else *no*. Ties go to the arm listed first (real, fewer, dome, dome_core).
+    - Reported beside it: ring percentiles of the electrodes (real ends 53–55th; TU Munich's centre the quietest at 38th), neurons each electrode hears, events by
+      electrodes reached, firing inside bursts, wall time.
+    - Caveats: one HEPIA minibrain for the core, and nuclei of all types (FinalSpark's RNA-seq shows glia, so neurons are fewer); how a ball's density changes when
+      it flattens is unknown; deep nuclei may be undercounted, so the real core may be denser; F-kick leaves open which way fewer cells move the pulse rows.
+    - Smoke test passes (2 min 44 s on the CPU; rescoring repeats both files byte for byte). Expected about 2–3 h on MPS with 3 workers.
+    - Result: *no*. No arm passes and none moves a pulse row; about 55 min on MPS with 3 workers; rescoring repeats both files byte for byte.
+      - Pilot: the control repeats F-locality bit for bit. At today's fitted weights, 5,300 cells nearly stop bursts: 0.25 a minute for real, 0.2 for fewer and
+        0.15 for real_half, against the control's 0.55. That is too few to read the shape rows in any organoid. The group correlation falls out of the band for
+        real (0.35) and real_half (0.36). dome_core holds the quiet rows, but its end electrodes are edge-like (18th percentile, shuffle p 0.0005; real 53rd–55th),
+        so it was dropped. Only the dome goes on.
+      - Main (2 seeds, the full card): the dome scores 6 of 12 with exactly the control's misses. Its burst length is 291 ms, joining 70 ms and in-burst firing
+        128 Hz; small pulses reach all 8 in 0.87, the trend is −0.56 and single pulses 0.34. Distances in band widths barely change: single 2.2 against the
+        control's 2.6, trend 1.7 against 1.9, small 1.23 against 1.21.
+      - Outside the rule, the dome brings the electrode rings closer to real. Its centre sits at the 38th percentile (TU Munich 38th, fs369 47th) and its ends at
+        the 62nd (real 53rd–55th; the flat disc 51st and 38th). Big events move from 3 electrodes to 4: 0.38 and 0.48 a minute, against the control's 0.50 and
+        0.13. One-electrode events stay at 0.85 a minute (real 10–16).
+      - Reading: the weights were fitted to 12,519 neurons, so the real cell count fails here without a refit; whether 5,300 cells fit after one is open (the refit
+        waits for the user). A centred core of HEPIA's contrast does not fit FinalSpark's recordings. The dome is harmless to the card and closer to the real
+        footprint.
+      - The user's call (8 December): keep the fitted 12,519 neurons per organoid, near the widely reported ~10,000. That figure appears in the press and
+        secondary write-ups only; no FinalSpark paper or page gives a count or a measurement.
   - **Refit with the grouped structure, step 4 (written on 3 December before its first seed and revised the same day after the second look, still before any seed; the user's decisions of 3 December: real
     charges, the settings below, the rate judged against fs369's range, a pause after 24 GPU-hours for a review).** `scripts/refit_grouped.py`. Base r059_04's size and wiring (12,519 neurons per organoid,
     radius 435 µm, 101 synapses per neuron, reach 255 µm), plasticity off.
