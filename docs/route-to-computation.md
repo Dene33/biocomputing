@@ -1620,6 +1620,45 @@ above:
     - Added after the first reading, events per minute by electrodes reached (1 / 2 / 3 / 4): fs369 10.1 / 2.0 / 0.80 / 0.25, TU Munich 16.5 / 2.5 / 0.81 / 0.42, the model 0.85 /
       0.06 / 0.50 / 0.13. Real activity is mostly local and falls smoothly with size; the model is all-or-none, its bursts take a group's electrodes at once, and two-electrode
       events (two sites 200 µm apart, so not one cell) are 33–40× rarer. The locality arms change none of it.
+  - **Clusters inside the groups (written on 8 December before its first seed; the user's "commit and run that screen" of 8 December).** Ledger record `F-clusters`;
+    `scripts/cluster_screen.py`; results in `outputs/cluster_screen/pilot.json` and `outputs/cluster_screen/clusters.json`.
+    - Question: does clustering inside each closed group give local and partial events at real rates, a warm-up before bursts and fewer set-offs by small pulses, while the
+      quiet rows hold?
+    - Evidence: real activity is mostly local where the model is all-or-none, and real electrodes warm up before a burst (F-burst-starts); clustered or weakly coupled modular
+      cultures give partial events (L-partial-events); shorter reach changes none of it (F-locality); a 1% link merges whole groups (F-structure-2). Clumps and sub-modules were
+      never tried.
+    - New settings, off by default (the network stays bit for bit the same; tested). `clump_share`, `clumps` and `clump_um` move a share of each organoid's neurons into
+      Gaussian clumps (σ across, depth unchanged) at random centres. Synapse counts are normalised over all neurons as before, so clumped neurons get more inputs.
+      `modules` and `module_link` split each group into sub-groups and weaken the connections between sub-groups of one group.
+    - Structure measured on the CPU before any run (seed 0, one organoid, the candidates below). Clumped neurons get 1.2–1.8× the inputs of the rest and 11–31% of their
+      input from their own clump. The electrodes hear 4–18 neurons at least, 7–33 the median, 110–227 at most (control 33 / 37 / 40). Module links 0.001 / 0.003 / 0.01 give 0.06 /
+      0.18 / 0.59% of a neuron's input from the other sub-group. Synapses per neuron 101.6–105.4 with clumps, 98.3 with modules (control 99.6).
+    - Arms on the 1x model (as F-locality). Three families, strongest first: clumps holding 50% of the neurons (8 of 25 µm, 8 of 50 µm, 16 of 25 µm); the same holding 80%;
+      2 sub-groups per group (link 0.001, 0.003, 0.01).
+    - Pilot: seed 0, 30 s warm-up, 10 quiet minutes, the 3 ms rule. Per family, the strongest setting whose medians over the 4 organoids keep rate, bursts per minute and both
+      correlations inside, with the four shape rows read in at least 3 of the 4; a family with none is dropped. The correlations and the shape rows were added to the
+      proposal before any run, because the bursts-per-minute band starts at 0. The pilot's control must repeat F-locality's quiet spikes bit for bit; the main run then takes
+      F-locality's control for both seeds instead of rerunning it.
+    - Main: the picked settings, seeds 0 and 1, the card's protocol (as F-locality), raw spikes kept, the 3 ms rule.
+    - Reading, fixed in code: the card's verdict. Else *partial*: two-electrode events at least 1.0 a minute and one-electrode events at least 5 a minute, pooled over the arm's 8
+      organoids as F-burst-starts read real (real 2.0–2.5 and 10–16; control 0.06 and 0.85), while rate, bursts per minute and both correlations stay inside. Else *moves*, and
+      flags, as F-locality. Ties go to the family listed first. Reported: warm-up before a burst, events by electrodes reached, small pulses, neurons each electrode hears.
+    - Expected: clumped neurons are hubs and may start bursts more easily (Okujeni et al. 2017), so small pulses may get worse; sub-groups near disconnection may give partial
+      events (Yamamoto et al. 2018) but may split the correlations. An electrode over a clump hears more neurons and so counts more one-electrode events by chance; the
+      two-electrode count is the cleaner test.
+    - Pilot (8 December, 0.7 hours): sub-group links 0.001 and 0.003 nearly stop bursts (0.1 and 0.15 a minute, no shape row read), so link 0.01 was taken; every clump setting
+      held, so the strongest (8 of 25 µm) was taken at 50% and at 80%. The pilot's control repeated F-locality's quiet spikes bit for bit.
+    - Result (8 December; 6 runs, 2.3 hours on MPS; pilot and result repeated exactly by `--score-only`). By the fixed rule the answer is *moves*: no arm passes the card and none
+      gives partial events. The model stays all-or-none. Events per minute on 1 / 2 / 3 / 4 electrodes: clumps 50% 1.05 / 0.20 / 0.38 / 0.75, clumps 80% 1.63 / 0.60 / 0.44 / 0.46,
+      sub-groups 0.74 / 0.13 / 0.36 / 0.33 (control 0.85 / 0.06 / 0.50 / 0.13; real 10.1–16.5 / 2.0–2.5 / 0.80–0.81 / 0.25–0.42). Rate, bursts per minute and both
+      correlations hold in every arm.
+    - Sub-groups (2 per group, link 0.01) bring joining to 115 ms and burst length to 403 ms, both just inside (real 109–442 and 396–2,355; 5 and 4 of 8 organoids), with
+      build-up 25 ms. Its quiet must rows pass the user's rule with one miss, firing inside a burst (135 Hz; real 34–97): the first arm measured like real to do so, 8 of 12.
+      Its pulse rows stay out as the control's: small 86%, trend −0.15, single 45%.
+    - Clumps make small pulses less likely to set the organoid off, not more: 86% to 63% (50%) and 56% (80%), single pulses 39% to 25% and 19%, trend −0.60 to −0.14 and −0.10. All
+      stay outside (real 2–40%, at most 11%, 0.005–0.33). Clumps of 80% give the real warm-up (leader 3.33×, others 2.06×, locality 1.62; real 3.33–5.36×, 2.34–2.74×,
+      1.42–1.95), but through a fixed starter: the top electrode leads 63% of bursts (real 27–40%, control 31%). Firing inside a burst rises to 209 Hz, and build-up falls to 16 ms
+      (flagged). Clumps of 50% and sub-groups give no warm-up (locality 1.03 and 0.68). Over a clump an electrode hears 5.5–329 neurons (median 11–27; control 34–55).
   - **Refit with the grouped structure, step 4 (written on 3 December before its first seed and revised the same day after the second look, still before any seed; the user's decisions of 3 December: real
     charges, the settings below, the rate judged against fs369's range, a pause after 24 GPU-hours for a review).** `scripts/refit_grouped.py`. Base r059_04's size and wiring (12,519 neurons per organoid,
     radius 435 µm, 101 synapses per neuron, reach 255 µm), plasticity off.

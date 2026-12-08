@@ -1533,6 +1533,55 @@ EXPERIMENTS = (
                         "1.14x at the leader; top leads 40%"),
          "model control": A("leader 1.52x, others 1.22x, locality 1.25; small events 1.0 a minute, 1.2 per burst")},
         ("L-partial-events", "F-burst-spread", "F-group-follow", "L-mechanism-checks", "F-locality")),
+    Exp("F-clusters", "2026-12-08", "F",
+        "Does clustering inside each closed group give local and partial events at real rates, a warm-up before bursts and fewer "
+        "set-offs by small pulses, while the quiet rows hold?", "mixed",
+        "by the rule fixed before the run the answer is 'moves': no arm passes the card and none gives partial events; the "
+        "model stays all-or-none: events per minute on 1 / 2 / 3 / 4 electrodes 1.05 / 0.20 / 0.38 / 0.75 (clumps 50%), "
+        "1.63 / 0.60 / 0.44 / 0.46 (clumps 80%), 0.74 / 0.13 / 0.36 / 0.33 (sub-groups) against the control's 0.85 / 0.06 / "
+        "0.50 / 0.13 and real 10.1-16.5 / 2.0-2.5 / 0.80-0.81 / 0.25-0.42 (rule: two-electrode >= 1, one-electrode >= 5); 2 "
+        "sub-groups per group at link 0.01 bring joining to 115 ms and burst length to 403 ms, both just inside (real 109-442 "
+        "and 396-2,355; 5 and 4 of 8 organoids), build-up 25 ms, so its quiet must rows pass the user's rule with one miss "
+        "(in-burst firing 135 Hz; real 34-97), the first arm measured like real to do so, 8 of 12; its pulse rows stay out "
+        "(small 86%, trend -0.15, single 45%); clumps lower small-pulse set-offs (86% to 63% and 56%; real 2-40%), single "
+        "pulses (39% to 25% and 19%; real at most 11%) and raise the trend (-0.60 to -0.14 and -0.10; real 0.005-0.33), all "
+        "still outside, so the feared rise in small set-offs did not come; clumps of 80% give the real warm-up (leader 3.33x, "
+        "others 2.06x, locality 1.62; real 3.33-5.36x, 2.34-2.74x, 1.42-1.95) but through a fixed starter (the top electrode "
+        "leads 63% of bursts; real 27-40%; control 31%) and with firing inside a burst up to 209 Hz and build-up 16 ms "
+        "(flagged); clumps of 50% and sub-groups give no warm-up (locality 1.03, 0.68); small events 0.95-2.4 a minute (real "
+        "8.4-10.5); rate, bursts per minute and both correlations hold in every arm (0.76-1.28 Hz, 0.6-0.95 a minute); over "
+        "a clump an electrode hears 5.5-329 neurons (median 11-27; control 34-55), so one-electrode counts there are partly "
+        "coverage; pilot: sub-group links 0.001 and 0.003 nearly stop bursts (0.1 and 0.15 a minute, no shape row read) and "
+        "the strongest clumps held, so the strongest was taken in every family",
+        "", ("outputs/cluster_screen/pilot.json", "outputs/cluster_screen/clusters.json"),
+        "the 1x model (as F-locality: r059_04, 3 closed groups at link 0, axon pulse 12 um, synapse recovery 0.3 s), "
+        "plasticity off, synapse counts normalised as before (clumped neurons get 1.2-1.8x the inputs); new settings off by "
+        "default, the network bit for bit the same when off; pilot (seed 0, 30 s warm-up, 10 quiet minutes, the 3 ms rule): "
+        "per family the strongest setting whose organoid medians keep rate, bursts per minute and both correlations inside "
+        "with all four shape rows read in at least 3 of 4 organoids; the pilot's control repeated F-locality's quiet spikes "
+        "bit for bit, so the main run takes F-locality's control; main: seeds 0-1, 8 organoids per arm, the card's protocol "
+        "(as F-locality), raw spikes kept, the 3 ms rule; rule fixed in code before the run: card pass, else partial "
+        "(two-electrode events >= 1.0 and one-electrode >= 5 a minute pooled over 8 organoids, as F-burst-starts read real, "
+        "with rate, bursts per minute and both correlations inside), else a must row at most half the control's distance "
+        "outside its band, flags for rows leaving the band, ties to the family listed first; values are organoid medians "
+        "(joining; burst length; in-burst firing; build-up; pulses small / big / trend / single; card); 3 workers on MPS, "
+        "pilot 0.7 h and main 2.3 h",
+        {"control": A("58; 317; 133; 20 ms; 86% / 29% / -0.60 / 39%; 6 of 12"),
+         "clumps 50%, 8 of 25 um": A("75; 307; 168; 19 ms; 63% / 48% / -0.14 / 25%; 6 of 12; small and trend move",
+                                     clump_share=0.5, clumps=8, clump_um=25),
+         "clumps 80%, 8 of 25 um": A("91; 332; 209; 16 ms (out); 56% / 46% / -0.10 / 19%; 5 of 12; joining, small, trend "
+                                     "and single move", clump_share=0.8, clumps=8, clump_um=25),
+         "2 sub-groups, link 0.01": A("115 (in); 403 (in); 135; 25 ms; 86% / 69% / -0.15 / 45%; 8 of 12, quiet rows pass; "
+                                      "burst length, joining and trend move", modules=2, module_link=0.01),
+         "pilot clumps 50%, 8 of 50 um": A("pilot: held; joining 101, burst 410 ms", clump_share=0.5, clumps=8, clump_um=50),
+         "pilot clumps 50%, 16 of 25 um": A("pilot: held; joining 52, burst 324 ms", clump_share=0.5, clumps=16, clump_um=25),
+         "pilot clumps 80%, 8 of 50 um": A("pilot: held; build-up 15 ms", clump_share=0.8, clumps=8, clump_um=50),
+         "pilot clumps 80%, 16 of 25 um": A("pilot: held; 1.45 bursts a minute", clump_share=0.8, clumps=16, clump_um=25),
+         "pilot 2 sub-groups, link 0.001": A("pilot: 0.1 bursts a minute, no shape row read; dropped", modules=2,
+                                             module_link=0.001),
+         "pilot 2 sub-groups, link 0.003": A("pilot: 0.15 bursts a minute, no shape row read; dropped", modules=2,
+                                             module_link=0.003)},
+        ("F-burst-starts", "L-partial-events", "F-locality", "F-structure-2")),
 )
 
 FINDINGS = (
@@ -1653,7 +1702,8 @@ FINDINGS = (
             "decaying in 0.5 s and facilitation of 5-10 s, 85-96% (normal 61%; F-combo-silence)",
             ("F-pretest-2", "F-desk-check", "F-cap-search", "L-method-review", "L-mechanism-checks", "F-ignite", "F-ignite-timing",
              "F-direct-share", "F-group-screen", "F-slow-screen", "F-readiness", "F-episode-screen", "F-combo-silence")),
-    Finding("fast-bursts", ("tau_exc_ms", "nmda_ratio", "tau_nmda_ms", "conduction_um_per_ms", "length_um", "length_inh_um", "data"), "open",
+    Finding("fast-bursts", ("tau_exc_ms", "nmda_ratio", "tau_nmda_ms", "conduction_um_per_ms", "length_um", "length_inh_um", "modules",
+                         "module_link", "data"), "open",
             "the model's group ignites in one fast step and stops: its spontaneous bursts rise from 10% of the peak to the peak in "
             "10-20 ms, real organoids' in 65-80 ms (per organoid 10-335 ms, fs369 and TU Munich), real activity climbs for ~300 ms "
             "before and holds 0.3-0.5 of the peak for 300 ms after; after a pulse real replies with a late burst hold a plateau to 1 s, "
@@ -1666,8 +1716,10 @@ FINDINGS = (
             "point: their first spikes are spread over the whole group (0.91-0.97 of its radius), where the real leading "
             "electrode changes from burst to burst (F-group-follow); shorter connections inside the closed groups (100 and 60 um, "
             "or 100 um with inhibition at 255 um) do not slow the joining (53-72 ms against the control's 58) nor lengthen bursts "
-            "(F-locality)",
-            ("F-burst-rise", "F-pretest-1", "F-group-screen", "F-burst-spread", "F-slow-screen", "F-group-follow", "F-locality")),
+            "(F-locality); splitting each group into 2 sub-groups joined at 0.01 does, just into the real range (joining 115 ms, "
+            "length 403 ms; real 109-442 and 396-2,355), with firing inside a burst unchanged (135 Hz; real 34-97) (F-clusters)",
+            ("F-burst-rise", "F-pretest-1", "F-group-screen", "F-burst-spread", "F-slow-screen", "F-group-follow", "F-locality",
+             "F-clusters")),
     Finding("burst-episodes", ("data", "stf_tau_ms", "stp_tau_rec_ms", "tau_adapt_ms", "adapt_inc", "slow_adapt_pool"), "open",
             "real organoids burst in episodes and are easier to set off right after a burst: spontaneous gaps median 8.5-8.7 s with "
             "a quarter under 4.5 s (CV 2.2-2.4), a pulse within 10 s of a burst sets the group off 1.1x as often as expected and "
@@ -1726,16 +1778,22 @@ FINDINGS = (
             "later; the user's rule (12 must rows, 5-95% of both datasets, one quiet miss, no pulse miss, organoid to organoid) "
             "passes 29 of 37 real recordings and fails the 1x model; a row is scored only when the source was measured as the "
             "real one was: the model's electrode spikes pass FinalSpark's 3 ms rule first, and runs that kept no raw spikes "
-            "(the stored arms, F-ignite) or the one-group screens are shown, never scored (F-card-method)",
-            ("F-card", "F-card-method", "F-locality")),
-    Finding("partial-events", ("data", "groups", "group_link"), "open",
+            "(the stored arms, F-ignite) or the one-group screens are shown, never scored (F-card-method); the first arm "
+            "whose quiet must rows pass (one miss, in-burst firing) is 2 sub-groups per group at link 0.01, 8 of 12, joining "
+            "and burst length just inside; its pulse rows fail as the control's (F-clusters)",
+            ("F-card", "F-card-method", "F-locality", "F-clusters")),
+    Finding("partial-events", ("data", "groups", "group_link", "clump_share", "clumps", "clump_um", "modules", "module_link"), "open",
             "real organoids have many events that stay local (10-16 a minute on one electrode, 2.0-2.5 on two) and fewer that "
             "spread, falling smoothly with size, and every electrode that joins a burst is already raised 2.3-2.7x 100-400 ms "
             "before the first onset; the model is all-or-none (0.85 and 0.06 a minute; a burst takes its group's electrodes "
             "at once) and barely warms up (1.2x); shorter reach changes none of it; there are no fixed leaders at the "
             "electrodes; in cultures, uniform networks are the least varied while clustered or weakly coupled modular ones "
-            "give local and partial events (Okujeni et al. 2017, Yamamoto et al. 2018); untested in the model",
-            ("F-burst-starts", "L-partial-events", "F-locality")),
+            "give local and partial events (Okujeni et al. 2017, Yamamoto et al. 2018); in the model neither gives them: clumps "
+            "holding 50% or 80% of the neurons (8 of 25 um) and 2 sub-groups per group (link 0.01; at 0.001-0.003 bursts "
+            "nearly stop) give 0.74-1.6 one-electrode and 0.13-0.60 two-electrode events a minute; 80% clumps give the real "
+            "warm-up (leader 3.3x, others 2.1x) but through a fixed starter (the top electrode leads 63%; real 27-40%) "
+            "(F-clusters)",
+            ("F-burst-starts", "L-partial-events", "F-locality", "F-clusters")),
     Finding("f4-waits", ("fit_setting",), "open",
             "F4 (plasticity brakes on the fitted organoids, judged against le Feber's numbers) never ran: 0 eligible organoids on the fitted "
             "models; the structure work aimed at that; track F paused 3 Dec, the refit (step 4) and F4 wait for the user",

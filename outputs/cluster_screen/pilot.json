@@ -1,0 +1,858 @@
+{
+ "question": "Which clustering setting per family is the strongest that keeps the quiet rows inside?",
+ "rule": "seed 0, 30 s warm-up and 10 quiet minutes, the 3 ms rule; per family the strongest setting in the listed order (own-clump input, or the weakest link) whose medians over the 4 organoids keep rate, bursts per minute and both correlations inside the card's bands, with all four shape rows read in at least 3 of the 4 organoids; a family with none is dropped; the control must repeat F-locality's quiet spikes bit for bit, so the main run takes F-locality's control",
+ "partial": {
+  "two_per_min": 1.0,
+  "one_per_min": 5.0,
+  "shape_read": 3
+ },
+ "families": {
+  "clump50": [
+   {
+    "clump_share": 0.5,
+    "clumps": 8,
+    "clump_um": 25.0
+   },
+   {
+    "clump_share": 0.5,
+    "clumps": 8,
+    "clump_um": 50.0
+   },
+   {
+    "clump_share": 0.5,
+    "clumps": 16,
+    "clump_um": 25.0
+   }
+  ],
+  "clump80": [
+   {
+    "clump_share": 0.8,
+    "clumps": 8,
+    "clump_um": 25.0
+   },
+   {
+    "clump_share": 0.8,
+    "clumps": 8,
+    "clump_um": 50.0
+   },
+   {
+    "clump_share": 0.8,
+    "clumps": 16,
+    "clump_um": 25.0
+   }
+  ],
+  "modules": [
+   {
+    "modules": 2,
+    "module_link": 0.001
+   },
+   {
+    "modules": 2,
+    "module_link": 0.003
+   },
+   {
+    "modules": 2,
+    "module_link": 0.01
+   }
+  ]
+ },
+ "reads": {
+  "control": {
+   "score": {
+    "rate_hz": {
+     "value": 1.114,
+     "n": 4,
+     "in": true,
+     "inside": 4
+    },
+    "bursts_min": {
+     "value": 0.55,
+     "n": 4,
+     "in": true,
+     "inside": 4
+    },
+    "within": {
+     "value": 0.565,
+     "n": 4,
+     "in": true,
+     "inside": 4
+    },
+    "between": {
+     "value": 0.019,
+     "n": 4,
+     "in": true,
+     "inside": 4
+    },
+    "burst_ms": {
+     "value": 271.6,
+     "n": 4,
+     "in": false,
+     "inside": 0
+    },
+    "rise_ms": {
+     "value": 20.0,
+     "n": 3,
+     "in": true,
+     "inside": 3
+    },
+    "join_ms": {
+     "value": 74.0,
+     "n": 3,
+     "in": false,
+     "inside": 0
+    },
+    "burst_hz": {
+     "value": 129.0,
+     "n": 4,
+     "in": false,
+     "inside": 0
+    }
+   },
+   "shape_read": 3,
+   "events": {
+    "recordings": 4,
+    "bursts": 20,
+    "clean_bursts": 19,
+    "lead_x_baseline": 1.333,
+    "other_x_baseline": 1.111,
+    "locality": 1.2,
+    "small_per_burst": 0.667,
+    "small_per_min": 0.45,
+    "gather": 2.461,
+    "top_leads": 0.333,
+    "per_min_by_electrodes": [
+     0.525,
+     0.075,
+     0.4,
+     0.075,
+     0.025,
+     0.0,
+     0.0,
+     0.0
+    ]
+   },
+   "heard": {
+    "min": 34.400001525878906,
+    "median": 44.64999961853027,
+    "max": 55.20000076293945
+   },
+   "wall_s": 756.0
+  },
+  "clump50_0": {
+   "score": {
+    "rate_hz": {
+     "value": 0.908,
+     "n": 4,
+     "in": true,
+     "inside": 4
+    },
+    "bursts_min": {
+     "value": 0.85,
+     "n": 4,
+     "in": true,
+     "inside": 4
+    },
+    "within": {
+     "value": 0.561,
+     "n": 4,
+     "in": true,
+     "inside": 4
+    },
+    "between": {
+     "value": 0.023,
+     "n": 4,
+     "in": true,
+     "inside": 4
+    },
+    "burst_ms": {
+     "value": 310.2,
+     "n": 4,
+     "in": false,
+     "inside": 1
+    },
+    "rise_ms": {
+     "value": 17.5,
+     "n": 3,
+     "in": true,
+     "inside": 2
+    },
+    "join_ms": {
+     "value": 75.0,
+     "n": 3,
+     "in": false,
+     "inside": 0
+    },
+    "burst_hz": {
+     "value": 142.55,
+     "n": 4,
+     "in": false,
+     "inside": 1
+    }
+   },
+   "shape_read": 3,
+   "events": {
+    "recordings": 4,
+    "bursts": 33,
+    "clean_bursts": 31,
+    "lead_x_baseline": 0.645,
+    "other_x_baseline": 0.846,
+    "locality": 0.763,
+    "small_per_burst": 0.5,
+    "small_per_min": 1.2,
+    "gather": 1.365,
+    "top_leads": 0.5,
+    "per_min_by_electrodes": [
+     0.925,
+     0.25,
+     0.3,
+     0.525,
+     0.0,
+     0.0,
+     0.0,
+     0.0
+    ]
+   },
+   "heard": {
+    "min": 15.300000190734863,
+    "median": 27.449999809265137,
+    "max": 190.5
+   },
+   "wall_s": 749.0
+  },
+  "clump50_1": {
+   "score": {
+    "rate_hz": {
+     "value": 1.167,
+     "n": 4,
+     "in": true,
+     "inside": 4
+    },
+    "bursts_min": {
+     "value": 0.9,
+     "n": 4,
+     "in": true,
+     "inside": 4
+    },
+    "within": {
+     "value": 0.752,
+     "n": 4,
+     "in": true,
+     "inside": 4
+    },
+    "between": {
+     "value": 0.014,
+     "n": 4,
+     "in": true,
+     "inside": 4
+    },
+    "burst_ms": {
+     "value": 410.0,
+     "n": 4,
+     "in": true,
+     "inside": 2
+    },
+    "rise_ms": {
+     "value": 20.0,
+     "n": 3,
+     "in": true,
+     "inside": 3
+    },
+    "join_ms": {
+     "value": 101.0,
+     "n": 3,
+     "in": false,
+     "inside": 1
+    },
+    "burst_hz": {
+     "value": 120.35,
+     "n": 4,
+     "in": false,
+     "inside": 2
+    }
+   },
+   "shape_read": 3,
+   "events": {
+    "recordings": 4,
+    "bursts": 34,
+    "clean_bursts": 32,
+    "lead_x_baseline": 0.93,
+    "other_x_baseline": 0.871,
+    "locality": 1.068,
+    "small_per_burst": 1.0,
+    "small_per_min": 1.3,
+    "gather": 0.485,
+    "top_leads": 0.357,
+    "per_min_by_electrodes": [
+     1.125,
+     0.225,
+     0.15,
+     0.575,
+     0.125,
+     0.0,
+     0.0,
+     0.0
+    ]
+   },
+   "heard": {
+    "min": 18.100000381469727,
+    "median": 37.04999923706055,
+    "max": 173.5
+   },
+   "wall_s": 756.1
+  },
+  "clump50_2": {
+   "score": {
+    "rate_hz": {
+     "value": 1.119,
+     "n": 4,
+     "in": true,
+     "inside": 4
+    },
+    "bursts_min": {
+     "value": 0.85,
+     "n": 4,
+     "in": true,
+     "inside": 4
+    },
+    "within": {
+     "value": 0.692,
+     "n": 4,
+     "in": true,
+     "inside": 3
+    },
+    "between": {
+     "value": 0.018,
+     "n": 4,
+     "in": true,
+     "inside": 4
+    },
+    "burst_ms": {
+     "value": 323.85,
+     "n": 4,
+     "in": false,
+     "inside": 1
+    },
+    "rise_ms": {
+     "value": 17.5,
+     "n": 4,
+     "in": true,
+     "inside": 2
+    },
+    "join_ms": {
+     "value": 51.75,
+     "n": 4,
+     "in": false,
+     "inside": 0
+    },
+    "burst_hz": {
+     "value": 163.15,
+     "n": 4,
+     "in": false,
+     "inside": 0
+    }
+   },
+   "shape_read": 4,
+   "events": {
+    "recordings": 4,
+    "bursts": 39,
+    "clean_bursts": 36,
+    "lead_x_baseline": 3.258,
+    "other_x_baseline": 1.333,
+    "locality": 2.443,
+    "small_per_burst": 1.857,
+    "small_per_min": 1.1,
+    "gather": 0.142,
+    "top_leads": 0.535,
+    "per_min_by_electrodes": [
+     1.4,
+     0.15,
+     0.8,
+     0.175,
+     0.0,
+     0.0,
+     0.0,
+     0.0
+    ]
+   },
+   "heard": {
+    "min": 20.799999237060547,
+    "median": 31.149999618530273,
+    "max": 146.5
+   },
+   "wall_s": 780.3
+  },
+  "clump80_0": {
+   "score": {
+    "rate_hz": {
+     "value": 0.753,
+     "n": 4,
+     "in": true,
+     "inside": 4
+    },
+    "bursts_min": {
+     "value": 0.7,
+     "n": 4,
+     "in": true,
+     "inside": 4
+    },
+    "within": {
+     "value": 0.582,
+     "n": 4,
+     "in": true,
+     "inside": 4
+    },
+    "between": {
+     "value": 0.01,
+     "n": 4,
+     "in": true,
+     "inside": 4
+    },
+    "burst_ms": {
+     "value": 359.15,
+     "n": 4,
+     "in": false,
+     "inside": 1
+    },
+    "rise_ms": {
+     "value": 17.5,
+     "n": 3,
+     "in": true,
+     "inside": 2
+    },
+    "join_ms": {
+     "value": 98.0,
+     "n": 3,
+     "in": false,
+     "inside": 0
+    },
+    "burst_hz": {
+     "value": 208.9,
+     "n": 4,
+     "in": false,
+     "inside": 1
+    }
+   },
+   "shape_read": 3,
+   "events": {
+    "recordings": 4,
+    "bursts": 30,
+    "clean_bursts": 28,
+    "lead_x_baseline": 7.619,
+    "other_x_baseline": 3.463,
+    "locality": 2.2,
+    "small_per_burst": 0.615,
+    "small_per_min": 1.65,
+    "gather": 1.4,
+    "top_leads": 0.692,
+    "per_min_by_electrodes": [
+     0.9,
+     0.925,
+     0.45,
+     0.3,
+     0.0,
+     0.0,
+     0.0,
+     0.0
+    ]
+   },
+   "heard": {
+    "min": 5.599999904632568,
+    "median": 12.650000095367432,
+    "max": 278.79998779296875
+   },
+   "wall_s": 787.8
+  },
+  "clump80_1": {
+   "score": {
+    "rate_hz": {
+     "value": 0.978,
+     "n": 4,
+     "in": true,
+     "inside": 4
+    },
+    "bursts_min": {
+     "value": 1.1,
+     "n": 4,
+     "in": true,
+     "inside": 4
+    },
+    "within": {
+     "value": 0.738,
+     "n": 4,
+     "in": true,
+     "inside": 4
+    },
+    "between": {
+     "value": 0.005,
+     "n": 4,
+     "in": true,
+     "inside": 4
+    },
+    "burst_ms": {
+     "value": 331.25,
+     "n": 4,
+     "in": false,
+     "inside": 1
+    },
+    "rise_ms": {
+     "value": 15.0,
+     "n": 3,
+     "in": false,
+     "inside": 1
+    },
+    "join_ms": {
+     "value": 69.0,
+     "n": 3,
+     "in": false,
+     "inside": 0
+    },
+    "burst_hz": {
+     "value": 195.75,
+     "n": 4,
+     "in": false,
+     "inside": 0
+    }
+   },
+   "shape_read": 3,
+   "events": {
+    "recordings": 4,
+    "bursts": 43,
+    "clean_bursts": 36,
+    "lead_x_baseline": 7.677,
+    "other_x_baseline": 2.848,
+    "locality": 2.696,
+    "small_per_burst": 0.769,
+    "small_per_min": 1.25,
+    "gather": 1.363,
+    "top_leads": 0.526,
+    "per_min_by_electrodes": [
+     0.875,
+     0.425,
+     0.85,
+     0.225,
+     0.0,
+     0.0,
+     0.0,
+     0.0
+    ]
+   },
+   "heard": {
+    "min": 5.599999904632568,
+    "median": 35.05000114440918,
+    "max": 235.10000610351562
+   },
+   "wall_s": 789.9
+  },
+  "clump80_2": {
+   "score": {
+    "rate_hz": {
+     "value": 0.945,
+     "n": 4,
+     "in": true,
+     "inside": 4
+    },
+    "bursts_min": {
+     "value": 1.45,
+     "n": 4,
+     "in": true,
+     "inside": 4
+    },
+    "within": {
+     "value": 0.644,
+     "n": 4,
+     "in": true,
+     "inside": 3
+    },
+    "between": {
+     "value": 0.011,
+     "n": 4,
+     "in": true,
+     "inside": 4
+    },
+    "burst_ms": {
+     "value": 343.75,
+     "n": 4,
+     "in": false,
+     "inside": 1
+    },
+    "rise_ms": {
+     "value": 20.0,
+     "n": 4,
+     "in": true,
+     "inside": 3
+    },
+    "join_ms": {
+     "value": 57.375,
+     "n": 4,
+     "in": false,
+     "inside": 1
+    },
+    "burst_hz": {
+     "value": 132.2,
+     "n": 4,
+     "in": false,
+     "inside": 2
+    }
+   },
+   "shape_read": 4,
+   "events": {
+    "recordings": 4,
+    "bursts": 53,
+    "clean_bursts": 46,
+    "lead_x_baseline": 2.09,
+    "other_x_baseline": 1.137,
+    "locality": 1.839,
+    "small_per_burst": 1.556,
+    "small_per_min": 1.85,
+    "gather": 0.819,
+    "top_leads": 0.477,
+    "per_min_by_electrodes": [
+     2.0,
+     0.15,
+     0.975,
+     0.35,
+     0.0,
+     0.0,
+     0.0,
+     0.0
+    ]
+   },
+   "heard": {
+    "min": 5.599999904632568,
+    "median": 21.5,
+    "max": 200.6999969482422
+   },
+   "wall_s": 772.3
+  },
+  "modules_0": {
+   "score": {
+    "rate_hz": {
+     "value": 1.014,
+     "n": 4,
+     "in": true,
+     "inside": 4
+    },
+    "bursts_min": {
+     "value": 0.1,
+     "n": 4,
+     "in": true,
+     "inside": 4
+    },
+    "within": {
+     "value": 0.476,
+     "n": 4,
+     "in": true,
+     "inside": 4
+    },
+    "between": {
+     "value": 0.018,
+     "n": 4,
+     "in": true,
+     "inside": 4
+    },
+    "burst_ms": {
+     "value": 228.5,
+     "n": 3,
+     "in": false,
+     "inside": 1
+    },
+    "rise_ms": null,
+    "join_ms": null,
+    "burst_hz": {
+     "value": 169.6,
+     "n": 3,
+     "in": false,
+     "inside": 0
+    }
+   },
+   "shape_read": 0,
+   "events": {
+    "recordings": 4,
+    "bursts": 4,
+    "clean_bursts": 4,
+    "lead_x_baseline": 0.833,
+    "other_x_baseline": 1.111,
+    "locality": 0.75,
+    "small_per_burst": null,
+    "small_per_min": 1.15,
+    "gather": null,
+    "top_leads": null,
+    "per_min_by_electrodes": [
+     0.825,
+     0.4,
+     0.075,
+     0.025,
+     0.0,
+     0.0,
+     0.0,
+     0.0
+    ]
+   },
+   "heard": {
+    "min": 34.400001525878906,
+    "median": 44.64999961853027,
+    "max": 55.20000076293945
+   },
+   "wall_s": 760.0
+  },
+  "modules_1": {
+   "score": {
+    "rate_hz": {
+     "value": 0.992,
+     "n": 4,
+     "in": true,
+     "inside": 4
+    },
+    "bursts_min": {
+     "value": 0.15,
+     "n": 4,
+     "in": true,
+     "inside": 4
+    },
+    "within": {
+     "value": 0.478,
+     "n": 3,
+     "in": true,
+     "inside": 3
+    },
+    "between": {
+     "value": 0.03,
+     "n": 4,
+     "in": true,
+     "inside": 4
+    },
+    "burst_ms": {
+     "value": 404.0,
+     "n": 4,
+     "in": true,
+     "inside": 2
+    },
+    "rise_ms": null,
+    "join_ms": null,
+    "burst_hz": {
+     "value": 122.25,
+     "n": 4,
+     "in": false,
+     "inside": 0
+    }
+   },
+   "shape_read": 0,
+   "events": {
+    "recordings": 4,
+    "bursts": 6,
+    "clean_bursts": 6,
+    "lead_x_baseline": 2.222,
+    "other_x_baseline": 9.333,
+    "locality": 0.238,
+    "small_per_burst": null,
+    "small_per_min": 1.15,
+    "gather": null,
+    "top_leads": null,
+    "per_min_by_electrodes": [
+     0.85,
+     0.35,
+     0.075,
+     0.075,
+     0.0,
+     0.0,
+     0.0,
+     0.0
+    ]
+   },
+   "heard": {
+    "min": 34.400001525878906,
+    "median": 44.64999961853027,
+    "max": 55.20000076293945
+   },
+   "wall_s": 752.6
+  },
+  "modules_2": {
+   "score": {
+    "rate_hz": {
+     "value": 1.163,
+     "n": 4,
+     "in": true,
+     "inside": 4
+    },
+    "bursts_min": {
+     "value": 0.6,
+     "n": 4,
+     "in": true,
+     "inside": 4
+    },
+    "within": {
+     "value": 0.567,
+     "n": 4,
+     "in": true,
+     "inside": 4
+    },
+    "between": {
+     "value": 0.026,
+     "n": 4,
+     "in": true,
+     "inside": 4
+    },
+    "burst_ms": {
+     "value": 454.65,
+     "n": 4,
+     "in": true,
+     "inside": 3
+    },
+    "rise_ms": {
+     "value": 22.5,
+     "n": 4,
+     "in": true,
+     "inside": 4
+    },
+    "join_ms": {
+     "value": 121.25,
+     "n": 4,
+     "in": true,
+     "inside": 3
+    },
+    "burst_hz": {
+     "value": 120.9,
+     "n": 4,
+     "in": false,
+     "inside": 0
+    }
+   },
+   "shape_read": 4,
+   "events": {
+    "recordings": 4,
+    "bursts": 25,
+    "clean_bursts": 24,
+    "lead_x_baseline": 0.617,
+    "other_x_baseline": 1.065,
+    "locality": 0.58,
+    "small_per_burst": 1.417,
+    "small_per_min": 0.85,
+    "gather": 0.965,
+    "top_leads": 0.438,
+    "per_min_by_electrodes": [
+     0.675,
+     0.15,
+     0.325,
+     0.3,
+     0.0,
+     0.0,
+     0.0,
+     0.0
+    ]
+   },
+   "heard": {
+    "min": 34.400001525878906,
+    "median": 44.64999961853027,
+    "max": 55.20000076293945
+   },
+   "wall_s": 303.4
+  }
+ },
+ "control_repeats_locality": true,
+ "picks": {
+  "clump50": 0,
+  "clump80": 0,
+  "modules": 2
+ },
+ "smoke_fallback": null
+}

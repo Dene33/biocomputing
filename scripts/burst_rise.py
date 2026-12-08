@@ -353,9 +353,10 @@ def job_run(job, on_step=None, after=None) -> dict:
     g.check(dev.pulses_dropped == dropped, f"{dev.pulses_dropped - dropped} pulses dropped")
     p = out / "jobs" / f"{stem}.npz"
     p.parent.mkdir(parents=True, exist_ok=True)
-    np.savez_compressed(p.with_suffix(".tmp.npz"), quiet_t_ms=t * 1000.0, quiet_ch=ch, quiet_per_ms=quiet_per,
-                        sweep_t_ms=np.concatenate(et), sweep_ch=np.concatenate(ec).astype(int), sweep_per_ms=np.concatenate(ep),
-                        sweep_start_ms=st[0], stim_ms=np.array(st), charges=np.array(sweep), n_exc=int(M.sum(0)[0].item()))
+    swept = dict(sweep_t_ms=np.concatenate(et), sweep_ch=np.concatenate(ec).astype(int), sweep_per_ms=np.concatenate(ep),
+                 sweep_start_ms=st[0], stim_ms=np.array(st), charges=np.array(sweep)) if st else {}
+    np.savez_compressed(p.with_suffix(".tmp.npz"), quiet_t_ms=t * 1000.0, quiet_ch=ch, quiet_per_ms=quiet_per, **swept,
+                        n_exc=int(M.sum(0)[0].item()))
     p.with_suffix(".tmp.npz").replace(p)
     row["wall_s"] = round(time.time() - t_wall, 1)
     p.with_suffix(".json").write_text(json.dumps(row))

@@ -2176,6 +2176,35 @@ def test_card_scores_a_kept_run_and_the_locality_screen_reads_it(tmp_path):
     assert LS.answer(arms, bands)["answer"] == "passes" and LS.answer(arms, bands)["arm"] == "reach100_inh_base"
 
 
+def test_cluster_screen_picks_the_strongest_setting_that_holds_and_reads_partial_events():
+    CS, LS = load("cluster_screen"), load("locality_screen")
+    assert CS.params_of({"modules": 2, "module_link": 0.003}, {"length_um": 254.96, "w_exc": 2.21})["module_link"] == 0.003
+
+    def read(ok=True, shape=3):
+        return {"score": {f: {"value": 1.0, "in": ok} for f in LS.HOLD} | {f: None for f in LS.SHAPE}, "shape_read": shape}
+
+    assert CS.holds(read()) and not CS.holds(read(shape=2)) and not CS.holds(read(ok=False))
+    reads = {f"{fam}_{i}": read() for fam, cs in CS.FAMILIES.items() for i in range(len(cs))}
+    reads["clump50_0"], reads["clump80_0"], reads["clump80_1"] = read(ok=False), read(shape=1), read(shape=0)
+    reads.update({f"modules_{i}": read(ok=False) for i in range(3)})
+    assert CS.pick(reads) == {"clump50": 1, "clump80": 2, "modules": None}
+
+    def arm(by_el, hold=True, ok=False):
+        sc = {f: {"value": 200.0, "in": hold} for f in LS.HOLD} | {f: {"value": 50.0, "in": False} for f in LS.SHAPE}
+        return {"score": sc, "verdict": {"pass": ok}, "events": {"per_min_by_electrodes": by_el + [0.0] * 4}}
+
+    bands = {f: {"p5": 100.0, "p95": 300.0} for f in LS.SHAPE + LS.HOLD}
+    arms = {"control": arm([0.85, 0.06, 0.5, 0.13]), "clump50": arm([6.0, 0.9, 0.5, 0.1]), "clump80": arm([5.0, 1.0, 0.4, 0.1]),
+            "modules": arm([16.0, 2.5, 0.8, 0.4], hold=False)}
+    r = CS.answer(arms, bands, ["clump50", "clump80", "modules"])
+    assert r["answer"] == "partial" and r["arm"] == "clump80" and r["partial"] == ["clump80"]
+    assert r["flags"]["modules"] == list(LS.HOLD) and r["flags"]["clump80"] == []
+    arms["clump80"] = arm([4.9, 3.0, 0.4, 0.1])
+    assert CS.answer(arms, bands, ["clump50", "clump80", "modules"])["answer"] == "no"
+    arms["modules"]["verdict"]["pass"] = True
+    assert CS.answer(arms, bands, ["clump50", "clump80", "modules"])["answer"] == "passes"
+
+
 def test_burst_episodes_local_variation_drift_surrogate_and_size_against_gaps():
     RD = load("burst_readiness")
     assert RD.lv_terms(np.arange(5) * 10.0).tolist() == [0.0, 0.0, 0.0] and len(RD.lv_terms([1.0, 2.0])) == 0

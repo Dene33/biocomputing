@@ -20,6 +20,11 @@ class CultureConfig:
     groups: int = 0
     group_link: float = 0.0
     group_gap_um: float = 0.0
+    modules: int = 0
+    module_link: float = 0.0
+    clump_share: float = 0.0
+    clumps: int = 0
+    clump_um: float = 0.0
     w_exc: float = 2.2
     w_inh: float = -6.0
     w_spread: float = 0.5
@@ -82,6 +87,8 @@ class OrganoidCulture:
         self.pos = torch.cat([q["pos"] for q in parts])
         self.excitatory = torch.cat([q["exc"] for q in parts])
         self.group = torch.cat([q["group"] for q in parts])
+        self.module = torch.cat([q["module"] for q in parts])
+        self.clump = torch.cat([q["clump"] for q in parts])
         a, b, c, d = (torch.cat([q[k] for q in parts]) for k in "abcd")
         pre = torch.cat([q["pre"] + k * n_per for k, q in enumerate(parts)])
         post = torch.cat([q["post"] + k * n_per for k, q in enumerate(parts)])
@@ -114,6 +121,7 @@ class OrganoidCulture:
         theta = 2 * math.pi * torch.rand(n, generator=g)
         z = cfg.thickness_um * torch.rand(n, generator=g)
         self.pos = torch.stack([r * torch.cos(theta) + k * cfg.well_spacing_um, r * torch.sin(theta), z], dim=1)
+        self.clump = self._clump(seed, k)
 
         re = torch.rand(n_exc, generator=g)
         ri = torch.rand(n - n_exc, generator=g)
@@ -125,18 +133,58 @@ class OrganoidCulture:
         d = torch.cat([8 - 6 * re**2, torch.full((n - n_exc,), 2.0)])
 
         self.group = self._partition(seed, k)
+        self.module = self._modules(seed)
         pre, post, w, delay = self._connect()
-        return dict(pos=self.pos, exc=self.excitatory, group=self.group, a=a, b=b, c=c, d=d, pre=pre, post=post, w=w,
-                    delay=delay)
+        return dict(pos=self.pos, exc=self.excitatory, group=self.group, module=self.module, clump=self.clump, a=a, b=b, c=c,
+                    d=d, pre=pre, post=post, w=w, delay=delay)
+
+    def _clump(self, seed: int, well: int, rounds: int = 500) -> torch.Tensor:
+        cfg, n = self.cfg, len(self.pos)
+        own = torch.full((n,), -1, dtype=torch.long)
+        if cfg.clump_share <= 0:
+            return own
+        g = torch.Generator(device="cpu").manual_seed(seed + 104729 + 2)
+        who = torch.randperm(n, generator=g)[: int(round(cfg.clump_share * n))]
+        r = (cfg.radius_um - cfg.clump_um) * torch.sqrt(torch.rand(cfg.clumps, generator=g))
+        theta = 2 * math.pi * torch.rand(cfg.clumps, generator=g)
+        centres = torch.stack([r * torch.cos(theta), r * torch.sin(theta)], dim=1)
+        own[who] = torch.randint(0, cfg.clumps, (len(who),), generator=g)
+        xy = centres[own[who]] + cfg.clump_um * torch.randn(len(who), 2, generator=g)
+        for _ in range(rounds):
+            bad = torch.nonzero(xy.norm(dim=1) > cfg.radius_um).squeeze(1)
+            if not len(bad):
+                break
+            xy[bad] = centres[own[who[bad]]] + cfg.clump_um * torch.randn(len(bad), 2, generator=g)
+        else:
+            raise ValueError(f"clumps of {cfg.clump_um} um do not fit in {cfg.radius_um} um")
+        self.pos[who, 0] = xy[:, 0] + well * cfg.well_spacing_um
+        self.pos[who, 1] = xy[:, 1]
+        return own
+
+    def _modules(self, seed: int) -> torch.Tensor:
+        m, xy = self.cfg.modules, self.pos[:, :2]
+        if m < 2:
+            return self.group.clone()
+        out = torch.empty_like(self.group)
+        for j in range(int(self.group.max()) + 1):
+            idx = torch.nonzero(self.group == j).squeeze(1)
+            centres = self._centres(xy[idx], m, seed + 104729 + 3 + j)
+            out[idx] = j * m + torch.cdist(xy[idx], centres).argmin(1)
+        return out
+
+    @staticmethod
+    def _centres(xy: torch.Tensor, m: int, seed: int, rounds: int = 3) -> torch.Tensor:
+        centres = xy[torch.randperm(len(xy), generator=torch.Generator(device="cpu").manual_seed(seed))[:m]]
+        for _ in range(rounds):
+            own = torch.cdist(xy, centres).argmin(1)
+            centres = torch.stack([xy[own == j].mean(0) if (own == j).any() else centres[j] for j in range(m)])
+        return centres
 
     def _partition(self, seed: int, well: int = 0, rounds: int = 3) -> torch.Tensor:
         m, xy = self.cfg.groups, self.pos[:, :2]
         if m < 2:
             return torch.zeros(len(xy), dtype=torch.long)
-        centres = xy[torch.randperm(len(xy), generator=torch.Generator(device="cpu").manual_seed(seed + 104729))[:m]]
-        for _ in range(rounds):
-            own = torch.cdist(xy, centres).argmin(1)
-            centres = torch.stack([xy[own == j].mean(0) if (own == j).any() else centres[j] for j in range(m)])
+        centres = self._centres(xy, m, seed + 104729, rounds)
         if self.cfg.group_gap_um > 0:
             self._open_gap(centres, seed, well)
         return torch.cdist(self.pos[:, :2], centres).argmin(1)
@@ -170,6 +218,9 @@ class OrganoidCulture:
             k = torch.exp(-dist / cfg.length_um)
         if cfg.groups > 1:
             k = torch.where(self.group[idx][:, None] == self.group[None, :], k, k * cfg.group_link)
+        if cfg.modules > 1:
+            apart = (self.group[idx][:, None] == self.group[None, :]) & (self.module[idx][:, None] != self.module[None, :])
+            k = torch.where(apart, k * cfg.module_link, k)
         return k
 
     def _connect(self):

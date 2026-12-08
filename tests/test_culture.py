@@ -608,6 +608,43 @@ def test_groups_are_spatial_and_closed_when_the_link_is_zero():
                                                                      radius_um=400.0, wells=2, seed=4, groups=3)).group[:1200])
 
 
+def test_clumps_move_only_the_clumped_neurons_and_modules_nest_inside_groups():
+    import hashlib
+
+    def fingerprint(c):
+        h = hashlib.sha256()
+        for k in ("pos", "group", "pre", "post", "w", "delay"):
+            h.update(getattr(c, k).cpu().numpy().tobytes())
+        return h.hexdigest()[:16]
+
+    plain = _organoid(groups=3, group_link=0.0)
+    assert fingerprint(plain) == "21ff8ca7584b0f93" and fingerprint(_organoid(groups=3, group_link=0.0, group_gap_um=60.0)) == "0a01968de69de78e"
+    assert (plain.clump == -1).all() and torch.equal(plain.module, plain.group)
+    c = _organoid(groups=3, group_link=0.0, clump_share=0.5, clumps=4, clump_um=30.0)
+    assert all(torch.equal(getattr(c, k), getattr(plain, k)) for k in ("excitatory", "a", "b", "c", "d"))
+    moved = c.clump >= 0
+    assert [int(moved[w * 1200:(w + 1) * 1200].sum()) for w in range(2)] == [600, 600]
+    assert torch.equal(c.pos[~moved], plain.pos[~moved]) and torch.equal(c.pos[:, 2], plain.pos[:, 2])
+    spread = []
+    for w in range(2):
+        sl = slice(w * 1200, (w + 1) * 1200)
+        xy, own = c.pos[sl, :2] - torch.tensor([w * 10000.0, 0.0]), c.clump[sl]
+        assert float(xy.norm(dim=1).max()) <= 400.001
+        spread += [(xy[own == j] - xy[own == j].mean(0)).norm(dim=1) / 30.0 for j in range(4)]
+    spread = torch.cat(spread)
+    assert 0.9 < float(spread.median()) < 1.5 and float((spread > 3).float().mean()) < 0.03
+    indeg = torch.bincount(c.post.cpu(), minlength=c.n).float()
+    assert indeg[moved].mean() > 1.1 * indeg[~moved].mean()
+    m = _organoid(groups=3, group_link=0.0, modules=2, module_link=0.0)
+    assert torch.equal(m.pos, plain.pos) and torch.equal(m.group, plain.group) and torch.equal(m.module // 2, m.group)
+    assert all((torch.bincount(m.module[w * 1200:(w + 1) * 1200], minlength=6) > 50).all() for w in range(2))
+    assert (m.module[m.pre] == m.module[m.post]).all()
+    weak = _organoid(groups=3, group_link=0.0, modules=2, module_link=0.05)
+    cross = (weak.module[weak.pre] != weak.module[weak.post]).sum()
+    assert (weak.group[weak.pre] == weak.group[weak.post]).all() and 0 < cross < 0.05 * len(weak.pre)
+    assert fingerprint(_organoid(groups=3, group_link=0.0, modules=2, module_link=1.0)) == fingerprint(plain)
+
+
 def test_group_gap_keeps_neurons_away_from_the_border_and_changes_nothing_else():
     def nearest_across(c):
         out = []

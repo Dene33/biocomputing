@@ -44,11 +44,15 @@ def arm_params(arm: str, base: dict) -> dict:
     return p | {k: (p["length_um"] if v == "base" else v) for k, v in ARMS[arm].items()}
 
 
-def setup(smoke: bool, out: Path) -> tuple:
+def protocol(smoke: bool) -> tuple:
     pz = {k: (S.SMOKE_PROTO if smoke else G.PROTO).get(k, G.PROTO[k]) for k in BR.PROTO_KEYS}
     rz, iz = (SMOKE_RUN, SMOKE_SINGLE) if smoke else (BR.RUN, SINGLE)
     sweep = [80, 200, 450] if smoke else S.real_sweep(rz["per_charge"])
-    model = dict(D.SMOKE_MODEL) if smoke else {}
+    return pz, rz, iz, sweep, dict(D.SMOKE_MODEL) if smoke else {}
+
+
+def setup(smoke: bool, out: Path) -> tuple:
+    pz, rz, iz, sweep, model = protocol(smoke)
     base = dict(D.candidates(False))[S.BASE]
     seeds = SEEDS[:1] if smoke else SEEDS
     jobs = []
@@ -97,24 +101,32 @@ def distance(x: float | None, b: dict | None) -> float | None:
     return max(b["p5"] - x, x - b["p95"], 0.0) / max(b["p95"] - b["p5"], 1e-9)
 
 
-def answer(arms: dict, bands: dict, r=RULE) -> dict:
+def inside(arms: dict, a: str, f: str) -> bool | None:
+    return arms[a]["score"].get(f, {}).get("in")
+
+
+def against_control(arms: dict, bands: dict, order: list) -> dict:
     ctl = arms["control"]["score"]
     val = lambda a, f: arms[a]["score"].get(f, {}).get("value")  # noqa: E731
-    inside = lambda a, f: arms[a]["score"].get(f, {}).get("in")  # noqa: E731
-    order = sorted((a for a in arms if a != "control"), key=lambda a: (len(ARMS[a]), -float(ARMS[a].get("length_um", 1e9))))
-    flags = {a: [f for f in arms[a]["score"] if ctl.get(f, {}).get("in") is True and inside(a, f) is False] for a in order}
+    flags = {a: [f for f in arms[a]["score"] if ctl.get(f, {}).get("in") is True and inside(arms, a, f) is False] for a in order}
     moves = {}
     for a in order:
         d0 = {f: distance(ctl.get(f, {}).get("value"), bands.get(f)) for f in TC.must_rows("quiet") + TC.must_rows("pulse")}
         moves[a] = [f for f, d in d0.items() if d and distance(val(a, f), bands.get(f)) is not None and distance(val(a, f), bands.get(f)) <= d / 2]
     passes = [a for a in order if arms[a]["verdict"]["pass"]]
-    shape = [a for a in order if sum(inside(a, f) is True for f in SHAPE) >= 3 and all(inside(a, f) is True for f in HOLD)]
-    moved = [a for a in order if moves[a]]
-    kind, best = next(((k, v[0]) for k, v in (("passes", passes), ("shape", shape), ("moves", moved)) if v), ("no", None))
-    return {"answer": kind, "arm": best, "control_passes": arms["control"]["verdict"]["pass"], "passes": passes, "shape": shape,
-            "moves": moves, "flags": flags,
+    return {"control_passes": arms["control"]["verdict"]["pass"], "passes": passes, "moves": moves, "flags": flags,
             "distance_in_band_widths": {a: {f: None if distance(val(a, f), bands.get(f)) is None else round(distance(val(a, f), bands.get(f)), 3)
                                             for f in SHAPE + tuple(TC.must_rows("pulse"))} for a in arms}}
+
+
+def answer(arms: dict, bands: dict, r=RULE) -> dict:
+    order = sorted((a for a in arms if a != "control"), key=lambda a: (len(ARMS[a]), -float(ARMS[a].get("length_um", 1e9))))
+    c = against_control(arms, bands, order)
+    shape = [a for a in order if sum(inside(arms, a, f) is True for f in SHAPE) >= 3 and all(inside(arms, a, f) is True for f in HOLD)]
+    moved = [a for a in order if c["moves"][a]]
+    kind, best = next(((k, v[0]) for k, v in (("passes", c["passes"]), ("shape", shape), ("moves", moved)) if v), ("no", None))
+    return {"answer": kind, "arm": best, "control_passes": c["control_passes"], "passes": c["passes"], "shape": shape,
+            "moves": c["moves"], "flags": c["flags"], "distance_in_band_widths": c["distance_in_band_widths"]}
 
 
 def repeats_burst_rise(npz: Path, seed: int) -> bool | None:
