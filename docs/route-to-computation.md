@@ -1719,6 +1719,36 @@ above:
       the ends are above 0.1 Hz less often (53% against 69–72%) though they rank higher. Not tested by the rule: TU Munich's two centre electrodes are the quietest ring (38th
       percentile, 0.76× the median). The model's disc, which covers every electrode, puts its ends at the 38th percentile (p 0.07), so the measure leans, if anything,
       against the ends. With FinalSpark's photo, the tissue on FinalSpark's array reaches past the end electrodes.
+  - **The organoid on the array, and whose organoids each source shows (8 December; the user's files: full PDFs of Jordan et al. 2024, Govindan et al. 2021,
+    Stoppini et al. 2024 with its supplement, Wertenbroek et al. 2021; FinalSpark's live page and RNA-seq summary; the user's question whether we mix sources).**
+    Ledger record `L-organoid-on-array`; no run. Sizes measured here against each figure's scale bar.
+    - The model's targets (the card) come only from FinalSpark's organoids: fs369 and fs437 (one batch, first recorded at about 15 and 30 weeks, by the exports'
+      metadata) and TU Munich's hold-out (recorded on the Neuroplatform). Other sources only shape the model.
+    - FinalSpark's own: the organoid sits in the central hole of a 2.5 mm membrane ring and touches the electrodes only through it (Jordan Fig. 1D caption, 1F
+      cross-section, a flattened ellipse in the hole). The hole is about 0.85–0.95 mm across (Fig. 1E, low resolution), the tissue above 1.2–1.35 mm (Fig. 1D,
+      measured again), floating spheres 390–480 µm at weeks 8 and 56 (Fig. 1B). The MEAs are HEPIA's (live page). A frame of the live view (today's organoids) shows
+      the 4 membrane discs about 2.1–2.2 mm across, off-centre on their evenly spaced electrode sets by about 0.15–0.4 mm in different directions; no hole or
+      organoid can be made out at its resolution. The exports match this chip: 32 electrodes in 4 groups of 8, all recording and
+      stimulated, the groups as independent as separate organoids (fs369's quiet half hours: different groups correlate at most 0.006–0.029 at the 90th
+      percentile, one group's electrodes 0.80–0.86), and TU Munich's recordings are named by array and organoid 0–3. RNA-seq: neurons, astrocytes and
+      oligodendrocytes; GABA and glutamate neurons; NMDA and GABA-B receptors; no cell shares. The exports count 12 neurospheres per MEA of 4 sites, unexplained;
+      the live page and Jordan say one per site, which the user takes as the answer (8 December).
+    - Same protocol, its own lab (HEPIA, Govindan et al. 2021; this batch predates FinalSpark's switch to starting from stem cells): the 5,329 nuclei and the
+      dense core (one minibrain), and an 8-week minibrain on an array of FinalSpark's design (Fig. 3C, 2-4-2 layout) with a hole about 670 µm across (scaled by
+      the 200 µm pitch; the caption's 100 µm bar would halve the pad gap Jordan Fig. 1E shows), the end electrodes about 35 µm inside its edge, under a fainter
+      disc about 1.28 mm across (read as tissue; the paper does not say).
+    - Sister device, much older tissue (Stoppini et al. 2024, 17–18 months): 500–700 µm across, 150–250 µm thick; a 570 µm tissue off-centre with one end
+      electrode outside it; 1–3 sorted cells per electrode, as fs437's snippets showed. Hardware only (Wertenbroek et al. 2021): the biochip, no tissue sizes.
+    - Against the model: its fitted disc (870 µm) is about the contact area FinalSpark's own photo gives. The tissue above is a dome or ball, not a flat 150 µm
+      sheet, so a dense core would sit above the electrodes. The cell count, the dome's height and the core profile are borrowed from HEPIA's and Stoppini's
+      organoids; FinalSpark's RNA-seq confirms the nuclei include glia, so neurons are fewer than 5,329.
+  - **Do the organoids sit off-centre like the discs? (8 December; the user's view that they are roughly centred, "test if that's fast").** Ledger record
+    `F-offset`; desk check, exploratory (scratch scripts, the comparison chosen before the data but not written down first).
+    - If an electrode outside the contact area records nothing, an organoid shows all 8 electrodes above 0.1 Hz only when it covers all 8. With FinalSpark's
+      hole of about 0.9 mm, that holds for offsets up to 0.15 mm, in about half of directions at 0.2 mm, and never at 0.3–0.4 mm (2–4 electrodes outside).
+    - Result: roughly centred. 24 of 49 real organoids have all 8 above 0.1 Hz (fs369 2 of 4, TU Munich 22 of 45, 13 more with 7), so at least half sit within
+      about 0.2 mm of centre; silent electrodes are not at the rim (TU Munich: 14% of centre, 11% of middle, 13% of end electrodes never above 0.1 Hz).
+    - Caveats: whether tissue over the disc itself is heard is unknown; TU Munich kept only organoids with at least 7 active electrodes; fs369 is 4 organoids.
   - **Refit with the grouped structure, step 4 (written on 3 December before its first seed and revised the same day after the second look, still before any seed; the user's decisions of 3 December: real
     charges, the settings below, the rate judged against fs369's range, a pause after 24 GPU-hours for a review).** `scripts/refit_grouped.py`. Base r059_04's size and wiring (12,519 neurons per organoid,
     radius 435 µm, 101 synapses per neuron, reach 255 µm), plasticity off.

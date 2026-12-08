@@ -1675,6 +1675,79 @@ EXPERIMENTS = (
         "rate as a percentile among its 8, a shuffle test of positions with one shuffle per organoid, edge if the end "
         "electrodes average at most 0.30 with p < 0.01 in both datasets, covered if at least 0.40 in both, else mixed",
         {}, ("L-organoid-structure", "F-structure-1")),
+    Exp("L-organoid-on-array", "2026-12-08", "L",
+        "From the full papers, FinalSpark's own pages and the exports' metadata: how does FinalSpark's organoid meet its 8 "
+        "electrodes (contact area, shape, size), which structure facts are FinalSpark's own and which come from other "
+        "organoids, and what does that change for fitting the model's structure?", "info",
+        "sources sorted by whose organoids they show: (1) FinalSpark's own: fs369 and fs437 come from one batch of "
+        "neurospheres (created 8 Nov 2024), first recorded at about 15 and 30 weeks, on the 4x8 air-liquid setup (export "
+        "metadata; its count of neurospheres per MEA, 12, against 4 sites is unexplained, while the live page and Jordan et "
+        "al. 2024 say one per site, which the user takes as the answer on 8 December); TU Munich's hold-out was recorded on the Neuroplatform; the live page says the MEAs are "
+        "HEPIA's; Jordan et al. 2024: floating spheres measure 390-480 um at weeks 8 and 56 (Fig. 1B, 250 um bars, measured "
+        "here), a whole organoid under electron microscopy about 210-230 um (Fig. 1C; drying shrinks tissue, age not given), "
+        "the organoid sits in the central hole of a 2.5 mm membrane ring and touches the electrodes only through it (Fig. 1D "
+        "caption, 1F cross-section showing a flattened ellipse in the hole), the hole is about 0.85-0.95 mm across (Fig. 1E, "
+        "1 mm bar, low resolution) and the tissue above it 1.2-1.35 mm (Fig. 1D, measured again: the 500 um bar is 150 px and "
+        "the ring measures 2.55 mm); a frame of FinalSpark's live view (captured by the user on 8 December, 1014 x 760 px, "
+        "today's organoids, not fs369's or fs437's) shows the 4 membrane discs about 2.1-2.2 mm across (scaled by the "
+        "reference pads' 614 um gap from Govindan's Fig. 3C; Jordan gives 2.5 mm), each over its 8 electrode traces, the "
+        "electrode sets evenly spaced but the hand-placed discs off-centre on them by about 0.15-0.4 mm in different "
+        "directions; neither a central hole nor an organoid can be made out at that resolution; the exports match this "
+        "chip: 32 electrodes in 4 groups of 8, all recording and all stimulated, the groups as independent as separate "
+        "organoids (fs369's 4 quiet half hours: 100 ms counts of electrodes in different groups correlate at most 0.006-"
+        "0.029 at the 90th percentile, of electrodes in one group 0.80-0.86, the median 0.01-0.04 since many pairs "
+        "sit in different local groups), with very unequal activity (fs369 2%, 34%, 51% and 13% of events), and TU "
+        "Munich's recordings are named by array and organoid 0-3 (16 arrays), 8 electrodes each; FinalSpark's RNA-seq (4- and 24-month organoids) shows neurons, astrocytes and "
+        "oligodendrocytes with some stem-cell markers left, GABA and glutamate neurons (vGlut2, not vGlut1), little "
+        "acetylcholine or serotonin made, and NMDA (GRIN1) and GABA-B (GABBR1) receptors, as heat maps without cell shares; "
+        "(2) the same protocol in its own lab (HEPIA, Govindan et al. 2021; FinalSpark's export README points to Jordan's "
+        "methods, which cite it, and its newsletter of December 2025 says FinalSpark only recently began from stem cells "
+        "instead of ready-made neural stem cells, so this batch predates the change): the 5,329 nuclei and dense-core "
+        "profile of one 12-16-week minibrain (L-organoid-structure), progenitors (Ki67) rising toward the rim of a 1-week "
+        "minibrain and POU3F2 neurons richer in the centre (one minibrain each), and an 8-week minibrain on an 8-electrode "
+        "array of the design Jordan's Fig. 1E shows (Fig. 3C, 2-4-2 layout): there the hole is about 670 um across, scaled by "
+        "the 200 um pitch (its caption's 100 um bar would make the pitch 104 um and the gap between the reference pads half "
+        "what Jordan's Fig. 1E shows, so the bar reads as 200 um), centred on the 8 with the end electrodes about 35 um "
+        "inside its edge, under a fainter disc about 1.28 mm across (read here as tissue; the paper does not say); (3) a "
+        "sister device with much older tissue (Stoppini et al. 2024, Strip-MEA, 2-4-2 at 200 um, 17-18-month tissues): "
+        "500-700 um across and 150-250 um thick, a 570 um tissue off-centre with one end electrode outside it (Fig. 2A2), "
+        "1-3 sorted cells per electrode (Table 1), as fs437's snippets showed 1-3 clearly larger cells over many faint ones "
+        "(L-data-before-paying); (4) hardware only (Wertenbroek et al. 2021): 4 sites of 8 electrodes, 30 um on a 200 um "
+        "grid, 3 reference electrodes, an 8 um porous polyimide membrane, no tissue sizes; Stoppini's supplementary video "
+        "shows only the flexible strip; the model's targets (the card) come only from (1); against the model, its fitted "
+        "disc (870 um) is about the contact area FinalSpark's own photo gives (hole 0.85-0.95 mm; HEPIA's 2021 setup 670 um), "
+        "while the tissue above is a dome or ball rather than a flat 150 um sheet, so a dense core at its centre would sit "
+        "above the electrodes, not beside the centre electrodes as a core drawn in the disc's plane would; the cell count "
+        "(Govindan), the dome's height (Stoppini) and the core profile (Govindan, one minibrain) are borrowed from (2) and "
+        "(3), and FinalSpark's RNA-seq confirms the nuclei include glia, so neurons are fewer than 5,329",
+        "", (),
+        "reading, no run (the user's files of 8 December: the full PDFs of Jordan et al. 2024, Govindan et al. 2021, "
+        "Stoppini et al. 2024 with its supplement, and Wertenbroek et al. 2021; FinalSpark's live page and RNA-seq summary "
+        "of 7 Oct 2024; the metadata tables of the fs369 and fs437 exports, read without unpickling); figure sizes measured "
+        "against their scale bars on local crops; files kept in outputs/structure_images/ (ignored by git); the "
+        "export check from a scratch script, not committed",
+        {}, ("L-organoid-structure", "F-footprint", "L-data-before-paying")),
+    Exp("F-offset", "2026-12-08", "F",
+        "FinalSpark's live view shows the membrane discs 0.15-0.4 mm off their electrodes: do the organoids sit off-centre on "
+        "their 8 electrodes too, or roughly centred (the user's view)?", "info",
+        "roughly centred: if an electrode outside the contact area records nothing, an organoid can show all 8 electrodes "
+        "above 0.1 Hz only when its contact area covers all 8; with FinalSpark's hole of about 0.9 mm (radius 450-475 um) "
+        "that happens for offsets up to 0.15 mm in every direction, 0.2 mm in 41-59% of directions and 0.3-0.4 mm in none "
+        "(2-4 electrodes outside on average); 24 of 49 real organoids have all 8 above 0.1 Hz (fs369 2 of 4, the other two 7 "
+        "and 4; TU Munich 22 of 45, 13 more with 7), so at least half sit within about 0.2 mm of centred; and the silent "
+        "electrodes are not at the rim, as offsets would make them: never above 0.1 Hz in TU Munich 14% of centre "
+        "electrodes, 11% of middle and 13% of end ones (fs369 1 of 8, 1 of 16, 3 of 8); with the 670 um hole of HEPIA's 2021 "
+        "setup even 0.1 mm would leave most organoids short of 8, so FinalSpark's hole must be wider or the organoids "
+        "placed on the electrodes rather than at the disc's centre; caveats: whether tissue over the disc itself is heard is "
+        "unknown, TU Munich kept only organoids with at least 7 active electrodes by its own count, fs369 is 4 organoids",
+        "", (),
+        "desk check, no run (the user's view of 8 December that the discs are off but the organoids roughly centred; "
+        "'feel free to test if that's fast'): geometry of the 2-4-2 layout against a contact disc of radius 335, 450 or "
+        "475 um shifted 0-400 um in 3,600 directions, and the share of electrodes above 0.1 Hz per organoid from "
+        "footprint_check's real rates (fs369's 16 quiet stretches as 4 organoids, an electrode counted if above 0.1 Hz in "
+        "any; TU Munich's 45); the comparison was chosen after the geometry and before the data, but not written down "
+        "first; exploratory, numbers from scratch scripts, not committed",
+        {}, ("F-footprint", "L-organoid-on-array")),
 )
 
 FINDINGS = (
