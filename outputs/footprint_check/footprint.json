@@ -1,0 +1,112 @@
+{
+ "question": "Do real organoids cover the two end electrodes (300 um from the centre of the 8) as well as the inner six, or are the ends at the tissue's edge?",
+ "rule": {
+  "rings": "electrodes by distance from the centre of the 8: centre 100 um (2), middle 224 um (4), end 300 um (2)",
+  "rank": "in each recording, each electrode's spike rate as a percentile among its 8 (0 lowest, 1 highest, ties shared); with no effect of position every ring averages 0.5",
+  "test": "shuffle which electrode sits where, one shuffle per organoid applied to all its recordings, 20,000 times; p is the share of shuffles with the end electrodes at or below the observed mean",
+  "answer": "edge if the end electrodes' mean percentile is at most 0.30 with p < 0.01 in both fs369 and TU Munich; covered if it is at least 0.40 in both; else mixed",
+  "report": "each ring's mean percentile, share of electrodes above 0.1 Hz, median rate against the organoid's median electrode; recordings whose quietest electrode is an end one; the model's control as a check of the measure",
+  "caveat": "TU Munich kept only recordings with at least 7 active electrodes; fs369's 16 stretches are its 4 organoids seen 4 times"
+ },
+ "thresholds": {
+  "active_hz": 0.1,
+  "edge_pct": 0.3,
+  "covered_pct": 0.4,
+  "p": 0.01,
+  "shuffles": 20000,
+  "seed": 23,
+  "rings_um": [
+   150.0,
+   260.0
+  ]
+ },
+ "fs369": {
+  "recordings": 16,
+  "organoids": 4,
+  "rings": {
+   "centre": {
+    "electrodes": 2,
+    "mean_percentile": 0.469,
+    "active": 0.688,
+    "median_rate_vs_organoid": 0.92
+   },
+   "middle": {
+    "electrodes": 4,
+    "mean_percentile": 0.49,
+    "active": 0.719,
+    "median_rate_vs_organoid": 0.952
+   },
+   "end": {
+    "electrodes": 2,
+    "mean_percentile": 0.551,
+    "active": 0.531,
+    "median_rate_vs_organoid": 1.11
+   }
+  },
+  "end_p": 0.7503,
+  "quietest_is_end": [
+   4,
+   16
+  ]
+ },
+ "tum": {
+  "recordings": 45,
+  "organoids": 45,
+  "rings": {
+   "centre": {
+    "electrodes": 2,
+    "mean_percentile": 0.383,
+    "active": 0.856,
+    "median_rate_vs_organoid": 0.761
+   },
+   "middle": {
+    "electrodes": 4,
+    "mean_percentile": 0.542,
+    "active": 0.894,
+    "median_rate_vs_organoid": 1.034
+   },
+   "end": {
+    "electrodes": 2,
+    "mean_percentile": 0.533,
+    "active": 0.867,
+    "median_rate_vs_organoid": 1.078
+   }
+  },
+  "end_p": 0.8519,
+  "quietest_is_end": [
+   11,
+   45
+  ]
+ },
+ "model_control": {
+  "recordings": 8,
+  "organoids": 8,
+  "rings": {
+   "centre": {
+    "electrodes": 2,
+    "mean_percentile": 0.509,
+    "active": 1.0,
+    "median_rate_vs_organoid": 1.003
+   },
+   "middle": {
+    "electrodes": 4,
+    "mean_percentile": 0.554,
+    "active": 1.0,
+    "median_rate_vs_organoid": 1.018
+   },
+   "end": {
+    "electrodes": 2,
+    "mean_percentile": 0.384,
+    "active": 1.0,
+    "median_rate_vs_organoid": 0.961
+   }
+  },
+  "end_p": 0.069,
+  "quietest_is_end": [
+   3,
+   8
+  ]
+ },
+ "answer": "covered",
+ "data": "fs369 (FinalSpark, confidential, research use with citation): the quiet stretches before its sessions, 4 organoids; TU Munich organoids recorded on FinalSpark's Neuroplatform, Zenodo 10.5281/zenodo.22755004 (CC-BY 4.0), 45 recordings; the model: F-locality's control, 10 quiet minutes, the 3 ms rule; pooled values only"
+}

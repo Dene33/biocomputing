@@ -1617,6 +1617,64 @@ EXPERIMENTS = (
          "2 sub-groups, link 0.01": A("gap +0.07 / +0.03; small kick median 39.5, set off 86%; single kick 0-149 (median "
                                       "23), set off 45%", modules=2, module_link=0.01)},
         ("F-clusters", "F-direct-share", "F-ignite-timing")),
+    Exp("L-organoid-structure", "2026-12-08", "L",
+        "What is known about the 3D structure of FinalSpark's organoids (size, shape on the array, cell numbers and types, where "
+        "neurons sit), and are there images or 3D data to fit the model's structure to?", "info",
+        "FinalSpark's forebrain organoids are made from iPSC-derived neural stem cells by the Roux lab's protocol (Govindan et "
+        "al. 2021), are compact spheroids of about 500 um and go on the array at 12 weeks, placed on the 8 electrodes atop a "
+        "porous membrane at an air-liquid interface (Jordan et al. 2024); in the protocol paper they measure 551 +- 75 um "
+        "after 8 weeks (3 batches, n = 596), about 49 form per well from 250,000 cells (about 5,100 cells each at seeding, "
+        "derived), progenitors are spread throughout rather than in a central core, neurons of one type (POU3F2) are richer "
+        "in the centre at 12-16 weeks (one minibrain), no necrotic core is described, and both long- and short-projecting "
+        "neurons are seen (Govindan et al. 2021); on the same lab's porous-membrane array a sphere flattens to 500-700 um "
+        "across and 150-250 um thick, over 30 um electrodes 200 um apart (Stoppini et al. 2024, a sibling device, not "
+        "confirmed as FinalSpark's); FinalSpark's own posts name neurons of three kinds (GABA, glutamate, acetylcholine), "
+        "astrocytes and oligodendrocytes (qRT-PCR) and show somas and neurites on the surface (electron microscopy), with no "
+        "numbers; no source gives cells or neurons per organoid, a density, cell-type shares, or the footprint on "
+        "FinalSpark's own array, and no public 3D image data of these spheroids was found (the protocol paper's 3D videos "
+        "are supplementary; data on request); against the model, a uniform disc 870 um across (radius 435 um, widened by "
+        "the fit from the 700 um first assumed) and 150 um thick with 12,519 neurons, the sister device's footprint is "
+        "narrower and would leave the two end electrodes (300 um from the centre of the 8, which span 600 x 400 um) at the "
+        "tissue's edge, but FinalSpark's own photo of an organoid on its electrodes (Jordan et al. 2024, Fig. 1D) shows it "
+        "1.2-1.35 mm across by its scale bar (read on 1 December; its 2.5 mm membrane gives the same scale), covering all 8, "
+        "and the recordings agree (F-footprint); the protocol paper's supplement (Europe PMC) holds five 3D videos "
+        "(Golgi-stained minibrains, light-sheet of 4 minibrains with sparse labelled neurons and no visible lumps, labelled "
+        "neurons at 3 months, a 1-week minibrain, nuclei at 5 months), 3 images and 7 tables: one 12-16-week minibrain's "
+        "nuclei, grouped by their 3D distance from its centre in 10 shells out to 338 um, number 5,329 (all cell types), "
+        "about 140,000 per mm3 within 135 um, 105,000 at 135-169 um, 37,000 at 203-236 um and 12,000 at 270-304 um (nuclei "
+        "deep in the ball may be undercounted), 35% of them carrying POU3F2 (58-71% within 68 um); a 1-week minibrain has "
+        "4,311 nuclei within 151 um, close to the 5,100 cells seeded per sphere; 3 traced neurons have 1.1-4.8 mm of "
+        "dendrite reaching 198-333 um (Sholl data in the tables); the model's density (140,000 per mm3) matches that "
+        "minibrain's core, but it holds 12,519 neurons evenly where the minibrain holds 5,329 cells of all types, thinning "
+        "beyond 170 um",
+        "", (),
+        "reading, no run (the user's ask of 8 December to fit the structure to FinalSpark's real 3D organoids): Jordan et al. "
+        "2024 (Front Artif Intell 7:1376042, read in part), Govindan, Batti, Osterop, Stoppini and Roux 2021 (Front Bioeng "
+        "Biotechnol 8:582650, body read; figures and supplementary videos not), Stoppini et al. 2024 (Front Cell Neurosci "
+        "18:1389580, read in part), FinalSpark's posts of 2021, 2022, 2024 and 2025 on finalspark.com; Wertenbroek et al. "
+        "2021 (IEEE TBCAS 15:743, the acquisition system cited for the arrays) could not be read; searches for spheroid "
+        "cell counts and public 3D organoid image data found nothing specific; the protocol paper's supplement (videos, "
+        "images, tables, methods) downloaded from Europe PMC's supplementary-files service and read locally",
+        {}, ("F-kick", "F-clusters")),
+    Exp("F-footprint", "2026-12-08", "F",
+        "Do real organoids cover the two end electrodes (300 um from the centre of the 8) as well as the inner six, or are the "
+        "ends at the tissue's edge?", "info",
+        "covered, by the rule fixed before the reading: ranked by spike rate within each recording, the end electrodes sit at "
+        "the 55th percentile in fs369 and the 53rd in TU Munich (shuffle p 0.75 and 0.85; edge would be at most the 30th), "
+        "their median rate is 1.11x and 1.08x the organoid's median electrode, and an end electrode is the quietest in 4 of "
+        "16 and 11 of 45 recordings (chance 25%); in fs369 the ends are above 0.1 Hz less often (53% against 69-72%) though "
+        "they rank higher; TU Munich's two centre electrodes are the quietest ring (38th percentile, 0.76x the median), "
+        "which the rule did not test; the model's disc, which covers every electrode, puts its ends at the 38th percentile "
+        "(p 0.07), so the measure leans, if anything, against the ends; with FinalSpark's photo of a 1.2-1.35 mm organoid "
+        "over all 8 (L-organoid-structure), the tissue on FinalSpark's array reaches past the end electrodes",
+        "", ("outputs/footprint_check/footprint.json",),
+        "no run, 21 s: fs369's quiet stretches before its sessions (4 organoids, 16 stretches) and TU Munich's 45 recordings "
+        "(the dataset kept only recordings with at least 7 active electrodes), spike rates per electrode; the model from "
+        "F-locality's control (8 organoids, 10 quiet minutes, the 3 ms rule); rings by distance from the centre of the 8: "
+        "100 um (2), 224 um (4), 300 um (2); rule fixed in code before the reading (footprint_check.FOOT): each electrode's "
+        "rate as a percentile among its 8, a shuffle test of positions with one shuffle per organoid, edge if the end "
+        "electrodes average at most 0.30 with p < 0.01 in both datasets, covered if at least 0.40 in both, else mixed",
+        {}, ("L-organoid-structure", "F-structure-1")),
 )
 
 FINDINGS = (

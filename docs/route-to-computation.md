@@ -1683,6 +1683,42 @@ above:
       neurons (80 pC: median 18.5 against 35) and still go off as the control does at the same kick (+0.07, +0.03).
     - 96–100% of the control's whole-organoid pulses below 512 neurons are followed by burst-level firing 14–50 ms later: the group goes off at once after almost every pulse, and
       the card's 50–300 ms set-off falls at big kicks because the reply is already over.
+  - **The real organoid's structure, first reading (8 December; the user's ask to fit the model's structure to FinalSpark's 3D organoids).** Ledger record
+    `L-organoid-structure`; no run.
+    - FinalSpark's forebrain organoids: iPSC-derived neural stem cells, the Roux lab's protocol (Govindan et al. 2021), compact spheroids of about 500 µm, on the array at 12
+      weeks, placed on the 8 electrodes atop a porous membrane at an air–liquid interface (Jordan et al. 2024).
+    - The protocol paper: 551 ± 75 µm after 8 weeks; about 5,100 cells each at seeding (derived: 250,000 cells give about 49 spheres); progenitors spread throughout, not in a
+      central core; one neuron type (POU3F2) richer in the centre at 12–16 weeks (one minibrain); no necrotic core described; long- and short-projecting neurons.
+    - On the same lab's porous-membrane array a sphere flattens to 500–700 µm across and 150–250 µm thick, over 30 µm electrodes 200 µm apart (Stoppini et al. 2024; a sibling
+      device, not confirmed as FinalSpark's).
+    - Not found: cells or neurons per organoid, density, cell-type shares, the footprint on FinalSpark's own array, public 3D image data.
+    - Against the model (a uniform disc 870 µm across and 150 µm thick, widened by the fit from the 700 µm first assumed), the footprint is narrower. With the electrodes
+      spanning 600 × 400 µm, the two end electrodes (300 µm from the centre) would sit at or past the tissue's edge.
+    - Corrected the same day: FinalSpark's own photo of an organoid on its electrodes (Jordan et al. 2024, Fig. 1D) shows it 1.2–1.35 mm across by its scale bar, as read on
+      1 December, and its 2.5 mm membrane gives the same scale, so on FinalSpark's array that organoid covers all 8. The footprint on FinalSpark's array is open
+      between the sister device's 500–700 µm and this photo.
+    - The protocol paper's supplement (Europe PMC's supplementary-files service; kept locally in `outputs/structure_images/`, ignored by git, third-party files):
+      five 3D videos (Golgi-stained minibrains; light-sheet of 4 minibrains with sparse labelled neurons and no visible lumps; labelled neurons at 3 months; a 1-week
+      minibrain; nuclei at 5 months), 3 images and 7 tables.
+    - Its counts, by the supplementary methods grouped by 3D distance from the centre: one 12–16-week minibrain holds 5,329 nuclei of all cell types out to 338 µm, about
+      140,000 per mm³ within 135 µm, 105,000 at 135–169 µm, 37,000 at 203–236 µm and 12,000 at 270–304 µm (nuclei deep in the ball may be undercounted); 35% carry POU3F2,
+      58–71% within 68 µm. A 1-week minibrain holds 4,311 nuclei within 151 µm, close to the 5,100 cells seeded per sphere. Three traced neurons have 1.1–4.8 mm of dendrite
+      reaching 198–333 µm.
+    - Against the model: its density (140,000 per mm³) matches that minibrain's core, but it holds 12,519 neurons evenly where the minibrain holds 5,329 cells of all types,
+      thinning beyond 170 µm.
+  - **Do real organoids cover the end electrodes? (written on 8 December before the reading; the user's "let's run the check" of 8 December).** Ledger record
+    `F-footprint`; `scripts/footprint_check.py`; results in `outputs/footprint_check/footprint.json`. Data only, no run.
+    - Rings by distance from the centre of the 8: centre 100 µm (2 electrodes), middle 224 µm (4), end 300 µm (2). In each recording each electrode's spike rate becomes a
+      percentile among its 8 (with no effect of position every ring averages 0.5). The test shuffles which electrode sits where, one shuffle per organoid for all its
+      recordings.
+    - Reading, fixed in code: *edge* if the end electrodes' mean percentile is at most 0.30 with p < 0.01 in both fs369 and TU Munich; *covered* if it is at least 0.40 in
+      both; else *mixed*. The model's control (a disc that covers every electrode) checks the measure.
+    - Caveats: TU Munich kept only recordings with at least 7 active electrodes; fs369's 16 stretches are its 4 organoids seen 4 times.
+    - Result (8 December; 21 s; repeated exactly). *Covered*. The end electrodes rank at the 55th percentile in fs369 and the 53rd in TU Munich (shuffle p 0.75 and 0.85),
+      their median rate is 1.11× and 1.08× the organoid's median electrode, and an end electrode is the quietest in 4 of 16 and 11 of 45 recordings (chance 25%). In fs369
+      the ends are above 0.1 Hz less often (53% against 69–72%) though they rank higher. Not tested by the rule: TU Munich's two centre electrodes are the quietest ring (38th
+      percentile, 0.76× the median). The model's disc, which covers every electrode, puts its ends at the 38th percentile (p 0.07), so the measure leans, if anything,
+      against the ends. With FinalSpark's photo, the tissue on FinalSpark's array reaches past the end electrodes.
   - **Refit with the grouped structure, step 4 (written on 3 December before its first seed and revised the same day after the second look, still before any seed; the user's decisions of 3 December: real
     charges, the settings below, the rate judged against fs369's range, a pause after 24 GPU-hours for a review).** `scripts/refit_grouped.py`. Base r059_04's size and wiring (12,519 neurons per organoid,
     radius 435 µm, 101 synapses per neuron, reach 255 µm), plasticity off.

@@ -2205,6 +2205,28 @@ def test_cluster_screen_picks_the_strongest_setting_that_holds_and_reads_partial
     assert CS.answer(arms, bands, ["clump50", "clump80", "modules"])["answer"] == "passes"
 
 
+def test_footprint_check_ranks_electrodes_by_ring_and_reads_edge_or_covered():
+    FC = load("footprint_check")
+    S_ = load("structure_organoid")
+    assert FC.ring_of(S_.FS_XY).tolist() == [1, 2, 0, 1, 1, 0, 2, 1]
+    assert FC.percentiles(np.array([5.0, 0.0, 1.0, 1.0])).tolist() == [1.0, 0.0, 0.5, 0.5]
+    ring = FC.ring_of(S_.FS_XY)
+    quiet_ends = np.array([3.0, 0.01, 4.0, 2.0, 5.0, 6.0, 0.02, 1.0])
+    recs = [(f"u{i}", quiet_ends * (1 + i / 100)) for i in range(12)]
+    s = FC.summary(recs, ring, FC.FOOT | {"shuffles": 500})
+    assert s["rings"]["end"]["mean_percentile"] == 0.071 and s["end_p"] < 0.01 and s["quietest_is_end"] == [12, 12]
+    assert s["rings"]["end"]["active"] == 0.0 and s["rings"]["centre"]["active"] == 1.0
+    flat = [(f"u{i}", np.arange(8.0)[np.random.default_rng(i).permutation(8)]) for i in range(40)]
+    assert 0.3 < FC.summary(flat, ring, FC.FOOT | {"shuffles": 200})["rings"]["end"]["mean_percentile"] < 0.7
+
+    def r(end, p):
+        return {"rings": {"end": {"mean_percentile": end}}, "end_p": p}
+
+    assert FC.answer({"fs369": r(0.2, 0.001), "tum": r(0.3, 0.005)}) == "edge"
+    assert FC.answer({"fs369": r(0.2, 0.02), "tum": r(0.3, 0.005)}) == "mixed"
+    assert FC.answer({"fs369": r(0.45, 0.5), "tum": r(0.4, 0.3)}) == "covered"
+
+
 def test_kick_check_matches_cells_on_kick_size_and_reads_kick_or_clustering():
     K = load("kick_check")
     assert K.near(100, 124, 1.25) and not K.near(100, 126, 1.25) and K.near(0, 0, 1.25) and not K.near(0, 1, 1.25)
