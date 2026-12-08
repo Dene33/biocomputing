@@ -1787,6 +1787,40 @@ EXPERIMENTS = (
          "real_half": A("pilot fails: 0.15 bursts a minute, shapes unread, correlation 0.36 out", n_neurons=5300,
                         dome_um=250.0, density_shells="Table 6 core, square roots")},
         ("F-offset", "F-footprint", "L-organoid-on-array", "L-organoid-structure", "F-locality", "F-clusters")),
+    Exp("F-combo-screen", "2026-12-09", "F",
+        "Do the pieces that each moved part of the card add up: the dome 250 um high, 2 sub-groups per group at 0.01 (quiet "
+        "rows pass) and clumps (pulse rows move), together on the 1x model at 12,519 neurons?", "fail",
+        "no, by the rule written before the first seed: no combination passes the card or keeps the quiet rows passing while "
+        "a pulse row moves; the dome pulls joining just below the real range (dome_sub 105 ms, with clumps of 50% 94 ms; "
+        "real from 109; the sub-groups alone 115), so each combination misses joining and in-burst firing (131-133 Hz; real "
+        "34-97) and scores 7 of 12 (control 6, sub-groups alone 8); burst length is inside in both (492 and 470 ms; real "
+        "396-2,355); dome_sub's pulse rows go the wrong way on single pulses (59% set off; control 39%, sub-groups alone "
+        "45%, real at most 11%) and barely change small pulses (87%) and the trend (-0.35); with clumps of 50% the pulse rows "
+        "come closest yet: the trend -0.007 just short of the band (real 0.005-0.33), small pulses 70% (real 2-40%), single "
+        "pulses 28%, all still outside; clumps of 80% with the dome and sub-groups were dropped at the pilot (shape rows read "
+        "in 2 of 4 organoids; rate 0.71 Hz; one-electrode events 3.25 a minute, the most yet; real 10-16); partial events "
+        "stay rare: one-, two- and three-electrode events 0.78 / 0.14 / 0.29 a minute (dome_sub) and 0.99 / 0.29 / 0.91 "
+        "(with clumps of 50%), real 10-16 / 2.0-2.5 / 0.8; no warm-up (leader 0.77x and 1.16x the baseline; real 3.3-5.4x); "
+        "the top electrode leads 48% and 55% of bursts (real 27-40%; control 31%, dome alone 34%), a fixed starter; the "
+        "rings stay real-like with the dome (dome_sub ends at the 63rd percentile, centre 42nd); scored beside, the "
+        "sub-groups alone meet the 'adds' test (quiet rows pass with one miss, trend 1.85 to 0.49 band widths), so the dome "
+        "costs them their quiet pass; which structure the refit starts from is the user's call",
+        "", ("outputs/combo_screen/pilot.json", "outputs/combo_screen/combo.json"),
+        "run, 1 h 55 min on the GPU (MPS, 3 workers), bit-repeatable (rescoring rebuilds both JSONs byte for byte): "
+        "combo_screen.py; base r059_04 as F-locality's control, weights not refitted; first a fix: clumping and the gap "
+        "between groups moved neurons sideways and kept their height, which in a dome left 10% (clumps 50%) and 16% (80%) "
+        "above the tissue; a moved neuron now keeps its relative height in the tissue column, bit for bit the same without a "
+        "dome (checked against the committed code; tested); pilot as F-structure-screen's (seed 0, 10 quiet minutes, quiet "
+        "rows and shape reads, ends not edge-like); the control repeated F-locality's quiet spikes bit for bit; main: the 2 "
+        "picks on seeds 0-1 with the full card against F-locality's control; the pieces alone (F-clusters' sub-groups and "
+        "clumps, F-structure-screen's dome) scored beside from their stored runs, equal to their own screens' scores; rule "
+        "(passes / adds / no), report and caveats in the route doc before the first seed",
+        {"dome_sub": A("7 of 12; joining 105 ms just out, single pulses 59%", dome_um=250.0, modules=2, module_link=0.01),
+         "dome_sub_clumps50": A("7 of 12; joining 94 ms just out; trend -0.007, small 70%, single 28%", dome_um=250.0, modules=2,
+                                module_link=0.01, clump_share=0.5, clumps=8, clump_um=25),
+         "dome_sub_clumps80": A("pilot: shape rows read in 2 of 4 organoids; dropped", dome_um=250.0, modules=2, module_link=0.01,
+                                clump_share=0.8, clumps=8, clump_um=25)},
+        ("F-structure-screen", "F-clusters", "F-kick", "F-locality")),
 )
 
 FINDINGS = (
@@ -1993,8 +2027,11 @@ FINDINGS = (
             "(the stored arms, F-ignite) or the one-group screens are shown, never scored (F-card-method); the first arm "
             "whose quiet must rows pass (one miss, in-burst firing) is 2 sub-groups per group at link 0.01, 8 of 12, joining "
             "and burst length just inside; its pulse rows fail as the control's (F-clusters); a dome 250 um high, the real "
-            "organoid's shape on the array, scores the control's 6 of 12 with the same misses (F-structure-screen)",
-            ("F-card", "F-card-method", "F-locality", "F-clusters", "F-structure-screen")),
+            "organoid's shape on the array, scores the control's 6 of 12 with the same misses (F-structure-screen); with the "
+            "dome the sub-groups lose their quiet pass (joining 94-105 ms, just under the real 109), and adding clumps of 50% "
+            "brings the pulse rows closest yet, all still outside (trend -0.007, small 70%, single 28%), 7 of 12 "
+            "(F-combo-screen)",
+            ("F-card", "F-card-method", "F-locality", "F-clusters", "F-structure-screen", "F-combo-screen")),
     Finding("partial-events", ("data", "groups", "group_link", "clump_share", "clumps", "clump_um", "modules", "module_link"), "open",
             "real organoids have many events that stay local (10-16 a minute on one electrode, 2.0-2.5 on two) and fewer that "
             "spread, falling smoothly with size, and every electrode that joins a burst is already raised 2.3-2.7x 100-400 ms "
@@ -2005,8 +2042,9 @@ FINDINGS = (
             "holding 50% or 80% of the neurons (8 of 25 um) and 2 sub-groups per group (link 0.01; at 0.001-0.003 bursts "
             "nearly stop) give 0.74-1.6 one-electrode and 0.13-0.60 two-electrode events a minute; 80% clumps give the real "
             "warm-up (leader 3.3x, others 2.1x) but through a fixed starter (the top electrode leads 63%; real 27-40%) "
-            "(F-clusters)",
-            ("F-burst-starts", "L-partial-events", "F-locality", "F-clusters")),
+            "(F-clusters); the dome, sub-groups and clumps of 50% together give 0.99 one-electrode and 0.29 two-electrode "
+            "events a minute, no warm-up, and the top electrode leads 55% (F-combo-screen)",
+            ("F-burst-starts", "L-partial-events", "F-locality", "F-clusters", "F-combo-screen")),
     Finding("real-structure", ("n_neurons", "radius_um", "thickness_um", "dome_um", "density_shells", "data"), "open",
             "FinalSpark's organoid covers all 8 of its electrodes: its photo shows 1.2-1.35 mm of tissue over them through a "
             "membrane hole of about 0.9 mm, one organoid per 8 electrodes (the user's reading), roughly centred, and the real "

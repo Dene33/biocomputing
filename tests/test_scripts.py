@@ -2242,6 +2242,38 @@ def test_structure_screen_builds_the_core_from_table6_and_reads_passes_moves_or_
     assert SS.answer(arms, bands, ["real", "fewer", "dome"])["answer"] == "no"
 
 
+def test_combo_screen_joins_the_pieces_and_reads_passes_adds_or_no():
+    CS, SS, TC_ = load("combo_screen"), load("structure_screen"), load("twin_card")
+    assert CS.ARMS["dome_sub"] == {"dome_um": 250.0, "modules": 2, "module_link": 0.01}
+    assert CS.ARMS["dome_sub_clumps80"] == CS.ARMS["dome_sub"] | {"clump_share": 0.8, "clumps": 8, "clump_um": 25.0}
+    assert "real_half" not in CS.RULE["pilot"] and CS.RULE["pilot"] != SS.RULE["pilot"] and "edge-like" in CS.RULE["pilot"]
+    jobs = SS.pilot_jobs(True, Path("/tmp/none"), CS.ARMS)
+    assert [j[0][0] for j in jobs] == ["pilot_control"] + [f"pilot_{a}" for a in CS.ARMS]
+    assert [j[0][0] for j in SS.pilot_jobs(True, Path("/tmp/none"))] == ["pilot_control"] + [f"pilot_{a}" for a in SS.all_arms()]
+    assert jobs[2][0][1]["clump_share"] == 0.5 and jobs[2][0][1]["dome_um"] == 250.0
+
+    quiet, pulse = TC_.must_rows("quiet"), TC_.must_rows("pulse")
+    bands = {f: {"p5": 100.0, "p95": 300.0} for f in quiet + pulse}
+
+    def arm(pulse_v=50.0, quiet_v=200.0, ok=False, end=0.4, missed=(), unread=()):
+        sc = {f: {"value": quiet_v, "in": 100.0 <= quiet_v <= 300.0} for f in quiet}
+        sc |= {f: {"value": pulse_v, "in": 100.0 <= pulse_v <= 300.0} for f in pulse}
+        v = {"pass": ok, "missed": {"quiet": list(missed), "pulse": []}, "unread": list(unread)}
+        return {"score": sc, "verdict": v, "footprint": {"end_pct": end}}
+
+    order = list(CS.ARMS)
+    arms = {"control": arm(), "dome_sub": arm(pulse_v=60.0), "dome_sub_clumps50": arm(pulse_v=90.0, missed=quiet[:2]),
+            "dome_sub_clumps80": arm(pulse_v=90.0, missed=quiet[:1])}
+    r = CS.answer(arms, bands, order)
+    assert r["answer"] == "adds" and r["arm"] == "dome_sub_clumps80" and r["quiet_pass"] == ["dome_sub", "dome_sub_clumps80"]
+    arms["dome_sub_clumps80"]["verdict"]["unread"] = quiet[1:2]
+    assert CS.answer(arms, bands, order)["answer"] == "no"
+    arms["dome_sub"] = arm(ok=True, end=0.3)
+    assert CS.answer(arms, bands, order)["edge_like"] == ["dome_sub"] and CS.answer(arms, bands, order)["answer"] == "no"
+    arms["dome_sub"]["footprint"]["end_pct"] = 0.31
+    assert CS.answer(arms, bands, order)["answer"] == "passes" and CS.answer(arms, bands, order)["arm"] == "dome_sub"
+
+
 def test_footprint_check_ranks_electrodes_by_ring_and_reads_edge_or_covered():
     FC = load("footprint_check")
     S_ = load("structure_organoid")

@@ -668,6 +668,23 @@ def test_dome_and_density_shells_reshape_only_the_positions():
     assert torch.allclose(dome.depth(edge), torch.tensor([1.0, 1.0, 1.0, 0.0], dtype=torch.float64), atol=1e-6)
 
 
+def test_neurons_moved_in_a_dome_stay_inside_at_their_relative_height():
+    rs = (400.0**2 + 250.0**2) / 500.0
+    dome = _organoid(groups=3, group_link=0.0, dome_um=250.0)
+    for kw in (dict(clump_share=0.8, clumps=4, clump_um=30.0), dict(group_gap_um=60.0)):
+        c = _organoid(groups=3, group_link=0.0, dome_um=250.0, **kw)
+        moved = (c.pos[:, :2] != dome.pos[:, :2]).any(1)
+        assert int(moved.sum()) > 100 and torch.equal(c.pos[~moved], dome.pos[~moved])
+        for w in range(2):
+            p = c.pos[w * 1200:(w + 1) * 1200] - torch.tensor([w * 10000.0, 0.0, 0.0])
+            assert float(p[:, 2].min()) >= 0
+            assert float((p[:, 0] ** 2 + p[:, 1] ** 2 + (p[:, 2] - (250.0 - rs)) ** 2).max()) <= rs * rs + 1e-2
+        off = torch.tensor([10000.0, 0.0]) * (torch.arange(len(c.pos)) >= 1200)[:, None]
+        before = dome.pos[moved, 2] / c._top(dome.pos[moved, :2] - off[moved])
+        after = c.pos[moved, 2] / c._top(c.pos[moved, :2] - off[moved])
+        assert torch.allclose(before.clamp(0, 1), after, atol=1e-3)
+
+
 def test_group_gap_keeps_neurons_away_from_the_border_and_changes_nothing_else():
     def nearest_across(c):
         out = []

@@ -93,21 +93,24 @@ def preflight(base: dict) -> dict:
     return out
 
 
-def pilot_jobs(smoke: bool, out: Path) -> list:
+def all_arms() -> dict:
+    return {a: changes_of(a) for a in list(ARMS) + list(EXTRA)}
+
+
+def pilot_jobs(smoke: bool, out: Path, arms: dict | None = None) -> list:
     pz, rz, _, _, model = L.protocol(smoke)
     base = dict(D.candidates(False))[S.BASE]
     rz = rz | {"pause_s": 0.0} if smoke else C.PILOT_RUN
-    arms = ["control"] + list(ARMS) + list(EXTRA)
-    return [((f"pilot_{a}", params_of({} if a == "control" else changes_of(a), base), 0, pz, rz, [], model, None, out), None)
-            for a in arms]
+    return [((f"pilot_{a}", params_of(ch, base), 0, pz, rz, [], model, None, out), None)
+            for a, ch in ({"control": {}} | (arms or all_arms())).items()]
 
 
-def main_jobs(smoke: bool, out: Path, picks: list) -> list:
+def main_jobs(smoke: bool, out: Path, picks: list, arms: dict | None = None) -> list:
     pz, rz, iz, sweep, model = L.protocol(smoke)
     base = dict(D.candidates(False))[S.BASE]
-    arms = (["control"] if smoke else []) + picks
-    return [((a, params_of({} if a == "control" else changes_of(a), base), s_, pz, rz, sweep, model, None, out), iz)
-            for a in arms for s_ in (SEEDS[:1] if smoke else SEEDS)]
+    changes = {"control": {}} | (arms or all_arms())
+    return [((a, params_of(changes[a], base), s_, pz, rz, sweep, model, None, out), iz)
+            for a in (["control"] if smoke else []) + picks for s_ in (SEEDS[:1] if smoke else SEEDS)]
 
 
 def footprint(npz: list[Path], quiet_s: float, shuffles: int = 2000) -> dict:
@@ -140,7 +143,7 @@ def pick(reads: dict) -> list:
     return out
 
 
-def pilot_score(jobs: list, out: Path, smoke: bool) -> dict:
+def pilot_reads(jobs: list, out: Path, smoke: bool) -> tuple[dict, bool | None]:
     bands, _, _ = TC.real_side()
     quiet_s = jobs[0][0][3]["quiet_s"]
     reads = {}
@@ -150,7 +153,11 @@ def pilot_score(jobs: list, out: Path, smoke: bool) -> dict:
             "heard": C.heard([C.seen_path(out, C.stem(j))]), "footprint": footprint([npz], quiet_s),
             "wall_s": json.loads(npz.with_suffix(".json").read_text())["wall_s"]}
     ctl = out / "jobs" / f"{C.stem(jobs[0])}.npz"
-    repeats = None if smoke else L.repeats_burst_rise(ctl, 0)
+    return reads, None if smoke else L.repeats_burst_rise(ctl, 0)
+
+
+def pilot_score(jobs: list, out: Path, smoke: bool) -> dict:
+    reads, repeats = pilot_reads(jobs, out, smoke)
     picks = pick({k: v for k, v in reads.items() if k != "control"})
     fallback = [] if picks or not smoke else ["real"]
     return {"question": "Which structure arms keep the quiet rows inside and the end electrodes covered?", "rule": RULE["pilot"],
@@ -168,20 +175,23 @@ def answer(arms: dict, bands: dict, order: list) -> dict:
             "edge_like": [a for a in order if edge_like(arms[a]["footprint"])]} | {k: c[k] for k in ("moves", "flags", "distance_in_band_widths")}
 
 
+def arm_of(npz: list[Path], changes: dict, quiet_s: float, gaps: tuple, bands: dict, heard_default: dict | None) -> dict:
+    rows = [json.loads(p.with_suffix(".json").read_text()) for p in npz]
+    card = TC.model_card(npz, [p.with_name(f"{p.stem}.single.npz") for p in npz], quiet_s, gaps, bands)
+    return {"changes": changes, "runs": [f"{p.parent.parent.name}/{p.stem}" for p in npz],
+            "seeds": [r["seed"] for r in rows], "wall_s": [r["wall_s"] for r in rows], "electrode_hz": [r["electrode_hz"] for r in rows],
+            "heard": C.heard([C.seen_path(p.parent.parent, p.stem) for p in npz]) or heard_default,
+            "footprint": footprint(npz, quiet_s), "events": BS.summary(BS.model_rows(npz, quiet_s))} | card
+
+
 def main_score(jobs: list, out: Path, pilot: dict, smoke: bool) -> dict:
     pz, rz, sweep, iz = jobs[0][0][3], jobs[0][0][4], jobs[0][0][5], jobs[0][1]
     bands, _, _ = TC.real_side()
     quiet_s, gaps = pz["quiet_s"], (rz["gap_ms"], iz["gap_ms"])
     files = {"control": C.control_npz(smoke, jobs, out)} | {a: [out / "jobs" / f"{C.stem(j)}.npz" for j in jobs if j[0][0] == a]
                                                            for a in dict.fromkeys(j[0][0] for j in jobs) if a != "control"}
-    arms = {}
-    for arm, npz in files.items():
-        rows = [json.loads(p.with_suffix(".json").read_text()) for p in npz]
-        card = TC.model_card(npz, [p.with_name(f"{p.stem}.single.npz") for p in npz], quiet_s, gaps, bands)
-        arms[arm] = {"changes": {} if arm == "control" else changes_of(arm), "runs": [f"{p.parent.parent.name}/{p.stem}" for p in npz],
-                     "seeds": [r["seed"] for r in rows], "wall_s": [r["wall_s"] for r in rows], "electrode_hz": [r["electrode_hz"] for r in rows],
-                     "heard": C.heard([C.seen_path(p.parent.parent, p.stem) for p in npz]) or pilot["reads"]["control"]["heard"],
-                     "footprint": footprint(npz, quiet_s), "events": BS.summary(BS.model_rows(npz, quiet_s))} | card
+    arms = {arm: arm_of(npz, {} if arm == "control" else changes_of(arm), quiet_s, gaps, bands, pilot["reads"]["control"]["heard"])
+            for arm, npz in files.items()}
     order = [a for a in arms if a != "control"]
     sha = hashlib.sha256(json.dumps(sweep).encode()).hexdigest()[:16]
     real_fp = json.loads((ROOT / "outputs/footprint_check/footprint.json").read_text())

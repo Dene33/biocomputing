@@ -1799,6 +1799,43 @@ above:
         footprint.
       - The user's call (8 December): keep the fitted 12,519 neurons per organoid, near the widely reported ~10,000. That figure appears in the press and
         secondary write-ups only; no FinalSpark paper or page gives a count or a measurement.
+  - **Do the pieces add up? (written on 8 December before its first seed; the user's "continue with the combination screen" of 8 December).** Ledger record
+    `F-combo-screen`; `scripts/combo_screen.py`; results in `outputs/combo_screen/pilot.json` and `outputs/combo_screen/combo.json`.
+    - Question: the pieces that each moved part of the card have never been put together (ledger: no record changes both `modules` and `clump_share`, and
+      `dome_um` only alone). Do they add up on the 1x model at 12,519 neurons?
+    - Evidence: F-clusters (2 sub-groups per group at link 0.01 pass the quiet rows, 8 of 12; clumps move small pulses, the trend and single pulses toward
+      real, still outside); F-kick (clumped organoids go off less at the same kick; where a kick lands counts); F-structure-screen (the dome changes no card
+      row and brings the electrode rings closer to real).
+    - Arms, everything else fixed: *dome_sub* (the dome 250 µm high plus 2 sub-groups per group at 0.01); *dome_sub_clumps50* and *dome_sub_clumps80* (plus
+      clumps holding 50% or 80% of the neurons, 8 clumps of 25 µm, as F-clusters).
+    - A fix needed first: clumping moved neurons sideways and kept their height, so in a dome 10% (clumps 50%) and 16% (clumps 80%) of the neurons would
+      have sat above the tissue. A moved neuron now keeps its relative height in the tissue column (the same for the gap between groups). Without a dome
+      nothing changes, bit for bit (checked against the committed code; tested).
+    - Pilot: as F-structure-screen's (seed 0, 10 quiet minutes; an arm goes on if rate, bursts per minute and both correlations stay inside with the shape
+      rows read in at least 3 of 4 organoids, and its end electrodes are not edge-like); the control must repeat F-locality's quiet spikes bit for bit.
+    - Main run: every arm that goes on (at most 3), seeds 0–1, the card protocol, against F-locality's control.
+    - Rule, fixed in code before the run: *passes* if an arm passes the card with its end electrodes not edge-like; else *adds* if an arm's quiet rows
+      pass the card (at most 1 quiet miss, none unread) while a pulse row moves (at most half the control's distance outside the band, or inside), ends not
+      edge-like; else *no*. Ties go to the arm listed first.
+    - Reported beside it: the pieces alone, scored the same way from their stored runs (sub-groups, clumps 50% and 80%, the dome); ring percentiles,
+      neurons each electrode hears, events by electrodes reached, warm-up and the top electrode's share of leads, firing inside bursts, wall time. Which
+      structure the refit starts from is the user's call.
+    - Caveats: the pieces' settings were chosen alone and are not retuned together; weights stay as fitted to the flat disc; clumps of 80% gave a fixed
+      starter in F-clusters (the top electrode led 63% of bursts; real 27–40%).
+    - Result: *no*. No combination passes the card or keeps the quiet rows passing while a pulse row moves. 1 h 55 min on MPS with 3 workers; rescoring
+      repeats both files byte for byte; the pilot's control repeats F-locality bit for bit.
+      - Pilot: dome_sub and dome_sub_clumps50 go on. dome_sub_clumps80 is dropped: its shape rows are read in only 2 of 4 organoids (rate 0.71 Hz). It
+        has the most one-electrode events yet, 3.25 a minute (real 10–16).
+      - Main: both combinations score 7 of 12 (control 6, sub-groups alone 8). The dome pulls joining just below the real range: 105 ms for dome_sub and
+        94 ms with clumps, against real from 109 and the sub-groups alone at 115. With firing inside bursts still too high (131–133 Hz; real 34–97), that
+        makes two quiet misses, one more than the card allows. Burst length is inside in both (492 and 470 ms; real 396–2,355).
+      - Pulse rows: dome_sub makes single pulses worse (59% set off; control 39%, sub-groups alone 45%, real at most 11%). With clumps of 50% the pulse
+        rows come closest yet, all still outside: trend −0.007 (real 0.005–0.33), small pulses 70% (real 2–40%), single pulses 28%.
+      - Outside the rule: events stay mostly all-or-none (one-, two-, three-electrode events 0.78 / 0.14 / 0.29 a minute for dome_sub, 0.99 / 0.29 / 0.91
+        with clumps; real 10–16 / 2.0–2.5 / 0.8). There is no warm-up (leader 0.77× and 1.16× baseline; real 3.3–5.4×), and the top electrode leads 48%
+        and 55% of bursts (real 27–40%). The rings stay real-like with the dome (dome_sub ends at the 63rd percentile, centre 42nd).
+      - Scored beside: the sub-groups alone meet the *adds* test (quiet rows pass with one miss, trend from 1.85 to 0.49 band widths), so adding the dome
+        costs them their quiet pass. Which structure the refit starts from is the user's call.
   - **Refit with the grouped structure, step 4 (written on 3 December before its first seed and revised the same day after the second look, still before any seed; the user's decisions of 3 December: real
     charges, the settings below, the rate judged against fs369's range, a pause after 24 GPU-hours for a review).** `scripts/refit_grouped.py`. Base r059_04's size and wiring (12,519 neurons per organoid,
     radius 435 µm, 101 synapses per neuron, reach 255 µm), plasticity off.

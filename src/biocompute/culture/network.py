@@ -208,9 +208,21 @@ class OrganoidCulture:
             xy[bad] = centres[own[who[bad]]] + cfg.clump_um * torch.randn(len(bad), 2, generator=g)
         else:
             raise ValueError(f"clumps of {cfg.clump_um} um do not fit in {cfg.radius_um} um")
-        self.pos[who, 0] = xy[:, 0] + well * cfg.well_spacing_um
-        self.pos[who, 1] = xy[:, 1]
+        self._move_xy(who, xy, well)
         return own
+
+    def _top(self, xy: torch.Tensor) -> torch.Tensor:
+        h, a = self.cfg.dome_um, self.cfg.radius_um
+        rs = (a * a + h * h) / (2 * h)
+        return ((h - rs) + (rs * rs - (xy**2).sum(1)).clamp_min(0).sqrt()).clamp_min(0)
+
+    def _move_xy(self, idx: torch.Tensor, xy: torch.Tensor, well: int) -> None:
+        cfg = self.cfg
+        if cfg.dome_um > 0:
+            old = self.pos[idx, :2] - torch.tensor([well * cfg.well_spacing_um, 0.0])
+            self.pos[idx, 2] = (self.pos[idx, 2] / self._top(old).clamp_min(1e-6)).clamp(0, 1) * self._top(xy)
+        self.pos[idx, 0] = xy[:, 0] + well * cfg.well_spacing_um
+        self.pos[idx, 1] = xy[:, 1]
 
     def _modules(self, seed: int) -> torch.Tensor:
         m, xy = self.cfg.modules, self.pos[:, :2]
@@ -257,8 +269,7 @@ class OrganoidCulture:
                 return
             r = cfg.radius_um * torch.sqrt(torch.rand(len(bad), generator=g))
             theta = 2 * math.pi * torch.rand(len(bad), generator=g)
-            self.pos[bad, 0] = r * torch.cos(theta) + well * cfg.well_spacing_um
-            self.pos[bad, 1] = r * torch.sin(theta)
+            self._move_xy(bad, torch.stack([r * torch.cos(theta), r * torch.sin(theta)], dim=1), well)
         raise ValueError(f"no room for a gap of {cfg.group_gap_um} um between {cfg.groups} groups")
 
     def _kernel(self, idx: torch.Tensor, dist: torch.Tensor) -> torch.Tensor:
