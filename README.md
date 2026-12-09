@@ -215,6 +215,11 @@ uv run scripts/launch.py --mps --unit bio-refit-grouped2 --log outputs/refit_gro
 uv run python -I scripts/refit_grouped.py --score-only                               # its readings from the stored runs
 uv run python -I scripts/refit_grouped.py --pretest --score-only                     # the pre-test's readings from the stored runs
 uv run python -I scripts/refit_grouped.py --pretest 2 --score-only                   # the second pre-test's, with replies by rest time, real and model
+# Track V
+uv run scripts/launch.py --mps --unit bio-v2-s1a --log outputs/stage1_v2/run_1a.log -- \
+    python -I scripts/stage1_v2.py --phase 1a --workers 3                             # Stage 1A: 64-arm v2 regime scout (~1 GPU-h)
+uv run scripts/launch.py --mps --unit bio-v2-s1 --log outputs/stage1_v2/run_all.log -- \
+    python -I scripts/stage1_v2.py --phase all --workers 3                            # Stage 1A + refine + 1B card & plasticity (<= 10 GPU-h)
 ```
 
 Tasks (`src/biocompute/train/tasks.py`):

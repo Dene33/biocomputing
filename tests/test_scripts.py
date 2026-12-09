@@ -2144,6 +2144,46 @@ def test_card_counts_local_events_and_reads_replies_as_the_real_session_does():
     assert TC.differs(TC.REAL, "reply") == [] and TC.differs(TC.SOURCE["stored_arms"], "reply")
 
 
+def test_stage1_v2_space_invariants_ranking_and_plasticity_reading():
+    S1 = load("stage1_v2")
+    arms = S1.sobol_arms(4)
+    assert len(arms) == 8
+    assert sum(a["params"]["clusters"] == 0 and a["params"]["bridge"] == 1.0 for a in arms) == 4
+    assert sum(a["params"]["clusters"] == 3 and 0.002 <= a["params"]["bridge"] <= 0.25 for a in arms) == 4
+    for a in arms:
+        u = S1.unit_of(a["params"])
+        assert np.all((u >= 0.0) & (u <= 1.0))
+        ccfg, mcfg = S1.configs_of(a["params"], wells=1, seed=0)
+        assert ccfg.stp_ee == (a["params"]["stp_ee_u"], a["params"]["stp_ee_rec_ms"], 0.0)
+        assert mcfg.amp_uv == a["params"]["amp_uv"] and mcfg.axon_reach_um == a["params"]["axon_reach_um"]
+
+    good = {"name": "g", "params": arms[0]["params"], "rejected": None,
+            "quantiles": {"exc": {"median": 0.4, "silent": 0.1}},
+            "quiet": {"rate_hz": 1.5, "bursts_min": 1.0, "local_share": 0.85, "burst_ms": 500.0, "burst_hz": 60.0,
+                      "within": 0.65, "between": 0.05},
+            "pulses": {"small_all8": 0.15, "trend": 0.2, "single": 0.05},
+            "neuron_reply": {"all8": {"large": {"e_frac_0_14": 0.12}}}}
+    bad = good | {"name": "b", "params": arms[1]["params"], "quiet": good["quiet"] | {"within": 0.1}}
+    good["invariants"], bad["invariants"] = S1.invariants_of(good), S1.invariants_of(bad)
+    assert good["invariants"]["passed"] == 6 and good["invariants"]["penalty"] == 0.0
+    assert bad["invariants"]["passed"] == 5 and not bad["invariants"]["checks"]["groups"]
+    assert S1.rank_rows([bad, good])[0]["name"] == "g"
+    refs = S1.refine_arms([bad], n_top=1, per_parent=3)
+    assert len(refs) == 3 and refs[-1]["params"]["family"] != bad["params"]["family"]
+
+    off = {"runaway": False, "wells": [
+        {"well": 0, "quad": {"enc": [0, 1], "dec": [2, 3]}, "rate_ratio": 1.0, "own": [2.0, 2.0], "cross": [0.1, 0.1]},
+        {"well": 1, "quad": {"enc": [0, 1], "dec": [2, 3]}, "rate_ratio": 1.0, "own": [2.0, 2.0], "cross": [0.1, 0.1]},
+        {"well": 2, "quad": None, "rate_ratio": 1.0}]}
+    ok_arm = {"runaway": False, "wells": [
+        {"well": 0, "quad": {"enc": [0, 1], "dec": [2, 3]}, "rate_ratio": 1.1, "own": [1.5, 1.4], "cross": [0.2, 0.2]},
+        {"well": 1, "quad": {"enc": [0, 1], "dec": [2, 3]}, "rate_ratio": 1.2, "own": [1.8, 1.5], "cross": [0.3, 0.2]},
+        {"well": 2, "quad": None, "rate_ratio": 1.0}]}
+    collapsed = ok_arm | {"wells": [ok_arm["wells"][0] | {"own": [0.05, 0.05]}, ok_arm["wells"][1], ok_arm["wells"][2]]}
+    assert S1.score_plast(off, ok_arm)["ok"] and S1.score_plast(off, ok_arm)["passed"] == 2
+    assert not S1.score_plast(off, collapsed)["ok"] and S1.score_plast(off, collapsed)["passed"] == 1
+
+
 def test_burst_starts_tell_a_local_start_from_one_everywhere():
     BS = load("burst_starts")
     g = np.random.default_rng(0)

@@ -479,13 +479,46 @@ the data on disk (fs369, fs437, TU Munich) and the literature.
   excitatory cells fire log-normally and none is silent (median 0.9-1.0 Hz, 10th percentile 0.15-0.3, 90th 3.3-3.5),
   inhibitory cells at 6 Hz median; the amplitude detector reads 225-375 Hz per electrode with a 1/d² fall-off and
   10-142 Hz with a dipole-like 1/d³ (real median 1.4 Hz): calibration is Stage 1's job. 0.39 s per simulated second.
-- **Stage 1** (at most 5-10 GPU-hours): minutes-scale one-organoid diagnostics that must show the biophysical
-  invariants (log-normal tonic excitatory firing, kicks that stay balanced, local partial events, pulse replies rising
-  with charge, bursts that last) plus a 10-minute plasticity smoke check that starts with the fast brakes
-  (`istdp_ie_only`, `Heterosynaptic`, multiplicative, reversed or triplet STDP; plain additive pair STDP is a dead end,
-  stdp-takeover) and must keep rates within 2/3-1.5×, show no outward takeover and keep own-pathway replies above zero.
-  Every run logs resting excitatory and inhibitory firing quantiles and the 0-14 / 14-50 / 50-300 ms neuron spike
-  shares after pulses. Its rule is written here before its first seed.
+- **Stage 1 (pre-registered 9 December before its first seed; cap 5-10 GPU-hours).** `scripts/stage1_v2.py`, on
+  `fs_organoid_v2` (6,000 neurons per organoid, 900 µm base, 250 µm dome) with `fs8_v2` (`detect_mode="amplitude"`,
+  `stim_mode="axon_p"`, `stim_current=20000`, `amp_falloff=3.0`).
+  - **Stage 1A (regime scout, `wells=1`, seed 0):** 64 scrambled Sobol points (32 continuous dome `clusters=0, bridge=1.0`;
+    32 sparse-bridge 3-cluster dome `clusters=3, bridge ∈ [0.002, 0.25]` log). Searched bounds: `tonic_exc` 0.45–0.90,
+    `tonic_inh` 0.35–0.80, `tonic_spread` 0.15–0.45, `noise_mv` 1.5–4.5, `w_ee_ns` 0.8–6.0 (log), `w_ei_ns` 1.0–8.0 (log),
+    `w_ie_ns` 1.5–15.0 (log), `nmda_ratio` 0.1–1.2 (log), `gaba_b_ratio` 0.005–0.12 (log), `adapt_exc_ns` 0.05–2.0 (log),
+    `stp_ee` release `u` 0.1–0.5 and recovery 200–1,500 ms (log), `length_um` 60–200, `length_inh_um` 50–250, `amp_uv`
+    35–120 (log), `axon_reach_um` 4–14. Protocol: 20 s warm-up, 600 s quiet (early reject after 60 s if median electrode
+    rate > 25 Hz or mean E rate > 15 Hz, or median electrode rate < 0.02 Hz and mean E rate < 0.005 Hz), 10 s pause,
+    24 rested whole-organoid pulses (6 each at 80, 160, 300, 450 pC, interleaved, 10 s apart), 10 s pause, 16 rested
+    single-electrode 400 pC pulses (2 per electrode, 10 s apart). Every run logs resting E and I neuron firing quantiles
+    (`p10`, `median`, `p90`, `mean`, `silent`), direct `axon_fired` counts (E and I), and `0-14` / `14-50` / `50-300 ms`
+    E and I neuron spike shares on pulses.
+    Six biophysical invariants checked per arm:
+    1. *tonic_e*: `0.03 <= exc_median_hz <= 2.0` and `exc_silent <= 0.50`;
+    2. *quiet_rate*: `rate_hz` in `[0.407, 3.592]` and `bursts_min` in `[0.2, 4.425]`;
+    3. *local*: `local_share >= 0.70`;
+    4. *burst_shape*: `burst_ms >= 350` and `burst_hz <= 110`;
+    5. *pulses*: `small_all8 <= 0.45`, `trend >= 0.0`, `single <= 0.15`, and `0-14 ms` E spike share at 450 pC `< 0.25`;
+    6. *groups*: `within >= 0.35` and `between <= 0.15`.
+    If fewer than 3 arms clear all 6 invariants on the 64 points, one targeted refinement round of 24 arms runs around the
+    top 4 arms (6 perturbations each, σ = 0.08 in the unit cube, plus the opposite topology if `groups` is the sole miss).
+  - **Stage 1B (full-card + 10-minute plasticity smoke check on the top 3 distinct Stage 1A arms, spacing ≥ 0.15, `wells=4`, seed 0):**
+    1. Full 19-row card run (30 s warm-up, 600 s quiet, 30 s pause, fs369 200-pulse sweep, 30 s pause, 80 rested single
+       pulses, 10 s pause, fs369 mapping replay), scored with `twin_card.model_card(..., native=True)`.
+    2. 10-minute alternating-pulse plasticity smoke check (30 s warm-up, 180 s rest to set per-neuron targets ≥ 0.1 Hz,
+       plasticity-off mapping pass 38 × 200 ms to select 2-in 2-out quads via `drift_organoid.choose_quad`, 600 s task of
+       alternating 1 Hz input pulses at 400 pC) comparing plasticity `off` against 3 fast-brake arms (`stdp_scale=0.05`,
+       `istdp_eta=0.01`, `istdp_ie_only=True`, `w_max_inh=30.0`, `Heterosynaptic(beta=1e-3)`): `mult_istdp_het`
+       (multiplicative pair STDP), `rev_istdp_het` (Verhoog reversed STDP), and `trip_istdp_het_ih` (triplet STDP plus
+       `IntrinsicHomeostasis(eta=1e-3, max_shift=50.0)` scaled to v2's pA units). Plain additive pair STDP is excluded
+       (dead end, `stdp-takeover`). An eligible organoid (has a quad and stays calm under `off`) passes if its task rate
+       stays in `2/3-1.5×` rest, its last-3-minute gains keep `own >= 2× cross` and `cross <= 1.0` (no takeover), and its
+       own gains stay `>= 0.5×` the `off` control and `>= 0.1` (no collapse).
+  - **Pass / stop rule:** Stage 1 unlocks Stage 2 if at least one Stage 1B arm clears at least 5 of 6 biophysical invariants
+    (with tonic E, non-explosive positive pulse trend, and local activity present) on the full 4-organoid card check AND
+    at least one plasticity arm passes in `>= 2` eligible organoids (and `>= 50%` of eligible organoids). Hard budget cap:
+    10 GPU-hours across Stage 1A + refine + Stage 1B; if not cleared within budget, stop and reassess missing biology before
+    launching Stage 2.
 - **Stage 2** (~12-24 GPU-hours): a bounded multi-parameter search on the full card with biophysical priors, then fresh
   seeds and TU Munich. **Then** Tier 1: F4 open-loop stability and le Feber et al. 2010's T1 (no runaway or takeover
   over 10-60 minutes); Tier 2: Eytan's stimulus-specific adaptation and the cart-pole / DishBrain coaching beating
