@@ -23,7 +23,24 @@
    0.04,
    0.08
   ],
-  "min_events": 5
+  "min_events": 5,
+  "reply_pc": 400,
+  "reply_bands": [
+   [
+    150,
+    300
+   ],
+   [
+    700,
+    1500
+   ]
+  ],
+  "rested_ms": 5000,
+  "widen": [
+   0.6666666666666666,
+   1.5
+  ],
+  "wires_min": 0.5
  },
  "rule": {
   "datasets": [
@@ -32,6 +49,7 @@
   ],
   "quiet_misses": 1,
   "pulse_misses": 0,
+  "reply_misses": 0,
   "pulse_unit": "organoid",
   "others": "reported; a row that moves from inside to outside is flagged",
   "screens": "choose what to try; passes count at organoid level",
@@ -44,7 +62,8 @@
     "join_ms",
     "burst_hz",
     "within",
-    "between"
+    "between",
+    "local_share"
    ],
    "pulse": [
     "small_all8",
@@ -61,23 +80,27 @@
   "real": {
    "dead_time": "FinalSpark's detector: a spike within 3 ms of the last on its electrode kept about half the time",
    "window": "600 s windows, recordings of at least 600 s",
-   "pulses": "fs369's sweep (80-450 pC, 20 per charge, 10 s apart) and rested 400 pC single pulses, F-ignite's reply rule"
+   "pulses": "fs369's sweep (80-450 pC, 20 per charge, 10 s apart) and rested 400 pC single pulses, F-ignite's reply rule",
+   "replies": "fs369's mapping-session rule: 400 pC two-pulse single-electrode stimuli, spikes 14-60 ms after minus the 46 ms before, groups from the quiet stretch, gaps 150-300 / 700-1500 ms, rested = 5 s or more since the group's last"
   },
   "sources": {
    "base": {
     "dead_time": "FinalSpark's detector: a spike within 3 ms of the last on its electrode kept about half the time",
     "window": "600 s windows, recordings of at least 600 s",
-    "pulses": "fs369's sweep (80-450 pC, 20 per charge, 10 s apart) and rested 400 pC single pulses, F-ignite's reply rule"
+    "pulses": "fs369's sweep (80-450 pC, 20 per charge, 10 s apart) and rested 400 pC single pulses, F-ignite's reply rule",
+    "replies": "fs369's mapping-session rule: 400 pC two-pulse single-electrode stimuli, spikes 14-60 ms after minus the 46 ms before, groups from the quiet stretch, gaps 150-300 / 700-1500 ms, rested = 5 s or more since the group's last"
    },
    "f_ignite": {
     "dead_time": "none: F-ignite kept no raw spikes to apply it to",
     "window": "600 s windows, recordings of at least 600 s",
-    "pulses": "fs369's sweep (80-450 pC, 20 per charge, 10 s apart) and rested 400 pC single pulses, F-ignite's reply rule"
+    "pulses": "fs369's sweep (80-450 pC, 20 per charge, 10 s apart) and rested 400 pC single pulses, F-ignite's reply rule",
+    "replies": "fs369's mapping-session rule: 400 pC two-pulse single-electrode stimuli, spikes 14-60 ms after minus the 46 ms before, groups from the quiet stretch, gaps 150-300 / 700-1500 ms, rested = 5 s or more since the group's last"
    },
    "stored_arms": {
     "dead_time": "none: measured while running, no raw spikes kept",
     "window": "600 s windows, recordings of at least 600 s",
-    "pulses": "fs369's sweep (80-450 pC, 20 per charge, 10 s apart) and rested 400 pC single pulses, F-ignite's reply rule"
+    "pulses": "fs369's sweep (80-450 pC, 20 per charge, 10 s apart) and rested 400 pC single pulses, F-ignite's reply rule",
+    "replies": "fs369's mapping-session rule: 400 pC two-pulse single-electrode stimuli, spikes 14-60 ms after minus the 46 ms before, groups from the quiet stretch, gaps 150-300 / 700-1500 ms, rested = 5 s or more since the group's last"
    },
    "screens": {
     "dead_time": "no electrodes: bursts of the neuron population",
@@ -99,6 +122,10 @@
    ],
    "kick": [
     "pulses"
+   ],
+   "reply": [
+    "dead_time",
+    "replies"
    ]
   },
   "notes": [
@@ -150,6 +177,18 @@
     "short_gaps": [
      0.07692307692307693,
      0.07692307692307693
+    ],
+    "local_share": [
+     0.625,
+     0.625
+    ],
+    "local1_min": [
+     0.95,
+     0.95
+    ],
+    "local2_min": [
+     0.05,
+     0.05
     ],
     "small_all8": [
      0.86,
@@ -258,7 +297,7 @@
  },
  "real_passing": {
   "quiet": [
-   29,
+   28,
    37
   ],
   "pulse_all8": [
@@ -266,6 +305,10 @@
    9
   ],
   "pulse_single": [
+   2,
+   2
+  ],
+  "reply": [
    2,
    2
   ],
@@ -571,6 +614,75 @@
    "past_arms": null
   },
   {
+   "feature": "local_share",
+   "label": "Share of events that stay on one or two electrodes",
+   "level": "organoid",
+   "kind": "quiet",
+   "tier": "must",
+   "promote": null,
+   "real": {
+    "p5": 0.741,
+    "median": 0.93,
+    "p95": 1.0,
+    "n": 56
+   },
+   "fs369": 0.935,
+   "tum": 0.928,
+   "base": {
+    "value": 0.625,
+    "n": 8,
+    "in": false,
+    "inside": 1
+   },
+   "past_arms": null
+  },
+  {
+   "feature": "local1_min",
+   "label": "Events on one electrode only, per minute",
+   "level": "organoid",
+   "kind": "quiet",
+   "tier": "second",
+   "promote": null,
+   "real": {
+    "p5": 0.09,
+    "median": 8.0,
+    "p95": 49.72,
+    "n": 59
+   },
+   "fs369": 8.45,
+   "tum": 8.0,
+   "base": {
+    "value": 0.95,
+    "n": 8,
+    "in": true,
+    "inside": 8
+   },
+   "past_arms": null
+  },
+  {
+   "feature": "local2_min",
+   "label": "Events on two electrodes only, per minute",
+   "level": "organoid",
+   "kind": "quiet",
+   "tier": "second",
+   "promote": null,
+   "real": {
+    "p5": 0.0,
+    "median": 0.7,
+    "p95": 8.7,
+    "n": 59
+   },
+   "fs369": 1.05,
+   "tum": 0.7,
+   "base": {
+    "value": 0.05,
+    "n": 8,
+    "in": true,
+    "inside": 8
+   },
+   "past_arms": null
+  },
+  {
    "feature": "dip",
    "label": "A group's own next burst 0.5-3.5 s later (x chance)",
    "level": "organoid",
@@ -752,6 +864,137 @@
      "dead_time: none: F-ignite kept no raw spikes to apply it to (real: FinalSpark's detector: a spike within 3 ms of the last on its electrode kept about half the time)"
     ]
    },
+   "past_arms": null
+  },
+  {
+   "feature": "same_fast",
+   "label": "Same-group reply to a 400 pC pulse 150-300 ms after the last (spikes per pair)",
+   "level": "organoid",
+   "kind": "reply",
+   "tier": "must",
+   "promote": null,
+   "real": {
+    "p5": 1.031,
+    "median": 1.818,
+    "p95": 3.134,
+    "n": 2,
+    "organoid_range_widened": [
+     0.6666666666666666,
+     1.5
+    ]
+   },
+   "fs369": 1.818,
+   "tum": null,
+   "base": null,
+   "past_arms": null
+  },
+  {
+   "feature": "same_slow",
+   "label": "Same-group reply to a 400 pC pulse 700-1500 ms after the last (spikes per pair)",
+   "level": "organoid",
+   "kind": "reply",
+   "tier": "must",
+   "promote": null,
+   "real": {
+    "p5": 1.195,
+    "median": 1.863,
+    "p95": 2.9,
+    "n": 2,
+    "organoid_range_widened": [
+     0.6666666666666666,
+     1.5
+    ]
+   },
+   "fs369": 1.863,
+   "tum": null,
+   "base": null,
+   "past_arms": null
+  },
+  {
+   "feature": "other_fast",
+   "label": "Other-group reply to a 400 pC pulse 150-300 ms after the last (spikes per pair)",
+   "level": "organoid",
+   "kind": "reply",
+   "tier": "must",
+   "promote": null,
+   "real": {
+    "p5": null,
+    "median": 0.076,
+    "p95": 0.161,
+    "n": 2,
+    "organoid_range_widened": [
+     0.6666666666666666,
+     1.5
+    ],
+    "upper_only": true
+   },
+   "fs369": 0.076,
+   "tum": null,
+   "base": null,
+   "past_arms": null
+  },
+  {
+   "feature": "other_slow",
+   "label": "Other-group reply to a 400 pC pulse 700-1500 ms after the last (spikes per pair)",
+   "level": "organoid",
+   "kind": "reply",
+   "tier": "must",
+   "promote": null,
+   "real": {
+    "p5": null,
+    "median": 0.063,
+    "p95": 0.129,
+    "n": 2,
+    "organoid_range_widened": [
+     0.6666666666666666,
+     1.5
+    ],
+    "upper_only": true
+   },
+   "fs369": 0.063,
+   "tum": null,
+   "base": null,
+   "past_arms": null
+  },
+  {
+   "feature": "rest_ratio",
+   "label": "Same-group reply after a rest of 5 s or more over the reply within 300 ms",
+   "level": "organoid",
+   "kind": "reply",
+   "tier": "must",
+   "promote": null,
+   "real": {
+    "p5": 0.831,
+    "median": 1.652,
+    "p95": 3.088,
+    "n": 2,
+    "organoid_range_widened": [
+     0.6666666666666666,
+     1.5
+    ]
+   },
+   "fs369": 1.652,
+   "tum": null,
+   "base": null,
+   "past_arms": null
+  },
+  {
+   "feature": "wires",
+   "label": "Organoids whose best two-in two-out wire holds on held-out pulses (share)",
+   "level": "organoid",
+   "kind": "reply",
+   "tier": "must",
+   "promote": null,
+   "real": {
+    "p5": 0.5,
+    "median": 1.0,
+    "p95": 1.0,
+    "n": 2,
+    "from": "the group screens' wires_min of 4 in 8 organoids"
+   },
+   "fs369": 1.0,
+   "tum": null,
+   "base": null,
    "past_arms": null
   },
   {
@@ -1673,10 +1916,6 @@
  ],
  "not_scored": [
   {
-   "feature": "replies",
-   "why": "Reply size by gap and by group after pulse trains (needs the mapping protocol; not stored as spikes)"
-  },
-  {
    "feature": "runaway",
    "why": "Repeated pulses do not let one input take over (needs plasticity runs, F4)"
   },
@@ -1768,6 +2007,24 @@
     "in": true,
     "inside": 4
    },
+   "local_share": {
+    "value": 0.625,
+    "n": 8,
+    "in": false,
+    "inside": 1
+   },
+   "local1_min": {
+    "value": 0.95,
+    "n": 8,
+    "in": true,
+    "inside": 8
+   },
+   "local2_min": {
+    "value": 0.05,
+    "n": 8,
+    "in": true,
+    "inside": 8
+   },
    "small_all8": {
     "value": 0.855,
     "n": 6,
@@ -1797,20 +2054,29 @@
    "pass": false,
    "passes_read_rows": false,
    "inside": 6,
-   "of": 12,
+   "of": 19,
    "missed": {
     "quiet": [
      "burst_ms",
      "join_ms",
-     "burst_hz"
+     "burst_hz",
+     "local_share"
     ],
     "pulse": [
      "small_all8",
      "trend",
      "single"
-    ]
+    ],
+    "reply": []
    },
-   "unread": []
+   "unread": [
+    "same_fast",
+    "same_slow",
+    "other_fast",
+    "other_slow",
+    "rest_ratio",
+    "wires"
+   ]
   }
  },
  "stored_arms": {

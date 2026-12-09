@@ -14,7 +14,8 @@ TRACKS = {
     "R": "route probes: what a dish could add beyond a relay (21-22 Nov)",
     "B": "a culture model good enough for learning questions (23-26 Nov, closed)",
     "A": "the simulated culture in the robot's loop (24-26 Nov)",
-    "F": "a FinalSpark-shaped model (26 Nov-3 Dec, paused)",
+    "F": "a FinalSpark-shaped model (26 Nov-3 Dec, paused; stalled by 9 Dec, v2 is track V)",
+    "V": "the biophysical twin v2: conductance-based model beside v1, scored on the expanded card (9 Dec-)",
     "L": "literature read against stored results, no runs",
 }
 VERDICTS = ("pass", "fail", "mixed", "info")
@@ -1821,6 +1822,42 @@ EXPERIMENTS = (
          "dome_sub_clumps80": A("pilot: shape rows read in 2 of 4 organoids; dropped", dome_um=250.0, modules=2, module_link=0.01,
                                 clump_share=0.8, clumps=8, clump_um=25)},
         ("F-structure-screen", "F-clusters", "F-kick", "F-locality")),
+    Exp("V-card", "2026-12-09", "V",
+        "Expanded once before any v2 run: what real bands do local-event share and fs369's evoked pathway replies "
+        "get on the card, and how do real organoids and the v1 base then score?", "info",
+        "19 must rows (12 kept, 7 added); quiet local-event share (1-2 electrodes over all events, per recording, 600 s "
+        "windows, 5-95%): 0.741-1.0 (median 0.93, fs369 0.935, tum 0.928), v1 base 0.625 (outside, 1 of 8 inside); "
+        "one- and two-electrode rates kept as second-tier rows (0.09-49.7 and 0-8.7 a minute; v1 0.95 and 0.05 sit "
+        "inside both because many real windows are quiet); reply rows from fs369's mapping session at 400 pC, 2 "
+        "organoids (the third has fewer than 2 quiet groups): same group 150-300 ms 1.55 / 2.09 spikes per pair, "
+        "700-1500 ms 1.79 / 1.93, other group 0.11 / 0.045 and 0.086 / 0.040, rest ratio (5 s or more over within "
+        "300 ms) 2.06 / 1.24, a held-out wire in both (own 2.4 / 1.95, crossed 0.014 / 0.018); bands = the 2 "
+        "organoids' range widened by 2/3-1.5x (REAL_BAND), with other_fast and other_slow upper-bounded only "
+        "(p5 null so zero leak passes); wires scored as the mean share across all tested organoids (unreadable "
+        "organoids count as 0, band >= 0.5); real passing: quiet 28 of 37 (29 with 8 quiet rows), whole-organoid "
+        "pulse days 7 of 9, single 2 of 2, replies 2 of 2; v1 base 6 of 19 inside, misses burst length, joining, "
+        "in-burst firing, local_share, small pulses, trend and single pulses, the 6 reply rows unread (no replay kept)",
+        "", ("outputs/twin_card/card.json",),
+        "desk, CPU ~75 s: twin_card.py with the new rows; the real reply reader was moved into shared functions "
+        "(structure_organoid.organoid_replies, stim_table, stim_rows) that the model side calls on raw spikes, and the old "
+        "outputs of real_evoked and real_group_replies (default, 400 pC with rests, runs, 200 pC) repeat byte for byte; the "
+        "model's rested stimuli come from the card protocol's 80 rested single pulses plus the replayed mapping sequence "
+        "(non-overlapping segment check enforced); reply_misses 0",
+        after=("F-card", "F-card-method", "F-burst-starts", "F-pretest-1")),
+    Exp("V-engine", "2026-12-09", "V",
+        "Does the v2 engine run, equal bit for bit between the Triton kernel and the torch step, and what regime do its untuned "
+        "defaults give?", "info",
+        "the kernel equals the torch step bit for bit on 4 flag sets (NMDA, GABA-B, adaptation, AdEx term, background); "
+        "every v1 test and fingerprint unchanged (168 pass); at the defaults on the dome (4 x 6,000 neurons, 100 synapses "
+        "each) excitatory cells fire log-normally and none is silent (median 0.9-1.0 Hz, 10th percentile 0.15-0.3, 90th "
+        "3.3-3.5), inhibitory cells median 5.9-6.1 Hz (90th 38); a 400 pC axon pulse on one electrode per organoid fires "
+        "~140 neurons per organoid directly; electrodes read far too much (real median 1.4 Hz), set by the amplitude "
+        "fall-off; 0.39 s per simulated second on the GPU",
+        "", (), "smoke, GPU 10-20 simulated s, seed 0, fs_organoid_v2 on fs8_v2 (amplitude 120 uV median at the electrode, "
+        "noise 5 uV, threshold 6 SD)",
+        {"falloff2": A("225-375 Hz per electrode: distant cells sum over threshold every step", amp_falloff=2.0),
+         "falloff3": A("10-142 Hz per electrode, from near cells; calibration left to Stage 1", amp_falloff=3.0)},
+        ("V-card",)),
 )
 
 FINDINGS = (
@@ -2030,8 +2067,12 @@ FINDINGS = (
             "organoid's shape on the array, scores the control's 6 of 12 with the same misses (F-structure-screen); with the "
             "dome the sub-groups lose their quiet pass (joining 94-105 ms, just under the real 109), and adding clumps of 50% "
             "brings the pulse rows closest yet, all still outside (trend -0.007, small 70%, single 28%), 7 of 12 "
-            "(F-combo-screen)",
-            ("F-card", "F-card-method", "F-locality", "F-clusters", "F-structure-screen", "F-combo-screen")),
+            "(F-combo-screen); expanded once for v2 (9 Dec) to 19 must rows: share of events on 1-2 electrodes (0.741-1.0, "
+            "v1 0.625 out; 1- and 2-electrode rates kept as second tier), and six replies to 400 pC pulses read like fs369's "
+            "mapping session (same and other group at 150-300 and 700-1500 ms, the rest ratio, held-out wires; bands from 2 "
+            "real organoids widened 2/3-1.5x, other-group upper-bounded only, wires as mean over all tested organoids); real "
+            "passing quiet 28 of 37, replies 2 of 2; the v1 base 6 of 19 with replies unread (V-card)",
+            ("F-card", "F-card-method", "F-locality", "F-clusters", "F-structure-screen", "F-combo-screen", "V-card")),
     Finding("partial-events", ("data", "groups", "group_link", "clump_share", "clumps", "clump_um", "modules", "module_link"), "open",
             "real organoids have many events that stay local (10-16 a minute on one electrode, 2.0-2.5 on two) and fewer that "
             "spread, falling smoothly with size, and every electrode that joins a burst is already raised 2.3-2.7x 100-400 ms "
@@ -2043,8 +2084,17 @@ FINDINGS = (
             "nearly stop) give 0.74-1.6 one-electrode and 0.13-0.60 two-electrode events a minute; 80% clumps give the real "
             "warm-up (leader 3.3x, others 2.1x) but through a fixed starter (the top electrode leads 63%; real 27-40%) "
             "(F-clusters); the dome, sub-groups and clumps of 50% together give 0.99 one-electrode and 0.29 two-electrode "
-            "events a minute, no warm-up, and the top electrode leads 55% (F-combo-screen)",
-            ("F-burst-starts", "L-partial-events", "F-locality", "F-clusters", "F-combo-screen")),
+            "events a minute, no warm-up, and the top electrode leads 55% (F-combo-screen); on the card (per recording, 600 s "
+            "windows, 5-95%) the rates alone do not separate the v1 model (0.95 and 0.05 a minute inside bands of 0.09-49.7 and "
+            "0-8.7) and are kept as second-tier rows, while the share of events on 1-2 electrodes (real 0.741-1.0, median 0.93; "
+            "v1 0.625, 1 of 8 inside) separates it cleanly as the quiet must row (V-card)",
+            ("F-burst-starts", "L-partial-events", "F-locality", "F-clusters", "F-combo-screen", "V-card")),
+    Finding("v2-engine", ("amp_falloff", "detect_mode", "tonic_exc", "tonic_spread", "noise_mv", "stim_mode"), "open",
+            "the conductance-based v2 (track V) at its untuned defaults has no silent excitatory cells: they fire log-normally "
+            "(median 0.9-1.0 Hz), inhibitory cells at 6 Hz median, the GPU kernel equals the torch step bit for bit; its "
+            "amplitude-threshold electrode needs a dipole-like fall-off (1/d^2 lets distant cells sum over threshold, 225-375 "
+            "Hz) and still reads 10-142 Hz against real 1.4: cell rates, amplitude and noise are Stage 1's calibration",
+            ("V-engine",)),
     Finding("real-structure", ("n_neurons", "radius_um", "thickness_um", "dome_um", "density_shells", "data"), "open",
             "FinalSpark's organoid covers all 8 of its electrodes: its photo shows 1.2-1.35 mm of tissue over them through a "
             "membrane hole of about 0.9 mm, one organoid per 8 electrodes (the user's reading), roughly centred, and the real "
@@ -2068,11 +2118,12 @@ NOT_RESULTS = {
 
 def model_settings() -> set[str]:
     from biocompute.culture.network import CultureConfig
+    from biocompute.culture.organoid_v2 import CultureV2Config
     from biocompute.culture.plasticity import STDP
     from biocompute.mea.electrodes import MEAConfig
     from biocompute.train.setup import Setup
 
-    names = {f.name for c in (CultureConfig, MEAConfig, Setup) for f in fields(c)}
+    names = {f.name for c in (CultureConfig, CultureV2Config, MEAConfig, Setup) for f in fields(c)}
     return names | set(inspect.signature(STDP).parameters)
 
 

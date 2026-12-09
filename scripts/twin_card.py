@@ -17,7 +17,8 @@ import structure_organoid as S  # noqa: E402
 ROOT = BR.ROOT
 OUT = ROOT / "outputs/twin_card"
 CARD = dict(window_s=600.0, min_bursts=5, q=(5.0, 50.0, 95.0), boots=2000, seed=43, short_s=10.5, small_pc=(80, 160),
-            large_pc=(300, 450), small_kick=0.01, big_kicks=(0.04, 0.08), min_events=5)
+            large_pc=(300, 450), small_kick=0.01, big_kicks=(0.04, 0.08), min_events=5, reply_pc=400,
+            reply_bands=((150, 300), (700, 1500)), rested_ms=5000, widen=S.REAL_BAND, wires_min=S.GROUP_RULE["wires_min"] / 8)
 FEATURES = (
     ("rate_hz", "organoid", "quiet", "must", "Electrode firing rate, median electrode (Hz)"),
     ("bursts_min", "organoid", "quiet", "must", "Bursts per minute"),
@@ -30,6 +31,9 @@ FEATURES = (
     ("within", "organoid", "quiet", "must", "Correlation within an electrode group"),
     ("between", "organoid", "quiet", "must", "Correlation between electrode groups"),
     ("short_gaps", "organoid", "quiet", "second", "Share of silences ending within 10.5 s"),
+    ("local_share", "organoid", "quiet", "must", "Share of events that stay on one or two electrodes"),
+    ("local1_min", "organoid", "quiet", "second", "Events on one electrode only, per minute"),
+    ("local2_min", "organoid", "quiet", "second", "Events on two electrodes only, per minute"),
     ("dip", "organoid", "pooled", "second", "A group's own next burst 0.5-3.5 s later (x chance)"),
     ("return", "organoid", "pooled", "second", "A group's own next burst 3.5-10.5 s later (x chance)"),
     ("handoff", "organoid", "pooled", "second", "Another group's burst 0.5-3.5 s later (x chance)"),
@@ -37,6 +41,12 @@ FEATURES = (
     ("large_all8", "organoid", "pulse", "must", "Whole-organoid pulses of 300-450 pC that set it off"),
     ("trend", "organoid", "pulse", "must", "Bigger pulses minus smaller pulses (share)"),
     ("single", "organoid", "pulse", "must", "Rested single-electrode pulses of 400 pC that set it off"),
+    ("same_fast", "organoid", "reply", "must", "Same-group reply to a 400 pC pulse 150-300 ms after the last (spikes per pair)"),
+    ("same_slow", "organoid", "reply", "must", "Same-group reply to a 400 pC pulse 700-1500 ms after the last (spikes per pair)"),
+    ("other_fast", "organoid", "reply", "must", "Other-group reply to a 400 pC pulse 150-300 ms after the last (spikes per pair)"),
+    ("other_slow", "organoid", "reply", "must", "Other-group reply to a 400 pC pulse 700-1500 ms after the last (spikes per pair)"),
+    ("rest_ratio", "organoid", "reply", "must", "Same-group reply after a rest of 5 s or more over the reply within 300 ms"),
+    ("wires", "organoid", "reply", "must", "Organoids whose best two-in two-out wire holds on held-out pulses (share)"),
     ("g_bursts_min", "group", "quiet", "screen", "One group: bursts per minute"),
     ("g_burst_ms", "group", "quiet", "screen", "One group: burst length, median (ms)"),
     ("g_dip", "group", "pooled", "screen", "One group: own next burst 0.5-3.5 s later (x chance)"),
@@ -44,22 +54,24 @@ FEATURES = (
     ("g_small", "group", "kick", "screen", "One group: 1% kicks that set it off (real: small pulses)"),
     ("g_trend", "group", "kick", "screen", "One group: 4-8% kicks minus 1% kicks (real: pulse trend)"),
 )
-RULE = dict(datasets=("fs369", "tum"), quiet_misses=1, pulse_misses=0, pulse_unit="organoid",
+RULE = dict(datasets=("fs369", "tum"), quiet_misses=1, pulse_misses=0, reply_misses=0, pulse_unit="organoid",
             others="reported; a row that moves from inside to outside is flagged", screens="choose what to try; passes count at organoid level")
 PROMOTE = {"return": "must once every pulse and shape row passes"}
 REAL = dict(dead_time="FinalSpark's detector: a spike within 3 ms of the last on its electrode kept about half the time",
             window="600 s windows, recordings of at least 600 s",
-            pulses="fs369's sweep (80-450 pC, 20 per charge, 10 s apart) and rested 400 pC single pulses, F-ignite's reply rule")
+            pulses="fs369's sweep (80-450 pC, 20 per charge, 10 s apart) and rested 400 pC single pulses, F-ignite's reply rule",
+            replies="fs369's mapping-session rule: 400 pC two-pulse single-electrode stimuli, spikes 14-60 ms after minus the 46 ms "
+                    "before, groups from the quiet stretch, gaps 150-300 / 700-1500 ms, rested = 5 s or more since the group's last")
 SOURCE = {"base": dict(REAL), "f_ignite": REAL | dict(dead_time="none: F-ignite kept no raw spikes to apply it to"),
           "stored_arms": REAL | dict(dead_time="none: measured while running, no raw spikes kept"),
           "screens": dict(dead_time="no electrodes: bursts of the neuron population", window="the whole quiet stretch",
                           pulses="kicks straight to randomly chosen cells")}
-COMPARE = {"quiet": ("dead_time", "window"), "pooled": ("dead_time",), "pulse": ("dead_time", "pulses"), "kick": ("pulses",)}
+COMPARE = {"quiet": ("dead_time", "window"), "pooled": ("dead_time",), "pulse": ("dead_time", "pulses"), "kick": ("pulses",),
+           "reply": ("dead_time", "replies")}
 NOTES = ("fs369's whole-organoid pulse sweeps are days 1-9; the model is fitted to day 13, the day of the single pulses",
          "a model electrode hears every spike of ~30-37 neurons within 50 um, a FinalSpark electrode mostly faint cells near "
          "threshold (finding electrode-model): a difference in the model, not in how it is measured, so the 3 ms rule does not remove it")
-NOT_SCORED = (("replies", "Reply size by gap and by group after pulse trains (needs the mapping protocol; not stored as spikes)"),
-              ("runaway", "Repeated pulses do not let one input take over (needs plasticity runs, F4)"),
+NOT_SCORED = (("runaway", "Repeated pulses do not let one input take over (needs plasticity runs, F4)"),
               ("reply_shape", "Early reply (14-50 ms) growing with pulse size and activity holding 0.3-1 s after a set-off "
                               "(the group screens checked fixed marks; no real band on the card yet)"),
               ("learning", "Learning and computation with Asimov (not measurable on the data we hold)"))
@@ -98,7 +110,68 @@ def measures(t_ms, ch, dur_s: float, dist: np.ndarray, c=CARD) -> dict:
     rec = BRD.merge_record(BRD.burst_record(t_ms, ch, dur_s), BRD.GROUPS["merge_s"])
     gaps = rec["st"][1:] - rec["en"][:-1]
     out["short_gaps"] = float(np.mean(gaps < c["short_s"])) if len(gaps) >= c["min_bursts"] else None
-    return out
+    return out | local_events(t_ms, ch, dur_s, c)
+
+
+def local_events(t_ms, ch, dur_s: float, c=CARD) -> dict:
+    t_ms, ch = np.asarray(t_ms, float), np.asarray(ch, int)
+    w = min(c["window_s"], dur_s)
+    rows = []
+    for k in range(max(1, int(dur_s // w))):
+        m = (t_ms >= k * w * 1000.0) & (t_ms < (k + 1) * w * 1000.0)
+        sizes = [len(cs) for *_, cs in PDT.network_bursts(t_ms[m] / 1000.0 - k * w, ch[m], w, 8, min_channels=1)[2]]
+        n1, n2 = sizes.count(1), sizes.count(2)
+        rows.append({"local1_min": n1 / (w / 60.0), "local2_min": n2 / (w / 60.0),
+                     "local_share": (n1 + n2) / len(sizes) if sizes else None})
+    return {k: med(r[k] for r in rows) for k in ("local1_min", "local2_min", "local_share")}
+
+
+def organoid_reply_rows(st: dict, lab: np.ndarray, c=CARD) -> dict | None:
+    r = S.organoid_replies(st, lab, c["reply_bands"], c["reply_pc"], rest=True)
+    if r is None:
+        return None
+    (f0, f1), (s0, s1) = c["reply_bands"]
+    first, rested = r["rest"][f"{S.REST_BINS[0][0]}-{S.REST_BINS[0][1]}"]["same"], [
+        v["same"] for (lo, _), v in zip(S.REST_BINS, r["rest"].values()) if lo >= c["rested_ms"]]
+    wire = S.held_out_wires(*S.stim_rows(st, *S.REAL_GAP_MS, qc=c["reply_pc"]))
+    return {"same_fast": r["same"][f"{f0}-{f1}"], "same_slow": r["same"][f"{s0}-{s1}"],
+            "other_fast": r["cross"][f"{f0}-{f1}"], "other_slow": r["cross"][f"{s0}-{s1}"],
+            "rest_ratio": rested[0] / first if first is not None and first > 0 and rested and rested[0] is not None else None,
+            "wires": float(wire["keeps"]), "wire_own": wire["own"], "wire_cross": wire["cross"]}
+
+
+UPPER_ONLY = ("other_fast", "other_slow")
+MEAN_ROWS = ("wires",)
+
+
+def in_band(x: float, b: dict) -> bool:
+    return (b["p5"] is None or b["p5"] <= x) and x <= b["p95"]
+
+
+def reply_band(x, c=CARD, upper_only: bool = False) -> dict | None:
+    x = [v for v in x if v is not None]
+    if not x:
+        return None
+    lo, hi = min(x), max(x)
+    out = {"p5": None if upper_only else round(lo * c["widen"][0], 3), "median": round((lo + hi) / 2, 3),
+           "p95": round(hi * c["widen"][1], 3), "n": len(x), "organoid_range_widened": list(c["widen"])}
+    return out | ({"upper_only": True} if upper_only else {})
+
+
+def real_replies(c=CARD) -> list[dict]:
+    return [r for st, lab in S.real_organoids() if (r := organoid_reply_rows(st, lab, c)) is not None]
+
+
+def model_replies(stims: list[tuple], quiet: tuple, c=CARD, tail_ms: float = 1000.0) -> dict | None:
+    bounds = sorted((float(np.min(x[2])), float(np.max(x[2]))) for x in stims if len(x[2]))
+    if any(b[0] - a[1] < 100.0 for a, b in zip(bounds, bounds[1:])):
+        raise ValueError("overlapping stimulus segments")
+    t, ch, st_ms, st_e, st_q = (np.concatenate([np.asarray(x[k], float) for x in stims]) for k in range(5))
+    o = np.argsort(st_ms, kind="stable")
+    by_ch = [np.sort(t[ch == r]) for r in range(8)]
+    ok = np.ones(len(o), bool)
+    table = S.stim_table(by_ch, st_ms[o], 1.0, st_e[o].astype(int), ok, st_q[o], tail=tail_ms)
+    return organoid_reply_rows(table, S.quiet_labels(quiet[0] / 1000.0, quiet[1], quiet[2]), c)
 
 
 def band(x, c=CARD) -> dict | None:
@@ -198,17 +271,20 @@ def single_band() -> dict:
     return {"p5": 0.0, "median": share, "p95": rd["real_upper95"], "n": n, "pooled_pulses": True} if hits == 0 else None
 
 
+MUST_KINDS = ("quiet", "pulse", "reply")
+
+
 def must_rows(kind: str) -> list[str]:
     return [f for f, lv, k, t, _ in FEATURES if lv == "organoid" and t == "must" and k == kind]
 
 
 def verdict(cells: dict, r=RULE) -> dict:
-    missed = {k: [f for f in must_rows(k) if cells.get(f, {}).get("in") is False] for k in ("quiet", "pulse")}
-    unread = [f for k in ("quiet", "pulse") for f in must_rows(k) if "in" not in cells.get(f, {})]
-    fits = len(missed["quiet"]) <= r["quiet_misses"] and len(missed["pulse"]) <= r["pulse_misses"]
-    return {"pass": fits and not unread, "passes_read_rows": fits, "inside": sum(cells.get(f, {}).get("in") is True for k in ("quiet", "pulse")
-                                                                         for f in must_rows(k)),
-            "of": len(must_rows("quiet")) + len(must_rows("pulse")), "missed": missed, "unread": unread}
+    missed = {k: [f for f in must_rows(k) if cells.get(f, {}).get("in") is False] for k in MUST_KINDS}
+    unread = [f for k in MUST_KINDS for f in must_rows(k) if "in" not in cells.get(f, {})]
+    fits = all(len(missed[k]) <= r[f"{k}_misses"] for k in MUST_KINDS)
+    return {"pass": fits and not unread, "passes_read_rows": fits,
+            "inside": sum(cells.get(f, {}).get("in") is True for k in MUST_KINDS for f in must_rows(k)),
+            "of": sum(len(must_rows(k)) for k in MUST_KINDS), "missed": missed, "unread": unread}
 
 
 def real_check(groups: dict, bands: dict) -> dict:
@@ -217,7 +293,7 @@ def real_check(groups: dict, bands: dict) -> dict:
         kind = name.split("_")[0]
         fs = [f for f in must_rows(kind) if any(x.get(f) is not None for x in rows)]
         full = [x for x in rows if all(x.get(f) is not None for f in fs)]
-        missed = [verdict({f: {"in": bool(bands[f]["p5"] <= x[f] <= bands[f]["p95"])} for f in fs})["missed"][kind] for x in full]
+        missed = [verdict({f: {"in": in_band(x[f], bands[f])} for f in fs})["missed"][kind] for x in full]
         out[name] = [sum(len(m) <= RULE[f"{kind}_misses"] for m in missed), len(full)]
     return out
 
@@ -245,6 +321,7 @@ def real_side(c=CARD) -> tuple[dict, dict, dict]:
         groups["g_burst_ms"] += ln
         pts[name] |= {"g_bursts_min": med(pm), "g_burst_ms": med(ln)}
     rp = real_pulses(c)
+    rr = real_replies(c)
     pl = {f: [d[f] for d in rp["days"]] for f in ("small_all8", "large_all8", "trend")}
     rng = np.random.default_rng(c["seed"])
     bands = {f: band(per[f]) for f in per if per[f]} | {f: band(v) for f, v in groups.items()} | {f: band(v) for f, v in pl.items()}
@@ -252,8 +329,12 @@ def real_side(c=CARD) -> tuple[dict, dict, dict]:
               "handoff": boot_band(keeps["follow"], rng, 0, other=True)}
     bands["single"] = single_band()
     bands |= {"g_dip": bands["dip"], "g_return": bands["return"], "g_small": bands["small_all8"], "g_trend": bands["trend"]}
-    pts["fs369"] |= {f: med(v) for f, v in pl.items()} | {"single": med(rp["single"])}
-    check = real_check({"quiet": quiet_rows, "pulse_all8": rp["days"], "pulse_single": [{"single": v} for v in rp["single"]]}, bands)
+    bands |= {f: reply_band([r[f] for r in rr], upper_only=f in UPPER_ONLY) for f in must_rows("reply") if f != "wires"}
+    bands["wires"] = {"p5": c["wires_min"], "median": med(r["wires"] for r in rr), "p95": 1.0, "n": len(rr),
+                      "from": "the group screens' wires_min of 4 in 8 organoids"}
+    pts["fs369"] |= {f: med(v) for f, v in pl.items()} | {"single": med(rp["single"])} | {f: med(r[f] for r in rr) for f in must_rows("reply")}
+    check = real_check({"quiet": quiet_rows, "pulse_all8": rp["days"], "pulse_single": [{"single": v} for v in rp["single"]],
+                        "reply": rr}, bands)
     return bands, pts, check | {"shorter_than_a_window_left_out": short}
 
 
@@ -268,13 +349,13 @@ def score(values: list[dict], bands: dict, tag: dict = REAL) -> dict:
         b = bands.get(f)
         if not x:
             continue
-        m = float(np.median(x))
+        m = float(np.mean(x) if f in MEAN_ROWS else np.median(x))
         cell = {"value": round(m, 3), "n": len(x)}
         diff = differs(tag, kind)
         if diff:
             cell["not_comparable"] = diff
         elif b:
-            cell |= {"in": bool(b["p5"] <= m <= b["p95"]), "inside": int(sum(b["p5"] <= v <= b["p95"] for v in x))}
+            cell |= {"in": in_band(m, b), "inside": int(sum(in_band(v, b) for v in x))}
         out[f] = cell
     return out
 
@@ -285,13 +366,13 @@ def organoid_spikes(z, part: str, w: int, rule: bool) -> tuple:
     return BR.dead_time(t, ch) if rule else (t, ch)
 
 
-def base_model(npz: list[Path], quiet_s: float) -> tuple[list[dict], list[dict], dict]:
+def base_model(npz: list[Path], quiet_s: float, rule_on: bool = True) -> tuple[list[dict], list[dict], dict]:
     dist, rule, raw, recs = S.pair_dist(BR.model_xy()), [], [], []
     for p in npz:
         z = np.load(p)
         for w in range(4):
             raw.append(measures(*organoid_spikes(z, "quiet", w, False), quiet_s, dist))
-            t, ch = organoid_spikes(z, "quiet", w, True)
+            t, ch = organoid_spikes(z, "quiet", w, rule_on)
             rule.append(measures(t, ch, quiet_s, dist))
             recs.append(BRD.group_bursts(t, ch, quiet_s, S.quiet_labels(t / 1000.0, ch, quiet_s), BRD.GROUPS["merge_s"]))
     return rule, raw, pooled(recs, 9)
@@ -309,11 +390,27 @@ def run_pulses(z, zs, quiet_s: float, gaps: tuple, rule: bool) -> list[dict]:
     return out
 
 
-def model_card(npz: list[Path], singles: list[Path], quiet_s: float, gaps: tuple, bands: dict) -> dict:
-    rule, raw, pool = base_model(npz, quiet_s)
-    pulses = {k: [x for p, q in zip(npz, singles) for x in run_pulses(np.load(p), np.load(q), quiet_s, gaps, k == "rule") if x]
-              for k in ("raw", "rule")}
-    cells = score(rule, bands) | score(pulses["rule"], bands) | score([{k: v for k, v in pool.items() if k != "events" and v is not None}], bands)
+def run_replies(z, zs, zr, quiet_s: float, rule: bool, tail_ms: float) -> list[dict]:
+    out = []
+    single_e = zs["single_e"] if "single_e" in zs else np.arange(len(zs["single_stim_ms"])) % 8
+    for w in range(4):
+        quiet = (*organoid_spikes(z, "quiet", w, rule), quiet_s)
+        stims = [(*organoid_spikes(zs, "single", w, rule), zs["single_stim_ms"], single_e, zs["single_charges"])]
+        if zr is not None:
+            stims.append((*organoid_spikes(zr, "replay", w, rule), zr["replay_stim_ms"], zr["replay_e"], zr["replay_q"]))
+        out.append(model_replies(stims, quiet, tail_ms=tail_ms) or {"wires": 0.0})
+    return out
+
+
+def model_card(npz: list[Path], singles: list[Path], quiet_s: float, gaps: tuple, bands: dict, replays: list[Path] | None = None,
+               native: bool = False, tail_ms: float = 1000.0) -> dict:
+    rule, raw, pool = base_model(npz, quiet_s, not native)
+    pulses = {k: [x for p, q in zip(npz, singles) for x in run_pulses(np.load(p), np.load(q), quiet_s, gaps, k == "rule" and not native)
+                  if x] for k in ("raw", "rule")}
+    reps = [x for p, q, r in zip(npz, singles, replays) for x in run_replies(np.load(p), np.load(q), np.load(r), quiet_s, not native, tail_ms)
+            if x] if replays else []
+    cells = (score(rule, bands) | score(pulses["rule"], bands) | score(reps, bands)
+             | score([{k: v for k, v in pool.items() if k != "events" and v is not None}], bands))
     quiet_rows = [f for f, lv, kind, *_ in FEATURES if lv == "organoid" and kind == "quiet"]
     pulse_rows = must_rows("pulse")
     return {"score": cells, "verdict": verdict(cells), "pooled_events": pool["events"],

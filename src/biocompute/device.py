@@ -7,6 +7,7 @@ import numpy as np
 import torch
 
 from biocompute.culture.network import CultureConfig, OrganoidCulture
+from biocompute.culture.organoid_v2 import CultureV2Config, OrganoidV2
 from biocompute.mea.electrodes import MEA, MEAConfig
 
 
@@ -35,8 +36,8 @@ class Biocomputer(Protocol):
 
 
 class SimulatedBiocomputer:
-    def __init__(self, culture_cfg: CultureConfig, mea_cfg: MEAConfig, keep_raster: bool = False):
-        self.culture = OrganoidCulture(culture_cfg)
+    def __init__(self, culture_cfg: CultureConfig | CultureV2Config, mea_cfg: MEAConfig, keep_raster: bool = False):
+        self.culture = OrganoidV2(culture_cfg) if isinstance(culture_cfg, CultureV2Config) else OrganoidCulture(culture_cfg)
         self.mea = MEA(mea_cfg, self.culture.pos, self.culture.device, axons=(self.culture.pre, self.culture.post))
         self.n_channels = self.mea.n_channels
         self.dt = culture_cfg.dt_ms
@@ -53,9 +54,10 @@ class SimulatedBiocomputer:
         return self.culture.device
 
     def state(self) -> dict:
-        return {"culture": self.culture.state(), "mea_gen": self.mea.gen.get_state(), "mea_dead": self.mea.dead.copy(),
-                "last_pulse_ms": self._last_pulse_ms.copy(), "queue": list(self._queue),
-                "pulses": (self.pulses_delivered, self.pulses_dropped)}
+        st = {"culture": self.culture.state(), "mea_gen": self.mea.gen.get_state(), "mea_dead": self.mea.dead.copy(),
+              "last_pulse_ms": self._last_pulse_ms.copy(), "queue": list(self._queue),
+              "pulses": (self.pulses_delivered, self.pulses_dropped)}
+        return st | ({"detector": d} if (d := self.mea.detector_state()) is not None else {})
 
     def load_state(self, st: dict) -> None:
         self.culture.load_state(st["culture"])
@@ -64,6 +66,7 @@ class SimulatedBiocomputer:
         self._last_pulse_ms[:] = st["last_pulse_ms"]
         self._queue = list(st["queue"])
         self.pulses_delivered, self.pulses_dropped = st["pulses"]
+        self.mea.load_detector_state(st.get("detector"))
 
     def stimulate(self, channels, times_ms, amplitudes) -> None:
         self._queue.append((np.asarray(channels, int), np.asarray(times_ms, float), np.asarray(amplitudes, float)))

@@ -446,6 +446,51 @@ the user's decision, and no decision is recorded yet. Constraints the user set o
 
 Track A's results stay on today's model.
 
+### Track V: the biophysical twin v2
+
+9 December 2026, the user's decision, after track F stalled: a fresh, biophysically faithful digital twin of a
+FinalSpark organoid, built beside v1 (which stays bit for bit). Robot control waits until the twin proves itself on
+the data on disk (fs369, fs437, TU Munich) and the literature.
+
+- **Why v1 stalled (the user's diagnosis, checked against the ledger).** Excitatory cells sit almost silent between
+  bursts while inhibitory cells and false positives carry the electrode rates, so the network is a silent, uniform
+  medium that ignites all or none (rested-group-ignites, partial-events, fast-bursts). Missing pieces: conductance
+  synapses with reversal potentials, separate excitatory and inhibitory short-term plasticity, slow GABA-B (present in
+  FinalSpark's RNA-seq), facilitating E→I braking, groups that can hand over (no hard zero links), and an electrode
+  that thresholds amplitudes (electrode-model). Process: single-knob screens frozen at r059_04, and a card without
+  evoked pathway replies or partial events.
+- **The card, expanded once before any v2 run** (`twin_card.py`, done 9 December, V-card in the ledger). The 12 must
+  rows stay. Added as must rows: the share of quiet events staying on one or two electrodes (`local_share`, 600 s
+  windows, real 5-95% band 0.741-1.0, median 0.93; v1 base 0.625, outside; one- and two-electrode rates stay as
+  second-tier reported rows because many quiet real windows put their 5-95% bands at 0.09-49.7 and 0-8.7, leaving v1
+  inside), and six reply rows from fs369's mapping session at 400 pC, read by one shared reader on real and model
+  spikes (`structure_organoid.organoid_replies`; the real numbers repeat byte for byte): same-group and other-group
+  replies at 150-300 and 700-1,500 ms, the reply after a rest of 5 s or more over the reply within 300 ms, and the
+  mean share of all tested organoids whose best wire holds on held-out pulses (unreadable organoids count as 0). Only
+  two real organoids answer, so a reply band is their range widened by the project's 2/3-1.5× (`REAL_BAND`), with
+  other-group replies upper-bounded only (`p5` null, so zero leak passes); the wire band is at least half the
+  organoids (the screens' 4 of 8). Rule: one quiet miss (now of 9), no pulse miss, no reply miss (19 must rows). Real
+  organoids passing: quiet 28 of 37 (29 before), pulses as before, replies 2 of 2. The v1 base: 6 of 19 inside,
+  missing `local_share` beside its previous misses, replies unread (F-locality's control kept no replay).
+  A v2 run that keeps raw spikes and uses the detector's own 3 ms rule is scored with `model_card(..., native=True)`
+  so the rule is not applied twice.
+- **The engine** (`organoid_v2.py`, `fused_v2.py`, `electrodes.py` modes `amplitude` and `axon_p`; done 9 December,
+  V-engine in the ledger). See the README's layout table. At the untuned defaults on the dome (4 × 6,000 neurons)
+  excitatory cells fire log-normally and none is silent (median 0.9-1.0 Hz, 10th percentile 0.15-0.3, 90th 3.3-3.5),
+  inhibitory cells at 6 Hz median; the amplitude detector reads 225-375 Hz per electrode with a 1/d² fall-off and
+  10-142 Hz with a dipole-like 1/d³ (real median 1.4 Hz): calibration is Stage 1's job. 0.39 s per simulated second.
+- **Stage 1** (at most 5-10 GPU-hours): minutes-scale one-organoid diagnostics that must show the biophysical
+  invariants (log-normal tonic excitatory firing, kicks that stay balanced, local partial events, pulse replies rising
+  with charge, bursts that last) plus a 10-minute plasticity smoke check that starts with the fast brakes
+  (`istdp_ie_only`, `Heterosynaptic`, multiplicative, reversed or triplet STDP; plain additive pair STDP is a dead end,
+  stdp-takeover) and must keep rates within 2/3-1.5×, show no outward takeover and keep own-pathway replies above zero.
+  Every run logs resting excitatory and inhibitory firing quantiles and the 0-14 / 14-50 / 50-300 ms neuron spike
+  shares after pulses. Its rule is written here before its first seed.
+- **Stage 2** (~12-24 GPU-hours): a bounded multi-parameter search on the full card with biophysical priors, then fresh
+  seeds and TU Munich. **Then** Tier 1: F4 open-loop stability and le Feber et al. 2010's T1 (no runaway or takeover
+  over 10-60 minutes); Tier 2: Eytan's stimulus-specific adaptation and the cart-pole / DishBrain coaching beating
+  frozen and random controls.
+
 ### Order
 
 1. A1 on the GPU, with B0 alongside (CPU and network). Done.

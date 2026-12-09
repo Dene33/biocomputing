@@ -26,6 +26,16 @@ class MEAConfig:
     max_rate_hz: float = 200.0
     stim_mode: str = "soma"
     axon_reach_um: float = 15.0
+    recruit_softness: float = 0.25
+
+    detect_mode: str = "bernoulli"
+    amp_uv: float = 120.0
+    amp_spread: float = 0.5
+    amp_falloff: float = 3.0
+    noise_uv: float = 5.0
+    threshold_sd: float = 6.0
+    dead_ms: float = 3.0
+    dead_keep: float = 0.5
 
     dead_fraction: float = 0.0
     seed: int = 0
@@ -39,6 +49,8 @@ MEA_PRESETS: dict[str, dict] = {
     "grid256": dict(rows=16, cols=16, pitch_um=100.0, skip_corners=False),
     "hd1024": dict(rows=32, cols=32, pitch_um=50.0, skip_corners=False),
     "fs8": dict(rows=3, cols=4, pitch_um=200.0, skip_corners=True, wells=4),
+    "fs8_v2": dict(rows=3, cols=4, pitch_um=200.0, skip_corners=True, wells=4, stim_mode="axon_p", stim_current=20000.0,
+                   axon_reach_um=12.0, detect_mode="amplitude", false_positive_hz=0.0),
 }
 
 
@@ -82,12 +94,22 @@ class MEA:
         drive[dead] = 0.0
         self.drive3 = drive.to(device)
         self.axon_dist3 = None
-        if cfg.stim_mode == "axon":
+        if cfg.stim_mode in ("axon", "axon_p"):
             if axons is None:
-                raise ValueError("stim_mode 'axon' needs the culture's connections")
+                raise ValueError(f"stim_mode {cfg.stim_mode!r} needs the culture's connections")
             self.axon_dist3 = self._axon_dist(e, neuron_pos, *axons, dead)
         elif cfg.stim_mode != "soma":
             raise ValueError(f"unknown stim_mode {cfg.stim_mode!r}")
+        self.amp3, self.last_kept, self.clock_ms = None, None, 0.0
+        if cfg.detect_mode == "amplitude":
+            g = np.random.default_rng(cfg.seed + 3000)
+            a0 = torch.from_numpy(cfg.amp_uv * np.exp(cfg.amp_spread * g.standard_normal(K * N))).float().reshape(K, 1, N)
+            units = torch.round(10.0 * a0 / (1.0 + (dist / cfg.amp_d0_um) ** 2) ** (cfg.amp_falloff / 2))
+            units[dead] = 0.0
+            self.amp3 = units.double().to(device)
+            self.last_kept = np.full(self.n_channels, -np.inf)
+        elif cfg.detect_mode != "bernoulli":
+            raise ValueError(f"unknown detect_mode {cfg.detect_mode!r}")
         self.gen = torch.Generator(device=device).manual_seed(cfg.seed + 2000)
 
     @property
@@ -123,7 +145,11 @@ class MEA:
 
     def axon_fired(self, amplitudes: torch.Tensor) -> torch.Tensor:
         amps = amplitudes.clamp(0.0, self.cfg.max_amplitude).reshape(self.wells, -1, 1)
-        return self.axon_dist3 < self.cfg.axon_reach_um * amps.sqrt()
+        reach = self.cfg.axon_reach_um * amps.sqrt()
+        if self.cfg.stim_mode == "axon_p":
+            p = torch.sigmoid((reach - self.axon_dist3) / (self.cfg.recruit_softness * reach).clamp_min(1e-6)) * (amps > 0)
+            return torch.rand(p.shape, generator=self.gen, device=self.device) < p
+        return self.axon_dist3 < reach
 
     def stim_current(self, amplitudes: torch.Tensor) -> torch.Tensor:
         if self.axon_dist3 is not None:
@@ -132,6 +158,8 @@ class MEA:
         return torch.bmm(amps, self.drive3).reshape(-1)
 
     def record(self, spikes: torch.Tensor, dt_ms: float) -> torch.Tensor:
+        if self.amp3 is not None:
+            raise ValueError("use record_step with detect_mode='amplitude'")
         hits = torch.zeros(self.n_channels, dtype=torch.long, device=self.device)
         n_idx = spikes.nonzero(as_tuple=True)[0]
         if len(n_idx):
@@ -145,6 +173,8 @@ class MEA:
         return hits
 
     def record_step(self, raster: torch.Tensor, blank: torch.Tensor, dt_ms: float) -> tuple[np.ndarray, np.ndarray]:
+        if self.amp3 is not None:
+            return self.threshold_step(raster, blank, dt_ms)
         live = raster & ~blank[:, None]
         s_idx, n_idx = live.nonzero(as_tuple=True)
         ch_out, st_out = [], []
@@ -165,6 +195,47 @@ class MEA:
         st = torch.cat(st_out).cpu().numpy()
         keep = ~self.dead[ch]
         return ch[keep], st[keep]
+
+    def threshold_step(self, raster: torch.Tensor, blank: torch.Tensor, dt_ms: float, chunk: int = 512) -> tuple[np.ndarray, np.ndarray]:
+        if not raster.shape[0]:
+            return np.zeros(0, int), np.zeros(0, int)
+        cfg, K, N, C = self.cfg, self.wells, self.neurons_per_well, self.channels_per_well
+        thr = 10.0 * cfg.threshold_sd * cfg.noise_uv
+        hits = []
+        for a in range(0, raster.shape[0], chunk):
+            r = raster[a:a + chunk]
+            sig = torch.cat([r[:, w * N:(w + 1) * N].double() @ self.amp3[w].T for w in range(K)], dim=1)
+            sig = sig + 10.0 * cfg.noise_uv * torch.randn(sig.shape, generator=self.gen, device=self.device, dtype=torch.float64)
+            over = (sig >= thr) & ~blank[a:a + chunk, None]
+            if cfg.false_positive_hz:
+                over |= (torch.rand(sig.shape, generator=self.gen, device=self.device) < cfg.false_positive_hz * dt_ms * 1e-3) & ~blank[
+                    a:a + chunk, None]
+            s, c = over.nonzero(as_tuple=True)
+            hits.append(torch.stack([s + a, c], 1))
+        sc = torch.cat(hits)
+        u = torch.rand(len(sc), generator=self.gen, device=self.device).cpu().numpy()
+        st, ch = sc[:, 0].cpu().numpy(), sc[:, 1].cpu().numpy()
+        keep = ~self.dead[ch]
+        order = np.lexsort((st, ch))
+        t = self.clock_ms + st * dt_ms
+        for i in order:
+            c = ch[i]
+            if not keep[i]:
+                continue
+            if t[i] - self.last_kept[c] < cfg.dead_ms and u[i] >= cfg.dead_keep:
+                keep[i] = False
+            else:
+                self.last_kept[c] = t[i]
+        self.clock_ms += raster.shape[0] * dt_ms
+        return ch[keep], st[keep]
+
+    def detector_state(self) -> dict | None:
+        return None if self.last_kept is None else {"last_kept": self.last_kept.copy(), "clock_ms": self.clock_ms}
+
+    def load_detector_state(self, st: dict | None) -> None:
+        if st is not None:
+            self.last_kept[:] = st["last_kept"]
+            self.clock_ms = st["clock_ms"]
 
     def neurons_near(self, channel: int, radius_um: float) -> torch.Tensor:
         threshold = self.cfg.stim_current * math.exp(-radius_um / self.cfg.stim_length_um)

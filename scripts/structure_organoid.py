@@ -229,6 +229,54 @@ def gain_map(d: np.ndarray, src: np.ndarray, min_n: int = 2) -> tuple[np.ndarray
     return G, SE, n
 
 
+def reply_gains(by_ch: list, times: np.ndarray, unit: float) -> np.ndarray:
+    d = np.zeros((len(times), len(by_ch)))
+    for r, s_ in enumerate(by_ch):
+        at = lambda ms: np.searchsorted(s_, times + int(ms * unit))  # noqa: E731,B023
+        d[:, r] = at(60) - at(14) - (at(0) - at(-46))
+    return d
+
+
+def group_mean(G: np.ndarray, n: np.ndarray, lab: np.ndarray, kind: str) -> float | None:
+    m = (lab[:, None] == lab[None, :] if kind == "same" else lab[:, None] != lab[None, :])
+    m &= (lab >= 0)[:, None] & (lab >= 0)[None, :] & ~np.eye(len(lab), dtype=bool) & (n >= REAL_MIN_N)[:, None]
+    return float(G[m].mean()) if m.any() else None
+
+
+def stim_rows(st: dict, lo: float, up: float, sel=None, qc=None) -> tuple:
+    use = np.flatnonzero(st["ok"] & (st["after"] >= 100) & (st["gap"] >= lo) & (st["gap"] < up) & (True if sel is None else sel)
+                         & (True if qc is None else st["q"] == qc))
+    return reply_gains(st["by_ch"], st["tt"][use], st["unit"]), st["src"][use]
+
+
+def stim_gains(st: dict, lo: float, up: float, sel=None, qc=None) -> tuple:
+    return gain_map(*stim_rows(st, lo, up, sel, qc), 8)
+
+
+def stim_table(by_ch: list, tt: np.ndarray, unit: float, src: np.ndarray, ok: np.ndarray, q: np.ndarray, one: np.ndarray | None = None,
+               tail: float = math.inf) -> dict:
+    return {"by_ch": by_ch, "tt": tt, "unit": unit, "src": src, "ok": ok, "q": q, "one": ok if one is None else one,
+            "gap": np.r_[np.inf, np.diff(tt) / unit], "after": np.r_[np.diff(tt) / unit, tail]}
+
+
+def organoid_replies(st: dict, lab: np.ndarray, bands, charge: float | None = None, rest: bool = False) -> dict | None:
+    G, SE, n = stim_gains(st, *REAL_GAP_MS)
+    if len(np.unique(lab[lab >= 0])) < 2 or replies(G, SE, n >= REAL_MIN_N, pair_dist(FS_XY))["responding"] < 0.1:
+        return None
+    out: dict = {"same": {}, "cross": {}}
+    for a, b in bands:
+        G, _, n = stim_gains(st, a, b, qc=charge)
+        for kind in ("same", "cross"):
+            out[kind][f"{a}-{b}"] = group_mean(G, n, lab, kind)
+    if rest:
+        since = since_last(st["tt"] / st["unit"], [int(lab[s_]) if k and lab[s_] >= 0 else None for k, s_ in zip(st["one"], st["src"])])
+        out["rest"] = {}
+        for lo, up in REST_BINS:
+            G, _, n = stim_gains(st, 0, math.inf, (since >= lo) & ((since < up) | (up == math.inf)), charge)
+            out["rest"][f"{lo}-{up}"] = {"same": group_mean(G, n, lab, "same"), "stimuli": int(n[lab >= 0].sum())}
+    return out
+
+
 def replies(G: np.ndarray, SE: np.ndarray, ok: np.ndarray, dist: np.ndarray) -> dict:
     P = [(s_, r) for s_ in range(8) for r in range(8) if s_ != r and ok[s_]]
     g = np.array([G[p] for p in P])
@@ -262,12 +310,7 @@ def real_evoked() -> dict:
         times = tt[use]
         if not len(times):
             continue
-        d = np.zeros((len(times), 8))
-        for r in range(8):
-            s_ = t[e == 8 * g + r]
-            at = lambda ms: np.searchsorted(s_, times + int(ms * FD.MS))  # noqa: E731,B023
-            d[:, r] = at(60) - at(14) - (at(0) - at(-46))
-        G, SE, n = gain_map(d, src, 8)
+        G, SE, n = gain_map(reply_gains([t[e == 8 * g + r] for r in range(8)], times, FD.MS), src, 8)
         rows.append(replies(G, SE, n >= REAL_MIN_N, dist))
     live = [r for r in rows if r["responding"] >= 0.1]
     mean = lambda k: round(float(np.mean([r[k] for r in live])), 3)  # noqa: E731
@@ -297,19 +340,13 @@ def quiet_labels(t_s: np.ndarray, ch: np.ndarray, dur: float, n_ch: int = 8) -> 
     return lab
 
 
-def real_group_replies(quiet_h: float = 19.0, bands=((150, 300), (300, 700), (700, 1500)), runs: bool = False,
-                       charge: float | None = None, rest: bool = False) -> dict:
+def real_organoids(quiet_h: float = 19.0):
     rec = FD.load_record(FD.FS["fs369"], "fs369")
     ev = FD.stim_events(rec["st"])
     keep = np.abs(rec["amp"]) <= ART_UV
     t, e = rec["t"][keep], rec["e"][keep]
     n_pulse = ev["keys"].index("nb_stim_pulse")
     a1, d1 = ev["keys"].index("a1"), ev["keys"].index("d1")
-    out: dict[str, dict[str, list]] = {k: {f"{a}-{b}": [] for a, b in bands} for k in ("same", "cross")}
-    by_run: dict[str, list] = {name: [] for name, _, _ in TRACE_BINS}
-    n_run = dict.fromkeys(by_run, 0)
-    by_rest: list[dict] = []
-    used, dist = 0, pair_dist(FS_XY)
     for g in range(4):
         loc = np.right_shift(ev["mask"], 8 * g) & 0xFF
         touch = np.flatnonzero(loc > 0)
@@ -319,53 +356,42 @@ def real_group_replies(quiet_h: float = 19.0, bands=((150, 300), (300, 700), (70
         lab = quiet_labels((t[q] - t[0]) / FD.S, e[q] - 8 * g, (hi - t[0]) / FD.S)
         if len(np.unique(lab[lab >= 0])) < 2 or not len(tt):
             continue
-        gap = np.r_[np.inf, np.diff(tt) / FD.MS]
-        after = np.r_[np.diff(tt) / FD.MS, np.inf]
         one = (loc[touch] & (loc[touch] - 1)) == 0
-        def pulses(lo, up, sel=None, q=None):
-            use = [j for j, i in enumerate(touch) if one[j] and ev["setting"][i] is not None and after[j] >= 100
-                   and lo <= gap[j] < up and int(ev["setting"][i][n_pulse]) == 2 and (sel is None or sel[j])
-                   and (q is None or ev["setting"][i][a1] * ev["setting"][i][d1] == q)]
-            src = np.array([int(loc[touch[j]]).bit_length() - 1 for j in use], int)
-            times, d = tt[use], np.zeros((len(use), 8))
-            for r in range(8):
-                s_ = t[e == 8 * g + r]
-                at = lambda ms: np.searchsorted(s_, times + int(ms * FD.MS))  # noqa: E731,B023
-                d[:, r] = at(60) - at(14) - (at(0) - at(-46))
-            return gain_map(d, src, 8)
+        sets = [ev["setting"][i] for i in touch]
+        ok = one & np.array([x is not None and int(x[n_pulse]) == 2 for x in sets], bool)
+        qs = np.array([x[a1] * x[d1] if x is not None else np.nan for x in sets], float)
+        src = np.array([int(x).bit_length() - 1 for x in loc[touch]], int)
+        yield stim_table([t[e == 8 * g + r] for r in range(8)], tt, FD.MS, src, ok, qs, one), lab
 
-        def group_mean(G, n, kind):
-            m = (lab[:, None] == lab[None, :] if kind == "same" else lab[:, None] != lab[None, :])
-            m &= (lab >= 0)[:, None] & (lab >= 0)[None, :] & ~np.eye(8, dtype=bool) & (n >= REAL_MIN_N)[:, None]
-            return float(G[m].mean()) if m.any() else None
 
-        G, SE, n = pulses(*REAL_GAP_MS)
-        if replies(G, SE, n >= REAL_MIN_N, dist)["responding"] < 0.1:
+def real_group_replies(quiet_h: float = 19.0, bands=((150, 300), (300, 700), (700, 1500)), runs: bool = False,
+                       charge: float | None = None, rest: bool = False) -> dict:
+    out: dict[str, dict[str, list]] = {k: {f"{a}-{b}": [] for a, b in bands} for k in ("same", "cross")}
+    by_run: dict[str, list] = {name: [] for name, _, _ in TRACE_BINS}
+    n_run = dict.fromkeys(by_run, 0)
+    by_rest: list[dict] = []
+    used = 0
+    for st, lab in real_organoids(quiet_h):
+        r = organoid_replies(st, lab, bands, charge, rest)
+        if r is None:
             continue
         used += 1
-        for a, b in bands:
-            G, _, n = pulses(a, b, q=charge)
-            for kind in ("same", "cross"):
-                if (v := group_mean(G, n, kind)) is not None:
-                    out[kind][f"{a}-{b}"].append(v)
+        for kind in ("same", "cross"):
+            for b, v in r[kind].items():
+                if v is not None:
+                    out[kind][b].append(v)
         if runs:
-            src = np.array([int(x).bit_length() - 1 for x in loc[touch]])
-            pos = np.zeros(len(tt), int)
-            for j in range(1, len(tt)):
+            one, src, gap = st["one"], st["src"], st["gap"]
+            pos = np.zeros(len(src), int)
+            for j in range(1, len(src)):
                 pos[j] = pos[j - 1] + 1 if gap[j] < 300 and one[j] and one[j - 1] and src[j] == src[j - 1] else 0
             for name, lo, up in TRACE_BINS:
-                G, _, n = pulses(*bands[0], (pos >= lo) & (pos <= up))
+                G, _, n = stim_gains(st, *bands[0], (pos >= lo) & (pos <= up))
                 n_run[name] += int(n.sum())
-                if (v := group_mean(G, n, "same")) is not None:
+                if (v := group_mean(G, n, lab, "same")) is not None:
                     by_run[name].append(v)
         if rest:
-            src = np.array([int(x).bit_length() - 1 for x in loc[touch]])
-            since = since_last(tt / FD.MS, [int(lab[s_]) if one[j] and lab[s_] >= 0 else None for j, s_ in enumerate(src)])
-            org = {}
-            for lo, up in REST_BINS:
-                G, _, n = pulses(0, math.inf, (since >= lo) & ((since < up) | (up == math.inf)), charge)
-                org[f"{lo}-{up}"] = {"same": group_mean(G, n, "same"), "stimuli": int(n[lab >= 0].sum())}
-            by_rest.append(org)
+            by_rest.append(r["rest"])
     extra = {"same_by_run": {k: [round(min(v), 2), round(max(v), 2)] for k, v in by_run.items() if v},
              "stimuli_by_run": n_run} if runs else {}
     if rest:

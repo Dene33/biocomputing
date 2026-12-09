@@ -782,3 +782,207 @@ def test_inhibition_can_reach_further_than_excitation():
     out = torch.bincount(pre, minlength=c.n).float()
     e, i = out[c.excitatory.cpu()].mean(), out[~c.excitatory.cpu()].mean()
     assert abs(i / e - 1) < 0.15
+
+
+def _v2(**kw):
+    from biocompute.culture.organoid_v2 import OrganoidV2, make_config_v2
+
+    return OrganoidV2(make_config_v2("cpu_v2", **({"n_neurons": 400, "radius_um": 200.0, "dome_um": 150.0} | kw)))
+
+
+def test_v2_fused_gpu_step_equals_the_torch_step_bit_for_bit():
+    if not torch.cuda.is_available():
+        pytest.skip("no GPU")
+    from biocompute.culture.organoid_v2 import OrganoidV2
+
+    for kw in ({}, {"nmda_ratio": 0.0, "gaba_b_ratio": 0.0, "adapt_exc_ns": 0.0}, {"delta_t_mv": 2.0, "background_rate_hz": 5.0},
+               {"adapt_inh_ns": 0.3, "stp_ee": (0.2, 300.0, 400.0)}):
+        a, b = _v2(device="cuda", seed=3, wells=2, n_neurons=1200, **kw), _v2(device="cuda", seed=3, wells=2, n_neurons=1200, **kw)
+        b.fused = False
+        assert a.fused
+        for c in (a, b):
+            c.kill(0.05)
+            c.excitability += torch.linspace(-50.0, 100.0, c.n, device="cuda")
+        ext = torch.zeros(a.n, device="cuda")
+        ext[:150] = 30000.0
+        n_spikes = 0
+        for s in range(1500):
+            e = ext if s % 400 < 2 else None
+            x, y = a.substep(e), b.substep(e)
+            n_spikes += int(x.sum())
+            assert torch.equal(x, y), (kw, s)
+        assert n_spikes > 1000
+        assert all(torch.equal(getattr(a, k), getattr(b, k)) for k in OrganoidV2.STATE_V2), kw
+
+
+def test_v2_delivery_matches_per_synapse_release_channels():
+    c = _v2(seed=5, wells=2)
+    c.run(20.0)
+    c.history = torch.rand_like(c.history) * (torch.rand_like(c.history) < 0.2)
+    k, n = c.cfg.delay_buckets + 1, c.n
+    released = c.history[(c.head - c.delay + 1) % k, c.pre + n * c.syn_to_inh.long()].double()
+    ref = np.zeros(2 * n)
+    np.add.at(ref, (c.post + n * (~c.syn_exc).long()).numpy(), (c.w.double() * released).numpy())
+    slots = [(c.head - d + 1) % k for d in range(1, k)]
+    out = (c._delivery_matrix() @ c.history[slots].reshape(-1, 1)).squeeze(1)
+    assert np.allclose(out.double().numpy(), ref, rtol=1e-5, atol=1e-5)
+    assert not ((c.pre < c.n_per_well) ^ (c.post < c.n_per_well)).any()
+    assert set(torch.unique(c.excitatory[c.pre].long() * 2 + c.excitatory[c.post].long()).tolist()) == {0, 1, 2, 3}
+
+
+def test_v2_excitatory_release_depresses_onto_e_and_facilitates_onto_i():
+    c = _v2(seed=2, noise_mv=0.0, tonic_exc=0.0, tonic_inh=0.0)
+    c.w.zero_()
+    ext = torch.zeros(c.n)
+    ext[0] = 1e5
+    first = None
+    for s in range(200):
+        sp = c.substep(ext if s % 20 == 0 else None)
+        if s == 0:
+            assert sp[0]
+            first = c.history[c.head, [0, c.n]].clone()
+    assert torch.allclose(first, torch.tensor([c.cfg.stp_ee[0], c.cfg.stp_ei[0]]))
+    assert c.x_e[0] < 0.5 and c.u_i[0] > 2 * c.cfg.stp_ei[0] and c.u_e[0] == c.cfg.stp_ee[0]
+
+
+def test_v2_conductances_pull_toward_their_reversal_and_gaba_b_rises_slowly():
+    from biocompute.culture.organoid_v2 import peak_norm
+
+    c = _v2(seed=1, noise_mv=0.0)
+    c.w.zero_()
+    c.g_gaba_a[:] = 1e4
+    c.v[:] = 20.0
+    c.ref[:] = 0.0
+    c.substep()
+    assert torch.allclose(c.v, torch.full_like(c.v, c.cfg.e_gaba_a_mv), atol=0.5)
+    c = _v2(seed=1, noise_mv=0.0, tonic_exc=0.0, tonic_inh=0.0)
+    i = int(torch.nonzero(~c.excitatory)[0])
+    keep = (c.pre == i) & c.excitatory[c.post]
+    c.w.mul_(keep.float())
+    j = int(c.post[keep][0])
+    ext = torch.zeros(c.n)
+    ext[i] = 1e5
+    gb, ga = [], []
+    for s in range(400):
+        c.substep(ext if s == 0 else None)
+        gb.append(float((c.gaba_b_a[j] - c.gaba_b_b[j]) * peak_norm(c.cfg.tau_gaba_b_rise_ms, c.cfg.tau_gaba_b_ms)))
+        ga.append(float(c.g_gaba_a[j]))
+    w = float(c.w[keep].sum() if (c.post[keep] == j).all() else c.w[keep & (c.post == j)].sum())
+    assert 40.0 <= np.argmax(gb) * c.cfg.dt_ms <= 140.0 and np.argmax(ga) * c.cfg.dt_ms < 5.0
+    assert np.isclose(max(gb), c.cfg.gaba_b_ratio * c.cfg.stp_ie[0] * w * c.cfg.tau_gaba_b_ms / c.cfg.tau_gaba_b_ms, rtol=0.05)
+    with pytest.raises(ValueError):
+        peak_norm(10.0, 10.0)
+    ex = _v2(seed=1, noise_mv=0.0, delta_t_mv=2.0)
+    ex.v[:] = 200.0
+    ex.substep(torch.full((ex.n,), 1e6))
+    assert bool(torch.isfinite(ex.v).all())
+
+
+def test_v2_runs_every_plasticity_rule_unchanged_and_patches_the_matrix_in_place():
+    from biocompute.culture.plasticity import (STDP, Chain, Heterosynaptic, IntrinsicHomeostasis, SynapticScaling,
+                                               TransmitterInduced)
+
+    c = _v2(seed=4)
+    c.plasticity = Chain(STDP(istdp_eta=0.01, istdp_ie_only=True, multiplicative=True, triplet_tau_ms=40.0, w_max_inh=30.0),
+                         Heterosynaptic(beta=1e-2), SynapticScaling(eta=1e-3, every_ms=10.0), IntrinsicHomeostasis(every_ms=10.0),
+                         TransmitterInduced(delta=1e-3))
+    w0 = c.w.clone()
+    c.run(300.0)
+    assert not torch.equal(c.w, w0) and bool((c.w >= 0).all()) and bool(c.excitability.abs().sum() > 0)
+    A = c._delivery_matrix()
+    assert torch.equal(A.values(), c.w[c._A_cache[2][0]].float())
+    syn = c.synapses_of(torch.arange(5))
+    c.write_weights(syn, c.w[syn] * 0.5)
+    assert c._delivery_matrix() is A and torch.equal(A.values(), c.w[c._A_cache[2][0]].float())
+    rev = STDP(reversed=True, fast_a=0.01)
+    c.plasticity = rev
+    c.run(50.0)
+    st = rev.state()
+    assert st["ready"]
+
+
+def test_v2_saved_state_resumes_spike_for_spike_with_the_amplitude_detector():
+    from biocompute.culture.organoid_v2 import make_config_v2
+    from biocompute.culture.plasticity import STDP, Chain, Heterosynaptic
+
+    def make():
+        dev = SimulatedBiocomputer(make_config_v2("cpu_v2", n_neurons=300, radius_um=200.0, dome_um=150.0, wells=4, seed=5),
+                                   make_mea_config("fs8_v2", seed=5, noise_uv=1.0))
+        dev.culture.plasticity = Chain(STDP(istdp_eta=0.01, istdp_ie_only=True, w_max_inh=30.0), Heterosynaptic())
+        return dev
+
+    a = make()
+    a.stimulate([1, 9], [5.0, 50.0], [1.0, 1.0])
+    a.step(300.0)
+    st, pst = a.state(), a.culture.plasticity.state()
+    assert "detector" in st
+    a.stimulate([2, 10], [7.0, 9.0], [1.0, 1.0])
+    ref = a.step(300.0)
+    b = make()
+    b.load_state(st)
+    b.culture.plasticity.load_state(b.culture, pst)
+    b.stimulate([2, 10], [7.0, 9.0], [1.0, 1.0])
+    out = b.step(300.0)
+    assert len(ref.channels) > 20
+    assert np.array_equal(ref.channels, out.channels) and np.array_equal(ref.times_ms, out.times_ms)
+    assert torch.equal(a.culture.w, b.culture.w) and torch.equal(a.culture.v, b.culture.v)
+
+
+def test_v2_dome_holds_every_neuron_and_the_bridge_is_a_smooth_dial():
+    flat = _v2(seed=6, synapses_per_neuron=30.0)
+    p, h, r = flat.pos, flat.cfg.dome_um, flat.cfg.radius_um
+    rs = (r * r + h * h) / (2 * h)
+    assert bool((p[:, 2] >= 0).all()) and bool((p[:, 0] ** 2 + p[:, 1] ** 2 + (p[:, 2] - (h - rs)) ** 2 <= rs * rs + 1e-3).all())
+    same = _v2(seed=6, clusters=3, bridge=1.0, synapses_per_neuron=30.0)
+    assert torch.equal(same.pre, flat.pre) and torch.equal(same.post, flat.post) and torch.equal(same.w, flat.w)
+    assert len(torch.unique(same.cluster)) == 3
+    cross = lambda c: float((c.cluster[c.pre] != c.cluster[c.post]).float().mean())  # noqa: E731
+    weak = _v2(seed=6, clusters=3, bridge=0.1, synapses_per_neuron=30.0)
+    assert 0.0 < cross(weak) < 0.35 * cross(same)
+    assert abs(weak.n_synapses / weak.n - weak.cfg.synapses_per_neuron) < 0.15 * weak.cfg.synapses_per_neuron
+
+
+def test_amplitude_detector_sums_near_cells_and_keeps_half_within_its_dead_time():
+    from biocompute.mea.electrodes import MEA
+
+    xy = MEA(make_mea_config("fs8"), torch.zeros((4, 3)), torch.device("cpu")).xy[:8]
+    e0, e1 = [float(v) for v in xy[0]], [float(v) for v in xy[1]]
+    pos = torch.tensor([[*e0, 5.0], [*e1, 300.0]] + [[*e1, 60.0]] * 6 + [[2000.0, 0.0, 2000.0]] * 4)
+    pos = torch.cat([pos + torch.tensor([10000.0 * k, 0.0, 0.0]) for k in range(4)])
+    cfg = dict(amp_spread=0.0, noise_uv=4.0, stim_mode="soma")
+    m = MEA(make_mea_config("fs8_v2", seed=1, **cfg), pos, torch.device("cpu"))
+    assert torch.equal(m.amp3, m.amp3.round())
+    steps = 400
+    raster = torch.zeros(steps, pos.shape[0], dtype=torch.bool)
+    raster[::40, 0] = True
+    raster[20::40, 2:8] = True
+    raster[20::40, 1] = True
+    ch, st = m.record_step(raster, torch.zeros(steps, dtype=torch.bool), 0.5)
+    assert set(ch[st % 40 == 0].tolist()) == {0} and set(ch[st % 40 == 20].tolist()) == {1}
+    one = torch.zeros(steps, pos.shape[0], dtype=torch.bool)
+    one[2:, 0] = True
+    m2 = MEA(make_mea_config("fs8_v2", seed=2, **cfg), pos, torch.device("cpu"))
+    ch2, st2 = m2.record_step(one[:200], torch.zeros(200, dtype=torch.bool), 0.5)
+    ch3, st3 = m2.record_step(one[200:], torch.zeros(200, dtype=torch.bool), 0.5)
+    kept = np.r_[st2[ch2 == 0], st3[ch3 == 0] + 200]
+    assert set(ch2) | set(ch3) == {0} and 0.4 < len(kept) / (steps - 2) < 0.65 and np.diff(kept).max() * 0.5 <= 3.0
+    ch0, st0 = m.record_step(torch.zeros((0, pos.shape[0]), dtype=torch.bool), torch.zeros(0, dtype=torch.bool), 0.5)
+    assert len(ch0) == len(st0) == 0
+    with pytest.raises(ValueError):
+        m.record(torch.zeros(pos.shape[0], dtype=torch.bool), 0.5)
+
+
+def test_probabilistic_axon_pulse_recruits_more_with_charge_and_takes_both_kinds():
+    from biocompute.culture.organoid_v2 import make_config_v2
+
+    dev = SimulatedBiocomputer(make_config_v2("cpu_v2", n_neurons=1500, wells=4, seed=3), make_mea_config("fs8_v2", seed=3))
+    m, c = dev.mea, dev.culture
+    amps = torch.zeros(m.n_channels)
+    amps[[0, 8]] = 0.2
+    low = torch.stack([m.axon_fired(amps).any(1).reshape(-1) for _ in range(20)]).float()
+    amps[[0, 8]] = 1.0
+    high = torch.stack([m.axon_fired(amps).any(1).reshape(-1) for _ in range(20)]).float()
+    assert 0 < low.sum(1).mean() < high.sum(1).mean()
+    hit = high.mean(0) > 0
+    assert bool(hit[c.excitatory].any()) and bool(hit[~c.excitatory].any())
+    assert bool(((high.mean(0) > 0) & (high.mean(0) < 1)).any())

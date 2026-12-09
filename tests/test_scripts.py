@@ -2032,8 +2032,8 @@ def test_twin_card_bands_scores_kept_counts_and_measures():
     assert [d.split(":")[0] for d in TC.differs(TC.SOURCE["screens"], "kick")] == ["pulses"]
     other = TC.score([{"rate_hz": 1.0}, {"small_all8": 0.5}], {"rate_hz": b, "small_all8": b}, TC.SOURCE["f_ignite"])
     assert "in" not in other["rate_hz"] and "in" not in other["small_all8"] and other["small_all8"]["not_comparable"]
-    assert not TC.verdict(TC.score([{f: 1.0 for k in ("quiet", "pulse") for f in TC.must_rows(k)}],
-                                   {f: b for k in ("quiet", "pulse") for f in TC.must_rows(k)}, TC.SOURCE["stored_arms"]))["pass"]
+    assert not TC.verdict(TC.score([{f: 1.0 for k in TC.MUST_KINDS for f in TC.must_rows(k)}],
+                                   {f: b for k in TC.MUST_KINDS for f in TC.must_rows(k)}, TC.SOURCE["stored_arms"]))["pass"]
 
     def train(seed):
         g = np.random.default_rng(seed)
@@ -2071,10 +2071,12 @@ def test_twin_card_bands_scores_kept_counts_and_measures():
     assert np.isclose(wp["small_all8"], 0.15) and np.isclose(wp["large_all8"], 0.5) and np.isclose(wp["trend"], 0.35) and wp["single"] == 0.1
     assert TC.well_pulses(None, None) == {} and set(TC.well_pulses(None, w1)) == {"single"}
 
-    must = {f: {"in": True} for k in ("quiet", "pulse") for f in TC.must_rows(k)}
+    must = {f: {"in": True} for k in TC.MUST_KINDS for f in TC.must_rows(k)}
     one, pulse = must | {"join_ms": {"in": False}}, must | {"trend": {"in": False}}
     gone = {f: v for f, v in must.items() if f != "single"}
-    assert TC.verdict(must)["pass"] and TC.verdict(must)["inside"] == TC.verdict(must)["of"] == 12 and TC.verdict(one)["pass"]
+    assert TC.verdict(must)["pass"] and TC.verdict(must)["inside"] == TC.verdict(must)["of"] == 19 and TC.verdict(one)["pass"]
+    assert TC.verdict(must | {"rest_ratio": {"in": False}})["missed"]["reply"] == ["rest_ratio"]
+    assert not TC.verdict(must | {"rest_ratio": {"in": False}})["pass"]
     assert not TC.verdict(one | {"burst_hz": {"in": False}})["pass"] and TC.verdict(pulse)["missed"]["pulse"] == ["trend"]
     assert not TC.verdict(pulse)["pass"] and not TC.verdict(gone)["pass"] and TC.verdict(gone)["passes_read_rows"]
     assert TC.verdict(gone)["unread"] == ["single"]
@@ -2095,6 +2097,51 @@ def test_twin_card_bands_scores_kept_counts_and_measures():
     m = TC.measures(t, c, 600.0, np.hypot(*(xy[:, None] - xy[None]).transpose(2, 0, 1)))
     assert m["bursts_min"] == 7.5 and m["burst_ms"] == 130.0 and m["join_ms"] == 60.0 and m["short_gaps"] == 1.0
     assert m["within"] > 0.8 and abs(m["between"]) < 0.05 and m["ibi_cv"] < 0.01
+
+
+def test_card_counts_local_events_and_reads_replies_as_the_real_session_does():
+    import pytest
+
+    TC = load("twin_card")
+    sp = [(20000.0 * k + 1000.0 + 10.0 * j, 5) for k in range(30) for j in range(5)]
+    sp += [(30000.0 * k + 7000.0 + 10.0 * j, c) for k in range(20) for j in range(5) for c in (1, 2)]
+    sp += [(60000.0 * k + 13000.0 + 10.0 * j, c) for k in range(10) for j in range(7) for c in (3, 4, 6)]
+    a = np.array(sorted(sp))
+    got_le = TC.local_events(a[:, 0], a[:, 1].astype(int), 600.0)
+    assert got_le["local1_min"] == 3.0 and got_le["local2_min"] == 2.0 and np.isclose(got_le["local_share"], 5 / 6)
+
+    g = np.random.default_rng(0)
+    quiet = [(T + 5.0 * j, c) for T in np.arange(1000.0, 599000.0, 7000.0) for c in range(4) for j in range(10)]
+    quiet += [(T + 5.0 * j, c) for T in np.arange(4500.0, 599000.0, 11000.0) for c in range(4, 8) for j in range(10)]
+    quiet += [(x, c) for c in range(8) for x in g.uniform(0, 600000.0, 60)]
+    q = np.array(sorted(quiet))
+    stims, sp, last = [(699600.0, 0, 200.0), (699800.0, 4, 200.0)], [], {0: 699600.0, 1: 699800.0}
+    start = 700000.0
+    for gap, lead in ((200.0, 0.0), (900.0, 500.0), (6000.0, 6000.0)):
+        start += lead
+        for k in range(96):
+            T, e = start + gap * k, k % 8
+            n = 4 if T - last[e // 4] >= 5000.0 else 2
+            last[e // 4] = T
+            stims.append((T, e, 400.0))
+            sp += [(T + 20.0 + 10.0 * j, r) for r in range(8) if r != e and r // 4 == e // 4 for j in range(n)]
+        start = T
+    st, r = np.array(stims), np.array(sorted(sp))
+    got = TC.model_replies([(r[:, 0], r[:, 1], st[:, 0], st[:, 1], st[:, 2])], (q[:, 0], q[:, 1].astype(int), 600.0))
+    assert got["same_fast"] == got["same_slow"] == 2.0 and got["other_fast"] == got["other_slow"] == 0.0
+    assert got["rest_ratio"] == 2.0 and got["wires"] == 1.0
+    off = TC.model_replies([(r[:, 0], r[:, 1], st[:, 0], st[:, 1], np.full(len(st), 200.0))], (q[:, 0], q[:, 1].astype(int), 600.0))
+    assert off["same_fast"] is None and off["rest_ratio"] is None
+    assert TC.reply_band([1.0, None, 2.0]) == {"p5": 0.667, "median": 1.5, "p95": 3.0, "n": 2, "organoid_range_widened": [2 / 3, 1.5]}
+    up = TC.reply_band([0.04, 0.1], upper_only=True)
+    assert up["p5"] is None and up["p95"] == 0.15 and up["upper_only"]
+    sc = TC.score([{"other_fast": 0.0, "wires": 1.0}] * 3 + [{"other_fast": -0.02, "wires": 0.0}] * 5,
+                  {"other_fast": up, "wires": {"p5": 0.5, "p95": 1.0}})
+    assert sc["other_fast"]["in"] and sc["wires"]["value"] == 0.375 and not sc["wires"]["in"] and sc["wires"]["inside"] == 3
+    with pytest.raises(ValueError):
+        TC.model_replies([(r[:, 0], r[:, 1], st[:, 0], st[:, 1], st[:, 2]), (r[:, 0], r[:, 1], st[:, 0], st[:, 1], st[:, 2])],
+                         (q[:, 0], q[:, 1].astype(int), 600.0))
+    assert TC.differs(TC.REAL, "reply") == [] and TC.differs(TC.SOURCE["stored_arms"], "reply")
 
 
 def test_burst_starts_tell_a_local_start_from_one_everywhere():
