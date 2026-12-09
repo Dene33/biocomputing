@@ -408,7 +408,7 @@ def refine_arms(rows: list[dict], n_top: int = 3, per_parent: int = 4, sigma: fl
 
 
 def card_invariants(card: dict, inv=INV) -> dict:
-    feats = {k: (v or {}).get("value") for k, v in (card.get("features") or {}).items()}
+    feats = {k: (v or {}).get("value") for k, v in (card.get("score") or card.get("features") or {}).items()}
     row = {"rejected": None, "quantiles": card.get("quantiles"), "neuron_reply": card.get("neuron_reply"),
            "quiet": {k: feats.get(k) for k in ("rate_hz", "bursts_min", "local_share", "burst_ms", "burst_hz", "within", "between")},
            "pulses": {k: feats.get(k) for k in ("small_all8", "large_all8", "trend", "single")}}
@@ -714,24 +714,39 @@ def main():
                                                                      "neuron_reply": cr["neuron_reply"]}
             card["invariants"] = card_invariants(card)
             cards[cr["name"]] = card
-        p_jobs = [(r, pn, pc, 0, p1b_p, model, out) for r in top for pn, pc in PLAST_ARMS.items()]
-        p_rows = [] if a.score_only else run_pool(_safe_1b_plast, p_jobs, a.workers)
+        off_jobs = [(r, "off", PLAST_ARMS["off"], 0, p1b_p, model, out) for r in top]
+        off_rows = [] if a.score_only else run_pool(_safe_1b_plast, off_jobs, a.workers)
+        if a.score_only:
+            for r in top:
+                st = job_key(f"s1b_plast_{r['name']}_off", {"params": r["params"], "plast": PLAST_ARMS["off"], "seed": 0,
+                                                            "proto": p1b_p, "model": model})
+                if (out / "jobs" / f"{st}.json").exists():
+                    off_rows.append(json.loads((out / "jobs" / f"{st}.json").read_text()))
+        off_by = {r["name"]: r for r in off_rows}
+        elig_top = [r for r in top if r["name"] in off_by and (a.smoke or score_plast(off_by[r["name"]], off_by[r["name"]])["eligible"] >= 2)]
+        act_jobs = [(r, pn, pc, 0, p1b_p, model, out) for r in elig_top for pn, pc in PLAST_ARMS.items() if pn != "off"]
+        act_rows = [] if a.score_only else run_pool(_safe_1b_plast, act_jobs, a.workers)
         if a.score_only:
             for r in top:
                 for pn, pc in PLAST_ARMS.items():
+                    if pn == "off":
+                        continue
                     st = job_key(f"s1b_plast_{r['name']}_{pn}", {"params": r["params"], "plast": pc, "seed": 0, "proto": p1b_p, "model": model})
                     if (out / "jobs" / f"{st}.json").exists():
-                        p_rows.append(json.loads((out / "jobs" / f"{st}.json").read_text()))
+                        act_rows.append(json.loads((out / "jobs" / f"{st}.json").read_text()))
+        p_rows = off_rows + act_rows
         used_h = add_budget(out, c_rows + p_rows)
         by_np = {(r["name"], r["plast"]): r for r in p_rows}
         plast_scores = {}
         for r in top:
             n = r["name"]
             if (n, "off") in by_np:
-                plast_scores[n] = {pn: score_plast(by_np[(n, "off")], by_np[(n, pn)])
-                                   for pn in PLAST_ARMS if pn != "off" and (n, pn) in by_np}
+                off_r = by_np[(n, "off")]
+                plast_scores[n] = {"off_eligible": score_plast(off_r, off_r)["eligible"],
+                                   "off_quads": sum(w["quad"] is not None for w in off_r["wells"])} | {
+                    pn: score_plast(off_r, by_np[(n, pn)]) for pn in PLAST_ARMS if pn != "off" and (n, pn) in by_np}
         unlock_arms = [n for n in cards if cards[n]["invariants"]["core_ok"]
-                       and any(s["ok"] for s in (plast_scores.get(n) or {}).values())]
+                       and any(isinstance(s, dict) and s.get("ok") for s in (plast_scores.get(n) or {}).values())]
         res_1b = {"rule": RULE, "picked": [r["name"] for r in top], "gpu_h": round(used_h, 3), "cards": cards,
                   "plasticity": plast_scores, "unlock": {"pass": bool(unlock_arms), "arms": unlock_arms},
                   "sweep_sha256": hashlib.sha256(json.dumps(sweep).encode()).hexdigest()[:16]}
@@ -739,7 +754,7 @@ def main():
         print(json.dumps({"phase": "1b", "picked": res_1b["picked"], "gpu_h": round(used_h, 3),
                           "card_inside": {k: v["verdict"]["inside"] for k, v in cards.items()},
                           "card_inv": {k: v["invariants"]["passed"] for k, v in cards.items()},
-                          "plast_ok": {k: [pn for pn, s in v.items() if s["ok"]] for k, v in plast_scores.items()},
+                          "plast_ok": {k: [pn for pn, s in v.items() if isinstance(s, dict) and s.get("ok")] for k, v in plast_scores.items()},
                           "unlock": res_1b["unlock"]}), flush=True)
 
 

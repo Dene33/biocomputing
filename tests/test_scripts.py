@@ -2172,7 +2172,7 @@ def test_stage1_v2_space_invariants_ranking_and_plasticity_reading():
     assert len(refs) == 3 and refs[-1]["params"]["family"] != bad["params"]["family"]
     srefs = S1.refine_arms([bad], n_top=1, per_parent=2, n_slow=4)
     assert len(srefs) == 6 and srefs[2]["name"] == "slow_0" and all(r["params"]["family"] == "rosette" for r in srefs[2:])
-    ci = S1.card_invariants({"features": {k: {"value": v} for k, v in (good["quiet"] | good["pulses"]).items()},
+    ci = S1.card_invariants({"score": {k: {"value": v} for k, v in (good["quiet"] | good["pulses"]).items()},
                              "quantiles": good["quantiles"], "neuron_reply": good["neuron_reply"]})
     assert ci["passed"] == 6 and ci["core_ok"]
 

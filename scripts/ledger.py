@@ -1858,6 +1858,41 @@ EXPERIMENTS = (
         {"falloff2": A("225-375 Hz per electrode: distant cells sum over threshold every step", amp_falloff=2.0),
          "falloff3": A("10-142 Hz per electrode, from near cells; calibration left to Stage 1", amp_falloff=3.0)},
         ("V-card",)),
+    Exp("V-stage1", "2026-12-09", "V",
+        "Does v2 find a tonic-E, non-explosive, real-shaped regime with local activity and stable plasticity within Stage 1's 10 GPU-h cap?",
+        "fail",
+        "no arm clears the pre-registered Stage 1 unlock rule (0/3 clear >=5/6 invariants and 0/12 organoids have mappable quads under "
+        "plasticity-off), so Stage 1 stops at 7.12/10.0 GPU-h before Stage 2; major gains over v1: sparse-bridge 3-cluster dome (rosette) "
+        "decisively beats continuous space (cont: 0/32 passing groups or quiet_rate), and slow_0 hits 10/19 must rows inside on 4 organoids "
+        "(vs v1 base 6/19), with 7/9 quiet must rows inside (rate 1.36 Hz, bursts 0.95/min, burst_ms 417.5 ms, rise_ms 32.5 ms, join_ms "
+        "112.5 ms, within 0.858, between 0.043; in_bursts 0.414) and clean tonic-E pulse scaling (E median 0.50 Hz, 0% silent, small_all8 "
+        "0.0, large_all8 0.250 exact real median, trend +0.240, single 0.0, 0-14 ms E share 3.0%; r21 also hits handoff 1.462); three "
+        "measured blockers remain before Stage 2: (1) unipolar distant-cell summation in electrodes.py (sum_far >= 50 um ~ 1,200 uV at "
+        "amp 64 uV) doubles in-burst electrode rate (slow_0 burst_hz 284 Hz vs ~170 Hz local <60 um) and forces amp_uv down to 38 uV "
+        "(~1 cell >= thr per electrode, leaving ~37% of electrodes deaf between bursts, collapsing 3/4 wells to 1 quiet group and pulling "
+        "local_share to 0.617); (2) single-electrode 400 pC replies are far too weak (axon_reach 5-7 um recruits 3-9 E cells, low u_ee "
+        "0.11 gives weak AMPA while NMDA is Mg-blocked at rest -> responding 0.000-0.071 < 0.10, near 0.005 vs real 1.55-2.09, all 5 "
+        "reply rows unread, wires 0.0, 0/12 plasticity quads); (3) active STDP+Heterosynaptic runs ~7x slower than off (~38 min vs 5.6 min "
+        "per 10-min 4-well run)",
+        "", ("outputs/stage1_v2/stage1a.json", "outputs/stage1_v2/refine.json", "outputs/stage1_v2/stage1b.json"),
+        "run, 7.12 GPU-hours total on MPS (stage1a 3.461 h, refine 1.917 h, stage1b 1.742 h; all 3 JSONs repeat byte for byte under "
+        "--score-only): stage1_v2.py on fs_organoid_v2 (6,000 neurons) and fs8_v2; Stage 1A: 64 scrambled Sobol arms (32 cont, 32 rosette, "
+        "wells=1, seed 0; 37 completed, 27 early-rejected, 0/64 clearing all 6, best r21 3/6); pre-refine amendment: 24 arms split 12+12 "
+        "(12 around r21/r08/r18 at sigma=0.08 + 12 rosette arms strictly inside SPACE around slow-NMDA anchor at sigma=0.035; slow_0 hit "
+        "4/6, pen 1.78); Stage 1B: top 3 distinct arms (slow_0, r21, r08) on wells=4 seed 0, full 19-row card (native=True) + plasticity "
+        "off-first eligibility gate (active rules skipped when off yields <2 eligible organoids)",
+        {"slow_0": A("10/19 card inside (7/9 quiet, 3/4 pulse, 0/6 reply; 5 reply rows unread), 4/6 inv (pen 2.02), 0/4 quads; "
+                     "rate 1.36 Hz, bmin 0.95, bms 417.5, rise 32.5, join 112.5, bhz 284.4, within 0.858, between 0.043, lsh 0.617, "
+                     "small 0.0, large 0.25, trend +0.24, single 0.0",
+                     clusters=3, bridge=0.003, w_ee_ns=4.34, w_ei_ns=2.2, w_ie_ns=5.5, nmda_ratio=1.2, gaba_b_ratio=0.012,
+                     adapt_exc_ns=2.0, stp_ee=(0.11, 1000.0, 0.0), amp_uv=38.0, axon_reach_um=7.0),
+         "r21": A("6/19 card inside, 4/6 inv (pen 4.98), 0/4 quads; rate 1.91 Hz, bmin 1.55, bms 129.1, bhz 462.8, within 0.603, "
+                  "between 0.137, lsh 0.455, small 0.01, large 0.325, trend +0.315, single 0.006, handoff 1.462",
+                  clusters=3, bridge=0.0069, w_ee_ns=5.56, nmda_ratio=0.18, adapt_exc_ns=0.42, amp_uv=63.9, axon_reach_um=5.0),
+         "r08": A("5/19 card inside, 3/6 inv (pen 4.08), 0/4 quads; rate 2.71 Hz, bmin 0.90, bms 104.5, bhz 431.3, lsh 0.723, "
+                  "trend -0.007, single 0.013",
+                  clusters=3, bridge=0.1177, w_ee_ns=4.13, nmda_ratio=0.23, adapt_exc_ns=1.2, amp_uv=44.5, axon_reach_um=9.74)},
+        ("V-engine",)),
 )
 
 FINDINGS = (
@@ -2089,12 +2124,19 @@ FINDINGS = (
             "0-8.7) and are kept as second-tier rows, while the share of events on 1-2 electrodes (real 0.741-1.0, median 0.93; "
             "v1 0.625, 1 of 8 inside) separates it cleanly as the quiet must row (V-card)",
             ("F-burst-starts", "L-partial-events", "F-locality", "F-clusters", "F-combo-screen", "V-card")),
-    Finding("v2-engine", ("amp_falloff", "detect_mode", "tonic_exc", "tonic_spread", "noise_mv", "stim_mode"), "open",
-            "the conductance-based v2 (track V) at its untuned defaults has no silent excitatory cells: they fire log-normally "
-            "(median 0.9-1.0 Hz), inhibitory cells at 6 Hz median, the GPU kernel equals the torch step bit for bit; its "
-            "amplitude-threshold electrode needs a dipole-like fall-off (1/d^2 lets distant cells sum over threshold, 225-375 "
-            "Hz) and still reads 10-142 Hz against real 1.4: cell rates, amplitude and noise are Stage 1's calibration",
-            ("V-engine",)),
+    Finding("v2-engine", ("amp_falloff", "detect_mode", "tonic_exc", "tonic_spread", "noise_mv", "stim_mode", "clusters", "bridge",
+                          "nmda_ratio", "adapt_exc_ns", "amp_uv", "axon_reach_um"), "open",
+            "the conductance-based v2 (track V) eliminates silent excitatory cells (log-normal firing, 0% silent) and smashes v1's "
+            "pulse-ignition and fast-burst walls in Stage 1: sparse-bridge 3-cluster dome (rosette) decisively beats continuous space "
+            "(cont 0/32 passing groups or quiet_rate), and slow_0 hits 10/19 card rows inside on 4 organoids (7/9 quiet including "
+            "burst_ms 417.5 ms, rise_ms 32.5 ms, join_ms 112.5 ms, within 0.858, between 0.043; plus large_all8 0.25, trend +0.24, "
+            "single 0.0, 0-14 ms E share 3.0%); Stage 1 stopped at 7.12/10 GPU-h (0/3 arms at >=5/6, 0/12 plasticity quads) exposing "
+            "two coupled mechanism gaps before Stage 2: (1) unipolar positive summation of all 6,000 distant cells in electrodes.py "
+            "adds a DC pedestal during bursts (~1,200 uV sum_far >= 50 um), inflating burst_hz (284 vs ~170 Hz local) and forcing "
+            "amp_uv so low (38 uV, ~1 cell/electrode) that ~37% of electrodes go deaf between bursts; (2) small axon_reach (5-7 um, "
+            "3-9 E cells) + low u_ee (0.11) + Mg-blocked resting NMDA yield near-zero 14-60 ms single-electrode replies (0.005 vs "
+            "real 1.55-2.09 spikes/pair, 0/12 readable reply organoids, 0/12 quads)",
+            ("V-engine", "V-stage1")),
     Finding("real-structure", ("n_neurons", "radius_um", "thickness_um", "dome_um", "density_shells", "data"), "open",
             "FinalSpark's organoid covers all 8 of its electrodes: its photo shows 1.2-1.35 mm of tissue over them through a "
             "membrane hole of about 0.9 mm, one organoid per 8 electrodes (the user's reading), roughly centred, and the real "

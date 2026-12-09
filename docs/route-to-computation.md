@@ -529,6 +529,25 @@ the data on disk (fs369, fs437, TU Munich) and the literature.
     at least one plasticity arm passes in `>= 2` eligible organoids (and `>= 50%` of eligible organoids). Hard budget cap:
     10 GPU-hours across Stage 1A + refine + Stage 1B; if not cleared within budget, stop and reassess missing biology before
     launching Stage 2.
+  - **Stage 1 result (9 December, `V-stage1` in the ledger; 7.12 / 10.0 GPU-hours, STOP before Stage 2):**
+    - Stage 1A (3.461 GPU-h, 64 arms: 37 completed, 27 early-rejected, 0/64 at 6/6; `cont` 0/32 passing `groups` or
+      `quiet_rate`; best `r21` 3/6) + 12+12 refinement (1.917 GPU-h, 24 arms; `slow_0` 4/6, penalty 1.78) + Stage 1B
+      (1.742 GPU-h, top 3 distinct arms `slow_0`, `r21`, `r08` on `wells=4`, seed 0; `off`-first eligibility gate skipped
+      active plasticity rules because all 3 arms had 0/4 mappable quads under `off`). All three summary JSONs
+      (`stage1a.json`, `refine.json`, `stage1b.json`) repeat byte for byte under `--score-only`.
+    - **Unlock verdict: `False` (`0/3` arms cleared `>= 5/6`; `0/12` eligible plasticity organoids).**
+    - **What v2 already solved (`slow_0`, 10/19 card rows inside vs v1 base 6/19):** 7/9 quiet must rows inside on 4
+      organoids (`rate_hz` 1.36 Hz, `bursts_min` 0.95/min, `burst_ms` 417.5 ms, `rise_ms` 32.5 ms, `join_ms` 112.5 ms,
+      `within` 0.858, `between` 0.043; `in_bursts` 0.414), tonic log-normal E cells (median 0.50 Hz, 0% silent), clean
+      positive pulse scaling (`small_all8` 0.0, `large_all8` 0.250, `trend` +0.240, `single` 0.0, 0–14 ms E share 3.0%),
+      and cross-group handoff (`r21` `handoff` 1.462).
+    - **Three measured blockers to fix before Stage 2:** (1) `electrodes.py` sums distant cells (`>= 50 µm`) with strictly
+      positive sign (`sum_far ~ 1,200 µV` at `amp_uv = 64`), inflating `burst_hz` (284 Hz vs ~170 Hz local `< 60 µm`) and
+      forcing `amp_uv` down to 38 µV (~1 cell/electrode), blinding ~37% of electrodes between bursts (collapsing 3/4 wells
+      to 1 quiet group and pulling `local_share` to 0.617); (2) single-electrode 400 pC pulses recruit too few axons (3–9 E
+      cells at `axon_reach = 5–7 µm`) onto weak AMPA (`u_ee = 0.11`) / Mg²⁺-blocked NMDA, giving near-zero 14–60 ms replies
+      (`0.005` vs real `1.55–2.09` spikes/pair, 0/12 readable reply organoids, 0/12 plasticity quads); (3) active
+      `STDP + Heterosynaptic` runs ~7× slower than `off` (~38 min vs 5.6 min per 10-min 4-well run).
 - **Stage 2** (~12-24 GPU-hours): a bounded multi-parameter search on the full card with biophysical priors, then fresh
   seeds and TU Munich. **Then** Tier 1: F4 open-loop stability and le Feber et al. 2010's T1 (no runaway or takeover
   over 10-60 minutes); Tier 2: Eytan's stimulus-specific adaptation and the cart-pole / DishBrain coaching beating
