@@ -84,7 +84,8 @@ RULE = dict(
     invariants="tonic_e (0.03<=exc_med<=2.0, silent<=0.5), quiet_rate (0.407<=rate<=3.592, 0.2<=bursts_min<=4.425), "
                "local (local_share>=0.70), burst_shape (burst_ms>=350, burst_hz<=110), "
                "pulses (small<=0.45, trend>=0, single<=0.15, e_0_14_large<0.25), groups (within>=0.35, between<=0.15)",
-    refine="if <3 arms pass all 6 invariants on 1A, run 24 local perturbations (6 around each top 4, sigma=0.08, plus opposite family if groups is sole miss)",
+    refine="if <3 arms pass all 6 invariants on 1A, run 24 refinement arms: 12 around top 3 Stage 1A arms (4 each, sigma=0.08) "
+           "plus 12 rosette arms strictly inside SPACE around the slow-NMDA anchor (anchor + 11 at sigma=0.035)",
     stage1b="top 3 distinct arms (spacing>=0.15) on wells=4 seed=0: full 19-row card (native=True) plus 10-min alternating-pulse plasticity check "
             "(off vs mult_istdp_het, rev_istdp_het, trip_istdp_het_ih; stdp_scale=0.05)",
     unlock="at least 1 Stage 1B arm clears >=5 of 6 biophysical invariants (with tonic_e, positive pulse trend, local activity) on 4 organoids "
@@ -375,7 +376,15 @@ def pick_top(rows: list[dict], k: int = 3, min_dist: float = 0.15) -> list[dict]
     return picked
 
 
-def refine_arms(rows: list[dict], n_top: int = 4, per_parent: int = 6, sigma: float = 0.08) -> list[dict]:
+SLOW_ANCHOR = dict(
+    tonic_exc=0.55, tonic_inh=0.45, tonic_spread=0.31, noise_mv=3.0, w_ee_ns=4.34, w_ei_ns=2.2, w_ie_ns=5.5,
+    nmda_ratio=1.20, gaba_b_ratio=0.012, adapt_exc_ns=2.0, stp_ee_u=0.11, stp_ee_rec_ms=1000.0,
+    length_um=130.0, length_inh_um=150.0, amp_uv=38.0, axon_reach_um=7.0, bridge=0.003, clusters=3, family="rosette",
+)
+
+
+def refine_arms(rows: list[dict], n_top: int = 3, per_parent: int = 4, sigma: float = 0.08,
+                n_slow: int = 0, slow_sigma: float = 0.035) -> list[dict]:
     parents = pick_top(rows, n_top, 0.08)
     rng = np.random.default_rng(42)
     out = []
@@ -388,7 +397,25 @@ def refine_arms(rows: list[dict], n_top: int = 4, per_parent: int = 6, sigma: fl
             u = np.clip(u0 + sigma * rng.standard_normal(len(SPACE)), 0.0, 1.0)
             f = ("rosette" if fam == "cont" else "cont") if (sole_groups and j == per_parent - 1) else fam
             out.append({"name": f"ref{p_idx}_{j}", "params": params_of(u, f), "parent": r["name"]})
+    if n_slow > 0:
+        us = unit_of(SLOW_ANCHOR)
+        rng_s = np.random.default_rng(43)
+        out.append({"name": "slow_0", "params": params_of(us, "rosette"), "parent": "slow_anchor"})
+        for j in range(1, n_slow):
+            u = np.clip(us + slow_sigma * rng_s.standard_normal(len(SPACE)), 0.0, 1.0)
+            out.append({"name": f"slow_{j}", "params": params_of(u, "rosette"), "parent": "slow_anchor"})
     return out
+
+
+def card_invariants(card: dict, inv=INV) -> dict:
+    feats = {k: (v or {}).get("value") for k, v in (card.get("features") or {}).items()}
+    row = {"rejected": None, "quantiles": card.get("quantiles"), "neuron_reply": card.get("neuron_reply"),
+           "quiet": {k: feats.get(k) for k in ("rate_hz", "bursts_min", "local_share", "burst_ms", "burst_hz", "within", "between")},
+           "pulses": {k: feats.get(k) for k in ("small_all8", "large_all8", "trend", "single")}}
+    iv = invariants_of(row, inv)
+    ch = iv["checks"]
+    iv["core_ok"] = bool(iv["passed"] >= 5 and ch["tonic_e"] and ch["pulses"] and ch["local"])
+    return iv
 
 
 def eval_1b_card(job: tuple) -> dict:
@@ -639,7 +666,8 @@ def main():
     if a.phase in ("refine", "1b", "all"):
         n_pass6 = sum(r["invariants"]["passed"] == 6 for r in all_rows)
         if n_pass6 < 3 and add_budget(out, []) < BUDGET_H:
-            r_arms = refine_arms(all_rows, n_top=1 if a.smoke else 4, per_parent=1 if a.smoke else 6)
+            r_arms = refine_arms(all_rows, n_top=1 if a.smoke else 3, per_parent=1 if a.smoke else 4,
+                                 n_slow=0 if a.smoke else 12)
             r_jobs = [(arm, 0, p1a, model, out) for arm in r_arms]
             if not a.score_only:
                 r_rows = run_pool(_safe_1a, r_jobs, a.workers)
@@ -679,11 +707,13 @@ def main():
         for cr in c_rows:
             st = cr["stem"]
             p = out / "jobs" / f"{st}.npz"
-            cards[cr["name"]] = TC.model_card([p], [p.with_name(f"{st}.single.npz")], p1b_c["quiet_s"],
-                                              (p1b_c["gap_ms"], p1b_c["gap_ms"]), bands,
-                                              replays=[p.with_name(f"{st}.replay.npz")], native=True,
-                                              tail_ms=p1b_c["replay_tail_ms"]) | {"quantiles": cr["quantiles"],
-                                                                                  "neuron_reply": cr["neuron_reply"]}
+            card = TC.model_card([p], [p.with_name(f"{st}.single.npz")], p1b_c["quiet_s"],
+                                 (p1b_c["gap_ms"], p1b_c["gap_ms"]), bands,
+                                 replays=[p.with_name(f"{st}.replay.npz")], native=True,
+                                 tail_ms=p1b_c["replay_tail_ms"]) | {"quantiles": cr["quantiles"],
+                                                                     "neuron_reply": cr["neuron_reply"]}
+            card["invariants"] = card_invariants(card)
+            cards[cr["name"]] = card
         p_jobs = [(r, pn, pc, 0, p1b_p, model, out) for r in top for pn, pc in PLAST_ARMS.items()]
         p_rows = [] if a.score_only else run_pool(_safe_1b_plast, p_jobs, a.workers)
         if a.score_only:
@@ -700,12 +730,17 @@ def main():
             if (n, "off") in by_np:
                 plast_scores[n] = {pn: score_plast(by_np[(n, "off")], by_np[(n, pn)])
                                    for pn in PLAST_ARMS if pn != "off" and (n, pn) in by_np}
+        unlock_arms = [n for n in cards if cards[n]["invariants"]["core_ok"]
+                       and any(s["ok"] for s in (plast_scores.get(n) or {}).values())]
         res_1b = {"rule": RULE, "picked": [r["name"] for r in top], "gpu_h": round(used_h, 3), "cards": cards,
-                  "plasticity": plast_scores, "sweep_sha256": hashlib.sha256(json.dumps(sweep).encode()).hexdigest()[:16]}
+                  "plasticity": plast_scores, "unlock": {"pass": bool(unlock_arms), "arms": unlock_arms},
+                  "sweep_sha256": hashlib.sha256(json.dumps(sweep).encode()).hexdigest()[:16]}
         (out / "stage1b.json").write_text(json.dumps(res_1b, indent=1, default=str))
         print(json.dumps({"phase": "1b", "picked": res_1b["picked"], "gpu_h": round(used_h, 3),
                           "card_inside": {k: v["verdict"]["inside"] for k, v in cards.items()},
-                          "plast_ok": {k: [pn for pn, s in v.items() if s["ok"]] for k, v in plast_scores.items()}}), flush=True)
+                          "card_inv": {k: v["invariants"]["passed"] for k, v in cards.items()},
+                          "plast_ok": {k: [pn for pn, s in v.items() if s["ok"]] for k, v in plast_scores.items()},
+                          "unlock": res_1b["unlock"]}), flush=True)
 
 
 if __name__ == "__main__":

@@ -502,6 +502,16 @@ the data on disk (fs369, fs437, TU Munich) and the literature.
     6. *groups*: `within >= 0.35` and `between <= 0.15`.
     If fewer than 3 arms clear all 6 invariants on the 64 points, one targeted refinement round of 24 arms runs around the
     top 4 arms (6 perturbations each, σ = 0.08 in the unit cube, plus the opposite topology if `groups` is the sole miss).
+    *Post-1A, pre-refine amendment (9 December):* Stage 1A (3.46 GPU-hours, 37 completed / 27 rejected / 0 clearing all 6;
+    continuous dome 0/32 bursting in band, rosette 3/6 best `r21` smashing the v1 pulse-ignition wall with `small=0.0`,
+    `large=0.417`, `trend=+0.417`, `single=0.0` and tonic E `0.16 Hz`) showed all 7 bursting Sobol arms sat in an
+    AMPA-dominated short-burst corner (`burst_ms` 18–179 ms, `burst_hz` 344–970 Hz; diagnostic around `r21` traced
+    both fast AMPA saturation and unipolar distant-cell summation in `electrodes.py`, and located a slow-NMDA /
+    high-adaptation / low-`stp_ee_u` rosette corner strictly inside `SPACE` reaching `burst_ms` 376–403 ms, `rise_ms`
+    35–40 ms, `within` 0.87–0.88, `between` 0.01–0.08, and clean pulse scaling). Rather than spend all 24 refinement
+    arms at σ = 0.08 around short-burst arms (including non-bursting `r16`), the 24-arm refinement round splits 12 + 12:
+    12 perturbations around Stage 1A's top 3 bursting arms (4 each, σ = 0.08) plus 12 rosette arms strictly inside
+    `SPACE` around the slow-NMDA anchor (`SLOW_ANCHOR` + 11 unit-cube perturbations at σ = 0.035).
   - **Stage 1B (full-card + 10-minute plasticity smoke check on the top 3 distinct Stage 1A arms, spacing ≥ 0.15, `wells=4`, seed 0):**
     1. Full 19-row card run (30 s warm-up, 600 s quiet, 30 s pause, fs369 200-pulse sweep, 30 s pause, 80 rested single
        pulses, 10 s pause, fs369 mapping replay), scored with `twin_card.model_card(..., native=True)`.
