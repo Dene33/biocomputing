@@ -163,6 +163,11 @@ class STDP:
     def _sparse_update(self, culture, spikes: torch.Tensor) -> None:
         if not self._ready:
             self._setup(culture)
+        if getattr(culture, "fused", False) and hasattr(culture, "g_ampa") and not self.bcm_tau_ms:
+            from biocompute.culture.fused_v2 import stdp_step_v2
+
+            stdp_step_v2(self, culture, spikes)
+            return
         self.x_pre *= self.dec_plus
         self.y_post *= self.dec_minus
         if not self._plain:
@@ -324,6 +329,11 @@ class Heterosynaptic:
     def on_substep(self, culture, spikes: torch.Tensor) -> None:
         if not self._ready:
             self._setup(culture)
+        if getattr(culture, "fused", False) and hasattr(culture, "g_ampa"):
+            from biocompute.culture.fused_v2 import het_step_v2
+
+            het_step_v2(self, culture, spikes)
+            return
         self.z *= self.dec
         fired = spikes.nonzero(as_tuple=True)[0]
         if fired.numel():

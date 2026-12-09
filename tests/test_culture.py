@@ -953,6 +953,7 @@ def test_amplitude_detector_sums_near_cells_and_keeps_half_within_its_dead_time(
     cfg = dict(amp_spread=0.0, noise_uv=4.0, stim_mode="soma")
     m = MEA(make_mea_config("fs8_v2", seed=1, **cfg), pos, torch.device("cpu"))
     assert torch.equal(m.amp3, m.amp3.round())
+    assert float(m.amp3[0, 1, 1]) == 0.0 and bool((m.amp3[0, 1, 2:8] > 0.0).all())
     steps = 400
     raster = torch.zeros(steps, pos.shape[0], dtype=torch.bool)
     raster[::40, 0] = True
@@ -987,3 +988,29 @@ def test_probabilistic_axon_pulse_recruits_more_with_charge_and_takes_both_kinds
     hit = high.mean(0) > 0
     assert bool(hit[c.excitatory].any()) and bool(hit[~c.excitatory].any())
     assert bool(((high.mean(0) > 0) & (high.mean(0) < 1)).any())
+
+
+def test_v2_fused_plasticity_equals_plain_step_bit_for_bit():
+    if not torch.cuda.is_available():
+        pytest.skip("no GPU")
+    from biocompute.culture.plasticity import STDP, Chain, Heterosynaptic, IntrinsicHomeostasis
+
+    rules = (
+        lambda: Chain(STDP(a_plus=5e-4, a_minus=6e-4, multiplicative=True, istdp_eta=0.01, istdp_ie_only=True, w_max_inh=30.0),
+                      Heterosynaptic(beta=1e-3)),
+        lambda: Chain(STDP(a_plus=5e-4, a_minus=6e-4, reversed=True, fast_a=0.01, istdp_eta=0.01, istdp_ie_only=True, w_max_inh=30.0),
+                      Heterosynaptic(beta=1e-3)),
+        lambda: Chain(STDP(a_plus=5e-4, a_minus=6e-4, triplet_tau_ms=114.0, istdp_eta=0.01, istdp_ie_only=True, w_max_inh=30.0),
+                      Heterosynaptic(beta=1e-3), IntrinsicHomeostasis(eta=1e-3, max_shift=50.0)),
+        lambda: STDP(a_plus=5e-4, a_minus=6e-4, istdp_eta=0.01, istdp_ie_only=False),
+    )
+    for mk in rules:
+        a, b = _v2(device="cuda", seed=3, wells=2, n_neurons=800), _v2(device="cuda", seed=3, wells=2, n_neurons=800)
+        b.fused = False
+        a.plasticity, b.plasticity = mk(), mk()
+        ext = torch.zeros(a.n, device="cuda")
+        ext[:120] = 30000.0
+        for s in range(600):
+            e = ext if s % 200 < 2 else None
+            assert torch.equal(a.substep(e), b.substep(e)), s
+        assert torch.equal(a.w, b.w) and torch.equal(a.v, b.v) and not torch.equal(a.w, a.w0)

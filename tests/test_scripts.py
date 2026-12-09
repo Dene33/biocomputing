@@ -2176,6 +2176,28 @@ def test_stage1_v2_space_invariants_ranking_and_plasticity_reading():
                              "quantiles": good["quantiles"], "neuron_reply": good["neuron_reply"]})
     assert ci["passed"] == 6 and ci["core_ok"]
 
+
+def test_stage15_v2_space_anchors_invariants_and_reply_check():
+    S15 = load("stage15_v2")
+    arms = S15.arms_15a(n_sobol=4, n_anchors=4)
+    assert len(arms) == 8 and [a["name"] for a in arms[:4]] == [n for n, _ in S15.ANCHORS]
+    for a in arms:
+        u = S15.unit_of(a["params"])
+        assert np.all((u >= 0.0) & (u <= 1.0))
+        ccfg, mcfg = S15.configs_of(a["params"], wells=1, seed=0)
+        assert ccfg.clusters == 3 and ccfg.refractory_exc_ms < 10.0 and mcfg.amp_min_uv == 10.0
+    row = {"name": "ok", "params": arms[0]["params"], "rejected": None,
+           "quantiles": {"exc": {"median": 0.5, "silent": 0.0}},
+           "quiet": {"rate_hz": 1.8, "bursts_min": 1.2, "local_share": 0.82, "burst_ms": 450.0, "burst_hz": 85.0,
+                     "within": 0.78, "between": 0.04},
+           "map": {"same": 1.1, "other": 0.04, "max_g": 3.0, "quad": True},
+           "pulses": {"small_all8": 0.1, "trend": 0.25, "single": 0.0},
+           "neuron_reply": {"all8": {"large": {"e_frac_0_14": 0.05}}}}
+    iv = S15.invariants_15(row)
+    assert iv["passed"] == 7 and iv["of"] == 7 and iv["penalty"] == 0.0
+    assert S15.reply_ok_card({"score": {"same_fast": {"value": 1.2}, "other_fast": {"value": 0.05}}})
+    assert not S15.reply_ok_card({"score": {"same_fast": {"value": None}, "same_slow": {"value": None}}})
+
     off = {"runaway": False, "wells": [
         {"well": 0, "quad": {"enc": [0, 1], "dec": [2, 3]}, "rate_ratio": 1.0, "own": [2.0, 2.0], "cross": [0.1, 0.1]},
         {"well": 1, "quad": {"enc": [0, 1], "dec": [2, 3]}, "rate_ratio": 1.0, "own": [2.0, 2.0], "cross": [0.1, 0.1]},
@@ -2185,11 +2207,11 @@ def test_stage1_v2_space_invariants_ranking_and_plasticity_reading():
         {"well": 1, "quad": {"enc": [0, 1], "dec": [2, 3]}, "rate_ratio": 1.2, "own": [1.8, 1.5], "cross": [0.3, 0.2]},
         {"well": 2, "quad": None, "rate_ratio": 1.0}]}
     collapsed = ok_arm | {"wells": [ok_arm["wells"][0] | {"own": [0.05, 0.05]}, ok_arm["wells"][1], ok_arm["wells"][2]]}
-    assert S1.score_plast(off, ok_arm)["ok"] and S1.score_plast(off, ok_arm)["passed"] == 2
-    assert not S1.score_plast(off, collapsed)["ok"] and S1.score_plast(off, collapsed)["passed"] == 1
-    assert S1.deliver_v2.__code__ is not None
-    w8 = {"by_charge": {str(x): {"rested": [1, 6]} for x in np.array([80, 160, 300, 450], int)}}
-    assert S1.TC.well_pulses(w8, None)["trend"] == 0.0
+    assert S15.S1.score_plast(off, ok_arm)["ok"] and S15.S1.score_plast(off, ok_arm)["passed"] == 2
+    assert not S15.S1.score_plast(off, collapsed)["ok"] and S15.S1.score_plast(off, collapsed)["passed"] == 1
+    picked = S15.pick_top_15([row | {"invariants": iv}, row | {"name": "zdup", "invariants": iv},
+                              row | {"name": "far", "params": arms[-1]["params"], "invariants": iv | {"penalty": 0.1}}], k=2, min_dist=0.15)
+    assert [p["name"] for p in picked] == ["ok", "far"]
 
 
 def test_burst_starts_tell_a_local_start_from_one_everywhere():
@@ -2612,3 +2634,105 @@ def test_replay_tapes_record_neuron_spikes_and_stop_on_a_different_run():
         RP.RiseTape({"quiet_per_ms": np.array([[2, 2]])}, [(0, 1, "quiet_per_ms")])(10.0, dev)
     assert RP.rise_chunks({"quiet_s": 0.2}, {"gap_ms": 2000.0, "chunk_ms": 1000.0}, 1) == [
         (0, 100, "quiet_per_ms"), (100, 200, "quiet_per_ms"), (0, 1000, "sweep_per_ms"), (1000, 2000, "sweep_per_ms")]
+
+
+def test_spikehub_fetch_openapi_audit_verify_and_api_budget(tmp_path):
+    import io
+    import json
+    import urllib.error
+    import pytest
+
+    SH = load("spikehub_fetch")
+    assert SH.format_ns(SH.parse_ns("2026-09-17T11:17:00.000000123Z")) == "2026-09-17T11:17:00.000000123Z"
+    assert SH.format_ns(SH.parse_ns("2026-09-17T11:17:00Z")) == "2026-09-17T11:17:00Z"
+
+    class _Resp:
+        def __init__(self, status: int, data: bytes):
+            self.status = status
+            self._data = data
+
+        def read(self) -> bytes:
+            return self._data
+
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *a):
+            return False
+
+    life_rows = [
+        {"time": "2026-09-17T00:00:00Z", "kind": "spike-count", "series": "0", "edge": None, "value": 80.0},
+        {"time": "2026-09-17T00:10:00Z", "kind": "spike-count", "series": "0", "edge": None, "value": 100.0},
+        {"time": "2026-09-17T00:20:00Z", "kind": "spike-count", "series": "0", "edge": None, "value": 120.0},
+        {"time": "2026-09-17T00:30:00Z", "kind": "spike-count", "series": "0", "edge": None, "value": 200.0},
+        {"time": "2026-09-17T00:40:00Z", "kind": "spike-count", "series": "0", "edge": None, "value": 90.0},
+        {"time": "2026-09-17T00:50:00Z", "kind": "spike-count", "series": "0", "edge": None, "value": 60.0},
+        {"time": "2026-09-17T00:30:00Z", "kind": "triggers", "series": "2", "edge": "rising", "value": 5},
+        {"time": "2026-09-17T00:30:00Z", "kind": "triggers", "series": "2", "edge": "falling", "value": 5},
+    ]
+    life_doc = {
+        "meta": {
+            "version": 1, "exp_name": "fs999", "start": "2026-09-17T00:00:00Z", "stop": "2026-09-17T01:00:00Z",
+            "recording_start": "2026-09-17T00:00:00Z", "recording_end": "2026-09-17T01:00:00Z",
+            "resolution_seconds": 600, "row_count": len(life_rows), "trigger_count": 5,
+            "saved_at": "2026-09-30T11:20:00Z", "immutable": True, "status": "FAIL",
+            "elab_experiment_id": "999", "mea_type": "4x8", "neurotransmitters": [],
+        },
+        "data": life_rows,
+    }
+    calls = []
+
+    class _Opener:
+        def open(self, req, timeout=None):
+            url = req.full_url
+            calls.append((req.get_method(), url, req.get_header("Authorization")))
+            if url.endswith("/openapi.json"):
+                return _Resp(200, json.dumps({"openapi": "3.1.0", "info": {"version": "0.1.0"},
+                                              "paths": {"/api/v1/experiments": {}}}).encode())
+            if "/api/v1/experiments/fs999/spike-events?" in url:
+                assert req.get_header("Authorization") == "Bearer k_paid"
+                if "start=2026-09-17T00%3A00%3A00Z&stop=2026-09-17T00%3A05%3A00Z" in url:
+                    body = json.dumps({"error": {"code": "query_too_large", "message": "too big",
+                                                 "details": {"suggested_interval": {"start": "2026-09-17T00:00:00Z",
+                                                                                    "stop": "2026-09-17T00:02:30Z"}}}}).encode()
+                    raise urllib.error.HTTPError(url, 422, "Unprocessable", {}, io.BytesIO(body))
+                return _Resp(200, json.dumps({"data": [{"time": "2026-09-17T00:00:01Z", "channel": 0, "max_amplitude": -50.0}],
+                                              "meta": {"row_count": 1}}).encode())
+            if "/api/v1/experiments/fs999/info" in url:
+                body = json.dumps({"error": {"code": "api_access_denied", "message": "denied", "details": {}}}).encode()
+                raise urllib.error.HTTPError(url, 403, "Forbidden", {}, io.BytesIO(body))
+            raise AssertionError(url)
+
+    client = SH.SpikeHubClient(base="https://example.test", opener=_Opener(), sleep_fn=lambda _: None)
+    spec_info = SH.fetch_openapi(client, tmp_path)
+    assert spec_info["openapi_version"] == "3.1.0" and spec_info["paths"] == ["/api/v1/experiments"]
+    SH.write_atomic(tmp_path / "experiments.json", json.dumps({
+        "data": [{"exp_name": "fs999", "mea_type": "4x8", "neurotransmitters": [], "trigger_count": 5}],
+        "meta": {"enabled": True, "row_count": 1, "offset": 0, "limit": 100},
+    }).encode())
+    SH.write_atomic(tmp_path / "lifetimes/fs999.json", json.dumps(life_doc).encode())
+    audit = SH.build_audit(tmp_path)
+    assert audit["inconsistencies"] == {}
+    assert audit["schema_inventory"]["experiment_count"] == 1
+    assert audit["experiments"][0]["coverage"]["quiet_buckets"] == 3
+    assert audit["experiments"][0]["triggers"]["rising_sum"] == 5
+    assert audit["experiments"][0]["activity"]["overall_max_spm"] == 200.0
+    assert audit["experiments"][0]["activity"]["overall_max_type"] == "trigger"
+
+    man = SH.fetch_api(client, "k_paid", tmp_path, "spike-events", experiment="fs999",
+                       start="2026-09-17T00:00:00Z", stop="2026-09-17T00:05:00Z", channels=[0], max_calls=5)
+    assert man["calls_used"] == 3 and len(man["chunks"]) == 2
+    assert "k_paid" not in (tmp_path / "api/manifest_spike-events_fs999.json").read_text()
+    v = SH.verify_manifest(tmp_path)
+    assert v["ok"] and v["checked"] == 3 and v["experiments"] == 1
+    (tmp_path / "api/fs999/spike-events/chunk_0000.json").write_bytes(b"{}")
+    assert not SH.verify_manifest(tmp_path)["ok"]
+
+    with pytest.raises(SH.SpikeHubError) as e_403:
+        SH.fetch_api(client, "k_demo", tmp_path, "info", experiment="fs999", max_calls=2)
+    assert e_403.value.status == 403 and e_403.value.code == "api_access_denied"
+    with pytest.raises(SH.SpikeHubError) as e_cap:
+        SH.fetch_api(client, "k_paid", tmp_path, "spike-events", experiment="fs999",
+                     start="2026-09-17T00:00:00Z", stop="2026-09-17T00:10:00Z", max_calls=1)
+    assert e_cap.value.code == "call_budget_reached"
+

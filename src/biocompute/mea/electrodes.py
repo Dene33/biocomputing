@@ -32,6 +32,7 @@ class MEAConfig:
     amp_uv: float = 120.0
     amp_spread: float = 0.5
     amp_falloff: float = 3.0
+    amp_min_uv: float = 0.0
     noise_uv: float = 5.0
     threshold_sd: float = 6.0
     dead_ms: float = 3.0
@@ -50,7 +51,7 @@ MEA_PRESETS: dict[str, dict] = {
     "hd1024": dict(rows=32, cols=32, pitch_um=50.0, skip_corners=False),
     "fs8": dict(rows=3, cols=4, pitch_um=200.0, skip_corners=True, wells=4),
     "fs8_v2": dict(rows=3, cols=4, pitch_um=200.0, skip_corners=True, wells=4, stim_mode="axon_p", stim_current=20000.0,
-                   axon_reach_um=12.0, detect_mode="amplitude", false_positive_hz=0.0),
+                   axon_reach_um=12.0, detect_mode="amplitude", amp_min_uv=10.0, false_positive_hz=0.0),
 }
 
 
@@ -105,6 +106,8 @@ class MEA:
             g = np.random.default_rng(cfg.seed + 3000)
             a0 = torch.from_numpy(cfg.amp_uv * np.exp(cfg.amp_spread * g.standard_normal(K * N))).float().reshape(K, 1, N)
             units = torch.round(10.0 * a0 / (1.0 + (dist / cfg.amp_d0_um) ** 2) ** (cfg.amp_falloff / 2))
+            if cfg.amp_min_uv > 0.0:
+                units[units < 10.0 * cfg.amp_min_uv] = 0.0
             units[dead] = 0.0
             self.amp3 = units.double().to(device)
             self.last_kept = np.full(self.n_channels, -np.inf)

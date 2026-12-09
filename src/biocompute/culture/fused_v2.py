@@ -118,3 +118,191 @@ def neuron_step_v2(cu, out: torch.Tensor, rnd: torch.Tensor | None, rndn: torch.
         _f32(c["d_gbd"]), _f32(c["d_adapt"]), _f32(c["bg_p"]), _f32(cfg.background_ns), _f32(cfg.delta_t_mv) or 1.0,
         _f32(cfg.v_peak_mv), _f32(cfg.dt_ms), **f, BLOCK=BLOCK, enable_fp_fusion=False)
     return spikes.view(torch.bool)
+
+
+@triton.jit
+def _stdp_traces(x_pre, y_post, y_slow, x_fast, sp_ptr, n, dec_p, dec_m, dec_s, dec_f,
+                 ADD: tl.constexpr, TRIPLET: tl.constexpr, FAST: tl.constexpr, BLOCK: tl.constexpr):
+    offs = tl.program_id(0) * BLOCK + tl.arange(0, BLOCK)
+    m = offs < n
+    if ADD:
+        s = (tl.load(sp_ptr + offs, mask=m) != 0).to(tl.float32)
+        tl.store(x_pre + offs, tl.load(x_pre + offs, mask=m) + s, mask=m)
+        tl.store(y_post + offs, tl.load(y_post + offs, mask=m) + s, mask=m)
+        if TRIPLET:
+            tl.store(y_slow + offs, tl.load(y_slow + offs, mask=m) + s, mask=m)
+        if FAST:
+            tl.store(x_fast + offs, tl.load(x_fast + offs, mask=m) + s, mask=m)
+    else:
+        tl.store(x_pre + offs, tl.load(x_pre + offs, mask=m) * dec_p, mask=m)
+        tl.store(y_post + offs, tl.load(y_post + offs, mask=m) * dec_m, mask=m)
+        if TRIPLET:
+            tl.store(y_slow + offs, tl.load(y_slow + offs, mask=m) * dec_s, mask=m)
+        if FAST:
+            tl.store(x_fast + offs, tl.load(x_fast + offs, mask=m) * dec_f, mask=m)
+
+
+@triton.jit
+def _stdp_apply(syn, m, sp_pre, sp_post, pre_idx, post_idx, w_ptr, a_vals, a_pos,
+                plastic, syn_exc, exc, w_cap, x_pre, y_post, y_slow, x_fast, alpha,
+                a_plus, a_minus, w_ref, fast_a, istdp_eta, w_max,
+                MULT: tl.constexpr, TRIPLET: tl.constexpr, REV: tl.constexpr, FAST: tl.constexpr,
+                ISTDP: tl.constexpr, IE_ONLY: tl.constexpr):
+    w = tl.load(w_ptr + syn, mask=m, other=0.0)
+    yp = tl.load(y_post + post_idx, mask=m, other=0.0)
+    xp = tl.load(x_pre + pre_idx, mask=m, other=0.0)
+    dep = (a_minus * yp) * sp_pre
+    if MULT:
+        dep = dep * (w * w_ref)
+    pot = (a_plus * xp) * sp_post
+    if TRIPLET:
+        pot = pot * tl.load(y_slow + post_idx, mask=m, other=0.0)
+    if REV:
+        dw = dep - pot
+    else:
+        dw = pot - dep
+    if FAST:
+        dw = dw + (fast_a * tl.load(x_fast + pre_idx, mask=m, other=0.0)) * sp_post
+    pl = (tl.load(plastic + syn, mask=m, other=0) != 0).to(tl.float32)
+    dw = dw * pl
+    if ISTDP:
+        al = tl.load(alpha + post_idx, mask=m, other=0.0)
+        dw_i = sp_pre * (yp - al) + sp_post * xp
+        se = tl.load(syn_exc + syn, mask=m, other=1)
+        if IE_ONLY:
+            ie = (se == 0) & (tl.load(exc + post_idx, mask=m, other=0) != 0)
+        else:
+            ie = se == 0
+        dw = tl.where(ie, dw + istdp_eta * dw_i, dw)
+    wn = tl.minimum(tl.maximum(w + dw * w_max, 0.0), tl.load(w_cap + syn, mask=m, other=w_max))
+    tl.store(w_ptr + syn, wn, mask=m)
+    tl.store(a_vals + tl.load(a_pos + syn, mask=m, other=0), wn, mask=m)
+
+
+@triton.jit
+def _stdp_fired(sp_ptr, ord_pre, ptr_pre, ord_post, ptr_post, pre_arr, post_arr, w_ptr, a_vals, a_pos,
+                plastic, syn_exc, exc, w_cap, x_pre, y_post, y_slow, x_fast, alpha,
+                a_plus, a_minus, w_ref, fast_a, istdp_eta, w_max,
+                MULT: tl.constexpr, TRIPLET: tl.constexpr, REV: tl.constexpr, FAST: tl.constexpr,
+                ISTDP: tl.constexpr, IE_ONLY: tl.constexpr, SBLK: tl.constexpr):
+    pid = tl.program_id(0)
+    if tl.load(sp_ptr + pid) == 0:
+        return
+    p0 = tl.load(ptr_post + pid)
+    p1 = tl.load(ptr_post + pid + 1)
+    k = p0
+    while k < p1:
+        offs = k + tl.arange(0, SBLK)
+        m = offs < p1
+        syn = tl.load(ord_post + offs, mask=m, other=0)
+        pr = tl.load(pre_arr + syn, mask=m, other=0)
+        sp_pr = (tl.load(sp_ptr + pr, mask=m, other=0) != 0).to(tl.float32)
+        sp_po = tl.zeros([SBLK], dtype=tl.float32) + 1.0
+        po = tl.zeros([SBLK], dtype=tl.int64) + pid
+        _stdp_apply(syn, m, sp_pr, sp_po, pr, po, w_ptr, a_vals, a_pos, plastic, syn_exc, exc, w_cap,
+                    x_pre, y_post, y_slow, x_fast, alpha, a_plus, a_minus, w_ref, fast_a, istdp_eta, w_max,
+                    MULT, TRIPLET, REV, FAST, ISTDP, IE_ONLY)
+        k += SBLK
+    q0 = tl.load(ptr_pre + pid)
+    q1 = tl.load(ptr_pre + pid + 1)
+    k = q0
+    while k < q1:
+        offs = k + tl.arange(0, SBLK)
+        m = offs < q1
+        syn = tl.load(ord_pre + offs, mask=m, other=0)
+        po = tl.load(post_arr + syn, mask=m, other=0)
+        m = m & (tl.load(sp_ptr + po, mask=m, other=1) == 0)
+        sp_pr = tl.zeros([SBLK], dtype=tl.float32) + 1.0
+        sp_po = tl.zeros([SBLK], dtype=tl.float32)
+        pr = tl.zeros([SBLK], dtype=tl.int64) + pid
+        _stdp_apply(syn, m, sp_pr, sp_po, pr, po, w_ptr, a_vals, a_pos, plastic, syn_exc, exc, w_cap,
+                    x_pre, y_post, y_slow, x_fast, alpha, a_plus, a_minus, w_ref, fast_a, istdp_eta, w_max,
+                    MULT, TRIPLET, REV, FAST, ISTDP, IE_ONLY)
+        k += SBLK
+
+
+@triton.jit
+def _het_fired(sp_ptr, z_ptr, ord_ep, ptr_ep, w_ptr, w0_ptr, a_vals, a_pos, beta, power,
+               CUBE: tl.constexpr, SBLK: tl.constexpr):
+    pid = tl.program_id(0)
+    if tl.load(sp_ptr + pid) == 0:
+        return
+    zv = tl.load(z_ptr + pid)
+    zp = (zv * zv) * zv if CUBE else libdevice.pow(zv, power)
+    kv = tl.minimum(beta * zp, 1.0)
+    p0 = tl.load(ptr_ep + pid)
+    p1 = tl.load(ptr_ep + pid + 1)
+    k = p0
+    while k < p1:
+        offs = k + tl.arange(0, SBLK)
+        m = offs < p1
+        syn = tl.load(ord_ep + offs, mask=m, other=0)
+        w = tl.load(w_ptr + syn, mask=m, other=0.0)
+        w0 = tl.load(w0_ptr + syn, mask=m, other=0.0)
+        wn = w - kv * (w - w0)
+        tl.store(w_ptr + syn, wn, mask=m)
+        tl.store(a_vals + tl.load(a_pos + syn, mask=m, other=0), wn, mask=m)
+        k += SBLK
+
+
+@triton.jit
+def _het_z(z_ptr, sp_ptr, n, dec, ADD: tl.constexpr, BLOCK: tl.constexpr):
+    offs = tl.program_id(0) * BLOCK + tl.arange(0, BLOCK)
+    m = offs < n
+    if ADD:
+        tl.store(z_ptr + offs, tl.load(z_ptr + offs, mask=m) + (tl.load(sp_ptr + offs, mask=m) != 0).to(tl.float32), mask=m)
+    else:
+        tl.store(z_ptr + offs, tl.load(z_ptr + offs, mask=m) * dec, mask=m)
+
+
+def _ensure_syn_lookup(cu):
+    if getattr(cu, "_syn_lookup", None) is None:
+        cu.synapses_of(torch.zeros(0, dtype=torch.long, device=cu.device))
+    return cu._syn_lookup
+
+
+def stdp_step_v2(rule, cu, spikes: torch.Tensor) -> None:
+    A = cu._delivery_matrix()
+    a_pos = cu._A_cache[2][3]
+    (ord_pre, ptr_pre), (ord_post, ptr_post) = _ensure_syn_lookup(cu)
+    n, sp = cu.n, spikes.view(torch.int8)
+    dummy = rule.x_pre
+    trip, fast = bool(rule.triplet_tau_ms), bool(rule.fast_a)
+    ys = rule.y_slow if trip else dummy
+    xf = rule.x_fast if fast else dummy
+    ds = _f32(rule.dec_slow) if trip else _f32(1.0)
+    df = _f32(rule.dec_fast) if fast else _f32(1.0)
+    grid_n = (triton.cdiv(n, BLOCK),)
+    _stdp_traces[grid_n](rule.x_pre, rule.y_post, ys, xf, sp, n, _f32(rule.dec_plus), _f32(rule.dec_minus), ds, df,
+                         ADD=False, TRIPLET=trip, FAST=fast, BLOCK=BLOCK, enable_fp_fusion=False)
+    _stdp_fired[(n,)](sp, ord_pre, ptr_pre, ord_post, ptr_post, cu.pre, cu.post, cu.w, A.values(), a_pos,
+                      rule.plastic.view(torch.int8), cu.syn_exc.view(torch.int8), cu.excitatory.view(torch.int8),
+                      rule.w_cap, rule.x_pre, rule.y_post, ys, xf, rule.alpha,
+                      _f32(rule.a_plus), _f32(rule.a_minus), _f32(1.0 / rule.w_ref), _f32(rule.fast_a),
+                      _f32(rule.istdp_eta), _f32(cu.cfg.w_max),
+                      MULT=bool(rule.multiplicative), TRIPLET=trip, REV=bool(rule.reversed), FAST=fast,
+                      ISTDP=bool(rule.istdp_eta), IE_ONLY=bool(rule.istdp_ie_only), SBLK=64, enable_fp_fusion=False)
+    _stdp_traces[grid_n](rule.x_pre, rule.y_post, ys, xf, sp, n, _f32(rule.dec_plus), _f32(rule.dec_minus), ds, df,
+                         ADD=True, TRIPLET=trip, FAST=fast, BLOCK=BLOCK, enable_fp_fusion=False)
+    k = rule.forget_every
+    if rule.forget and int(round(cu.t_ms / cu.cfg.dt_ms)) % k == k - 1:
+        cu.w += (cu.w0 - cu.w) * (1.0 - (1.0 - rule.forget) ** k)
+
+
+def het_step_v2(rule, cu, spikes: torch.Tensor) -> None:
+    A = cu._delivery_matrix()
+    a_pos = cu._A_cache[2][3]
+    if getattr(cu, "_exc_post_lookup", None) is None:
+        exc_syn = cu.syn_exc.nonzero(as_tuple=True)[0]
+        p = cu.post[exc_syn]
+        order = exc_syn[torch.argsort(p, stable=True)]
+        ptr = torch.zeros(cu.n + 1, dtype=torch.long, device=cu.device)
+        ptr[1:] = torch.cumsum(torch.bincount(p, minlength=cu.n), 0)
+        cu._exc_post_lookup = (order, ptr)
+    ord_ep, ptr_ep = cu._exc_post_lookup
+    n, sp = cu.n, spikes.view(torch.int8)
+    grid_n = (triton.cdiv(n, BLOCK),)
+    _het_z[grid_n](rule.z, sp, n, _f32(rule.dec), ADD=False, BLOCK=BLOCK, enable_fp_fusion=False)
+    _het_fired[(n,)](sp, rule.z, ord_ep, ptr_ep, cu.w, cu.w0, A.values(), a_pos, _f32(rule.beta), _f32(rule.power),
+                     CUBE=(rule.power == 3.0), SBLK=64, enable_fp_fusion=False)
+    _het_z[grid_n](rule.z, sp, n, _f32(rule.dec), ADD=True, BLOCK=BLOCK, enable_fp_fusion=False)

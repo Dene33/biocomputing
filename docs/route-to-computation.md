@@ -548,6 +548,27 @@ the data on disk (fs369, fs437, TU Munich) and the literature.
       cells at `axon_reach = 5–7 µm`) onto weak AMPA (`u_ee = 0.11`) / Mg²⁺-blocked NMDA, giving near-zero 14–60 ms replies
       (`0.005` vs real `1.55–2.09` spikes/pair, 0/12 readable reply organoids, 0/12 plasticity quads); (3) active
       `STDP + Heterosynaptic` runs ~7× slower than `off` (~38 min vs 5.6 min per 10-min 4-well run).
+- **Stage 1.5 (mechanism fix + verification, pre-registered 9 December before its first seed; hard cap 4.5 GPU-hours):**
+  `scripts/stage15_v2.py`, fixing all three Stage 1 blockers before deciding on Stage 2:
+  1. *Local electrode floor (`electrodes.py`):* `amp_min_uv = 10.0` on `fs8_v2` (default `0.0` elsewhere; v1 untouched) zeroes
+     sub-10 µV far-field contributions so distant cells do not build a unipolar DC pedestal during bursts, letting `amp_uv`
+     sit at 55–82 µV (3–5 local cells/electrode, no deaf electrodes).
+  2. *Bit-exact fused Triton plasticity (`fused_v2.py` + `plasticity.py`):* `stdp_step_v2` and `het_step_v2` run on CUDA
+     `OrganoidV2` (zero atomics, `max_dw = 0.0` against plain step on `mult`, `reversed`, `triplet`, `istdp`, `Heterosynaptic`;
+     v1 untouched), speeding up 10-min 4-organoid plasticity 3.4–3.7× (from 20.2 to 5.5–6.0 min).
+  3. *Biophysical regime scout (`Stage 1.5A`, 28 rosette arms = 4 anchors + 24 scrambled Sobol, `wells=1`, seed 0):* searches
+     existing `CultureV2Config` rate-capping and feedforward-E→I knobs (`refractory_exc_ms` 4.5–9.0 strictly below FinalSpark's
+     10 ms pulse gap, `v_reset_exc_mv` -65 to -58, `refractory_inh_ms` 2.0–5.0, `adapt_inh_ns` 0.5–2.0, `stp_ei_u` 0.10–0.30,
+     `axon_reach_um` 10–17 accounting for v2's ~3× sparser axon segments vs v1, `stp_ee_rec_ms` 400–1100, and dimensionless
+     E/I balance `rho_ei = w_ee * u_ee / sqrt(w_ei * w_ie)` in 0.118–0.152). Each scout arm runs 20 s warm, 600 s quiet (60 s
+     early reject), a 20×8 400 pC mapping probe (200 ms ISI) scoring a 7th `replies` invariant (`same >= 0.40`, `other <= 0.16`,
+     and `quad` or `max_g >= 1.0`), 24 all-8 sweep pulses, and 16 rested single 400 pC pulses.
+  4. *Stage 1.5B (top 3 distinct arms, spacing ≥ 0.15, `wells=4`, seed 0):* full 19-row card (`native=True`) plus 10-minute
+     alternating-pulse plasticity smoke check (`off`-first eligibility gate, then `mult_istdp_het`, `rev_istdp_het`,
+     `trip_istdp_het_ih`).
+  - **Pass / stop rule:** Unlocks Stage 2 if at least one Stage 1.5B arm clears `>= 5/6` biophysical invariants (with
+    `tonic_e`, `pulses`, `local`), produces at least one readable 400 pC reply organoid with `same > other` on the card, AND
+    clears `>= 1` plasticity arm in `>= 2` eligible organoids (`>= 50%` of eligible) within the 4.5 GPU-hour cap.
 - **Stage 2** (~12-24 GPU-hours): a bounded multi-parameter search on the full card with biophysical priors, then fresh
   seeds and TU Munich. **Then** Tier 1: F4 open-loop stability and le Feber et al. 2010's T1 (no runaway or takeover
   over 10-60 minutes); Tier 2: Eytan's stimulus-specific adaptation and the cart-pole / DishBrain coaching beating
