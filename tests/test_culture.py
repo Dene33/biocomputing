@@ -813,6 +813,7 @@ def test_v2_fused_gpu_step_equals_the_torch_step_bit_for_bit():
             assert torch.equal(x, y), (kw, s)
         assert n_spikes > 1000
         assert all(torch.equal(getattr(a, k), getattr(b, k)) for k in OrganoidV2.STATE_V2), kw
+    assert set(a.firing_quantiles(torch.ones(a.n), 1.0)) == {"exc", "inh"}
 
 
 def test_v2_delivery_matches_per_synapse_release_channels():

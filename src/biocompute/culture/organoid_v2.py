@@ -363,10 +363,13 @@ class OrganoidV2(OrganoidCulture):
         self.gen.set_state(st["gen"])
 
     def firing_quantiles(self, counts: torch.Tensor, seconds: float) -> dict:
-        hz = counts.float() / seconds
+        hz = counts.cpu().float() / seconds
+        alive = self.alive.cpu()
+        exc = self.excitatory.cpu()
         out = {}
-        for name, m in (("exc", self.excitatory), ("inh", ~self.excitatory)):
-            q = torch.quantile(hz[m & self.alive].cpu(), torch.tensor([0.1, 0.5, 0.9]))
+        for name, m in (("exc", exc), ("inh", ~exc)):
+            sub = hz[m & alive]
+            q = torch.quantile(sub, torch.tensor([0.1, 0.5, 0.9]))
             out[name] = {"p10": round(float(q[0]), 4), "median": round(float(q[1]), 4), "p90": round(float(q[2]), 4),
-                         "mean": round(float(hz[m & self.alive].mean()), 4), "silent": round(float((hz[m & self.alive] == 0).float().mean()), 4)}
+                         "mean": round(float(sub.mean()), 4), "silent": round(float((sub == 0).float().mean()), 4)}
         return out
