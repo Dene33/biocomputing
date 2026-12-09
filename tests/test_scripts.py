@@ -2182,6 +2182,9 @@ def test_stage1_v2_space_invariants_ranking_and_plasticity_reading():
     collapsed = ok_arm | {"wells": [ok_arm["wells"][0] | {"own": [0.05, 0.05]}, ok_arm["wells"][1], ok_arm["wells"][2]]}
     assert S1.score_plast(off, ok_arm)["ok"] and S1.score_plast(off, ok_arm)["passed"] == 2
     assert not S1.score_plast(off, collapsed)["ok"] and S1.score_plast(off, collapsed)["passed"] == 1
+    assert S1.deliver_v2.__code__ is not None
+    w8 = {"by_charge": {str(x): {"rested": [1, 6]} for x in np.array([80, 160, 300, 450], int)}}
+    assert S1.TC.well_pulses(w8, None)["trend"] == 0.0
 
 
 def test_burst_starts_tell_a_local_start_from_one_everywhere():

@@ -237,7 +237,7 @@ def deliver_v2(dev: SimulatedBiocomputer, events: list[tuple[list[int], float]],
     T = np.concatenate(et) if et else np.zeros(0, float)
     CH = np.concatenate(ec).astype(int) if ec else np.zeros(0, int)
     o = np.argsort(T, kind="stable")
-    return T[o], CH[o], np.array(st), np.array(st_e, int), np.array(st_q), nbins, direct
+    return T[o], CH[o], np.array(st), np.array(st_e, int), np.array(st_q, int), nbins, direct
 
 
 def summarize_nbins(nbins: list[list[dict]], charges: np.ndarray, small_pc=(80, 160), large_pc=(300, 450)) -> dict:
