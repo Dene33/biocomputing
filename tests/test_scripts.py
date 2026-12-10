@@ -2214,6 +2214,32 @@ def test_stage15_v2_space_anchors_invariants_and_reply_check():
     assert [p["name"] for p in picked] == ["ok", "far"]
 
 
+def test_stage16_v2_space_anchors_and_invariants():
+    S16 = load("stage16_v2")
+    arms = S16.arms_16a(n_sobol=4, n_anchors=4)
+    assert len(arms) == 8 and [a["name"] for a in arms[:4]] == [n for n, _ in S16.ANCHORS]
+    for a in arms:
+        u = S16.unit_of(a["params"])
+        assert np.all((u >= 0.0) & (u <= 1.0))
+        ccfg, mcfg = S16.configs_of(a["params"], wells=1, seed=0)
+        assert 3 <= ccfg.clusters <= 5 and ccfg.length_um < ccfg.length_inh_um
+        assert ccfg.refractory_exc_ms < 10.0 and ccfg.tau_adapt_ms >= 850.0 and ccfg.w_spread >= 0.60 and mcfg.amp_min_uv == 10.0
+    row = {"name": "ok", "params": arms[0]["params"], "rejected": None,
+           "quantiles": {"exc": {"median": 0.6, "silent": 0.0}},
+           "quiet": {"rate_hz": 2.4, "bursts_min": 2.0, "local_share": 0.90, "burst_ms": 380.0, "burst_hz": 90.0,
+                     "within": 0.78, "between": 0.02},
+           "map": {"same": 1.2, "other": 0.04, "max_g": 2.5, "quad": True, "responding": 0.12},
+           "pulses": {"small_all8": 0.08, "trend": 0.35, "single": 0.06},
+           "neuron_reply": {"all8": {"large": {"e_frac_0_14": 0.15}}}}
+    iv = S16.invariants_16(row)
+    assert iv["passed"] == 7 and iv["of"] == 7 and iv["penalty"] == 0.0
+    iv_low_r = S16.invariants_16(row | {"map": row["map"] | {"responding": 0.04}})
+    assert iv_low_r["penalty"] > iv["penalty"]
+    picked = S16.pick_top_16([row | {"invariants": iv}, row | {"name": "zdup", "invariants": iv},
+                              row | {"name": "far", "params": arms[-1]["params"], "invariants": iv | {"penalty": 0.1}}], k=2, min_dist=0.15)
+    assert [p["name"] for p in picked] == ["ok", "far"]
+
+
 def test_burst_starts_tell_a_local_start_from_one_everywhere():
     BS = load("burst_starts")
     g = np.random.default_rng(0)

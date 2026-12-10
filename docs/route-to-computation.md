@@ -599,6 +599,26 @@ the data on disk (fs369, fs437, TU Munich) and the literature.
          `rho_ei_eff = w_ee * u_ee / sqrt(w_ei * u_ei * w_ie)`, fixing `axon_reach_um >= 13.5 µm`, and keeping slow burst
          sustain (`stp_ee_u ~ 0.10–0.15`, `adapt_exc_ns ~ 1.5–2.2` or slower `tau_adapt_ms`) alongside `refractory_exc_ms`
          rate capping.
+- **Stage 1.6 (Mexican-hat + heavy-tail + auto-calibrated pocket, pre-registered 10 December before its first seed; hard cap 4.5 GPU-hours):**
+  `scripts/stage16_v2.py` (zero engine edits, using 100% existing `OrganoidV2` / `MEA` fields identified by the Stage 1.5
+  post-run lever and combo diagnostics):
+  1. *Search pocket (12 dimensions around `s21`):* short excitatory + wide inhibitory wiring (`length_um` 55–85 µm,
+     `length_inh_um` 180–260 µm), `3–5` rosette clusters (`bridge` 0.002–0.04), heavy-tailed synaptic weights (`w_spread`
+     0.60–1.15), moderate NMDA (`nmda_ratio` 0.60–1.15), slower/milder adaptation (`adapt_exc_ns` 1.7–2.7, `tau_adapt_ms`
+     850–1450 ms), live sparse pickup (`amp_uv` 58–69 µV with `amp_min_uv = 10.0`), `axon_reach_um` 14.0–17.5 µm,
+     `stp_ei_u` 0.18–0.27, `tonic_exc` 0.52–0.59, with `refractory_exc_ms = 8.99` (< 10 ms pulse gap) and `s21`'s remaining
+     rate-capped defaults held fixed.
+  2. *Stage 1.6A (12 arms = 4 anchors + 8 scrambled Sobol, `wells=1`, seed 0):* each arm first auto-calibrates `w_ee_ns` on
+     up to 5 short 120 s quiet probes (15 s warm-up, 30 s early reject) into `1.2–4.0 bursts/min`, then runs 20 s warm,
+     600 s quiet, a 38×8 400 pC mapping probe (200 ms ISI, matching `drift_organoid`'s 38 stimuli), 24 all-8 sweep pulses,
+     and 16 rested single 400 pC pulses; scored on Stage 1.5's 7 invariants plus a responding-share (`>= 0.10`) penalty.
+  3. *Stage 1.6B (top 3 distinct arms, spacing ≥ 0.15, `wells=4`, seed 0):* full 19-row card (`native=True`) plus 10-minute
+     alternating-pulse plasticity check (`off`-first eligibility gate, then fused Triton `mult_istdp_het`, `rev_istdp_het`,
+     `trip_istdp_het_ih`).
+  - **Pass / stop rule (unchanged from Stage 1.5):** Unlocks Stage 2 if at least one Stage 1.6B arm clears `>= 5/6`
+    biophysical invariants (with `tonic_e`, `pulses`, `local`), produces at least one readable 400 pC reply organoid with
+    `same > other` on the card, AND clears `>= 1` plasticity arm in `>= 2` eligible organoids (`>= 50%` of eligible) within
+    the 4.5 GPU-hour cap.
 - **Stage 2** (~12-24 GPU-hours): a bounded multi-parameter search on the full card with biophysical priors, then fresh
   seeds and TU Munich. **Then** Tier 1: F4 open-loop stability and le Feber et al. 2010's T1 (no runaway or takeover
   over 10-60 minutes); Tier 2: Eytan's stimulus-specific adaptation and the cart-pole / DishBrain coaching beating
