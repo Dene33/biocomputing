@@ -1941,6 +1941,47 @@ EXPERIMENTS = (
                   amp_min_uv=10.0, clusters=3, w_ee_ns=3.89, w_ei_ns=2.59, w_ie_ns=5.72, stp_ee=(0.149, 682.0, 0.0),
                   stp_ei=(0.203, 200.0, 400.0), adapt_exc_ns=2.54, refractory_exc_ms=8.99, amp_uv=81.1, axon_reach_um=16.1)},
         ("V-stage1",)),
+    Exp("V-stage1.6", "2026-12-10", "V",
+        "In the auto-calibrated Mexican-hat + heavy-tail + moderate-NMDA pocket (zero engine edits), does v2 clear both the "
+        "biophysical card invariants AND readable 400 pC replies + plasticity within 4.5 GPU-h?",
+        "fail",
+        "first v2 arm clears the biophysical invariant bar on 4 organoids (s04: 5/6 invariants, core_ok=True, 10/19 card must "
+        "rows inside including 10/13 non-reply rows), and a2_c5_4cl yields Track V's first 4-well plasticity quad (1/4 wells), "
+        "but 0/12 organoids clear the 400 pC replay responding >= 0.10 readability threshold (resp 0.000-0.036) and 0/3 arms "
+        "have >=2 eligible plasticity organoids, so Stage 1.6 stops at 3.437/4.5 GPU-h before Stage 2; major milestone in s04: "
+        "rate 1.89 Hz, bursts 0.65/min, rise 72.5 ms (exact real median), join 119.3 ms, ibi_cv 0.896, in_bursts 0.026, "
+        "local_share 0.928 (exact real median 0.93; local1 6.15, local2 1.95 both inside), within 0.478, between 0.020, "
+        "large_all8 0.233, trend +0.228, single 0.006, 0-14 ms E share 15.5% (missing only burst_ms 248.8, burst_hz 134.5, and "
+        "small_all8 0.005 vs 0.02 lower edge); exact single-scale wiring bottleneck exposed: at length_um 55-65 um vs "
+        "length_inh_um 193-229 um, excitatory connection density across the 200 um FinalSpark electrode pitch falls to "
+        "exp(-200/55)=2.6% while inhibitory density stays 40% (15x stronger lateral inhibition than excitation at 200 um), "
+        "breaking the flashbulb cliff locally but leaving too few long-range intra-group excitatory wires to drive >=10% of "
+        "electrode pairs above 3*SE at 14-60 ms (near -0.011 to +0.038)",
+        "", ("outputs/stage16_v2/stage16a.json", "outputs/stage16_v2/stage16b.json"),
+        "run, 3.437 GPU-hours total on MPS (stage16a 1.711 h, stage16b 1.726 h; both JSONs repeat byte for byte under "
+        "--score-only): stage16_v2.py on fs_organoid_v2 (6,000 neurons) and fs8_v2 (amp_min_uv=10.0); Stage 1.6A: 12 arms "
+        "(4 anchors + 8 scrambled Sobol, wells=1, seed 0; each auto-calibrated w_ee_ns on <=5 120 s probes into 1.2-4.0/min; "
+        "12/12 completed, 0 rejected, 1 quad in s02, best 5/7 in s04/s07); Stage 1.6B: top 3 distinct arms (s04, s07, "
+        "a2_c5_4cl) on wells=4 seed 0, full 19-row card (native=True) + plasticity off-first gate (0/4, 0/4, 1/4 quads -> "
+        "0 eligible -> active plasticity skipped)",
+        {"s04": A("10/19 card inside (10/13 non-reply), 5/6 inv (core_ok=True), reply_ok False (resp 0.000-0.018), 0/4 quads; "
+                  "rate 1.89 Hz, bmin 0.65, bms 248.8, rise 72.5, join 119.3, bhz 134.5, within 0.478, between 0.020, lsh 0.928, "
+                  "small 0.005, large 0.233, trend +0.228, single 0.006",
+                  amp_min_uv=10.0, clusters=4, bridge=0.0273, length_um=55.4, length_inh_um=228.6, w_spread=0.803,
+                  w_ee_ns=5.20, nmda_ratio=0.634, adapt_exc_ns=2.08, tau_adapt_ms=899.3, stp_ei=(0.211, 200.0, 400.0),
+                  tonic_exc=0.565, amp_uv=64.5, axon_reach_um=15.1),
+         "s07": A("6/19 card inside, 4/6 inv, reply_ok False (resp 0.000-0.036, w0 same 0.259), 0/4 quads; rate 2.35 Hz, "
+                  "bmin 4.20, bms 186.1, bhz 174.1, within 0.722, between 0.008, lsh 0.712, handoff 1.466, trend +0.518",
+                  amp_min_uv=10.0, clusters=4, bridge=0.0049, length_um=65.5, length_inh_um=192.9, w_spread=0.648,
+                  w_ee_ns=5.07, nmda_ratio=0.738, adapt_exc_ns=2.53, tau_adapt_ms=1077.6, stp_ei=(0.180, 200.0, 400.0),
+                  tonic_exc=0.579, amp_uv=67.5, axon_reach_um=14.1),
+         "a2_c5_4cl": A("6/19 card inside, 4/6 inv, reply_ok False (resp 0.000-0.018), 1/4 quads (w3 own 1.17/0.73, cross 0.01, "
+                        "rate_ratio 2.34 -> 0 eligible); rate 2.08 Hz, bmin 2.75, bms 213.0, bhz 140.2, within 0.667, "
+                        "between 0.012, lsh 0.803",
+                        amp_min_uv=10.0, clusters=4, bridge=0.020, length_um=65.0, length_inh_um=220.0, w_spread=1.0,
+                        w_ee_ns=5.53, nmda_ratio=0.65, adapt_exc_ns=2.2, tau_adapt_ms=1050.0, stp_ei=(0.203, 200.0, 400.0),
+                        tonic_exc=0.58, amp_uv=63.0, axon_reach_um=16.1)},
+        ("V-stage1.5",)),
 )
 
 FINDINGS = (
@@ -2173,21 +2214,21 @@ FINDINGS = (
             "v1 0.625, 1 of 8 inside) separates it cleanly as the quiet must row (V-card)",
             ("F-burst-starts", "L-partial-events", "F-locality", "F-clusters", "F-combo-screen", "V-card")),
     Finding("v2-engine", ("amp_falloff", "amp_min_uv", "detect_mode", "tonic_exc", "tonic_spread", "noise_mv", "stim_mode",
-                          "clusters", "bridge", "nmda_ratio", "adapt_exc_ns", "adapt_inh_ns", "refractory_exc_ms",
-                          "refractory_inh_ms", "v_reset_exc_mv", "stp_ei", "amp_uv", "axon_reach_um"), "open",
-            "the conductance-based v2 (track V) eliminates silent excitatory cells (log-normal firing, 0% silent) and has now "
-            "demonstrated every quiet, pulse, and quad mechanism individually across Stage 1 and Stage 1.5, though not yet in one "
-            "single operating point (both stages stopped before Stage 2: 7.12/10 and 4.118/4.5 GPU-h); Stage 1 (slow_0, 10/19 card "
-            "rows inside) showed sparse-bridge 3-cluster domes beat continuous space (cont 0/32) and hit slow long bursts (burst_ms "
-            "417.5, rise 32.5, join 112.5) + positive pulse scaling (small 0.0, large 0.25, trend +0.24, single 0.0, 0-14 ms E share "
-            "3.0%); Stage 1.5 added amp_min_uv=10.0 on fs8_v2, bit-exact 3.4-3.7x faster fused Triton STDP+Heterosynaptic, and E/I "
-            "rate capping: s02 hit burst_hz 72.0 Hz (first time inside real 33.9-96.6 Hz on 4 wells) + local_share 0.941, s19/s14 "
-            "held 2-3 quiet groups in 4/4 wells (s14 handoff 1.495), and wider axon_reach (12.8-16.1 um) + higher stp_ei_u (0.19-0.26) "
-            "gave mappable quads (s21 max_g 2.10, s22 1.05) and same=0.725 (s06); remaining coupling to resolve: effective E/I ratio "
-            "must include stp_ei_u in the denominator (high stp_ei_u silenced spontaneous bursts in 16/17 arms while narrow axon_reach "
-            "10.5-11.5 um in bursting arms left replay responding <= 0.071), and stronger adapt_exc/u_ee/refractory_exc shortened "
-            "bursts to 148-266 ms (< 350 ms real floor)",
-            ("V-engine", "V-stage1", "V-stage1.5")),
+                          "clusters", "bridge", "length_um", "length_inh_um", "w_spread", "nmda_ratio", "adapt_exc_ns",
+                          "adapt_inh_ns", "tau_adapt_ms", "refractory_exc_ms", "refractory_inh_ms", "v_reset_exc_mv",
+                          "stp_ei", "amp_uv", "axon_reach_um"), "open",
+            "the conductance-based v2 (track V) eliminates silent excitatory cells (log-normal firing, 0% silent) and cleared "
+            "the 4-organoid biophysical invariant gate in Stage 1.6 (s04: 5/6 invariants, core_ok=True, 10/13 non-reply card "
+            "rows inside: rate 1.89 Hz, bursts 0.65/min, rise 72.5 ms, join 119.3 ms, local_share 0.928, within 0.478, between "
+            "0.020, large_all8 0.233, trend +0.228, single 0.006, burst_hz cut to 134.5 Hz; a2_c5_4cl also produced Track V's "
+            "first 4-well plasticity quad), using Mexican-hat wiring (length_um 55-65 vs length_inh_um 193-229), heavy-tailed "
+            "weights (w_spread 0.65-1.0), moderate NMDA (0.63-0.74), amp_min_uv=10, and bit-exact 3.4-3.7x faster fused Triton "
+            "plasticity; all three stages stopped before Stage 2 (7.12, 4.12, 3.44 GPU-h) on one exact remaining structural "
+            "trade-off in OrganoidV2._wire: a single exponential excitatory decay length cannot both prevent whole-cluster "
+            "flashbulb bursts (needs length_um ~55-65 um) and carry fast 14-60 ms synaptic replies across the 200 um FinalSpark "
+            "electrode pitch (exp(-200/55)=2.6% vs 40% lateral inhibition -> replay responding 0.000-0.036 < 0.10, 0/12 readable "
+            "reply organoids, 1/12 quads)",
+            ("V-engine", "V-stage1", "V-stage1.5", "V-stage1.6")),
     Finding("real-structure", ("n_neurons", "radius_um", "thickness_um", "dome_um", "density_shells", "data"), "open",
             "FinalSpark's organoid covers all 8 of its electrodes: its photo shows 1.2-1.35 mm of tissue over them through a "
             "membrane hole of about 0.9 mm, one organoid per 8 electrodes (the user's reading), roughly centred, and the real "

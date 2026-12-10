@@ -619,6 +619,26 @@ the data on disk (fs369, fs437, TU Munich) and the literature.
     biophysical invariants (with `tonic_e`, `pulses`, `local`), produces at least one readable 400 pC reply organoid with
     `same > other` on the card, AND clears `>= 1` plasticity arm in `>= 2` eligible organoids (`>= 50%` of eligible) within
     the 4.5 GPU-hour cap.
+  - **Stage 1.6 result (10 December, `V-stage1.6` in the ledger; 3.437 / 4.5 GPU-hours, STOP before Stage 2):**
+    - Stage 1.6A (1.711 GPU-h, 12 auto-calibrated arms: `12/12` completed, `0` rejected, `1` quad in `s02`, best `5/7` in
+      `s04`/`s07`) + Stage 1.6B (1.726 GPU-h, top 3 distinct arms `s04`, `s07`, `a2_c5_4cl` on `wells=4`, seed 0; `off`-first
+      gate found `0/4`, `0/4`, `1/4` quads and `0` eligible organoids, skipping active plasticity). Both summary JSONs
+      (`stage16a.json`, `stage16b.json`) repeat byte for byte under `--score-only`.
+    - **Unlock verdict: `False` (`1/3` arms cleared `>= 5/6` biophysical invariants (`s04`, `core_ok=True`), `0/12` readable
+      reply organoids, `0/12` eligible plasticity organoids).**
+    - **Major milestone (`s04` on 4 organoids, 10/19 card rows inside = 10/13 non-reply rows):** first Track V arm to pass
+      `5/6` biophysical invariants on the full 4-well card (`rate_hz` 1.89, `bursts_min` 0.65, `rise_ms` 72.5 exact real
+      median, `join_ms` 119.3, `ibi_cv` 0.896, `in_bursts` 0.026, `local_share` 0.928 exact real median, `local1_min` 6.15,
+      `local2_min` 1.95, `within` 0.478, `between` 0.020, `large_all8` 0.233, `trend` +0.228, `single` 0.006, 0–14 ms E
+      share 15.5%; missing only `burst_ms` 248.8, `burst_hz` 134.5, and `small_all8` 0.005 vs 0.02). `a2_c5_4cl` also
+      produced Track V's first 4-well plasticity quad (`well 3`: `own` 1.17/0.73, `cross` 0.011/0.011, `rate_ratio` 2.34).
+    - **Exact remaining structural bottleneck (single-scale exponential wiring in `OrganoidV2._wire`):** at `length_um = 55–65 µm`
+      vs `length_inh_um = 193–229 µm`, excitatory connection probability across the `200 µm` FinalSpark electrode pitch falls
+      to `exp(-200/55) = 2.6%` while lateral inhibition stays `40%` (`15×` stronger inhibition than excitation at 200 µm).
+      That cleanly solves local bursts and single-pulse stability, but leaves almost no excitatory pathways spanning neighboring
+      electrodes (`replay` responding share `0.000–0.036 < 0.10`, all 5 reply rows unread, `wires = 0.0`, `1/12` quads).
+      Breaking this exact single-scale trade-off requires a two-scale intra-group excitatory kernel (local `~60 µm` plus sparse
+      long-range intra-group excitatory tracts spanning `200–350 µm`).
 - **Stage 2** (~12-24 GPU-hours): a bounded multi-parameter search on the full card with biophysical priors, then fresh
   seeds and TU Munich. **Then** Tier 1: F4 open-loop stability and le Feber et al. 2010's T1 (no runaway or takeover
   over 10-60 minutes); Tier 2: Eytan's stimulus-specific adaptation and the cart-pole / DishBrain coaching beating
