@@ -1014,3 +1014,18 @@ def test_v2_fused_plasticity_equals_plain_step_bit_for_bit():
             e = ext if s % 200 < 2 else None
             assert torch.equal(a.substep(e), b.substep(e)), s
         assert torch.equal(a.w, b.w) and torch.equal(a.v, b.v) and not torch.equal(a.w, a.w0)
+
+
+def test_v2_two_scale_excitatory_wiring_adds_long_tracts_and_keeps_zero_bit_exact():
+    kw = dict(seed=7, n_neurons=1200, radius_um=450.0, dome_um=250.0, synapses_per_neuron=20.0,
+              clusters=3, bridge=0.01, length_um=55.0, length_inh_um=200.0)
+    base, z = _v2(**kw), _v2(**kw, long_exc_frac=0.0, long_exc_um=260.0)
+    assert torch.equal(base.pre, z.pre) and torch.equal(base.post, z.post) and torch.equal(base.w, z.w)
+    ts = _v2(**kw, long_exc_frac=0.25, long_exc_um=260.0)
+    d_b = (base.pos[base.pre] - base.pos[base.post]).norm(dim=1)
+    d_t = (ts.pos[ts.pre] - ts.pos[ts.post]).norm(dim=1)
+    eb, et = base.syn_exc, ts.syn_exc
+    fb, ft = float((d_b[eb] >= 180.0).float().mean()), float((d_t[et] >= 180.0).float().mean())
+    assert ft > fb + 0.08
+    assert abs(int(et.sum()) / int(base.excitatory.sum()) - 20.0) < 4.0
+    assert float((ts.cluster[ts.pre[et]] != ts.cluster[ts.post[et]]).float().mean()) < 0.05

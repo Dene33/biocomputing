@@ -21,6 +21,8 @@ class CultureV2Config:
     synapses_per_neuron: float = 100.0
     length_um: float = 150.0
     length_inh_um: float = 80.0
+    long_exc_frac: float = 0.0
+    long_exc_um: float = 250.0
     clusters: int = 0
     bridge: float = 1.0
     conduction_um_per_ms: float = 300.0
@@ -173,23 +175,35 @@ class OrganoidV2(OrganoidCulture):
         cfg, n = self.cfg, len(pos)
         lam = torch.where(exc, cfg.length_um, cfg.length_inh_um)
 
-        def kernel(idx, dist):
-            k = torch.exp(-dist / lam[idx][:, None])
+        def kernel(idx, dist, scale=None):
+            sc = lam[idx][:, None] if scale is None else scale
+            k = torch.exp(-dist / sc)
             if cfg.clusters > 1:
                 k = torch.where(cluster[idx][:, None] == cluster[None, :], k, k * cfg.bridge)
             return k
 
+        f_long = float(cfg.long_exc_frac)
         p_max = torch.empty(n)
+        p_long = 0.0
         for kind in (True, False):
             idx = torch.nonzero(exc == kind).squeeze(1)
             idx = idx[:: max(1, len(idx) // 1000)]
-            total = kernel(idx, torch.cdist(pos[idx], pos)).sum(1) - 1.0
-            p_max[exc == kind] = min(1.0, cfg.synapses_per_neuron / max(total.mean().item(), 1e-9))
+            d_s = torch.cdist(pos[idx], pos)
+            total = kernel(idx, d_s).sum(1) - 1.0
+            share = (1.0 - f_long) if (kind and f_long > 0.0) else 1.0
+            p_max[exc == kind] = min(1.0, share * cfg.synapses_per_neuron / max(total.mean().item(), 1e-9))
+            if kind and f_long > 0.0:
+                tot_l = kernel(idx, d_s, cfg.long_exc_um).sum(1) - 1.0
+                p_long = min(1.0, f_long * cfg.synapses_per_neuron / max(tot_l.mean().item(), 1e-9))
         pres, posts = [], []
         chunk = max(1, 4_000_000 // n)
         for start in range(0, n, chunk):
             idx = torch.arange(start, min(n, start + chunk))
-            p = p_max[idx][:, None] * kernel(idx, torch.cdist(pos[idx], pos))
+            d_c = torch.cdist(pos[idx], pos)
+            p = p_max[idx][:, None] * kernel(idx, d_c)
+            if f_long > 0.0:
+                ex_m = exc[idx][:, None]
+                p = torch.where(ex_m, (p + p_long * kernel(idx, d_c, cfg.long_exc_um)).clamp(max=1.0), p)
             p[torch.arange(len(idx)), idx] = 0.0
             i, j = (torch.rand(p.shape, generator=g) < p).nonzero(as_tuple=True)
             pres.append(idx[i])
