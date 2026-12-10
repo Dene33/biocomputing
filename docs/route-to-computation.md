@@ -569,6 +569,36 @@ the data on disk (fs369, fs437, TU Munich) and the literature.
   - **Pass / stop rule:** Unlocks Stage 2 if at least one Stage 1.5B arm clears `>= 5/6` biophysical invariants (with
     `tonic_e`, `pulses`, `local`), produces at least one readable 400 pC reply organoid with `same > other` on the card, AND
     clears `>= 1` plasticity arm in `>= 2` eligible organoids (`>= 50%` of eligible) within the 4.5 GPU-hour cap.
+  - **Stage 1.5 result (10 December, `V-stage1.5` in the ledger; 4.118 / 4.5 GPU-hours, STOP before Stage 2):**
+    - Stage 1.5A (2.381 GPU-h, 28 rosette arms: 26 completed, 2 early-rejected, 2 mappable quads in `s21`/`s22`, best 3/7 in
+      `s02`/`s19`/`s14`/`s09`/`s05`/`s15`/`s06`) + Stage 1.5B (1.737 GPU-h, top 3 distinct arms `s02`, `s19`, `s14` on
+      `wells=4`, seed 0; `off`-first eligibility gate skipped active plasticity because all 3 arms had `0/4` mappable quads
+      under `off`). Both summary JSONs (`stage15a.json`, `stage15b.json`) repeat byte for byte under `--score-only`.
+    - **Unlock verdict: `False` (`0/3` arms cleared `>= 5/6`; `0/12` readable reply organoids; `0/12` eligible plasticity organoids).**
+    - **What Stage 1.5 fixed and proved:**
+      1. `amp_min_uv = 10.0` on `fs8_v2` + E/I rate capping solved both `burst_hz` and `local_share` on 4 organoids: `s02` hit
+         `burst_hz = 72.0 Hz` (first time inside real `33.9–96.6 Hz` on the full card!) and `local_share = 0.941` (`rate_hz`
+         1.35 Hz, `ibi_cv` 0.785, `rise_ms` 35.0, `between` 0.017, `short_gaps` 0.083); `s19` (8/19 inside) and `s14` (6/19)
+         both held 2–3 quiet groups in `4/4` wells (`s19` `within` 0.533, `between` 0.030, `local_share` 0.900; `s14` `within`
+         0.837, `between` 0.018, `handoff` 1.495, `trend` +0.315).
+      2. Fused Triton `STDP + Heterosynaptic` in `fused_v2.py` is verified bit-exact (`max_dw = 0.0` on all 4 plasticity rules,
+         v1 untouched) and 3.4–3.7× faster (`5.5–6.0 min` vs `20.2 min` per 10-min 4-well run).
+      3. Wider `axon_reach_um` (12.8–16.1 µm, 22–59 directly recruited E cells) + stronger feedforward `stp_ei_u` (0.19–0.26)
+         produced mappable quads (`s21` `max_g = 2.10`, `s22` `max_g = 1.05`) and `same = 0.725` (`s06`) at resting rates
+         (`E_med = 0.31–0.75 Hz`).
+    - **Two exact remaining couplings blocking unlock:**
+      1. *`stp_ei_u` was left out of the E/I balance denominator:* raising `stp_ei_u >= 0.18` strengthened feedforward inhibition
+         without compensating `w_ee_ns`, shutting off spontaneous bursting in 16/17 non-rejected arms (`bm = 0.0–0.1/min`,
+         including both quad arms `s21`/`s22` and `s06`). Meanwhile all 3 bursting arms picked for Stage 1.5B (`s02`, `s19`,
+         `s14`) happened to draw narrow `axon_reach_um` (`10.5–11.5 µm`, 13–18 direct E cells), keeping 400 pC replay
+         responding share at `0.000–0.071` (`< 0.10` readability threshold → all 5 reply rows unread, `wires = 0.0`, `0/12`
+         quads).
+      2. *Burst duration shortened under stronger depression/adaptation/refractory:* `adapt_exc_ns` (1.9–3.5) + `stp_ee_u`
+         (0.14–0.21) + `refractory_exc_ms` (5.3–8.7) truncated every bursting arm's `burst_ms` to `148–266 ms` (below real
+         `351 ms` floor, vs Stage 1 `slow_0`'s `417.5 ms`). Combining all mechanisms in one point requires parameterizing
+         `rho_ei_eff = w_ee * u_ee / sqrt(w_ei * u_ei * w_ie)`, fixing `axon_reach_um >= 13.5 µm`, and keeping slow burst
+         sustain (`stp_ee_u ~ 0.10–0.15`, `adapt_exc_ns ~ 1.5–2.2` or slower `tau_adapt_ms`) alongside `refractory_exc_ms`
+         rate capping.
 - **Stage 2** (~12-24 GPU-hours): a bounded multi-parameter search on the full card with biophysical priors, then fresh
   seeds and TU Munich. **Then** Tier 1: F4 open-loop stability and le Feber et al. 2010's T1 (no runaway or takeover
   over 10-60 minutes); Tier 2: Eytan's stimulus-specific adaptation and the cart-pole / DishBrain coaching beating

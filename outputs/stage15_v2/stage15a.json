@@ -1,0 +1,5632 @@
+{
+ "rule": {
+  "fixes": "electrodes.py amp_min_uv=10.0 on fs8_v2 (removes far-field unipolar DC pileup); fused Triton STDP + Heterosynaptic bit-exact kernels (3.4-3.7x faster plasticity); search refr_exc<10 ms, v_reset_exc, refr_inh, adapt_inh, stp_ei_u, axon_reach 10-17 um, and dimensionless E/I ratio rho_ei=w_ee*u_ee/sqrt(w_ei*w_ie)",
+  "stage15a": "28 rosette arms (4 anchors + 24 scrambled Sobol) on wells=1 seed=0; 20 s warm, 600 s quiet (60 s reject), 20x8 mapping probe at 400 pC (200 ms ISI), 24 all-8 pulses, 16 rested single 400 pC pulses; 7 invariants (Stage 1's 6 + replies)",
+  "stage15b": "top 3 distinct arms (spacing>=0.15) on wells=4 seed=0: full 19-row card (native=True) + 10-min alternating-pulse plasticity check (off-first eligibility gate, then mult_istdp_het, rev_istdp_het, trip_istdp_het_ih)",
+  "unlock": "at least 1 Stage 1.5B arm clears >=5 of 6 biophysical invariants (with tonic_e, pulses, local), has >=1 readable reply organoid with same>other on 400 pC replay, AND >=1 plasticity arm passes in >=2 eligible organoids (>=50% of eligible)",
+  "cap_h": 4.5
+ },
+ "proto": {
+  "warm_s": 20.0,
+  "quiet_s": 600.0,
+  "check_s": 60.0,
+  "pause_s": 10.0,
+  "gap_ms": 10000.0,
+  "pulse_gap_ms": 10.0,
+  "charges": [
+   80,
+   160,
+   300,
+   450
+  ],
+  "per_charge": 6,
+  "single_pc": 400,
+  "single_n": 16,
+  "chunk_ms": 1000.0,
+  "map_stims": 20,
+  "map_isi_ms": 200.0,
+  "map_pc": 400.0
+ },
+ "arms": 28,
+ "rejected": 2,
+ "quads": 2,
+ "gpu_h": 2.381,
+ "top10": [
+  {
+   "name": "s02",
+   "invariants": {
+    "passed": 3,
+    "of": 7,
+    "checks": {
+     "tonic_e": true,
+     "quiet_rate": true,
+     "local": true,
+     "burst_shape": false,
+     "pulses": false,
+     "groups": false,
+     "replies": false
+    },
+    "penalty": 5.0671
+   },
+   "quantiles": {
+    "exc": {
+     "p10": 0.0183,
+     "median": 0.3033,
+     "p90": 0.9285,
+     "mean": 0.4065,
+     "silent": 0.0188
+    },
+    "inh": {
+     "p10": 0.0467,
+     "median": 0.5167,
+     "p90": 1.7183,
+     "mean": 0.7438,
+     "silent": 0.0075
+    }
+   },
+   "quiet": {
+    "rate_hz": 1.681,
+    "bursts_min": 1.3,
+    "burst_ms": 239.0,
+    "ibi_cv": 0.831,
+    "in_bursts": 0.037,
+    "rise_ms": 30.0,
+    "join_ms": 92.0,
+    "burst_hz": 82.3,
+    "within": null,
+    "between": 0.026356427658504263,
+    "short_gaps": 0.08333333333333333,
+    "local1_min": 4.5,
+    "local2_min": 1.1,
+    "local_share": 0.8115942028985508
+   },
+   "map": {
+    "groups": 0,
+    "quad": false,
+    "max_g": 1.0,
+    "same": null,
+    "other": null
+   },
+   "pulses": {
+    "small_all8": 0.08333333333333333,
+    "large_all8": 1.0,
+    "trend": 0.9166666666666666,
+    "single": 0.25
+   },
+   "neuron_reply": {
+    "all8": {
+     "small": {
+      "e_frac_0_14": 0.0238,
+      "i_frac_0_14": 0.0417,
+      "e_frac_14_50": 0.0216,
+      "i_frac_14_50": 0.056,
+      "e_frac_50_300": 0.1646,
+      "i_frac_50_300": 0.2615
+     },
+     "large": {
+      "e_frac_0_14": 0.1086,
+      "i_frac_0_14": 0.26,
+      "e_frac_14_50": 0.0751,
+      "i_frac_14_50": 0.2397,
+      "e_frac_50_300": 0.6144,
+      "i_frac_50_300": 0.7219
+     },
+     "all": {
+      "e_frac_0_14": 0.0662,
+      "i_frac_0_14": 0.1508,
+      "e_frac_14_50": 0.0483,
+      "i_frac_14_50": 0.1479,
+      "e_frac_50_300": 0.3895,
+      "i_frac_50_300": 0.4917
+     }
+    },
+    "single": {
+     "large": {
+      "e_frac_0_14": 0.0194,
+      "i_frac_0_14": 0.0368,
+      "e_frac_14_50": 0.0213,
+      "i_frac_14_50": 0.0553,
+      "e_frac_50_300": 0.2041,
+      "i_frac_50_300": 0.2954
+     },
+     "all": {
+      "e_frac_0_14": 0.0194,
+      "i_frac_0_14": 0.0368,
+      "e_frac_14_50": 0.0213,
+      "i_frac_14_50": 0.0553,
+      "e_frac_50_300": 0.2041,
+      "i_frac_50_300": 0.2954
+     }
+    }
+   },
+   "params": {
+    "clusters": 3,
+    "noise_mv": 3.0,
+    "length_um": 130.0,
+    "length_inh_um": 150.0,
+    "family": "rosette",
+    "rho_ei": 0.14666,
+    "w_ei_ns": 4.108262,
+    "w_ie_ns": 5.96694,
+    "stp_ee_u": 0.212214,
+    "stp_ee_rec_ms": 910.907059,
+    "stp_ei_u": 0.151931,
+    "nmda_ratio": 1.128955,
+    "gaba_b_ratio": 0.016634,
+    "adapt_exc_ns": 3.477714,
+    "adapt_inh_ns": 1.556869,
+    "refractory_exc_ms": 6.424261,
+    "refractory_inh_ms": 2.5108,
+    "v_reset_exc_mv": -62.046104,
+    "tonic_exc": 0.504862,
+    "tonic_inh": 0.48953,
+    "tonic_spread": 0.400411,
+    "amp_uv": 60.804369,
+    "axon_reach_um": 11.475941,
+    "bridge": 0.00227,
+    "w_ee_ns": 3.421705
+   }
+  },
+  {
+   "name": "s19",
+   "invariants": {
+    "passed": 3,
+    "of": 7,
+    "checks": {
+     "tonic_e": true,
+     "quiet_rate": false,
+     "local": true,
+     "burst_shape": false,
+     "pulses": false,
+     "groups": true,
+     "replies": false
+    },
+    "penalty": 5.9127
+   },
+   "quantiles": {
+    "exc": {
+     "p10": 0.19,
+     "median": 0.6342,
+     "p90": 1.24,
+     "mean": 0.6922,
+     "silent": 0.0008
+    },
+    "inh": {
+     "p10": 0.3198,
+     "median": 1.0575,
+     "p90": 2.2553,
+     "mean": 1.2112,
+     "silent": 0.0008
+    }
+   },
+   "quiet": {
+    "rate_hz": 2.422,
+    "bursts_min": 10.7,
+    "burst_ms": 148.5,
+    "ibi_cv": 0.799,
+    "in_bursts": 0.157,
+    "rise_ms": 25.0,
+    "join_ms": 44.0,
+    "burst_hz": null,
+    "within": 0.6410428638202612,
+    "between": 0.029282422969907084,
+    "short_gaps": 0.8584905660377359,
+    "local1_min": 27.1,
+    "local2_min": 23.7,
+    "local_share": 0.8260162601626017
+   },
+   "map": {
+    "groups": 2,
+    "quad": false,
+    "max_g": 0.3,
+    "same": 0.088,
+    "other": 0.046
+   },
+   "pulses": {
+    "small_all8": 0.16666666666666666,
+    "large_all8": 0.08333333333333333,
+    "trend": -0.08333333333333333,
+    "single": 0.125
+   },
+   "neuron_reply": {
+    "all8": {
+     "small": {
+      "e_frac_0_14": 0.0208,
+      "i_frac_0_14": 0.0197,
+      "e_frac_14_50": 0.0265,
+      "i_frac_14_50": 0.029,
+      "e_frac_50_300": 0.3011,
+      "i_frac_50_300": 0.3778
+     },
+     "large": {
+      "e_frac_0_14": 0.1037,
+      "i_frac_0_14": 0.1699,
+      "e_frac_14_50": 0.0947,
+      "i_frac_14_50": 0.1972,
+      "e_frac_50_300": 0.347,
+      "i_frac_50_300": 0.5425
+     },
+     "all": {
+      "e_frac_0_14": 0.0622,
+      "i_frac_0_14": 0.0948,
+      "e_frac_14_50": 0.0606,
+      "i_frac_14_50": 0.1131,
+      "e_frac_50_300": 0.324,
+      "i_frac_50_300": 0.4602
+     }
+    },
+    "single": {
+     "large": {
+      "e_frac_0_14": 0.0228,
+      "i_frac_0_14": 0.0324,
+      "e_frac_14_50": 0.047,
+      "i_frac_14_50": 0.0751,
+      "e_frac_50_300": 0.1799,
+      "i_frac_50_300": 0.2547
+     },
+     "all": {
+      "e_frac_0_14": 0.0228,
+      "i_frac_0_14": 0.0324,
+      "e_frac_14_50": 0.047,
+      "i_frac_14_50": 0.0751,
+      "e_frac_50_300": 0.1799,
+      "i_frac_50_300": 0.2547
+     }
+    }
+   },
+   "params": {
+    "clusters": 3,
+    "noise_mv": 3.0,
+    "length_um": 130.0,
+    "length_inh_um": 150.0,
+    "family": "rosette",
+    "rho_ei": 0.122338,
+    "w_ei_ns": 3.258237,
+    "w_ie_ns": 11.418756,
+    "stp_ee_u": 0.193971,
+    "stp_ee_rec_ms": 478.866684,
+    "stp_ei_u": 0.136645,
+    "nmda_ratio": 1.144305,
+    "gaba_b_ratio": 0.021798,
+    "adapt_exc_ns": 2.299595,
+    "adapt_inh_ns": 0.946323,
+    "refractory_exc_ms": 8.40189,
+    "refractory_inh_ms": 4.800527,
+    "v_reset_exc_mv": -62.736089,
+    "tonic_exc": 0.515575,
+    "tonic_inh": 0.434675,
+    "tonic_spread": 0.318151,
+    "amp_uv": 55.188753,
+    "axon_reach_um": 10.982042,
+    "bridge": 0.003135,
+    "w_ee_ns": 3.847028
+   }
+  },
+  {
+   "name": "s14",
+   "invariants": {
+    "passed": 3,
+    "of": 7,
+    "checks": {
+     "tonic_e": true,
+     "quiet_rate": false,
+     "local": true,
+     "burst_shape": false,
+     "pulses": false,
+     "groups": true,
+     "replies": false
+    },
+    "penalty": 6.5738
+   },
+   "quantiles": {
+    "exc": {
+     "p10": 0.3017,
+     "median": 0.9383,
+     "p90": 2.6633,
+     "mean": 1.2904,
+     "silent": 0.0006
+    },
+    "inh": {
+     "p10": 0.4665,
+     "median": 2.0558,
+     "p90": 7.7173,
+     "mean": 3.4465,
+     "silent": 0.0008
+    }
+   },
+   "quiet": {
+    "rate_hz": 3.918,
+    "bursts_min": 19.2,
+    "burst_ms": 185.2,
+    "ibi_cv": 0.726,
+    "in_bursts": 0.62,
+    "rise_ms": 55.0,
+    "join_ms": 25.249999999992724,
+    "burst_hz": 297.4,
+    "within": 0.685121655202762,
+    "between": -0.0022828633225022536,
+    "short_gaps": 1.0,
+    "local1_min": 32.6,
+    "local2_min": 21.5,
+    "local_share": 0.73806275579809
+   },
+   "map": {
+    "groups": 3,
+    "quad": false,
+    "max_g": 2.5,
+    "same": 0.304,
+    "other": -0.279
+   },
+   "pulses": {
+    "small_all8": 0.25,
+    "large_all8": 0.5,
+    "trend": 0.25,
+    "single": 0.1875
+   },
+   "neuron_reply": {
+    "all8": {
+     "small": {
+      "e_frac_0_14": 0.0482,
+      "i_frac_0_14": 0.0508,
+      "e_frac_14_50": 0.0485,
+      "i_frac_14_50": 0.0548,
+      "e_frac_50_300": 0.219,
+      "i_frac_50_300": 0.2601
+     },
+     "large": {
+      "e_frac_0_14": 0.1131,
+      "i_frac_0_14": 0.169,
+      "e_frac_14_50": 0.1147,
+      "i_frac_14_50": 0.2234,
+      "e_frac_50_300": 0.4414,
+      "i_frac_50_300": 0.5244
+     },
+     "all": {
+      "e_frac_0_14": 0.0806,
+      "i_frac_0_14": 0.1099,
+      "e_frac_14_50": 0.0816,
+      "i_frac_14_50": 0.1391,
+      "e_frac_50_300": 0.3302,
+      "i_frac_50_300": 0.3923
+     }
+    },
+    "single": {
+     "large": {
+      "e_frac_0_14": 0.0153,
+      "i_frac_0_14": 0.0196,
+      "e_frac_14_50": 0.0276,
+      "i_frac_14_50": 0.0417,
+      "e_frac_50_300": 0.1914,
+      "i_frac_50_300": 0.2253
+     },
+     "all": {
+      "e_frac_0_14": 0.0153,
+      "i_frac_0_14": 0.0196,
+      "e_frac_14_50": 0.0276,
+      "i_frac_14_50": 0.0417,
+      "e_frac_50_300": 0.1914,
+      "i_frac_50_300": 0.2253
+     }
+    }
+   },
+   "params": {
+    "clusters": 3,
+    "noise_mv": 3.0,
+    "length_um": 130.0,
+    "length_inh_um": 150.0,
+    "family": "rosette",
+    "rho_ei": 0.141489,
+    "w_ei_ns": 3.553908,
+    "w_ie_ns": 7.15805,
+    "stp_ee_u": 0.138688,
+    "stp_ee_rec_ms": 444.362312,
+    "stp_ei_u": 0.129802,
+    "nmda_ratio": 1.167272,
+    "gaba_b_ratio": 0.016965,
+    "adapt_exc_ns": 3.332909,
+    "adapt_inh_ns": 0.733058,
+    "refractory_exc_ms": 5.260451,
+    "refractory_inh_ms": 3.173517,
+    "v_reset_exc_mv": -60.737861,
+    "tonic_exc": 0.537221,
+    "tonic_inh": 0.442719,
+    "tonic_spread": 0.39098,
+    "amp_uv": 70.700821,
+    "axon_reach_um": 10.45794,
+    "bridge": 0.002013,
+    "w_ee_ns": 5.145579
+   }
+  },
+  {
+   "name": "s09",
+   "invariants": {
+    "passed": 3,
+    "of": 7,
+    "checks": {
+     "tonic_e": true,
+     "quiet_rate": false,
+     "local": false,
+     "burst_shape": false,
+     "pulses": true,
+     "groups": true,
+     "replies": false
+    },
+    "penalty": 6.7997
+   },
+   "quantiles": {
+    "exc": {
+     "p10": 0.1367,
+     "median": 1.0792,
+     "p90": 3.3585,
+     "mean": 1.5291,
+     "silent": 0.0
+    },
+    "inh": {
+     "p10": 0.2217,
+     "median": 1.2875,
+     "p90": 7.2932,
+     "mean": 2.9294,
+     "silent": 0.0
+    }
+   },
+   "quiet": {
+    "rate_hz": 4.529,
+    "bursts_min": 15.6,
+    "burst_ms": 204.3,
+    "ibi_cv": 0.273,
+    "in_bursts": 0.685,
+    "rise_ms": 90.0,
+    "join_ms": 29.0,
+    "burst_hz": 304.2,
+    "within": 0.774569242228273,
+    "between": -0.00014636928549436587,
+    "short_gaps": 1.0,
+    "local1_min": 15.1,
+    "local2_min": 2.5,
+    "local_share": 0.5301204819277109
+   },
+   "map": {
+    "groups": 3,
+    "quad": false,
+    "max_g": 0.8,
+    "same": 0.157,
+    "other": -0.013
+   },
+   "pulses": {
+    "small_all8": 0.08333333333333333,
+    "large_all8": 0.5833333333333334,
+    "trend": 0.5,
+    "single": 0.0625
+   },
+   "neuron_reply": {
+    "all8": {
+     "small": {
+      "e_frac_0_14": 0.0219,
+      "i_frac_0_14": 0.0249,
+      "e_frac_14_50": 0.0251,
+      "i_frac_14_50": 0.0324,
+      "e_frac_50_300": 0.2058,
+      "i_frac_50_300": 0.2156
+     },
+     "large": {
+      "e_frac_0_14": 0.112,
+      "i_frac_0_14": 0.1496,
+      "e_frac_14_50": 0.1122,
+      "i_frac_14_50": 0.1773,
+      "e_frac_50_300": 0.5746,
+      "i_frac_50_300": 0.6139
+     },
+     "all": {
+      "e_frac_0_14": 0.0669,
+      "i_frac_0_14": 0.0872,
+      "e_frac_14_50": 0.0686,
+      "i_frac_14_50": 0.1049,
+      "e_frac_50_300": 0.3902,
+      "i_frac_50_300": 0.4148
+     }
+    },
+    "single": {
+     "large": {
+      "e_frac_0_14": 0.0209,
+      "i_frac_0_14": 0.0312,
+      "e_frac_14_50": 0.0329,
+      "i_frac_14_50": 0.0555,
+      "e_frac_50_300": 0.2069,
+      "i_frac_50_300": 0.2202
+     },
+     "all": {
+      "e_frac_0_14": 0.0209,
+      "i_frac_0_14": 0.0312,
+      "e_frac_14_50": 0.0329,
+      "i_frac_14_50": 0.0555,
+      "e_frac_50_300": 0.2069,
+      "i_frac_50_300": 0.2202
+     }
+    }
+   },
+   "params": {
+    "clusters": 3,
+    "noise_mv": 3.0,
+    "length_um": 130.0,
+    "length_inh_um": 150.0,
+    "family": "rosette",
+    "rho_ei": 0.135386,
+    "w_ei_ns": 2.547679,
+    "w_ie_ns": 5.245021,
+    "stp_ee_u": 0.152291,
+    "stp_ee_rec_ms": 505.660902,
+    "stp_ei_u": 0.174436,
+    "nmda_ratio": 1.347877,
+    "gaba_b_ratio": 0.01214,
+    "adapt_exc_ns": 1.943941,
+    "adapt_inh_ns": 1.476041,
+    "refractory_exc_ms": 7.505111,
+    "refractory_inh_ms": 2.877888,
+    "v_reset_exc_mv": -63.128582,
+    "tonic_exc": 0.521182,
+    "tonic_inh": 0.454093,
+    "tonic_spread": 0.377219,
+    "amp_uv": 69.884759,
+    "axon_reach_um": 11.127481,
+    "bridge": 0.003984,
+    "w_ee_ns": 3.249717
+   }
+  },
+  {
+   "name": "s05",
+   "invariants": {
+    "passed": 3,
+    "of": 7,
+    "checks": {
+     "tonic_e": true,
+     "quiet_rate": false,
+     "local": false,
+     "burst_shape": false,
+     "pulses": true,
+     "groups": true,
+     "replies": false
+    },
+    "penalty": 7.3503
+   },
+   "quantiles": {
+    "exc": {
+     "p10": 0.4117,
+     "median": 1.3458,
+     "p90": 2.9883,
+     "mean": 1.567,
+     "silent": 0.0
+    },
+    "inh": {
+     "p10": 1.0363,
+     "median": 2.96,
+     "p90": 9.6138,
+     "mean": 4.4829,
+     "silent": 0.0
+    }
+   },
+   "quiet": {
+    "rate_hz": 5.707,
+    "bursts_min": 21.1,
+    "burst_ms": 210.0,
+    "ibi_cv": 0.509,
+    "in_bursts": 0.647,
+    "rise_ms": 95.0,
+    "join_ms": 46.5,
+    "burst_hz": 229.7,
+    "within": 0.8790248299157719,
+    "between": 0.0007102663831110443,
+    "short_gaps": 1.0,
+    "local1_min": 25.7,
+    "local2_min": 13.6,
+    "local_share": 0.6506622516556292
+   },
+   "map": {
+    "groups": 3,
+    "quad": false,
+    "max_g": 0.85,
+    "same": 0.111,
+    "other": -0.001
+   },
+   "pulses": {
+    "small_all8": 0.16666666666666666,
+    "large_all8": 0.6666666666666666,
+    "trend": 0.5,
+    "single": 0.125
+   },
+   "neuron_reply": {
+    "all8": {
+     "small": {
+      "e_frac_0_14": 0.0239,
+      "i_frac_0_14": 0.0394,
+      "e_frac_14_50": 0.0345,
+      "i_frac_14_50": 0.0728,
+      "e_frac_50_300": 0.1779,
+      "i_frac_50_300": 0.2315
+     },
+     "large": {
+      "e_frac_0_14": 0.1117,
+      "i_frac_0_14": 0.1548,
+      "e_frac_14_50": 0.1062,
+      "i_frac_14_50": 0.1707,
+      "e_frac_50_300": 0.4348,
+      "i_frac_50_300": 0.4731
+     },
+     "all": {
+      "e_frac_0_14": 0.0678,
+      "i_frac_0_14": 0.0971,
+      "e_frac_14_50": 0.0704,
+      "i_frac_14_50": 0.1217,
+      "e_frac_50_300": 0.3064,
+      "i_frac_50_300": 0.3523
+     }
+    },
+    "single": {
+     "large": {
+      "e_frac_0_14": 0.0199,
+      "i_frac_0_14": 0.0313,
+      "e_frac_14_50": 0.0333,
+      "i_frac_14_50": 0.0621,
+      "e_frac_50_300": 0.2257,
+      "i_frac_50_300": 0.2569
+     },
+     "all": {
+      "e_frac_0_14": 0.0199,
+      "i_frac_0_14": 0.0313,
+      "e_frac_14_50": 0.0333,
+      "i_frac_14_50": 0.0621,
+      "e_frac_50_300": 0.2257,
+      "i_frac_50_300": 0.2569
+     }
+    }
+   },
+   "params": {
+    "clusters": 3,
+    "noise_mv": 3.0,
+    "length_um": 130.0,
+    "length_inh_um": 150.0,
+    "family": "rosette",
+    "rho_ei": 0.148542,
+    "w_ei_ns": 2.217229,
+    "w_ie_ns": 6.628258,
+    "stp_ee_u": 0.198218,
+    "stp_ee_rec_ms": 1038.874874,
+    "stp_ei_u": 0.146174,
+    "nmda_ratio": 1.323717,
+    "gaba_b_ratio": 0.011692,
+    "adapt_exc_ns": 1.905404,
+    "adapt_inh_ns": 0.810795,
+    "refractory_exc_ms": 8.662708,
+    "refractory_inh_ms": 2.062829,
+    "v_reset_exc_mv": -60.087453,
+    "tonic_exc": 0.539458,
+    "tonic_inh": 0.498698,
+    "tonic_spread": 0.385835,
+    "amp_uv": 66.452303,
+    "axon_reach_um": 10.34166,
+    "bridge": 0.00449,
+    "w_ee_ns": 2.872838
+   }
+  },
+  {
+   "name": "s15",
+   "invariants": {
+    "passed": 3,
+    "of": 7,
+    "checks": {
+     "tonic_e": true,
+     "quiet_rate": false,
+     "local": true,
+     "burst_shape": false,
+     "pulses": false,
+     "groups": true,
+     "replies": false
+    },
+    "penalty": 9.8838
+   },
+   "quantiles": {
+    "exc": {
+     "p10": 0.2083,
+     "median": 0.76,
+     "p90": 1.6017,
+     "mean": 0.8501,
+     "silent": 0.0006
+    },
+    "inh": {
+     "p10": 0.3915,
+     "median": 1.005,
+     "p90": 1.8968,
+     "mean": 1.1027,
+     "silent": 0.0
+    }
+   },
+   "quiet": {
+    "rate_hz": 3.719,
+    "bursts_min": 0.1,
+    "burst_ms": 208.5,
+    "ibi_cv": null,
+    "in_bursts": 0.001,
+    "rise_ms": null,
+    "join_ms": null,
+    "burst_hz": null,
+    "within": 0.35790979460835776,
+    "between": 0.004646062777351078,
+    "short_gaps": null,
+    "local1_min": 28.5,
+    "local2_min": 2.1,
+    "local_share": 0.996742671009772
+   },
+   "map": {
+    "groups": 1,
+    "quad": false,
+    "max_g": 0.4,
+    "same": 0.117,
+    "other": null
+   },
+   "pulses": {},
+   "neuron_reply": {
+    "all8": {
+     "small": {
+      "e_frac_0_14": 0.0645,
+      "i_frac_0_14": 0.1304,
+      "e_frac_14_50": 0.0417,
+      "i_frac_14_50": 0.1172,
+      "e_frac_50_300": 0.3763,
+      "i_frac_50_300": 0.5088
+     },
+     "large": {
+      "e_frac_0_14": 0.2243,
+      "i_frac_0_14": 0.567,
+      "e_frac_14_50": 0.0469,
+      "i_frac_14_50": 0.282,
+      "e_frac_50_300": 0.619,
+      "i_frac_50_300": 0.736
+     },
+     "all": {
+      "e_frac_0_14": 0.1444,
+      "i_frac_0_14": 0.3487,
+      "e_frac_14_50": 0.0443,
+      "i_frac_14_50": 0.1996,
+      "e_frac_50_300": 0.4976,
+      "i_frac_50_300": 0.6224
+     }
+    },
+    "single": {
+     "large": {
+      "e_frac_0_14": 0.0442,
+      "i_frac_0_14": 0.0807,
+      "e_frac_14_50": 0.033,
+      "i_frac_14_50": 0.0755,
+      "e_frac_50_300": 0.2547,
+      "i_frac_50_300": 0.3191
+     },
+     "all": {
+      "e_frac_0_14": 0.0442,
+      "i_frac_0_14": 0.0807,
+      "e_frac_14_50": 0.033,
+      "i_frac_14_50": 0.0755,
+      "e_frac_50_300": 0.2547,
+      "i_frac_50_300": 0.3191
+     }
+    }
+   },
+   "params": {
+    "clusters": 3,
+    "noise_mv": 3.0,
+    "length_um": 130.0,
+    "length_inh_um": 150.0,
+    "family": "rosette",
+    "rho_ei": 0.129498,
+    "w_ei_ns": 2.062457,
+    "w_ie_ns": 10.192606,
+    "stp_ee_u": 0.217977,
+    "stp_ee_rec_ms": 707.232119,
+    "stp_ei_u": 0.289143,
+    "nmda_ratio": 1.306771,
+    "gaba_b_ratio": 0.010833,
+    "adapt_exc_ns": 2.131836,
+    "adapt_inh_ns": 1.908897,
+    "refractory_exc_ms": 6.895738,
+    "refractory_inh_ms": 4.907171,
+    "v_reset_exc_mv": -61.902079,
+    "tonic_exc": 0.585207,
+    "tonic_inh": 0.490475,
+    "tonic_spread": 0.333715,
+    "amp_uv": 64.215082,
+    "axon_reach_um": 16.405632,
+    "bridge": 0.003503,
+    "w_ee_ns": 2.723877
+   }
+  },
+  {
+   "name": "s06",
+   "invariants": {
+    "passed": 3,
+    "of": 7,
+    "checks": {
+     "tonic_e": true,
+     "quiet_rate": false,
+     "local": true,
+     "burst_shape": false,
+     "pulses": false,
+     "groups": false,
+     "replies": true
+    },
+    "penalty": 10.3355
+   },
+   "quantiles": {
+    "exc": {
+     "p10": 0.2132,
+     "median": 0.7525,
+     "p90": 1.5152,
+     "mean": 0.8284,
+     "silent": 0.0008
+    },
+    "inh": {
+     "p10": 1.0292,
+     "median": 2.3767,
+     "p90": 4.1585,
+     "mean": 2.501,
+     "silent": 0.0
+    }
+   },
+   "quiet": {
+    "rate_hz": 3.229,
+    "bursts_min": 0.0,
+    "burst_ms": null,
+    "ibi_cv": null,
+    "in_bursts": null,
+    "rise_ms": null,
+    "join_ms": null,
+    "burst_hz": null,
+    "within": 0.3366538813824261,
+    "between": 0.029024971220236815,
+    "short_gaps": null,
+    "local1_min": 29.5,
+    "local2_min": 2.5,
+    "local_share": 1.0
+   },
+   "map": {
+    "groups": 1,
+    "quad": false,
+    "max_g": 1.8,
+    "same": 0.725,
+    "other": null
+   },
+   "pulses": {},
+   "neuron_reply": {
+    "all8": {
+     "small": {
+      "e_frac_0_14": 0.0501,
+      "i_frac_0_14": 0.1858,
+      "e_frac_14_50": 0.0345,
+      "i_frac_14_50": 0.1751,
+      "e_frac_50_300": 0.27,
+      "i_frac_50_300": 0.5483
+     },
+     "large": {
+      "e_frac_0_14": 0.1856,
+      "i_frac_0_14": 0.5918,
+      "e_frac_14_50": 0.038,
+      "i_frac_14_50": 0.4221,
+      "e_frac_50_300": 0.5609,
+      "i_frac_50_300": 0.7991
+     },
+     "all": {
+      "e_frac_0_14": 0.1178,
+      "i_frac_0_14": 0.3888,
+      "e_frac_14_50": 0.0362,
+      "i_frac_14_50": 0.2986,
+      "e_frac_50_300": 0.4155,
+      "i_frac_50_300": 0.6737
+     }
+    },
+    "single": {
+     "large": {
+      "e_frac_0_14": 0.0342,
+      "i_frac_0_14": 0.1168,
+      "e_frac_14_50": 0.032,
+      "i_frac_14_50": 0.1293,
+      "e_frac_50_300": 0.2222,
+      "i_frac_50_300": 0.437
+     },
+     "all": {
+      "e_frac_0_14": 0.0342,
+      "i_frac_0_14": 0.1168,
+      "e_frac_14_50": 0.032,
+      "i_frac_14_50": 0.1293,
+      "e_frac_50_300": 0.2222,
+      "i_frac_50_300": 0.437
+     }
+    }
+   },
+   "params": {
+    "clusters": 3,
+    "noise_mv": 3.0,
+    "length_um": 130.0,
+    "length_inh_um": 150.0,
+    "family": "rosette",
+    "rho_ei": 0.139038,
+    "w_ei_ns": 5.346978,
+    "w_ie_ns": 8.86287,
+    "stp_ee_u": 0.121791,
+    "stp_ee_rec_ms": 690.79456,
+    "stp_ei_u": 0.19328,
+    "nmda_ratio": 1.050486,
+    "gaba_b_ratio": 0.014716,
+    "adapt_exc_ns": 2.40442,
+    "adapt_inh_ns": 0.914135,
+    "refractory_exc_ms": 7.708153,
+    "refractory_inh_ms": 3.409806,
+    "v_reset_exc_mv": -63.414866,
+    "tonic_exc": 0.566993,
+    "tonic_inh": 0.475872,
+    "tonic_spread": 0.353272,
+    "amp_uv": 59.315154,
+    "axon_reach_um": 13.78522,
+    "bridge": 0.004641,
+    "w_ee_ns": 7.858863
+   }
+  },
+  {
+   "name": "a0_s0_loc",
+   "invariants": {
+    "passed": 2,
+    "of": 7,
+    "checks": {
+     "tonic_e": true,
+     "quiet_rate": false,
+     "local": false,
+     "burst_shape": false,
+     "pulses": false,
+     "groups": true,
+     "replies": false
+    },
+    "penalty": 5.2133
+   },
+   "quantiles": {
+    "exc": {
+     "p10": 0.1032,
+     "median": 1.0158,
+     "p90": 2.6367,
+     "mean": 1.2506,
+     "silent": 0.0029
+    },
+    "inh": {
+     "p10": 0.0382,
+     "median": 1.0783,
+     "p90": 4.79,
+     "mean": 1.9478,
+     "silent": 0.0075
+    }
+   },
+   "quiet": {
+    "rate_hz": 4.191,
+    "bursts_min": 9.4,
+    "burst_ms": 246.0,
+    "ibi_cv": 0.507,
+    "in_bursts": 0.556,
+    "rise_ms": 95.0,
+    "join_ms": 44.5,
+    "burst_hz": 325.3,
+    "within": 0.9717791242872066,
+    "between": 0.005761951060987437,
+    "short_gaps": 0.8488372093023255,
+    "local1_min": 14.5,
+    "local2_min": 4.1,
+    "local_share": 0.6642857142857143
+   },
+   "map": {
+    "groups": 1,
+    "quad": false,
+    "max_g": 1.0,
+    "same": 0.292,
+    "other": null
+   },
+   "pulses": {
+    "small_all8": 0.25,
+    "large_all8": 0.6666666666666666,
+    "trend": 0.41666666666666663,
+    "single": 0.3125
+   },
+   "neuron_reply": {
+    "all8": {
+     "small": {
+      "e_frac_0_14": 0.0401,
+      "i_frac_0_14": 0.0442,
+      "e_frac_14_50": 0.0417,
+      "i_frac_14_50": 0.0591,
+      "e_frac_50_300": 0.2676,
+      "i_frac_50_300": 0.2674
+     },
+     "large": {
+      "e_frac_0_14": 0.1673,
+      "i_frac_0_14": 0.2463,
+      "e_frac_14_50": 0.1561,
+      "i_frac_14_50": 0.2544,
+      "e_frac_50_300": 0.7141,
+      "i_frac_50_300": 0.747
+     },
+     "all": {
+      "e_frac_0_14": 0.1037,
+      "i_frac_0_14": 0.1452,
+      "e_frac_14_50": 0.0989,
+      "i_frac_14_50": 0.1568,
+      "e_frac_50_300": 0.4908,
+      "i_frac_50_300": 0.5072
+     }
+    },
+    "single": {
+     "large": {
+      "e_frac_0_14": 0.0485,
+      "i_frac_0_14": 0.0721,
+      "e_frac_14_50": 0.0576,
+      "i_frac_14_50": 0.0949,
+      "e_frac_50_300": 0.2972,
+      "i_frac_50_300": 0.2896
+     },
+     "all": {
+      "e_frac_0_14": 0.0485,
+      "i_frac_0_14": 0.0721,
+      "e_frac_14_50": 0.0576,
+      "i_frac_14_50": 0.0949,
+      "e_frac_50_300": 0.2972,
+      "i_frac_50_300": 0.2896
+     }
+    }
+   },
+   "params": {
+    "clusters": 3,
+    "noise_mv": 3.0,
+    "length_um": 130.0,
+    "length_inh_um": 150.0,
+    "family": "rosette",
+    "rho_ei": 0.137,
+    "w_ei_ns": 2.2,
+    "w_ie_ns": 5.5,
+    "stp_ee_u": 0.11,
+    "stp_ee_rec_ms": 700.0,
+    "stp_ei_u": 0.15,
+    "nmda_ratio": 1.2,
+    "gaba_b_ratio": 0.012,
+    "adapt_exc_ns": 2.0,
+    "adapt_inh_ns": 1.0,
+    "refractory_exc_ms": 6.0,
+    "refractory_inh_ms": 3.5,
+    "v_reset_exc_mv": -60.0,
+    "tonic_exc": 0.55,
+    "tonic_inh": 0.45,
+    "tonic_spread": 0.34,
+    "amp_uv": 72.0,
+    "axon_reach_um": 13.5,
+    "bridge": 0.003,
+    "w_ee_ns": 4.33232
+   }
+  },
+  {
+   "name": "s20",
+   "invariants": {
+    "passed": 2,
+    "of": 7,
+    "checks": {
+     "tonic_e": false,
+     "quiet_rate": false,
+     "local": false,
+     "burst_shape": false,
+     "pulses": true,
+     "groups": true,
+     "replies": false
+    },
+    "penalty": 10.464
+   },
+   "quantiles": {
+    "exc": {
+     "p10": 1.4715,
+     "median": 2.2683,
+     "p90": 3.2618,
+     "mean": 2.3226,
+     "silent": 0.0
+    },
+    "inh": {
+     "p10": 4.4525,
+     "median": 6.5917,
+     "p90": 9.0902,
+     "mean": 6.7071,
+     "silent": 0.0
+    }
+   },
+   "quiet": {
+    "rate_hz": 10.664,
+    "bursts_min": 27.3,
+    "burst_ms": 178.0,
+    "ibi_cv": 0.567,
+    "in_bursts": 0.675,
+    "rise_ms": 55.0,
+    "join_ms": 49.5,
+    "burst_hz": 238.8,
+    "within": 0.9624389199265311,
+    "between": -0.0008123053521091378,
+    "short_gaps": 1.0,
+    "local1_min": 47.2,
+    "local2_min": 12.1,
+    "local_share": 0.684757505773672
+   },
+   "map": {
+    "groups": 3,
+    "quad": false,
+    "max_g": 4.75,
+    "same": 0.161,
+    "other": 0.187
+   },
+   "pulses": {
+    "small_all8": 0.08333333333333333,
+    "large_all8": 0.5,
+    "trend": 0.4166666666666667,
+    "single": 0.0625
+   },
+   "neuron_reply": {
+    "all8": {
+     "small": {
+      "e_frac_0_14": 0.017,
+      "i_frac_0_14": 0.028,
+      "e_frac_14_50": 0.0179,
+      "i_frac_14_50": 0.0447,
+      "e_frac_50_300": 0.1292,
+      "i_frac_50_300": 0.1363
+     },
+     "large": {
+      "e_frac_0_14": 0.0828,
+      "i_frac_0_14": 0.1539,
+      "e_frac_14_50": 0.0454,
+      "i_frac_14_50": 0.1281,
+      "e_frac_50_300": 0.328,
+      "i_frac_50_300": 0.3477
+     },
+     "all": {
+      "e_frac_0_14": 0.0499,
+      "i_frac_0_14": 0.0909,
+      "e_frac_14_50": 0.0316,
+      "i_frac_14_50": 0.0864,
+      "e_frac_50_300": 0.2286,
+      "i_frac_50_300": 0.242
+     }
+    },
+    "single": {
+     "large": {
+      "e_frac_0_14": 0.0258,
+      "i_frac_0_14": 0.0749,
+      "e_frac_14_50": 0.0333,
+      "i_frac_14_50": 0.0993,
+      "e_frac_50_300": 0.2194,
+      "i_frac_50_300": 0.2676
+     },
+     "all": {
+      "e_frac_0_14": 0.0258,
+      "i_frac_0_14": 0.0749,
+      "e_frac_14_50": 0.0333,
+      "i_frac_14_50": 0.0993,
+      "e_frac_50_300": 0.2194,
+      "i_frac_50_300": 0.2676
+     }
+    }
+   },
+   "params": {
+    "clusters": 3,
+    "noise_mv": 3.0,
+    "length_um": 130.0,
+    "length_inh_um": 150.0,
+    "family": "rosette",
+    "rho_ei": 0.120468,
+    "w_ei_ns": 4.691093,
+    "w_ie_ns": 8.336777,
+    "stp_ee_u": 0.207868,
+    "stp_ee_rec_ms": 419.880201,
+    "stp_ei_u": 0.168375,
+    "nmda_ratio": 1.340531,
+    "gaba_b_ratio": 0.015598,
+    "adapt_exc_ns": 3.023539,
+    "adapt_inh_ns": 1.703958,
+    "refractory_exc_ms": 6.122587,
+    "refractory_inh_ms": 4.252218,
+    "v_reset_exc_mv": -61.133745,
+    "tonic_exc": 0.530737,
+    "tonic_inh": 0.423553,
+    "tonic_spread": 0.305672,
+    "amp_uv": 60.327499,
+    "axon_reach_um": 10.722767,
+    "bridge": 0.004746,
+    "w_ee_ns": 3.624267
+   }
+  },
+  {
+   "name": "a3_q4_mid",
+   "invariants": {
+    "passed": 2,
+    "of": 7,
+    "checks": {
+     "tonic_e": true,
+     "quiet_rate": false,
+     "local": true,
+     "burst_shape": false,
+     "pulses": false,
+     "groups": false,
+     "replies": false
+    },
+    "penalty": 11.337
+   },
+   "quantiles": {
+    "exc": {
+     "p10": 0.2333,
+     "median": 0.6933,
+     "p90": 1.3283,
+     "mean": 0.755,
+     "silent": 0.0004
+    },
+    "inh": {
+     "p10": 1.053,
+     "median": 2.0183,
+     "p90": 3.2103,
+     "mean": 2.0826,
+     "silent": 0.0
+    }
+   },
+   "quiet": {
+    "rate_hz": 4.525,
+    "bursts_min": 0.0,
+    "burst_ms": null,
+    "ibi_cv": null,
+    "in_bursts": null,
+    "rise_ms": null,
+    "join_ms": null,
+    "burst_hz": null,
+    "within": 0.3161563040075691,
+    "between": 0.04801130543522309,
+    "short_gaps": null,
+    "local1_min": 42.8,
+    "local2_min": 3.3,
+    "local_share": 1.0
+   },
+   "map": {
+    "groups": 1,
+    "quad": false,
+    "max_g": 1.2,
+    "same": 0.075,
+    "other": null
+   },
+   "pulses": {},
+   "neuron_reply": {
+    "all8": {
+     "small": {
+      "e_frac_0_14": 0.0423,
+      "i_frac_0_14": 0.1687,
+      "e_frac_14_50": 0.0304,
+      "i_frac_14_50": 0.1529,
+      "e_frac_50_300": 0.2145,
+      "i_frac_50_300": 0.4528
+     },
+     "large": {
+      "e_frac_0_14": 0.1586,
+      "i_frac_0_14": 0.6569,
+      "e_frac_14_50": 0.0223,
+      "i_frac_14_50": 0.3865,
+      "e_frac_50_300": 0.3649,
+      "i_frac_50_300": 0.5808
+     },
+     "all": {
+      "e_frac_0_14": 0.1004,
+      "i_frac_0_14": 0.4128,
+      "e_frac_14_50": 0.0263,
+      "i_frac_14_50": 0.2697,
+      "e_frac_50_300": 0.2897,
+      "i_frac_50_300": 0.5168
+     }
+    },
+    "single": {
+     "large": {
+      "e_frac_0_14": 0.0309,
+      "i_frac_0_14": 0.1236,
+      "e_frac_14_50": 0.024,
+      "i_frac_14_50": 0.1094,
+      "e_frac_50_300": 0.1952,
+      "i_frac_50_300": 0.3978
+     },
+     "all": {
+      "e_frac_0_14": 0.0309,
+      "i_frac_0_14": 0.1236,
+      "e_frac_14_50": 0.024,
+      "i_frac_14_50": 0.1094,
+      "e_frac_50_300": 0.1952,
+      "i_frac_50_300": 0.3978
+     }
+    }
+   },
+   "params": {
+    "clusters": 3,
+    "noise_mv": 3.0,
+    "length_um": 130.0,
+    "length_inh_um": 150.0,
+    "family": "rosette",
+    "rho_ei": 0.134,
+    "w_ei_ns": 5.2,
+    "w_ie_ns": 10.8,
+    "stp_ee_u": 0.2,
+    "stp_ee_rec_ms": 550.0,
+    "stp_ei_u": 0.25,
+    "nmda_ratio": 1.25,
+    "gaba_b_ratio": 0.018,
+    "adapt_exc_ns": 3.2,
+    "adapt_inh_ns": 1.5,
+    "refractory_exc_ms": 8.0,
+    "refractory_inh_ms": 4.5,
+    "v_reset_exc_mv": -61.5,
+    "tonic_exc": 0.58,
+    "tonic_inh": 0.45,
+    "tonic_spread": 0.36,
+    "amp_uv": 75.0,
+    "axon_reach_um": 13.5,
+    "bridge": 0.004,
+    "w_ee_ns": 5.020978
+   }
+  }
+ ],
+ "rows": [
+  {
+   "name": "a0_s0_loc",
+   "stem": "s15a_a0_s0_loc_795f271b",
+   "params": {
+    "clusters": 3,
+    "noise_mv": 3.0,
+    "length_um": 130.0,
+    "length_inh_um": 150.0,
+    "family": "rosette",
+    "rho_ei": 0.137,
+    "w_ei_ns": 2.2,
+    "w_ie_ns": 5.5,
+    "stp_ee_u": 0.11,
+    "stp_ee_rec_ms": 700.0,
+    "stp_ei_u": 0.15,
+    "nmda_ratio": 1.2,
+    "gaba_b_ratio": 0.012,
+    "adapt_exc_ns": 2.0,
+    "adapt_inh_ns": 1.0,
+    "refractory_exc_ms": 6.0,
+    "refractory_inh_ms": 3.5,
+    "v_reset_exc_mv": -60.0,
+    "tonic_exc": 0.55,
+    "tonic_inh": 0.45,
+    "tonic_spread": 0.34,
+    "amp_uv": 72.0,
+    "axon_reach_um": 13.5,
+    "bridge": 0.003,
+    "w_ee_ns": 4.33232
+   },
+   "seed": 0,
+   "rejected": null,
+   "quantiles": {
+    "exc": {
+     "p10": 0.1032,
+     "median": 1.0158,
+     "p90": 2.6367,
+     "mean": 1.2506,
+     "silent": 0.0029
+    },
+    "inh": {
+     "p10": 0.0382,
+     "median": 1.0783,
+     "p90": 4.79,
+     "mean": 1.9478,
+     "silent": 0.0075
+    }
+   },
+   "quiet": {
+    "rate_hz": 4.191,
+    "bursts_min": 9.4,
+    "burst_ms": 246.0,
+    "ibi_cv": 0.507,
+    "in_bursts": 0.556,
+    "rise_ms": 95.0,
+    "join_ms": 44.5,
+    "burst_hz": 325.3,
+    "within": 0.9717791242872066,
+    "between": 0.005761951060987437,
+    "short_gaps": 0.8488372093023255,
+    "local1_min": 14.5,
+    "local2_min": 4.1,
+    "local_share": 0.6642857142857143
+   },
+   "map": {
+    "groups": 1,
+    "quad": false,
+    "max_g": 1.0,
+    "same": 0.292,
+    "other": null
+   },
+   "pulses": {
+    "small_all8": 0.25,
+    "large_all8": 0.6666666666666666,
+    "trend": 0.41666666666666663,
+    "single": 0.3125
+   },
+   "neuron_reply": {
+    "all8": {
+     "small": {
+      "e_frac_0_14": 0.0401,
+      "i_frac_0_14": 0.0442,
+      "e_frac_14_50": 0.0417,
+      "i_frac_14_50": 0.0591,
+      "e_frac_50_300": 0.2676,
+      "i_frac_50_300": 0.2674
+     },
+     "large": {
+      "e_frac_0_14": 0.1673,
+      "i_frac_0_14": 0.2463,
+      "e_frac_14_50": 0.1561,
+      "i_frac_14_50": 0.2544,
+      "e_frac_50_300": 0.7141,
+      "i_frac_50_300": 0.747
+     },
+     "all": {
+      "e_frac_0_14": 0.1037,
+      "i_frac_0_14": 0.1452,
+      "e_frac_14_50": 0.0989,
+      "i_frac_14_50": 0.1568,
+      "e_frac_50_300": 0.4908,
+      "i_frac_50_300": 0.5072
+     }
+    },
+    "single": {
+     "large": {
+      "e_frac_0_14": 0.0485,
+      "i_frac_0_14": 0.0721,
+      "e_frac_14_50": 0.0576,
+      "i_frac_14_50": 0.0949,
+      "e_frac_50_300": 0.2972,
+      "i_frac_50_300": 0.2896
+     },
+     "all": {
+      "e_frac_0_14": 0.0485,
+      "i_frac_0_14": 0.0721,
+      "e_frac_14_50": 0.0576,
+      "i_frac_14_50": 0.0949,
+      "e_frac_50_300": 0.2972,
+      "i_frac_50_300": 0.2896
+     }
+    }
+   },
+   "direct": {
+    "all8": {
+     "300": {
+      "e": 281,
+      "i": 67
+     },
+     "80": {
+      "e": 43,
+      "i": 8
+     },
+     "450": {
+      "e": 489,
+      "i": 123
+     },
+     "160": {
+      "e": 128,
+      "i": 31
+     }
+    },
+    "single_400": {
+     "e": 40,
+     "i": 8
+    }
+   },
+   "wall_s": 320.5,
+   "invariants": {
+    "passed": 2,
+    "of": 7,
+    "checks": {
+     "tonic_e": true,
+     "quiet_rate": false,
+     "local": false,
+     "burst_shape": false,
+     "pulses": false,
+     "groups": true,
+     "replies": false
+    },
+    "penalty": 5.2133
+   }
+  },
+  {
+   "name": "a1_q3_mid",
+   "stem": "s15a_a1_q3_mid_78b38e4f",
+   "params": {
+    "clusters": 3,
+    "noise_mv": 3.0,
+    "length_um": 130.0,
+    "length_inh_um": 150.0,
+    "family": "rosette",
+    "rho_ei": 0.132,
+    "w_ei_ns": 4.5,
+    "w_ie_ns": 9.5,
+    "stp_ee_u": 0.18,
+    "stp_ee_rec_ms": 600.0,
+    "stp_ei_u": 0.25,
+    "nmda_ratio": 1.25,
+    "gaba_b_ratio": 0.018,
+    "adapt_exc_ns": 3.0,
+    "adapt_inh_ns": 1.5,
+    "refractory_exc_ms": 8.0,
+    "refractory_inh_ms": 4.5,
+    "v_reset_exc_mv": -60.0,
+    "tonic_exc": 0.57,
+    "tonic_inh": 0.45,
+    "tonic_spread": 0.36,
+    "amp_uv": 75.0,
+    "axon_reach_um": 14.0,
+    "bridge": 0.004,
+    "w_ee_ns": 4.794789
+   },
+   "seed": 0,
+   "rejected": null,
+   "quantiles": {
+    "exc": {
+     "p10": 0.1382,
+     "median": 0.59,
+     "p90": 1.2752,
+     "mean": 0.6693,
+     "silent": 0.0012
+    },
+    "inh": {
+     "p10": 0.6165,
+     "median": 1.3392,
+     "p90": 2.4443,
+     "mean": 1.4587,
+     "silent": 0.0
+    }
+   },
+   "quiet": {
+    "rate_hz": 3.348,
+    "bursts_min": 0.1,
+    "burst_ms": 289.5,
+    "ibi_cv": null,
+    "in_bursts": 0.001,
+    "rise_ms": null,
+    "join_ms": null,
+    "burst_hz": null,
+    "within": null,
+    "between": 0.021708060196831285,
+    "short_gaps": null,
+    "local1_min": 19.2,
+    "local2_min": 0.6,
+    "local_share": 0.9949748743718593
+   },
+   "map": {
+    "groups": 0,
+    "quad": false,
+    "max_g": 1.5,
+    "same": null,
+    "other": null
+   },
+   "pulses": {},
+   "neuron_reply": {
+    "all8": {
+     "small": {
+      "e_frac_0_14": 0.0419,
+      "i_frac_0_14": 0.1422,
+      "e_frac_14_50": 0.0264,
+      "i_frac_14_50": 0.1363,
+      "e_frac_50_300": 0.1753,
+      "i_frac_50_300": 0.3544
+     },
+     "large": {
+      "e_frac_0_14": 0.1645,
+      "i_frac_0_14": 0.6338,
+      "e_frac_14_50": 0.0207,
+      "i_frac_14_50": 0.3576,
+      "e_frac_50_300": 0.2538,
+      "i_frac_50_300": 0.4549
+     },
+     "all": {
+      "e_frac_0_14": 0.1032,
+      "i_frac_0_14": 0.388,
+      "e_frac_14_50": 0.0235,
+      "i_frac_14_50": 0.2469,
+      "e_frac_50_300": 0.2146,
+      "i_frac_50_300": 0.4047
+     }
+    },
+    "single": {
+     "large": {
+      "e_frac_0_14": 0.0327,
+      "i_frac_0_14": 0.1245,
+      "e_frac_14_50": 0.0245,
+      "i_frac_14_50": 0.1067,
+      "e_frac_50_300": 0.17,
+      "i_frac_50_300": 0.3435
+     },
+     "all": {
+      "e_frac_0_14": 0.0327,
+      "i_frac_0_14": 0.1245,
+      "e_frac_14_50": 0.0245,
+      "i_frac_14_50": 0.1067,
+      "e_frac_50_300": 0.17,
+      "i_frac_50_300": 0.3435
+     }
+    }
+   },
+   "direct": {
+    "all8": {
+     "300": {
+      "e": 306,
+      "i": 86
+     },
+     "80": {
+      "e": 46,
+      "i": 9
+     },
+     "450": {
+      "e": 578,
+      "i": 133
+     },
+     "160": {
+      "e": 144,
+      "i": 35
+     }
+    },
+    "single_400": {
+     "e": 36,
+     "i": 9
+    }
+   },
+   "wall_s": 322.0,
+   "invariants": {
+    "passed": 2,
+    "of": 7,
+    "checks": {
+     "tonic_e": true,
+     "quiet_rate": false,
+     "local": true,
+     "burst_shape": false,
+     "pulses": false,
+     "groups": false,
+     "replies": false
+    },
+    "penalty": 12.4465
+   }
+  },
+  {
+   "name": "a2_x2_cap",
+   "stem": "s15a_a2_x2_cap_fc52ff39",
+   "params": {
+    "clusters": 3,
+    "noise_mv": 3.0,
+    "length_um": 130.0,
+    "length_inh_um": 150.0,
+    "family": "rosette",
+    "rho_ei": 0.13,
+    "w_ei_ns": 2.3,
+    "w_ie_ns": 5.8,
+    "stp_ee_u": 0.14,
+    "stp_ee_rec_ms": 600.0,
+    "stp_ei_u": 0.18,
+    "nmda_ratio": 1.25,
+    "gaba_b_ratio": 0.014,
+    "adapt_exc_ns": 2.2,
+    "adapt_inh_ns": 1.5,
+    "refractory_exc_ms": 8.5,
+    "refractory_inh_ms": 4.5,
+    "v_reset_exc_mv": -63.5,
+    "tonic_exc": 0.52,
+    "tonic_inh": 0.45,
+    "tonic_spread": 0.4,
+    "amp_uv": 68.0,
+    "axon_reach_um": 14.0,
+    "bridge": 0.003,
+    "w_ee_ns": 3.391511
+   },
+   "seed": 0,
+   "rejected": null,
+   "quantiles": {
+    "exc": {
+     "p10": 0.0133,
+     "median": 0.37,
+     "p90": 1.2818,
+     "mean": 0.5348,
+     "silent": 0.0221
+    },
+    "inh": {
+     "p10": 0.015,
+     "median": 0.3525,
+     "p90": 1.4925,
+     "mean": 0.5905,
+     "silent": 0.0158
+    }
+   },
+   "quiet": {
+    "rate_hz": 2.303,
+    "bursts_min": 0.0,
+    "burst_ms": null,
+    "ibi_cv": null,
+    "in_bursts": null,
+    "rise_ms": null,
+    "join_ms": null,
+    "burst_hz": null,
+    "within": null,
+    "between": -0.0002874008174528546,
+    "short_gaps": null,
+    "local1_min": 3.0,
+    "local2_min": 0.0,
+    "local_share": 1.0
+   },
+   "map": {
+    "groups": 0,
+    "quad": false,
+    "max_g": 1.0,
+    "same": null,
+    "other": null
+   },
+   "pulses": {},
+   "neuron_reply": {
+    "all8": {
+     "small": {
+      "e_frac_0_14": 0.0389,
+      "i_frac_0_14": 0.0476,
+      "e_frac_14_50": 0.0306,
+      "i_frac_14_50": 0.0553,
+      "e_frac_50_300": 0.2079,
+      "i_frac_50_300": 0.2475
+     },
+     "large": {
+      "e_frac_0_14": 0.1675,
+      "i_frac_0_14": 0.3029,
+      "e_frac_14_50": 0.0883,
+      "i_frac_14_50": 0.2399,
+      "e_frac_50_300": 0.5535,
+      "i_frac_50_300": 0.6281
+     },
+     "all": {
+      "e_frac_0_14": 0.1032,
+      "i_frac_0_14": 0.1752,
+      "e_frac_14_50": 0.0595,
+      "i_frac_14_50": 0.1476,
+      "e_frac_50_300": 0.3807,
+      "i_frac_50_300": 0.4378
+     }
+    },
+    "single": {
+     "large": {
+      "e_frac_0_14": 0.0301,
+      "i_frac_0_14": 0.0419,
+      "e_frac_14_50": 0.0301,
+      "i_frac_14_50": 0.054,
+      "e_frac_50_300": 0.1861,
+      "i_frac_50_300": 0.2139
+     },
+     "all": {
+      "e_frac_0_14": 0.0301,
+      "i_frac_0_14": 0.0419,
+      "e_frac_14_50": 0.0301,
+      "i_frac_14_50": 0.054,
+      "e_frac_50_300": 0.1861,
+      "i_frac_50_300": 0.2139
+     }
+    }
+   },
+   "direct": {
+    "all8": {
+     "300": {
+      "e": 329,
+      "i": 85
+     },
+     "80": {
+      "e": 50,
+      "i": 14
+     },
+     "450": {
+      "e": 554,
+      "i": 146
+     },
+     "160": {
+      "e": 145,
+      "i": 30
+     }
+    },
+    "single_400": {
+     "e": 34,
+     "i": 8
+    }
+   },
+   "wall_s": 324.1,
+   "invariants": {
+    "passed": 2,
+    "of": 7,
+    "checks": {
+     "tonic_e": true,
+     "quiet_rate": false,
+     "local": true,
+     "burst_shape": false,
+     "pulses": false,
+     "groups": false,
+     "replies": false
+    },
+    "penalty": 14.2973
+   }
+  },
+  {
+   "name": "a3_q4_mid",
+   "stem": "s15a_a3_q4_mid_a34a8dde",
+   "params": {
+    "clusters": 3,
+    "noise_mv": 3.0,
+    "length_um": 130.0,
+    "length_inh_um": 150.0,
+    "family": "rosette",
+    "rho_ei": 0.134,
+    "w_ei_ns": 5.2,
+    "w_ie_ns": 10.8,
+    "stp_ee_u": 0.2,
+    "stp_ee_rec_ms": 550.0,
+    "stp_ei_u": 0.25,
+    "nmda_ratio": 1.25,
+    "gaba_b_ratio": 0.018,
+    "adapt_exc_ns": 3.2,
+    "adapt_inh_ns": 1.5,
+    "refractory_exc_ms": 8.0,
+    "refractory_inh_ms": 4.5,
+    "v_reset_exc_mv": -61.5,
+    "tonic_exc": 0.58,
+    "tonic_inh": 0.45,
+    "tonic_spread": 0.36,
+    "amp_uv": 75.0,
+    "axon_reach_um": 13.5,
+    "bridge": 0.004,
+    "w_ee_ns": 5.020978
+   },
+   "seed": 0,
+   "rejected": null,
+   "quantiles": {
+    "exc": {
+     "p10": 0.2333,
+     "median": 0.6933,
+     "p90": 1.3283,
+     "mean": 0.755,
+     "silent": 0.0004
+    },
+    "inh": {
+     "p10": 1.053,
+     "median": 2.0183,
+     "p90": 3.2103,
+     "mean": 2.0826,
+     "silent": 0.0
+    }
+   },
+   "quiet": {
+    "rate_hz": 4.525,
+    "bursts_min": 0.0,
+    "burst_ms": null,
+    "ibi_cv": null,
+    "in_bursts": null,
+    "rise_ms": null,
+    "join_ms": null,
+    "burst_hz": null,
+    "within": 0.3161563040075691,
+    "between": 0.04801130543522309,
+    "short_gaps": null,
+    "local1_min": 42.8,
+    "local2_min": 3.3,
+    "local_share": 1.0
+   },
+   "map": {
+    "groups": 1,
+    "quad": false,
+    "max_g": 1.2,
+    "same": 0.075,
+    "other": null
+   },
+   "pulses": {},
+   "neuron_reply": {
+    "all8": {
+     "small": {
+      "e_frac_0_14": 0.0423,
+      "i_frac_0_14": 0.1687,
+      "e_frac_14_50": 0.0304,
+      "i_frac_14_50": 0.1529,
+      "e_frac_50_300": 0.2145,
+      "i_frac_50_300": 0.4528
+     },
+     "large": {
+      "e_frac_0_14": 0.1586,
+      "i_frac_0_14": 0.6569,
+      "e_frac_14_50": 0.0223,
+      "i_frac_14_50": 0.3865,
+      "e_frac_50_300": 0.3649,
+      "i_frac_50_300": 0.5808
+     },
+     "all": {
+      "e_frac_0_14": 0.1004,
+      "i_frac_0_14": 0.4128,
+      "e_frac_14_50": 0.0263,
+      "i_frac_14_50": 0.2697,
+      "e_frac_50_300": 0.2897,
+      "i_frac_50_300": 0.5168
+     }
+    },
+    "single": {
+     "large": {
+      "e_frac_0_14": 0.0309,
+      "i_frac_0_14": 0.1236,
+      "e_frac_14_50": 0.024,
+      "i_frac_14_50": 0.1094,
+      "e_frac_50_300": 0.1952,
+      "i_frac_50_300": 0.3978
+     },
+     "all": {
+      "e_frac_0_14": 0.0309,
+      "i_frac_0_14": 0.1236,
+      "e_frac_14_50": 0.024,
+      "i_frac_14_50": 0.1094,
+      "e_frac_50_300": 0.1952,
+      "i_frac_50_300": 0.3978
+     }
+    }
+   },
+   "direct": {
+    "all8": {
+     "300": {
+      "e": 272,
+      "i": 78
+     },
+     "80": {
+      "e": 40,
+      "i": 13
+     },
+     "450": {
+      "e": 475,
+      "i": 129
+     },
+     "160": {
+      "e": 130,
+      "i": 31
+     }
+    },
+    "single_400": {
+     "e": 32,
+     "i": 4
+    }
+   },
+   "wall_s": 325.1,
+   "invariants": {
+    "passed": 2,
+    "of": 7,
+    "checks": {
+     "tonic_e": true,
+     "quiet_rate": false,
+     "local": true,
+     "burst_shape": false,
+     "pulses": false,
+     "groups": false,
+     "replies": false
+    },
+    "penalty": 11.337
+   }
+  },
+  {
+   "name": "s00",
+   "stem": "s15a_s00_ac8f45d5",
+   "params": {
+    "clusters": 3,
+    "noise_mv": 3.0,
+    "length_um": 130.0,
+    "length_inh_um": 150.0,
+    "family": "rosette",
+    "rho_ei": 0.127837,
+    "w_ei_ns": 4.310476,
+    "w_ie_ns": 7.476912,
+    "stp_ee_u": 0.166004,
+    "stp_ee_rec_ms": 456.031625,
+    "stp_ei_u": 0.270485,
+    "nmda_ratio": 1.107092,
+    "gaba_b_ratio": 0.013104,
+    "adapt_exc_ns": 2.64548,
+    "adapt_inh_ns": 0.595526,
+    "refractory_exc_ms": 7.105782,
+    "refractory_inh_ms": 4.375264,
+    "v_reset_exc_mv": -64.651031,
+    "tonic_exc": 0.527967,
+    "tonic_inh": 0.439482,
+    "tonic_spread": 0.414836,
+    "amp_uv": 75.451545,
+    "axon_reach_um": 11.998524,
+    "bridge": 0.005369,
+    "w_ee_ns": 4.371815
+   },
+   "seed": 0,
+   "rejected": null,
+   "quantiles": {
+    "exc": {
+     "p10": 0.0117,
+     "median": 0.34,
+     "p90": 1.1735,
+     "mean": 0.4938,
+     "silent": 0.0267
+    },
+    "inh": {
+     "p10": 0.1967,
+     "median": 1.29,
+     "p90": 4.0387,
+     "mean": 1.7918,
+     "silent": 0.0025
+    }
+   },
+   "quiet": {
+    "rate_hz": 2.46,
+    "bursts_min": 0.0,
+    "burst_ms": null,
+    "ibi_cv": null,
+    "in_bursts": null,
+    "rise_ms": null,
+    "join_ms": null,
+    "burst_hz": null,
+    "within": null,
+    "between": -0.00019035852616559992,
+    "short_gaps": null,
+    "local1_min": 6.5,
+    "local2_min": 0.0,
+    "local_share": 1.0
+   },
+   "map": {
+    "groups": 0,
+    "quad": false,
+    "max_g": 1.4,
+    "same": null,
+    "other": null
+   },
+   "pulses": {},
+   "neuron_reply": {
+    "all8": {
+     "small": {
+      "e_frac_0_14": 0.0266,
+      "i_frac_0_14": 0.1044,
+      "e_frac_14_50": 0.0183,
+      "i_frac_14_50": 0.128,
+      "e_frac_50_300": 0.1205,
+      "i_frac_50_300": 0.3558
+     },
+     "large": {
+      "e_frac_0_14": 0.1062,
+      "i_frac_0_14": 0.4862,
+      "e_frac_14_50": 0.0128,
+      "i_frac_14_50": 0.3397,
+      "e_frac_50_300": 0.101,
+      "i_frac_50_300": 0.3884
+     },
+     "all": {
+      "e_frac_0_14": 0.0664,
+      "i_frac_0_14": 0.2953,
+      "e_frac_14_50": 0.0155,
+      "i_frac_14_50": 0.2339,
+      "e_frac_50_300": 0.1108,
+      "i_frac_50_300": 0.3721
+     }
+    },
+    "single": {
+     "large": {
+      "e_frac_0_14": 0.0221,
+      "i_frac_0_14": 0.0955,
+      "e_frac_14_50": 0.0179,
+      "i_frac_14_50": 0.1152,
+      "e_frac_50_300": 0.1165,
+      "i_frac_50_300": 0.3356
+     },
+     "all": {
+      "e_frac_0_14": 0.0221,
+      "i_frac_0_14": 0.0955,
+      "e_frac_14_50": 0.0179,
+      "i_frac_14_50": 0.1152,
+      "e_frac_50_300": 0.1165,
+      "i_frac_50_300": 0.3356
+     }
+    }
+   },
+   "direct": {
+    "all8": {
+     "300": {
+      "e": 195,
+      "i": 56
+     },
+     "80": {
+      "e": 32,
+      "i": 4
+     },
+     "450": {
+      "e": 351,
+      "i": 99
+     },
+     "160": {
+      "e": 86,
+      "i": 16
+     }
+    },
+    "single_400": {
+     "e": 19,
+     "i": 2
+    }
+   },
+   "wall_s": 323.4,
+   "invariants": {
+    "passed": 2,
+    "of": 7,
+    "checks": {
+     "tonic_e": true,
+     "quiet_rate": false,
+     "local": true,
+     "burst_shape": false,
+     "pulses": false,
+     "groups": false,
+     "replies": false
+    },
+    "penalty": 14.2973
+   }
+  },
+  {
+   "name": "s01",
+   "stem": "s15a_s01_5ab17539",
+   "params": {
+    "clusters": 3,
+    "noise_mv": 3.0,
+    "length_um": 130.0,
+    "length_inh_um": 150.0,
+    "family": "rosette",
+    "rho_ei": 0.140891,
+    "w_ei_ns": 2.797,
+    "w_ie_ns": 9.805685,
+    "stp_ee_u": 0.135726,
+    "stp_ee_rec_ms": 787.840083,
+    "stp_ei_u": 0.11096,
+    "nmda_ratio": 1.496837,
+    "gaba_b_ratio": 0.020937,
+    "adapt_exc_ns": 2.918925,
+    "adapt_inh_ns": 1.671698,
+    "refractory_exc_ms": 5.470494,
+    "refractory_inh_ms": 3.014023,
+    "v_reset_exc_mv": -58.701549,
+    "tonic_exc": 0.576149,
+    "tonic_inh": 0.467307,
+    "tonic_spread": 0.340482,
+    "amp_uv": 55.786913,
+    "axon_reach_um": 14.919608,
+    "bridge": 0.003095,
+    "w_ee_ns": 5.436325
+   },
+   "seed": 0,
+   "rejected": null,
+   "quantiles": {
+    "exc": {
+     "p10": 3.7233,
+     "median": 5.075,
+     "p90": 6.2052,
+     "mean": 4.9989,
+     "silent": 0.0
+    },
+    "inh": {
+     "p10": 5.5708,
+     "median": 7.6125,
+     "p90": 9.5202,
+     "mean": 7.5541,
+     "silent": 0.0
+    }
+   },
+   "quiet": {
+    "rate_hz": 16.558,
+    "bursts_min": 21.0,
+    "burst_ms": 254.0,
+    "ibi_cv": 0.163,
+    "in_bursts": 0.985,
+    "rise_ms": 110.0,
+    "join_ms": 135.25,
+    "burst_hz": 258.5,
+    "within": 0.6507185546808419,
+    "between": null,
+    "short_gaps": 1.0,
+    "local1_min": 0.0,
+    "local2_min": 0.1,
+    "local_share": 0.004739336492890996
+   },
+   "map": {
+    "groups": 1,
+    "quad": false,
+    "max_g": 8.95,
+    "same": 0.37,
+    "other": null
+   },
+   "pulses": {
+    "small_all8": 0.0,
+    "large_all8": 0.0,
+    "trend": 0.0,
+    "single": 0.0
+   },
+   "neuron_reply": {
+    "all8": {
+     "small": {
+      "e_frac_0_14": 0.0386,
+      "i_frac_0_14": 0.0378,
+      "e_frac_14_50": 0.0409,
+      "i_frac_14_50": 0.0347,
+      "e_frac_50_300": 0.1444,
+      "i_frac_50_300": 0.1349
+     },
+     "large": {
+      "e_frac_0_14": 0.1798,
+      "i_frac_0_14": 0.1836,
+      "e_frac_14_50": 0.2205,
+      "i_frac_14_50": 0.2144,
+      "e_frac_50_300": 0.2915,
+      "i_frac_50_300": 0.2847
+     },
+     "all": {
+      "e_frac_0_14": 0.1092,
+      "i_frac_0_14": 0.1107,
+      "e_frac_14_50": 0.1307,
+      "i_frac_14_50": 0.1245,
+      "e_frac_50_300": 0.218,
+      "i_frac_50_300": 0.2098
+     }
+    },
+    "single": {
+     "large": {
+      "e_frac_0_14": 0.0722,
+      "i_frac_0_14": 0.0845,
+      "e_frac_14_50": 0.0457,
+      "i_frac_14_50": 0.0491,
+      "e_frac_50_300": 0.1168,
+      "i_frac_50_300": 0.1089
+     },
+     "all": {
+      "e_frac_0_14": 0.0722,
+      "i_frac_0_14": 0.0845,
+      "e_frac_14_50": 0.0457,
+      "i_frac_14_50": 0.0491,
+      "e_frac_50_300": 0.1168,
+      "i_frac_50_300": 0.1089
+     }
+    }
+   },
+   "direct": {
+    "all8": {
+     "300": {
+      "e": 378,
+      "i": 111
+     },
+     "80": {
+      "e": 49,
+      "i": 10
+     },
+     "450": {
+      "e": 653,
+      "i": 173
+     },
+     "160": {
+      "e": 161,
+      "i": 45
+     }
+    },
+    "single_400": {
+     "e": 52,
+     "i": 6
+    }
+   },
+   "wall_s": 326.8,
+   "invariants": {
+    "passed": 1,
+    "of": 7,
+    "checks": {
+     "tonic_e": false,
+     "quiet_rate": false,
+     "local": false,
+     "burst_shape": false,
+     "pulses": true,
+     "groups": false,
+     "replies": false
+    },
+    "penalty": 15.9418
+   }
+  },
+  {
+   "name": "s02",
+   "stem": "s15a_s02_eddd6c1a",
+   "params": {
+    "clusters": 3,
+    "noise_mv": 3.0,
+    "length_um": 130.0,
+    "length_inh_um": 150.0,
+    "family": "rosette",
+    "rho_ei": 0.14666,
+    "w_ei_ns": 4.108262,
+    "w_ie_ns": 5.96694,
+    "stp_ee_u": 0.212214,
+    "stp_ee_rec_ms": 910.907059,
+    "stp_ei_u": 0.151931,
+    "nmda_ratio": 1.128955,
+    "gaba_b_ratio": 0.016634,
+    "adapt_exc_ns": 3.477714,
+    "adapt_inh_ns": 1.556869,
+    "refractory_exc_ms": 6.424261,
+    "refractory_inh_ms": 2.5108,
+    "v_reset_exc_mv": -62.046104,
+    "tonic_exc": 0.504862,
+    "tonic_inh": 0.48953,
+    "tonic_spread": 0.400411,
+    "amp_uv": 60.804369,
+    "axon_reach_um": 11.475941,
+    "bridge": 0.00227,
+    "w_ee_ns": 3.421705
+   },
+   "seed": 0,
+   "rejected": null,
+   "quantiles": {
+    "exc": {
+     "p10": 0.0183,
+     "median": 0.3033,
+     "p90": 0.9285,
+     "mean": 0.4065,
+     "silent": 0.0188
+    },
+    "inh": {
+     "p10": 0.0467,
+     "median": 0.5167,
+     "p90": 1.7183,
+     "mean": 0.7438,
+     "silent": 0.0075
+    }
+   },
+   "quiet": {
+    "rate_hz": 1.681,
+    "bursts_min": 1.3,
+    "burst_ms": 239.0,
+    "ibi_cv": 0.831,
+    "in_bursts": 0.037,
+    "rise_ms": 30.0,
+    "join_ms": 92.0,
+    "burst_hz": 82.3,
+    "within": null,
+    "between": 0.026356427658504263,
+    "short_gaps": 0.08333333333333333,
+    "local1_min": 4.5,
+    "local2_min": 1.1,
+    "local_share": 0.8115942028985508
+   },
+   "map": {
+    "groups": 0,
+    "quad": false,
+    "max_g": 1.0,
+    "same": null,
+    "other": null
+   },
+   "pulses": {
+    "small_all8": 0.08333333333333333,
+    "large_all8": 1.0,
+    "trend": 0.9166666666666666,
+    "single": 0.25
+   },
+   "neuron_reply": {
+    "all8": {
+     "small": {
+      "e_frac_0_14": 0.0238,
+      "i_frac_0_14": 0.0417,
+      "e_frac_14_50": 0.0216,
+      "i_frac_14_50": 0.056,
+      "e_frac_50_300": 0.1646,
+      "i_frac_50_300": 0.2615
+     },
+     "large": {
+      "e_frac_0_14": 0.1086,
+      "i_frac_0_14": 0.26,
+      "e_frac_14_50": 0.0751,
+      "i_frac_14_50": 0.2397,
+      "e_frac_50_300": 0.6144,
+      "i_frac_50_300": 0.7219
+     },
+     "all": {
+      "e_frac_0_14": 0.0662,
+      "i_frac_0_14": 0.1508,
+      "e_frac_14_50": 0.0483,
+      "i_frac_14_50": 0.1479,
+      "e_frac_50_300": 0.3895,
+      "i_frac_50_300": 0.4917
+     }
+    },
+    "single": {
+     "large": {
+      "e_frac_0_14": 0.0194,
+      "i_frac_0_14": 0.0368,
+      "e_frac_14_50": 0.0213,
+      "i_frac_14_50": 0.0553,
+      "e_frac_50_300": 0.2041,
+      "i_frac_50_300": 0.2954
+     },
+     "all": {
+      "e_frac_0_14": 0.0194,
+      "i_frac_0_14": 0.0368,
+      "e_frac_14_50": 0.0213,
+      "i_frac_14_50": 0.0553,
+      "e_frac_50_300": 0.2041,
+      "i_frac_50_300": 0.2954
+     }
+    }
+   },
+   "direct": {
+    "all8": {
+     "300": {
+      "e": 180,
+      "i": 45
+     },
+     "80": {
+      "e": 34,
+      "i": 4
+     },
+     "450": {
+      "e": 327,
+      "i": 92
+     },
+     "160": {
+      "e": 89,
+      "i": 15
+     }
+    },
+    "single_400": {
+     "e": 15,
+     "i": 4
+    }
+   },
+   "wall_s": 327.1,
+   "invariants": {
+    "passed": 3,
+    "of": 7,
+    "checks": {
+     "tonic_e": true,
+     "quiet_rate": true,
+     "local": true,
+     "burst_shape": false,
+     "pulses": false,
+     "groups": false,
+     "replies": false
+    },
+    "penalty": 5.0671
+   }
+  },
+  {
+   "name": "s03",
+   "stem": "s15a_s03_d4c223f1",
+   "params": {
+    "clusters": 3,
+    "noise_mv": 3.0,
+    "length_um": 130.0,
+    "length_inh_um": 150.0,
+    "family": "rosette",
+    "rho_ei": 0.124575,
+    "w_ei_ns": 2.275196,
+    "w_ie_ns": 7.656598,
+    "stp_ee_u": 0.146269,
+    "stp_ee_rec_ms": 572.832671,
+    "stp_ei_u": 0.217405,
+    "nmda_ratio": 1.270903,
+    "gaba_b_ratio": 0.010433,
+    "adapt_exc_ns": 2.08913,
+    "adapt_inh_ns": 1.085448,
+    "refractory_exc_ms": 8.128834,
+    "refractory_inh_ms": 4.151917,
+    "v_reset_exc_mv": -61.320134,
+    "tonic_exc": 0.553558,
+    "tonic_inh": 0.457277,
+    "tonic_spread": 0.324271,
+    "amp_uv": 67.571498,
+    "axon_reach_um": 15.660814,
+    "bridge": 0.003946,
+    "w_ee_ns": 3.554724
+   },
+   "seed": 0,
+   "rejected": null,
+   "quantiles": {
+    "exc": {
+     "p10": 0.0817,
+     "median": 0.5417,
+     "p90": 1.3183,
+     "mean": 0.6427,
+     "silent": 0.0019
+    },
+    "inh": {
+     "p10": 0.0967,
+     "median": 0.6483,
+     "p90": 1.814,
+     "mean": 0.842,
+     "silent": 0.0008
+    }
+   },
+   "quiet": {
+    "rate_hz": 2.893,
+    "bursts_min": 0.0,
+    "burst_ms": null,
+    "ibi_cv": null,
+    "in_bursts": null,
+    "rise_ms": null,
+    "join_ms": null,
+    "burst_hz": null,
+    "within": null,
+    "between": 0.021163351145604616,
+    "short_gaps": null,
+    "local1_min": 12.0,
+    "local2_min": 0.7,
+    "local_share": 1.0
+   },
+   "map": {
+    "groups": 0,
+    "quad": false,
+    "max_g": 0.6,
+    "same": null,
+    "other": null
+   },
+   "pulses": {},
+   "neuron_reply": {
+    "all8": {
+     "small": {
+      "e_frac_0_14": 0.0543,
+      "i_frac_0_14": 0.0851,
+      "e_frac_14_50": 0.0352,
+      "i_frac_14_50": 0.0981,
+      "e_frac_50_300": 0.2411,
+      "i_frac_50_300": 0.3493
+     },
+     "large": {
+      "e_frac_0_14": 0.208,
+      "i_frac_0_14": 0.4715,
+      "e_frac_14_50": 0.0505,
+      "i_frac_14_50": 0.3234,
+      "e_frac_50_300": 0.4834,
+      "i_frac_50_300": 0.6763
+     },
+     "all": {
+      "e_frac_0_14": 0.1311,
+      "i_frac_0_14": 0.2783,
+      "e_frac_14_50": 0.0429,
+      "i_frac_14_50": 0.2108,
+      "e_frac_50_300": 0.3623,
+      "i_frac_50_300": 0.5128
+     }
+    },
+    "single": {
+     "large": {
+      "e_frac_0_14": 0.0393,
+      "i_frac_0_14": 0.0686,
+      "e_frac_14_50": 0.0291,
+      "i_frac_14_50": 0.0753,
+      "e_frac_50_300": 0.2033,
+      "i_frac_50_300": 0.2732
+     },
+     "all": {
+      "e_frac_0_14": 0.0393,
+      "i_frac_0_14": 0.0686,
+      "e_frac_14_50": 0.0291,
+      "i_frac_14_50": 0.0753,
+      "e_frac_50_300": 0.2033,
+      "i_frac_50_300": 0.2732
+     }
+    }
+   },
+   "direct": {
+    "all8": {
+     "300": {
+      "e": 424,
+      "i": 126
+     },
+     "80": {
+      "e": 83,
+      "i": 13
+     },
+     "450": {
+      "e": 741,
+      "i": 190
+     },
+     "160": {
+      "e": 170,
+      "i": 45
+     }
+    },
+    "single_400": {
+     "e": 55,
+     "i": 14
+    }
+   },
+   "wall_s": 328.4,
+   "invariants": {
+    "passed": 2,
+    "of": 7,
+    "checks": {
+     "tonic_e": true,
+     "quiet_rate": false,
+     "local": true,
+     "burst_shape": false,
+     "pulses": false,
+     "groups": false,
+     "replies": false
+    },
+    "penalty": 14.6973
+   }
+  },
+  {
+   "name": "s04",
+   "stem": "s15a_s04_7ff3e832",
+   "params": {
+    "clusters": 3,
+    "noise_mv": 3.0,
+    "length_um": 130.0,
+    "length_inh_um": 150.0,
+    "family": "rosette",
+    "rho_ei": 0.118497,
+    "w_ei_ns": 3.48646,
+    "w_ie_ns": 10.431958,
+    "stp_ee_u": 0.160179,
+    "stp_ee_rec_ms": 650.807922,
+    "stp_ei_u": 0.286833,
+    "nmda_ratio": 1.212979,
+    "gaba_b_ratio": 0.018665,
+    "adapt_exc_ns": 3.240643,
+    "adapt_inh_ns": 1.828591,
+    "refractory_exc_ms": 5.90237,
+    "refractory_inh_ms": 3.797879,
+    "v_reset_exc_mv": -62.559954,
+    "tonic_exc": 0.587663,
+    "tonic_inh": 0.445902,
+    "tonic_spread": 0.30386,
+    "amp_uv": 73.575792,
+    "axon_reach_um": 16.740527,
+    "bridge": 0.002629,
+    "w_ee_ns": 4.46146
+   },
+   "seed": 0,
+   "rejected": null,
+   "quantiles": {
+    "exc": {
+     "p10": 0.1098,
+     "median": 0.4967,
+     "p90": 1.0435,
+     "mean": 0.5525,
+     "silent": 0.0012
+    },
+    "inh": {
+     "p10": 0.2867,
+     "median": 0.7783,
+     "p90": 1.4988,
+     "mean": 0.8518,
+     "silent": 0.0
+    }
+   },
+   "quiet": {
+    "rate_hz": 2.628,
+    "bursts_min": 0.0,
+    "burst_ms": null,
+    "ibi_cv": null,
+    "in_bursts": null,
+    "rise_ms": null,
+    "join_ms": null,
+    "burst_hz": null,
+    "within": null,
+    "between": 0.008299629529258565,
+    "short_gaps": null,
+    "local1_min": 6.8,
+    "local2_min": 0.0,
+    "local_share": 1.0
+   },
+   "map": {
+    "groups": 0,
+    "quad": false,
+    "max_g": 0.4,
+    "same": null,
+    "other": null
+   },
+   "pulses": {},
+   "neuron_reply": {
+    "all8": {
+     "small": {
+      "e_frac_0_14": 0.0599,
+      "i_frac_0_14": 0.1864,
+      "e_frac_14_50": 0.0176,
+      "i_frac_14_50": 0.1112,
+      "e_frac_50_300": 0.1134,
+      "i_frac_50_300": 0.1621
+     },
+     "large": {
+      "e_frac_0_14": 0.2253,
+      "i_frac_0_14": 0.7277,
+      "e_frac_14_50": 0.0119,
+      "i_frac_14_50": 0.3328,
+      "e_frac_50_300": 0.0903,
+      "i_frac_50_300": 0.1652
+     },
+     "all": {
+      "e_frac_0_14": 0.1426,
+      "i_frac_0_14": 0.457,
+      "e_frac_14_50": 0.0148,
+      "i_frac_14_50": 0.222,
+      "e_frac_50_300": 0.1019,
+      "i_frac_50_300": 0.1636
+     }
+    },
+    "single": {
+     "large": {
+      "e_frac_0_14": 0.0419,
+      "i_frac_0_14": 0.1476,
+      "e_frac_14_50": 0.0166,
+      "i_frac_14_50": 0.0783,
+      "e_frac_50_300": 0.1238,
+      "i_frac_50_300": 0.1811
+     },
+     "all": {
+      "e_frac_0_14": 0.0419,
+      "i_frac_0_14": 0.1476,
+      "e_frac_14_50": 0.0166,
+      "i_frac_14_50": 0.0783,
+      "e_frac_50_300": 0.1238,
+      "i_frac_50_300": 0.1811
+     }
+    }
+   },
+   "direct": {
+    "all8": {
+     "300": {
+      "e": 511,
+      "i": 145
+     },
+     "80": {
+      "e": 85,
+      "i": 17
+     },
+     "450": {
+      "e": 855,
+      "i": 224
+     },
+     "160": {
+      "e": 222,
+      "i": 51
+     }
+    },
+    "single_400": {
+     "e": 68,
+     "i": 12
+    }
+   },
+   "wall_s": 327.2,
+   "invariants": {
+    "passed": 2,
+    "of": 7,
+    "checks": {
+     "tonic_e": true,
+     "quiet_rate": false,
+     "local": true,
+     "burst_shape": false,
+     "pulses": false,
+     "groups": false,
+     "replies": false
+    },
+    "penalty": 14.8973
+   }
+  },
+  {
+   "name": "s05",
+   "stem": "s15a_s05_53432f37",
+   "params": {
+    "clusters": 3,
+    "noise_mv": 3.0,
+    "length_um": 130.0,
+    "length_inh_um": 150.0,
+    "family": "rosette",
+    "rho_ei": 0.148542,
+    "w_ei_ns": 2.217229,
+    "w_ie_ns": 6.628258,
+    "stp_ee_u": 0.198218,
+    "stp_ee_rec_ms": 1038.874874,
+    "stp_ei_u": 0.146174,
+    "nmda_ratio": 1.323717,
+    "gaba_b_ratio": 0.011692,
+    "adapt_exc_ns": 1.905404,
+    "adapt_inh_ns": 0.810795,
+    "refractory_exc_ms": 8.662708,
+    "refractory_inh_ms": 2.062829,
+    "v_reset_exc_mv": -60.087453,
+    "tonic_exc": 0.539458,
+    "tonic_inh": 0.498698,
+    "tonic_spread": 0.385835,
+    "amp_uv": 66.452303,
+    "axon_reach_um": 10.34166,
+    "bridge": 0.00449,
+    "w_ee_ns": 2.872838
+   },
+   "seed": 0,
+   "rejected": null,
+   "quantiles": {
+    "exc": {
+     "p10": 0.4117,
+     "median": 1.3458,
+     "p90": 2.9883,
+     "mean": 1.567,
+     "silent": 0.0
+    },
+    "inh": {
+     "p10": 1.0363,
+     "median": 2.96,
+     "p90": 9.6138,
+     "mean": 4.4829,
+     "silent": 0.0
+    }
+   },
+   "quiet": {
+    "rate_hz": 5.707,
+    "bursts_min": 21.1,
+    "burst_ms": 210.0,
+    "ibi_cv": 0.509,
+    "in_bursts": 0.647,
+    "rise_ms": 95.0,
+    "join_ms": 46.5,
+    "burst_hz": 229.7,
+    "within": 0.8790248299157719,
+    "between": 0.0007102663831110443,
+    "short_gaps": 1.0,
+    "local1_min": 25.7,
+    "local2_min": 13.6,
+    "local_share": 0.6506622516556292
+   },
+   "map": {
+    "groups": 3,
+    "quad": false,
+    "max_g": 0.85,
+    "same": 0.111,
+    "other": -0.001
+   },
+   "pulses": {
+    "small_all8": 0.16666666666666666,
+    "large_all8": 0.6666666666666666,
+    "trend": 0.5,
+    "single": 0.125
+   },
+   "neuron_reply": {
+    "all8": {
+     "small": {
+      "e_frac_0_14": 0.0239,
+      "i_frac_0_14": 0.0394,
+      "e_frac_14_50": 0.0345,
+      "i_frac_14_50": 0.0728,
+      "e_frac_50_300": 0.1779,
+      "i_frac_50_300": 0.2315
+     },
+     "large": {
+      "e_frac_0_14": 0.1117,
+      "i_frac_0_14": 0.1548,
+      "e_frac_14_50": 0.1062,
+      "i_frac_14_50": 0.1707,
+      "e_frac_50_300": 0.4348,
+      "i_frac_50_300": 0.4731
+     },
+     "all": {
+      "e_frac_0_14": 0.0678,
+      "i_frac_0_14": 0.0971,
+      "e_frac_14_50": 0.0704,
+      "i_frac_14_50": 0.1217,
+      "e_frac_50_300": 0.3064,
+      "i_frac_50_300": 0.3523
+     }
+    },
+    "single": {
+     "large": {
+      "e_frac_0_14": 0.0199,
+      "i_frac_0_14": 0.0313,
+      "e_frac_14_50": 0.0333,
+      "i_frac_14_50": 0.0621,
+      "e_frac_50_300": 0.2257,
+      "i_frac_50_300": 0.2569
+     },
+     "all": {
+      "e_frac_0_14": 0.0199,
+      "i_frac_0_14": 0.0313,
+      "e_frac_14_50": 0.0333,
+      "i_frac_14_50": 0.0621,
+      "e_frac_50_300": 0.2257,
+      "i_frac_50_300": 0.2569
+     }
+    }
+   },
+   "direct": {
+    "all8": {
+     "300": {
+      "e": 139,
+      "i": 31
+     },
+     "80": {
+      "e": 16,
+      "i": 7
+     },
+     "450": {
+      "e": 238,
+      "i": 53
+     },
+     "160": {
+      "e": 48,
+      "i": 11
+     }
+    },
+    "single_400": {
+     "e": 9,
+     "i": 5
+    }
+   },
+   "wall_s": 322.2,
+   "invariants": {
+    "passed": 3,
+    "of": 7,
+    "checks": {
+     "tonic_e": true,
+     "quiet_rate": false,
+     "local": false,
+     "burst_shape": false,
+     "pulses": true,
+     "groups": true,
+     "replies": false
+    },
+    "penalty": 7.3503
+   }
+  },
+  {
+   "name": "s06",
+   "stem": "s15a_s06_f8f7d91f",
+   "params": {
+    "clusters": 3,
+    "noise_mv": 3.0,
+    "length_um": 130.0,
+    "length_inh_um": 150.0,
+    "family": "rosette",
+    "rho_ei": 0.139038,
+    "w_ei_ns": 5.346978,
+    "w_ie_ns": 8.86287,
+    "stp_ee_u": 0.121791,
+    "stp_ee_rec_ms": 690.79456,
+    "stp_ei_u": 0.19328,
+    "nmda_ratio": 1.050486,
+    "gaba_b_ratio": 0.014716,
+    "adapt_exc_ns": 2.40442,
+    "adapt_inh_ns": 0.914135,
+    "refractory_exc_ms": 7.708153,
+    "refractory_inh_ms": 3.409806,
+    "v_reset_exc_mv": -63.414866,
+    "tonic_exc": 0.566993,
+    "tonic_inh": 0.475872,
+    "tonic_spread": 0.353272,
+    "amp_uv": 59.315154,
+    "axon_reach_um": 13.78522,
+    "bridge": 0.004641,
+    "w_ee_ns": 7.858863
+   },
+   "seed": 0,
+   "rejected": null,
+   "quantiles": {
+    "exc": {
+     "p10": 0.2132,
+     "median": 0.7525,
+     "p90": 1.5152,
+     "mean": 0.8284,
+     "silent": 0.0008
+    },
+    "inh": {
+     "p10": 1.0292,
+     "median": 2.3767,
+     "p90": 4.1585,
+     "mean": 2.501,
+     "silent": 0.0
+    }
+   },
+   "quiet": {
+    "rate_hz": 3.229,
+    "bursts_min": 0.0,
+    "burst_ms": null,
+    "ibi_cv": null,
+    "in_bursts": null,
+    "rise_ms": null,
+    "join_ms": null,
+    "burst_hz": null,
+    "within": 0.3366538813824261,
+    "between": 0.029024971220236815,
+    "short_gaps": null,
+    "local1_min": 29.5,
+    "local2_min": 2.5,
+    "local_share": 1.0
+   },
+   "map": {
+    "groups": 1,
+    "quad": false,
+    "max_g": 1.8,
+    "same": 0.725,
+    "other": null
+   },
+   "pulses": {},
+   "neuron_reply": {
+    "all8": {
+     "small": {
+      "e_frac_0_14": 0.0501,
+      "i_frac_0_14": 0.1858,
+      "e_frac_14_50": 0.0345,
+      "i_frac_14_50": 0.1751,
+      "e_frac_50_300": 0.27,
+      "i_frac_50_300": 0.5483
+     },
+     "large": {
+      "e_frac_0_14": 0.1856,
+      "i_frac_0_14": 0.5918,
+      "e_frac_14_50": 0.038,
+      "i_frac_14_50": 0.4221,
+      "e_frac_50_300": 0.5609,
+      "i_frac_50_300": 0.7991
+     },
+     "all": {
+      "e_frac_0_14": 0.1178,
+      "i_frac_0_14": 0.3888,
+      "e_frac_14_50": 0.0362,
+      "i_frac_14_50": 0.2986,
+      "e_frac_50_300": 0.4155,
+      "i_frac_50_300": 0.6737
+     }
+    },
+    "single": {
+     "large": {
+      "e_frac_0_14": 0.0342,
+      "i_frac_0_14": 0.1168,
+      "e_frac_14_50": 0.032,
+      "i_frac_14_50": 0.1293,
+      "e_frac_50_300": 0.2222,
+      "i_frac_50_300": 0.437
+     },
+     "all": {
+      "e_frac_0_14": 0.0342,
+      "i_frac_0_14": 0.1168,
+      "e_frac_14_50": 0.032,
+      "i_frac_14_50": 0.1293,
+      "e_frac_50_300": 0.2222,
+      "i_frac_50_300": 0.437
+     }
+    }
+   },
+   "direct": {
+    "all8": {
+     "300": {
+      "e": 312,
+      "i": 78
+     },
+     "80": {
+      "e": 48,
+      "i": 13
+     },
+     "450": {
+      "e": 531,
+      "i": 141
+     },
+     "160": {
+      "e": 143,
+      "i": 28
+     }
+    },
+    "single_400": {
+     "e": 31,
+     "i": 8
+    }
+   },
+   "wall_s": 323.6,
+   "invariants": {
+    "passed": 3,
+    "of": 7,
+    "checks": {
+     "tonic_e": true,
+     "quiet_rate": false,
+     "local": true,
+     "burst_shape": false,
+     "pulses": false,
+     "groups": false,
+     "replies": true
+    },
+    "penalty": 10.3355
+   }
+  },
+  {
+   "name": "s07",
+   "stem": "s15a_s07_e75bf864",
+   "params": {
+    "clusters": 3,
+    "noise_mv": 3.0,
+    "length_um": 130.0,
+    "length_inh_um": 150.0,
+    "family": "rosette",
+    "rho_ei": 0.133961,
+    "w_ei_ns": 3.09391,
+    "w_ie_ns": 5.465729,
+    "stp_ee_u": 0.180028,
+    "stp_ee_rec_ms": 401.393093,
+    "stp_ei_u": 0.227619,
+    "nmda_ratio": 1.409032,
+    "gaba_b_ratio": 0.023442,
+    "adapt_exc_ns": 2.730784,
+    "adapt_inh_ns": 1.350159,
+    "refractory_exc_ms": 4.878666,
+    "refractory_inh_ms": 4.67748,
+    "v_reset_exc_mv": -59.218855,
+    "tonic_exc": 0.518325,
+    "tonic_inh": 0.428745,
+    "tonic_spread": 0.437033,
+    "amp_uv": 80.459474,
+    "axon_reach_um": 13.078131,
+    "bridge": 0.002724,
+    "w_ee_ns": 3.059963
+   },
+   "seed": 0,
+   "rejected": null,
+   "quantiles": {
+    "exc": {
+     "p10": 0.0133,
+     "median": 0.3667,
+     "p90": 1.2283,
+     "mean": 0.5218,
+     "silent": 0.0252
+    },
+    "inh": {
+     "p10": 0.0583,
+     "median": 0.6,
+     "p90": 1.9168,
+     "mean": 0.8541,
+     "silent": 0.0067
+    }
+   },
+   "quiet": {
+    "rate_hz": 2.853,
+    "bursts_min": 0.0,
+    "burst_ms": null,
+    "ibi_cv": null,
+    "in_bursts": null,
+    "rise_ms": null,
+    "join_ms": null,
+    "burst_hz": null,
+    "within": null,
+    "between": 0.009123319594419066,
+    "short_gaps": null,
+    "local1_min": 8.0,
+    "local2_min": 0.1,
+    "local_share": 1.0
+   },
+   "map": {
+    "groups": 0,
+    "quad": false,
+    "max_g": 1.35,
+    "same": null,
+    "other": null
+   },
+   "pulses": {},
+   "neuron_reply": {
+    "all8": {
+     "small": {
+      "e_frac_0_14": 0.0341,
+      "i_frac_0_14": 0.0653,
+      "e_frac_14_50": 0.0275,
+      "i_frac_14_50": 0.0936,
+      "e_frac_50_300": 0.1521,
+      "i_frac_50_300": 0.2725
+     },
+     "large": {
+      "e_frac_0_14": 0.1389,
+      "i_frac_0_14": 0.4026,
+      "e_frac_14_50": 0.0461,
+      "i_frac_14_50": 0.3222,
+      "e_frac_50_300": 0.1959,
+      "i_frac_50_300": 0.4228
+     },
+     "all": {
+      "e_frac_0_14": 0.0865,
+      "i_frac_0_14": 0.2339,
+      "e_frac_14_50": 0.0368,
+      "i_frac_14_50": 0.2079,
+      "e_frac_50_300": 0.174,
+      "i_frac_50_300": 0.3477
+     }
+    },
+    "single": {
+     "large": {
+      "e_frac_0_14": 0.0273,
+      "i_frac_0_14": 0.0636,
+      "e_frac_14_50": 0.0241,
+      "i_frac_14_50": 0.079,
+      "e_frac_50_300": 0.14,
+      "i_frac_50_300": 0.234
+     },
+     "all": {
+      "e_frac_0_14": 0.0273,
+      "i_frac_0_14": 0.0636,
+      "e_frac_14_50": 0.0241,
+      "i_frac_14_50": 0.079,
+      "e_frac_50_300": 0.14,
+      "i_frac_50_300": 0.234
+     }
+    }
+   },
+   "direct": {
+    "all8": {
+     "300": {
+      "e": 269,
+      "i": 65
+     },
+     "80": {
+      "e": 43,
+      "i": 9
+     },
+     "450": {
+      "e": 437,
+      "i": 129
+     },
+     "160": {
+      "e": 112,
+      "i": 20
+     }
+    },
+    "single_400": {
+     "e": 31,
+     "i": 7
+    }
+   },
+   "wall_s": 324.2,
+   "invariants": {
+    "passed": 2,
+    "of": 7,
+    "checks": {
+     "tonic_e": true,
+     "quiet_rate": false,
+     "local": true,
+     "burst_shape": false,
+     "pulses": false,
+     "groups": false,
+     "replies": false
+    },
+    "penalty": 14.2973
+   }
+  },
+  {
+   "name": "s08",
+   "stem": "s15a_s08_8b16c3ec",
+   "params": {
+    "clusters": 3,
+    "noise_mv": 3.0,
+    "length_um": 130.0,
+    "length_inh_um": 150.0,
+    "family": "rosette",
+    "rho_ei": 0.131372,
+    "w_ei_ns": 3.945754,
+    "w_ie_ns": 9.160983,
+    "stp_ee_u": 0.204487,
+    "stp_ee_rec_ms": 808.082449,
+    "stp_ei_u": 0.208963,
+    "nmda_ratio": 1.239573,
+    "gaba_b_ratio": 0.019036,
+    "adapt_exc_ns": 3.091705,
+    "adapt_inh_ns": 1.162984,
+    "refractory_exc_ms": 4.675623,
+    "refractory_inh_ms": 4.517975,
+    "v_reset_exc_mv": -60.217833,
+    "tonic_exc": 0.570044,
+    "tonic_inh": 0.481307,
+    "tonic_spread": 0.312462,
+    "amp_uv": 63.313942,
+    "axon_reach_um": 15.790872,
+    "bridge": 0.002327,
+    "w_ee_ns": 3.862541
+   },
+   "seed": 0,
+   "rejected": null,
+   "quantiles": {
+    "exc": {
+     "p10": 0.1017,
+     "median": 0.4967,
+     "p90": 1.0633,
+     "mean": 0.5576,
+     "silent": 0.0019
+    },
+    "inh": {
+     "p10": 0.2975,
+     "median": 0.9767,
+     "p90": 2.1017,
+     "mean": 1.1275,
+     "silent": 0.0008
+    }
+   },
+   "quiet": {
+    "rate_hz": 2.379,
+    "bursts_min": 0.0,
+    "burst_ms": null,
+    "ibi_cv": null,
+    "in_bursts": null,
+    "rise_ms": null,
+    "join_ms": null,
+    "burst_hz": null,
+    "within": null,
+    "between": 0.013726151754675066,
+    "short_gaps": null,
+    "local1_min": 9.9,
+    "local2_min": 0.3,
+    "local_share": 1.0
+   },
+   "map": {
+    "groups": 0,
+    "quad": false,
+    "max_g": 0.7,
+    "same": null,
+    "other": null
+   },
+   "pulses": {},
+   "neuron_reply": {
+    "all8": {
+     "small": {
+      "e_frac_0_14": 0.0553,
+      "i_frac_0_14": 0.1591,
+      "e_frac_14_50": 0.0247,
+      "i_frac_14_50": 0.1409,
+      "e_frac_50_300": 0.1457,
+      "i_frac_50_300": 0.2906
+     },
+     "large": {
+      "e_frac_0_14": 0.2162,
+      "i_frac_0_14": 0.6667,
+      "e_frac_14_50": 0.0219,
+      "i_frac_14_50": 0.434,
+      "e_frac_50_300": 0.1219,
+      "i_frac_50_300": 0.3642
+     },
+     "all": {
+      "e_frac_0_14": 0.1358,
+      "i_frac_0_14": 0.4129,
+      "e_frac_14_50": 0.0233,
+      "i_frac_14_50": 0.2875,
+      "e_frac_50_300": 0.1338,
+      "i_frac_50_300": 0.3274
+     }
+    },
+    "single": {
+     "large": {
+      "e_frac_0_14": 0.0401,
+      "i_frac_0_14": 0.132,
+      "e_frac_14_50": 0.0192,
+      "i_frac_14_50": 0.1031,
+      "e_frac_50_300": 0.1255,
+      "i_frac_50_300": 0.2397
+     },
+     "all": {
+      "e_frac_0_14": 0.0401,
+      "i_frac_0_14": 0.132,
+      "e_frac_14_50": 0.0192,
+      "i_frac_14_50": 0.1031,
+      "e_frac_50_300": 0.1255,
+      "i_frac_50_300": 0.2397
+     }
+    }
+   },
+   "direct": {
+    "all8": {
+     "300": {
+      "e": 443,
+      "i": 108
+     },
+     "80": {
+      "e": 74,
+      "i": 17
+     },
+     "450": {
+      "e": 742,
+      "i": 182
+     },
+     "160": {
+      "e": 190,
+      "i": 40
+     }
+    },
+    "single_400": {
+     "e": 52,
+     "i": 16
+    }
+   },
+   "wall_s": 326.3,
+   "invariants": {
+    "passed": 2,
+    "of": 7,
+    "checks": {
+     "tonic_e": true,
+     "quiet_rate": false,
+     "local": true,
+     "burst_shape": false,
+     "pulses": false,
+     "groups": false,
+     "replies": false
+    },
+    "penalty": 14.5973
+   }
+  },
+  {
+   "name": "s09",
+   "stem": "s15a_s09_824fca2c",
+   "params": {
+    "clusters": 3,
+    "noise_mv": 3.0,
+    "length_um": 130.0,
+    "length_inh_um": 150.0,
+    "family": "rosette",
+    "rho_ei": 0.135386,
+    "w_ei_ns": 2.547679,
+    "w_ie_ns": 5.245021,
+    "stp_ee_u": 0.152291,
+    "stp_ee_rec_ms": 505.660902,
+    "stp_ei_u": 0.174436,
+    "nmda_ratio": 1.347877,
+    "gaba_b_ratio": 0.01214,
+    "adapt_exc_ns": 1.943941,
+    "adapt_inh_ns": 1.476041,
+    "refractory_exc_ms": 7.505111,
+    "refractory_inh_ms": 2.877888,
+    "v_reset_exc_mv": -63.128582,
+    "tonic_exc": 0.521182,
+    "tonic_inh": 0.454093,
+    "tonic_spread": 0.377219,
+    "amp_uv": 69.884759,
+    "axon_reach_um": 11.127481,
+    "bridge": 0.003984,
+    "w_ee_ns": 3.249717
+   },
+   "seed": 0,
+   "rejected": null,
+   "quantiles": {
+    "exc": {
+     "p10": 0.1367,
+     "median": 1.0792,
+     "p90": 3.3585,
+     "mean": 1.5291,
+     "silent": 0.0
+    },
+    "inh": {
+     "p10": 0.2217,
+     "median": 1.2875,
+     "p90": 7.2932,
+     "mean": 2.9294,
+     "silent": 0.0
+    }
+   },
+   "quiet": {
+    "rate_hz": 4.529,
+    "bursts_min": 15.6,
+    "burst_ms": 204.3,
+    "ibi_cv": 0.273,
+    "in_bursts": 0.685,
+    "rise_ms": 90.0,
+    "join_ms": 29.0,
+    "burst_hz": 304.2,
+    "within": 0.774569242228273,
+    "between": -0.00014636928549436587,
+    "short_gaps": 1.0,
+    "local1_min": 15.1,
+    "local2_min": 2.5,
+    "local_share": 0.5301204819277109
+   },
+   "map": {
+    "groups": 3,
+    "quad": false,
+    "max_g": 0.8,
+    "same": 0.157,
+    "other": -0.013
+   },
+   "pulses": {
+    "small_all8": 0.08333333333333333,
+    "large_all8": 0.5833333333333334,
+    "trend": 0.5,
+    "single": 0.0625
+   },
+   "neuron_reply": {
+    "all8": {
+     "small": {
+      "e_frac_0_14": 0.0219,
+      "i_frac_0_14": 0.0249,
+      "e_frac_14_50": 0.0251,
+      "i_frac_14_50": 0.0324,
+      "e_frac_50_300": 0.2058,
+      "i_frac_50_300": 0.2156
+     },
+     "large": {
+      "e_frac_0_14": 0.112,
+      "i_frac_0_14": 0.1496,
+      "e_frac_14_50": 0.1122,
+      "i_frac_14_50": 0.1773,
+      "e_frac_50_300": 0.5746,
+      "i_frac_50_300": 0.6139
+     },
+     "all": {
+      "e_frac_0_14": 0.0669,
+      "i_frac_0_14": 0.0872,
+      "e_frac_14_50": 0.0686,
+      "i_frac_14_50": 0.1049,
+      "e_frac_50_300": 0.3902,
+      "i_frac_50_300": 0.4148
+     }
+    },
+    "single": {
+     "large": {
+      "e_frac_0_14": 0.0209,
+      "i_frac_0_14": 0.0312,
+      "e_frac_14_50": 0.0329,
+      "i_frac_14_50": 0.0555,
+      "e_frac_50_300": 0.2069,
+      "i_frac_50_300": 0.2202
+     },
+     "all": {
+      "e_frac_0_14": 0.0209,
+      "i_frac_0_14": 0.0312,
+      "e_frac_14_50": 0.0329,
+      "i_frac_14_50": 0.0555,
+      "e_frac_50_300": 0.2069,
+      "i_frac_50_300": 0.2202
+     }
+    }
+   },
+   "direct": {
+    "all8": {
+     "300": {
+      "e": 176,
+      "i": 52
+     },
+     "80": {
+      "e": 23,
+      "i": 5
+     },
+     "450": {
+      "e": 303,
+      "i": 66
+     },
+     "160": {
+      "e": 69,
+      "i": 11
+     }
+    },
+    "single_400": {
+     "e": 16,
+     "i": 3
+    }
+   },
+   "wall_s": 327.3,
+   "invariants": {
+    "passed": 3,
+    "of": 7,
+    "checks": {
+     "tonic_e": true,
+     "quiet_rate": false,
+     "local": false,
+     "burst_shape": false,
+     "pulses": true,
+     "groups": true,
+     "replies": false
+    },
+    "penalty": 6.7997
+   }
+  },
+  {
+   "name": "s10",
+   "stem": "s15a_s10_4b9b35ea",
+   "params": {
+    "clusters": 3,
+    "noise_mv": 3.0,
+    "length_um": 130.0,
+    "length_inh_um": 150.0,
+    "family": "rosette",
+    "rho_ei": 0.151132,
+    "w_ei_ns": 4.838018,
+    "w_ie_ns": 11.20022,
+    "stp_ee_u": 0.187482,
+    "stp_ee_rec_ms": 516.355524,
+    "stp_ei_u": 0.115017,
+    "nmda_ratio": 1.02829,
+    "gaba_b_ratio": 0.01528,
+    "adapt_exc_ns": 2.234724,
+    "adapt_inh_ns": 1.749258,
+    "refractory_exc_ms": 8.731441,
+    "refractory_inh_ms": 2.655928,
+    "v_reset_exc_mv": -59.363762,
+    "tonic_exc": 0.59716,
+    "tonic_inh": 0.431259,
+    "tonic_spread": 0.361623,
+    "amp_uv": 76.181306,
+    "axon_reach_um": 14.789764,
+    "bridge": 0.005071,
+    "w_ee_ns": 5.93395
+   },
+   "seed": 0,
+   "rejected": {
+    "reason": "early_reject",
+    "at_s": 60.0,
+    "rate_hz": 27.9083,
+    "exc_hz": 5.3456
+   },
+   "wall_s": 25.0,
+   "invariants": {
+    "passed": 0,
+    "of": 7,
+    "checks": {
+     "tonic_e": false,
+     "quiet_rate": false,
+     "local": false,
+     "burst_shape": false,
+     "pulses": false,
+     "groups": false,
+     "replies": false
+    },
+    "penalty": 100.0
+   }
+  },
+  {
+   "name": "s11",
+   "stem": "s15a_s11_39282008",
+   "params": {
+    "clusters": 3,
+    "noise_mv": 3.0,
+    "length_um": 130.0,
+    "length_inh_um": 150.0,
+    "family": "rosette",
+    "rho_ei": 0.12215,
+    "w_ei_ns": 2.671368,
+    "w_ie_ns": 6.224033,
+    "stp_ee_u": 0.115954,
+    "stp_ee_rec_ms": 889.405942,
+    "stp_ei_u": 0.255491,
+    "nmda_ratio": 1.388293,
+    "gaba_b_ratio": 0.023908,
+    "adapt_exc_ns": 2.798379,
+    "adapt_inh_ns": 0.514677,
+    "refractory_exc_ms": 5.971103,
+    "refractory_inh_ms": 4.013392,
+    "v_reset_exc_mv": -63.996311,
+    "tonic_exc": 0.549151,
+    "tonic_inh": 0.464123,
+    "tonic_spread": 0.428695,
+    "amp_uv": 56.693251,
+    "axon_reach_um": 12.347199,
+    "bridge": 0.002956,
+    "w_ee_ns": 4.295469
+   },
+   "seed": 0,
+   "rejected": null,
+   "quantiles": {
+    "exc": {
+     "p10": 0.005,
+     "median": 0.3067,
+     "p90": 1.1868,
+     "mean": 0.4796,
+     "silent": 0.0437
+    },
+    "inh": {
+     "p10": 0.0433,
+     "median": 0.8308,
+     "p90": 4.0582,
+     "mean": 1.5809,
+     "silent": 0.0067
+    }
+   },
+   "quiet": {
+    "rate_hz": 1.772,
+    "bursts_min": 0.0,
+    "burst_ms": null,
+    "ibi_cv": null,
+    "in_bursts": null,
+    "rise_ms": null,
+    "join_ms": null,
+    "burst_hz": null,
+    "within": null,
+    "between": 0.007275282474991145,
+    "short_gaps": null,
+    "local1_min": 2.6,
+    "local2_min": 0.0,
+    "local_share": 1.0
+   },
+   "map": {
+    "groups": 0,
+    "quad": false,
+    "max_g": 0.75,
+    "same": null,
+    "other": null
+   },
+   "pulses": {},
+   "neuron_reply": {
+    "all8": {
+     "small": {
+      "e_frac_0_14": 0.028,
+      "i_frac_0_14": 0.0712,
+      "e_frac_14_50": 0.0193,
+      "i_frac_14_50": 0.1065,
+      "e_frac_50_300": 0.1169,
+      "i_frac_50_300": 0.3064
+     },
+     "large": {
+      "e_frac_0_14": 0.1123,
+      "i_frac_0_14": 0.3606,
+      "e_frac_14_50": 0.0202,
+      "i_frac_14_50": 0.3147,
+      "e_frac_50_300": 0.0854,
+      "i_frac_50_300": 0.319
+     },
+     "all": {
+      "e_frac_0_14": 0.0701,
+      "i_frac_0_14": 0.2159,
+      "e_frac_14_50": 0.0198,
+      "i_frac_14_50": 0.2106,
+      "e_frac_50_300": 0.1011,
+      "i_frac_50_300": 0.3127
+     }
+    },
+    "single": {
+     "large": {
+      "e_frac_0_14": 0.0226,
+      "i_frac_0_14": 0.0678,
+      "e_frac_14_50": 0.0198,
+      "i_frac_14_50": 0.1022,
+      "e_frac_50_300": 0.1142,
+      "i_frac_50_300": 0.2928
+     },
+     "all": {
+      "e_frac_0_14": 0.0226,
+      "i_frac_0_14": 0.0678,
+      "e_frac_14_50": 0.0198,
+      "i_frac_14_50": 0.1022,
+      "e_frac_50_300": 0.1142,
+      "i_frac_50_300": 0.2928
+     }
+    }
+   },
+   "direct": {
+    "all8": {
+     "300": {
+      "e": 230,
+      "i": 56
+     },
+     "80": {
+      "e": 31,
+      "i": 7
+     },
+     "450": {
+      "e": 368,
+      "i": 114
+     },
+     "160": {
+      "e": 94,
+      "i": 14
+     }
+    },
+    "single_400": {
+     "e": 26,
+     "i": 4
+    }
+   },
+   "wall_s": 325.2,
+   "invariants": {
+    "passed": 2,
+    "of": 7,
+    "checks": {
+     "tonic_e": true,
+     "quiet_rate": false,
+     "local": true,
+     "burst_shape": false,
+     "pulses": false,
+     "groups": false,
+     "replies": false
+    },
+    "penalty": 14.5473
+   }
+  },
+  {
+   "name": "s12",
+   "stem": "s15a_s12_3fa7ba8c",
+   "params": {
+    "clusters": 3,
+    "noise_mv": 3.0,
+    "length_um": 130.0,
+    "length_inh_um": 150.0,
+    "family": "rosette",
+    "rho_ei": 0.123979,
+    "w_ei_ns": 4.943704,
+    "w_ie_ns": 5.616592,
+    "stp_ee_u": 0.129532,
+    "stp_ee_rec_ms": 1016.233975,
+    "stp_ei_u": 0.248749,
+    "nmda_ratio": 1.065354,
+    "gaba_b_ratio": 0.013606,
+    "adapt_exc_ns": 2.471627,
+    "adapt_inh_ns": 1.272445,
+    "refractory_exc_ms": 8.191938,
+    "refractory_inh_ms": 3.55883,
+    "v_reset_exc_mv": -58.133803,
+    "tonic_exc": 0.50806,
+    "tonic_inh": 0.472688,
+    "tonic_spread": 0.405127,
+    "amp_uv": 58.735505,
+    "axon_reach_um": 12.962065,
+    "bridge": 0.005869,
+    "w_ee_ns": 5.04352
+   },
+   "seed": 0,
+   "rejected": null,
+   "quantiles": {
+    "exc": {
+     "p10": 0.0067,
+     "median": 0.27,
+     "p90": 1.105,
+     "mean": 0.4416,
+     "silent": 0.0373
+    },
+    "inh": {
+     "p10": 0.2117,
+     "median": 0.9608,
+     "p90": 2.4752,
+     "mean": 1.1874,
+     "silent": 0.0008
+    }
+   },
+   "quiet": {
+    "rate_hz": 1.67,
+    "bursts_min": 0.0,
+    "burst_ms": null,
+    "ibi_cv": null,
+    "in_bursts": null,
+    "rise_ms": null,
+    "join_ms": null,
+    "burst_hz": null,
+    "within": null,
+    "between": 0.0013408936421047495,
+    "short_gaps": null,
+    "local1_min": 1.8,
+    "local2_min": 0.0,
+    "local_share": 1.0
+   },
+   "map": {
+    "groups": 0,
+    "quad": false,
+    "max_g": 0.55,
+    "same": null,
+    "other": null
+   },
+   "pulses": {},
+   "neuron_reply": {
+    "all8": {
+     "small": {
+      "e_frac_0_14": 0.0302,
+      "i_frac_0_14": 0.1166,
+      "e_frac_14_50": 0.016,
+      "i_frac_14_50": 0.099,
+      "e_frac_50_300": 0.1159,
+      "i_frac_50_300": 0.2901
+     },
+     "large": {
+      "e_frac_0_14": 0.1268,
+      "i_frac_0_14": 0.5481,
+      "e_frac_14_50": 0.0166,
+      "i_frac_14_50": 0.2908,
+      "e_frac_50_300": 0.1369,
+      "i_frac_50_300": 0.3639
+     },
+     "all": {
+      "e_frac_0_14": 0.0785,
+      "i_frac_0_14": 0.3324,
+      "e_frac_14_50": 0.0163,
+      "i_frac_14_50": 0.1949,
+      "e_frac_50_300": 0.1264,
+      "i_frac_50_300": 0.327
+     }
+    },
+    "single": {
+     "large": {
+      "e_frac_0_14": 0.0239,
+      "i_frac_0_14": 0.1007,
+      "e_frac_14_50": 0.0165,
+      "i_frac_14_50": 0.0845,
+      "e_frac_50_300": 0.1125,
+      "i_frac_50_300": 0.2743
+     },
+     "all": {
+      "e_frac_0_14": 0.0239,
+      "i_frac_0_14": 0.1007,
+      "e_frac_14_50": 0.0165,
+      "i_frac_14_50": 0.0845,
+      "e_frac_50_300": 0.1125,
+      "i_frac_50_300": 0.2743
+     }
+    }
+   },
+   "direct": {
+    "all8": {
+     "300": {
+      "e": 257,
+      "i": 66
+     },
+     "80": {
+      "e": 29,
+      "i": 8
+     },
+     "450": {
+      "e": 454,
+      "i": 114
+     },
+     "160": {
+      "e": 103,
+      "i": 23
+     }
+    },
+    "single_400": {
+     "e": 22,
+     "i": 7
+    }
+   },
+   "wall_s": 326.9,
+   "invariants": {
+    "passed": 2,
+    "of": 7,
+    "checks": {
+     "tonic_e": true,
+     "quiet_rate": false,
+     "local": true,
+     "burst_shape": false,
+     "pulses": false,
+     "groups": false,
+     "replies": false
+    },
+    "penalty": 14.7473
+   }
+  },
+  {
+   "name": "s13",
+   "stem": "s15a_s13_0b9453ea",
+   "params": {
+    "clusters": 3,
+    "noise_mv": 3.0,
+    "length_um": 130.0,
+    "length_inh_um": 150.0,
+    "family": "rosette",
+    "rho_ei": 0.145,
+    "w_ei_ns": 3.159481,
+    "w_ie_ns": 8.174005,
+    "stp_ee_u": 0.17402,
+    "stp_ee_rec_ms": 587.5854,
+    "stp_ei_u": 0.183088,
+    "nmda_ratio": 1.456571,
+    "gaba_b_ratio": 0.021353,
+    "adapt_exc_ns": 2.982379,
+    "adapt_inh_ns": 0.994419,
+    "refractory_exc_ms": 6.487364,
+    "refractory_inh_ms": 2.295299,
+    "v_reset_exc_mv": -64.519823,
+    "tonic_exc": 0.556951,
+    "tonic_inh": 0.420523,
+    "tonic_spread": 0.350178,
+    "amp_uv": 79.188632,
+    "axon_reach_um": 14.12033,
+    "bridge": 0.003365,
+    "w_ee_ns": 4.234422
+   },
+   "seed": 0,
+   "rejected": {
+    "reason": "early_reject",
+    "at_s": 60.0,
+    "rate_hz": 20.6167,
+    "exc_hz": 3.0769
+   },
+   "wall_s": 25.3,
+   "invariants": {
+    "passed": 0,
+    "of": 7,
+    "checks": {
+     "tonic_e": false,
+     "quiet_rate": false,
+     "local": false,
+     "burst_shape": false,
+     "pulses": false,
+     "groups": false,
+     "replies": false
+    },
+    "penalty": 100.0
+   }
+  },
+  {
+   "name": "s14",
+   "stem": "s15a_s14_9524fb7a",
+   "params": {
+    "clusters": 3,
+    "noise_mv": 3.0,
+    "length_um": 130.0,
+    "length_inh_um": 150.0,
+    "family": "rosette",
+    "rho_ei": 0.141489,
+    "w_ei_ns": 3.553908,
+    "w_ie_ns": 7.15805,
+    "stp_ee_u": 0.138688,
+    "stp_ee_rec_ms": 444.362312,
+    "stp_ei_u": 0.129802,
+    "nmda_ratio": 1.167272,
+    "gaba_b_ratio": 0.016965,
+    "adapt_exc_ns": 3.332909,
+    "adapt_inh_ns": 0.733058,
+    "refractory_exc_ms": 5.260451,
+    "refractory_inh_ms": 3.173517,
+    "v_reset_exc_mv": -60.737861,
+    "tonic_exc": 0.537221,
+    "tonic_inh": 0.442719,
+    "tonic_spread": 0.39098,
+    "amp_uv": 70.700821,
+    "axon_reach_um": 10.45794,
+    "bridge": 0.002013,
+    "w_ee_ns": 5.145579
+   },
+   "seed": 0,
+   "rejected": null,
+   "quantiles": {
+    "exc": {
+     "p10": 0.3017,
+     "median": 0.9383,
+     "p90": 2.6633,
+     "mean": 1.2904,
+     "silent": 0.0006
+    },
+    "inh": {
+     "p10": 0.4665,
+     "median": 2.0558,
+     "p90": 7.7173,
+     "mean": 3.4465,
+     "silent": 0.0008
+    }
+   },
+   "quiet": {
+    "rate_hz": 3.918,
+    "bursts_min": 19.2,
+    "burst_ms": 185.2,
+    "ibi_cv": 0.726,
+    "in_bursts": 0.62,
+    "rise_ms": 55.0,
+    "join_ms": 25.249999999992724,
+    "burst_hz": 297.4,
+    "within": 0.685121655202762,
+    "between": -0.0022828633225022536,
+    "short_gaps": 1.0,
+    "local1_min": 32.6,
+    "local2_min": 21.5,
+    "local_share": 0.73806275579809
+   },
+   "map": {
+    "groups": 3,
+    "quad": false,
+    "max_g": 2.5,
+    "same": 0.304,
+    "other": -0.279
+   },
+   "pulses": {
+    "small_all8": 0.25,
+    "large_all8": 0.5,
+    "trend": 0.25,
+    "single": 0.1875
+   },
+   "neuron_reply": {
+    "all8": {
+     "small": {
+      "e_frac_0_14": 0.0482,
+      "i_frac_0_14": 0.0508,
+      "e_frac_14_50": 0.0485,
+      "i_frac_14_50": 0.0548,
+      "e_frac_50_300": 0.219,
+      "i_frac_50_300": 0.2601
+     },
+     "large": {
+      "e_frac_0_14": 0.1131,
+      "i_frac_0_14": 0.169,
+      "e_frac_14_50": 0.1147,
+      "i_frac_14_50": 0.2234,
+      "e_frac_50_300": 0.4414,
+      "i_frac_50_300": 0.5244
+     },
+     "all": {
+      "e_frac_0_14": 0.0806,
+      "i_frac_0_14": 0.1099,
+      "e_frac_14_50": 0.0816,
+      "i_frac_14_50": 0.1391,
+      "e_frac_50_300": 0.3302,
+      "i_frac_50_300": 0.3923
+     }
+    },
+    "single": {
+     "large": {
+      "e_frac_0_14": 0.0153,
+      "i_frac_0_14": 0.0196,
+      "e_frac_14_50": 0.0276,
+      "i_frac_14_50": 0.0417,
+      "e_frac_50_300": 0.1914,
+      "i_frac_50_300": 0.2253
+     },
+     "all": {
+      "e_frac_0_14": 0.0153,
+      "i_frac_0_14": 0.0196,
+      "e_frac_14_50": 0.0276,
+      "i_frac_14_50": 0.0417,
+      "e_frac_50_300": 0.1914,
+      "i_frac_50_300": 0.2253
+     }
+    }
+   },
+   "direct": {
+    "all8": {
+     "300": {
+      "e": 153,
+      "i": 32
+     },
+     "80": {
+      "e": 19,
+      "i": 2
+     },
+     "450": {
+      "e": 247,
+      "i": 64
+     },
+     "160": {
+      "e": 51,
+      "i": 13
+     }
+    },
+    "single_400": {
+     "e": 13,
+     "i": 3
+    }
+   },
+   "wall_s": 331.9,
+   "invariants": {
+    "passed": 3,
+    "of": 7,
+    "checks": {
+     "tonic_e": true,
+     "quiet_rate": false,
+     "local": true,
+     "burst_shape": false,
+     "pulses": false,
+     "groups": true,
+     "replies": false
+    },
+    "penalty": 6.5738
+   }
+  },
+  {
+   "name": "s15",
+   "stem": "s15a_s15_0cfb84e0",
+   "params": {
+    "clusters": 3,
+    "noise_mv": 3.0,
+    "length_um": 130.0,
+    "length_inh_um": 150.0,
+    "family": "rosette",
+    "rho_ei": 0.129498,
+    "w_ei_ns": 2.062457,
+    "w_ie_ns": 10.192606,
+    "stp_ee_u": 0.217977,
+    "stp_ee_rec_ms": 707.232119,
+    "stp_ei_u": 0.289143,
+    "nmda_ratio": 1.306771,
+    "gaba_b_ratio": 0.010833,
+    "adapt_exc_ns": 2.131836,
+    "adapt_inh_ns": 1.908897,
+    "refractory_exc_ms": 6.895738,
+    "refractory_inh_ms": 4.907171,
+    "v_reset_exc_mv": -61.902079,
+    "tonic_exc": 0.585207,
+    "tonic_inh": 0.490475,
+    "tonic_spread": 0.333715,
+    "amp_uv": 64.215082,
+    "axon_reach_um": 16.405632,
+    "bridge": 0.003503,
+    "w_ee_ns": 2.723877
+   },
+   "seed": 0,
+   "rejected": null,
+   "quantiles": {
+    "exc": {
+     "p10": 0.2083,
+     "median": 0.76,
+     "p90": 1.6017,
+     "mean": 0.8501,
+     "silent": 0.0006
+    },
+    "inh": {
+     "p10": 0.3915,
+     "median": 1.005,
+     "p90": 1.8968,
+     "mean": 1.1027,
+     "silent": 0.0
+    }
+   },
+   "quiet": {
+    "rate_hz": 3.719,
+    "bursts_min": 0.1,
+    "burst_ms": 208.5,
+    "ibi_cv": null,
+    "in_bursts": 0.001,
+    "rise_ms": null,
+    "join_ms": null,
+    "burst_hz": null,
+    "within": 0.35790979460835776,
+    "between": 0.004646062777351078,
+    "short_gaps": null,
+    "local1_min": 28.5,
+    "local2_min": 2.1,
+    "local_share": 0.996742671009772
+   },
+   "map": {
+    "groups": 1,
+    "quad": false,
+    "max_g": 0.4,
+    "same": 0.117,
+    "other": null
+   },
+   "pulses": {},
+   "neuron_reply": {
+    "all8": {
+     "small": {
+      "e_frac_0_14": 0.0645,
+      "i_frac_0_14": 0.1304,
+      "e_frac_14_50": 0.0417,
+      "i_frac_14_50": 0.1172,
+      "e_frac_50_300": 0.3763,
+      "i_frac_50_300": 0.5088
+     },
+     "large": {
+      "e_frac_0_14": 0.2243,
+      "i_frac_0_14": 0.567,
+      "e_frac_14_50": 0.0469,
+      "i_frac_14_50": 0.282,
+      "e_frac_50_300": 0.619,
+      "i_frac_50_300": 0.736
+     },
+     "all": {
+      "e_frac_0_14": 0.1444,
+      "i_frac_0_14": 0.3487,
+      "e_frac_14_50": 0.0443,
+      "i_frac_14_50": 0.1996,
+      "e_frac_50_300": 0.4976,
+      "i_frac_50_300": 0.6224
+     }
+    },
+    "single": {
+     "large": {
+      "e_frac_0_14": 0.0442,
+      "i_frac_0_14": 0.0807,
+      "e_frac_14_50": 0.033,
+      "i_frac_14_50": 0.0755,
+      "e_frac_50_300": 0.2547,
+      "i_frac_50_300": 0.3191
+     },
+     "all": {
+      "e_frac_0_14": 0.0442,
+      "i_frac_0_14": 0.0807,
+      "e_frac_14_50": 0.033,
+      "i_frac_14_50": 0.0755,
+      "e_frac_50_300": 0.2547,
+      "i_frac_50_300": 0.3191
+     }
+    }
+   },
+   "direct": {
+    "all8": {
+     "300": {
+      "e": 488,
+      "i": 137
+     },
+     "80": {
+      "e": 82,
+      "i": 16
+     },
+     "450": {
+      "e": 813,
+      "i": 213
+     },
+     "160": {
+      "e": 213,
+      "i": 50
+     }
+    },
+    "single_400": {
+     "e": 66,
+     "i": 12
+    }
+   },
+   "wall_s": 331.3,
+   "invariants": {
+    "passed": 3,
+    "of": 7,
+    "checks": {
+     "tonic_e": true,
+     "quiet_rate": false,
+     "local": true,
+     "burst_shape": false,
+     "pulses": false,
+     "groups": true,
+     "replies": false
+    },
+    "penalty": 9.8838
+   }
+  },
+  {
+   "name": "s16",
+   "stem": "s15a_s16_751b76ed",
+   "params": {
+    "clusters": 3,
+    "noise_mv": 3.0,
+    "length_um": 130.0,
+    "length_inh_um": 150.0,
+    "family": "rosette",
+    "rho_ei": 0.130116,
+    "w_ei_ns": 3.665223,
+    "w_ie_ns": 5.07425,
+    "stp_ee_u": 0.119161,
+    "stp_ee_rec_ms": 562.498843,
+    "stp_ei_u": 0.177027,
+    "nmda_ratio": 1.479533,
+    "gaba_b_ratio": 0.017348,
+    "adapt_exc_ns": 2.011678,
+    "adapt_inh_ns": 0.872326,
+    "refractory_exc_ms": 6.885453,
+    "refractory_inh_ms": 3.73343,
+    "v_reset_exc_mv": -59.07712,
+    "tonic_exc": 0.591159,
+    "tonic_inh": 0.452474,
+    "tonic_spread": 0.420683,
+    "amp_uv": 61.865536,
+    "axon_reach_um": 14.538502,
+    "bridge": 0.002151,
+    "w_ee_ns": 4.709043
+   },
+   "seed": 0,
+   "rejected": null,
+   "quantiles": {
+    "exc": {
+     "p10": 2.965,
+     "median": 4.1017,
+     "p90": 5.4233,
+     "mean": 4.1632,
+     "silent": 0.0
+    },
+    "inh": {
+     "p10": 7.388,
+     "median": 9.9967,
+     "p90": 12.775,
+     "mean": 10.0202,
+     "silent": 0.0
+    }
+   },
+   "quiet": {
+    "rate_hz": 17.704,
+    "bursts_min": 26.6,
+    "burst_ms": 216.3,
+    "ibi_cv": 0.502,
+    "in_bursts": 0.732,
+    "rise_ms": 75.0,
+    "join_ms": 27.0,
+    "burst_hz": 313.3,
+    "within": 0.9762453718733967,
+    "between": 0.028302355355989302,
+    "short_gaps": 1.0,
+    "local1_min": 12.1,
+    "local2_min": 10.3,
+    "local_share": 0.45714285714285713
+   },
+   "map": {
+    "groups": 3,
+    "quad": false,
+    "max_g": 1.3,
+    "same": 0.164,
+    "other": -0.07
+   },
+   "pulses": {
+    "small_all8": 0.0,
+    "large_all8": 0.8333333333333334,
+    "trend": 0.8333333333333334,
+    "single": 0.125
+   },
+   "neuron_reply": {
+    "all8": {
+     "small": {
+      "e_frac_0_14": 0.07,
+      "i_frac_0_14": 0.0873,
+      "e_frac_14_50": 0.0571,
+      "i_frac_14_50": 0.11,
+      "e_frac_50_300": 0.2072,
+      "i_frac_50_300": 0.2469
+     },
+     "large": {
+      "e_frac_0_14": 0.2838,
+      "i_frac_0_14": 0.5174,
+      "e_frac_14_50": 0.2196,
+      "i_frac_14_50": 0.4816,
+      "e_frac_50_300": 0.5527,
+      "i_frac_50_300": 0.5992
+     },
+     "all": {
+      "e_frac_0_14": 0.1769,
+      "i_frac_0_14": 0.3024,
+      "e_frac_14_50": 0.1383,
+      "i_frac_14_50": 0.2958,
+      "e_frac_50_300": 0.38,
+      "i_frac_50_300": 0.4231
+     }
+    },
+    "single": {
+     "large": {
+      "e_frac_0_14": 0.1149,
+      "i_frac_0_14": 0.1588,
+      "e_frac_14_50": 0.1292,
+      "i_frac_14_50": 0.1896,
+      "e_frac_50_300": 0.2819,
+      "i_frac_50_300": 0.3615
+     },
+     "all": {
+      "e_frac_0_14": 0.1149,
+      "i_frac_0_14": 0.1588,
+      "e_frac_14_50": 0.1292,
+      "i_frac_14_50": 0.1896,
+      "e_frac_50_300": 0.2819,
+      "i_frac_50_300": 0.3615
+     }
+    }
+   },
+   "direct": {
+    "all8": {
+     "300": {
+      "e": 385,
+      "i": 89
+     },
+     "80": {
+      "e": 50,
+      "i": 15
+     },
+     "450": {
+      "e": 598,
+      "i": 157
+     },
+     "160": {
+      "e": 150,
+      "i": 42
+     }
+    },
+    "single_400": {
+     "e": 39,
+     "i": 14
+    }
+   },
+   "wall_s": 334.5,
+   "invariants": {
+    "passed": 1,
+    "of": 7,
+    "checks": {
+     "tonic_e": false,
+     "quiet_rate": false,
+     "local": false,
+     "burst_shape": false,
+     "pulses": false,
+     "groups": true,
+     "replies": false
+    },
+    "penalty": 14.8279
+   }
+  },
+  {
+   "name": "s17",
+   "stem": "s15a_s17_5877cbb6",
+   "params": {
+    "clusters": 3,
+    "noise_mv": 3.0,
+    "length_um": 130.0,
+    "length_inh_um": 150.0,
+    "family": "rosette",
+    "rho_ei": 0.14316,
+    "w_ei_ns": 2.130471,
+    "w_ie_ns": 8.869136,
+    "stp_ee_u": 0.184274,
+    "stp_ee_rec_ms": 957.494247,
+    "stp_ei_u": 0.2427,
+    "nmda_ratio": 1.119514,
+    "gaba_b_ratio": 0.011058,
+    "adapt_exc_ns": 3.133487,
+    "adapt_inh_ns": 1.860816,
+    "refractory_exc_ms": 5.145723,
+    "refractory_inh_ms": 2.18588,
+    "v_reset_exc_mv": -63.631163,
+    "tonic_exc": 0.542267,
+    "tonic_inh": 0.484644,
+    "tonic_spread": 0.339016,
+    "amp_uv": 68.091143,
+    "axon_reach_um": 12.59838,
+    "bridge": 0.003761,
+    "w_ee_ns": 3.377039
+   },
+   "seed": 0,
+   "rejected": null,
+   "quantiles": {
+    "exc": {
+     "p10": 0.0333,
+     "median": 0.375,
+     "p90": 0.9633,
+     "mean": 0.4516,
+     "silent": 0.0085
+    },
+    "inh": {
+     "p10": 0.0365,
+     "median": 0.4133,
+     "p90": 1.2537,
+     "mean": 0.5566,
+     "silent": 0.0075
+    }
+   },
+   "quiet": {
+    "rate_hz": 1.981,
+    "bursts_min": 0.0,
+    "burst_ms": null,
+    "ibi_cv": null,
+    "in_bursts": null,
+    "rise_ms": null,
+    "join_ms": null,
+    "burst_hz": null,
+    "within": null,
+    "between": 0.0050708555305918,
+    "short_gaps": null,
+    "local1_min": 3.6,
+    "local2_min": 0.1,
+    "local_share": 1.0
+   },
+   "map": {
+    "groups": 0,
+    "quad": false,
+    "max_g": 0.5,
+    "same": null,
+    "other": null
+   },
+   "pulses": {},
+   "neuron_reply": {
+    "all8": {
+     "small": {
+      "e_frac_0_14": 0.0284,
+      "i_frac_0_14": 0.036,
+      "e_frac_14_50": 0.0239,
+      "i_frac_14_50": 0.0433,
+      "e_frac_50_300": 0.1559,
+      "i_frac_50_300": 0.2026
+     },
+     "large": {
+      "e_frac_0_14": 0.1256,
+      "i_frac_0_14": 0.2501,
+      "e_frac_14_50": 0.0422,
+      "i_frac_14_50": 0.1466,
+      "e_frac_50_300": 0.3673,
+      "i_frac_50_300": 0.4679
+     },
+     "all": {
+      "e_frac_0_14": 0.077,
+      "i_frac_0_14": 0.1431,
+      "e_frac_14_50": 0.033,
+      "i_frac_14_50": 0.0949,
+      "e_frac_50_300": 0.2616,
+      "i_frac_50_300": 0.3352
+     }
+    },
+    "single": {
+     "large": {
+      "e_frac_0_14": 0.0235,
+      "i_frac_0_14": 0.0339,
+      "e_frac_14_50": 0.0223,
+      "i_frac_14_50": 0.0413,
+      "e_frac_50_300": 0.148,
+      "i_frac_50_300": 0.1834
+     },
+     "all": {
+      "e_frac_0_14": 0.0235,
+      "i_frac_0_14": 0.0339,
+      "e_frac_14_50": 0.0223,
+      "i_frac_14_50": 0.0413,
+      "e_frac_50_300": 0.148,
+      "i_frac_50_300": 0.1834
+     }
+    }
+   },
+   "direct": {
+    "all8": {
+     "300": {
+      "e": 231,
+      "i": 54
+     },
+     "80": {
+      "e": 27,
+      "i": 6
+     },
+     "450": {
+      "e": 429,
+      "i": 109
+     },
+     "160": {
+      "e": 101,
+      "i": 19
+     }
+    },
+    "single_400": {
+     "e": 24,
+     "i": 6
+    }
+   },
+   "wall_s": 332.0,
+   "invariants": {
+    "passed": 2,
+    "of": 7,
+    "checks": {
+     "tonic_e": true,
+     "quiet_rate": false,
+     "local": true,
+     "burst_shape": false,
+     "pulses": false,
+     "groups": false,
+     "replies": false
+    },
+    "penalty": 14.7973
+   }
+  },
+  {
+   "name": "s18",
+   "stem": "s15a_s18_465a1004",
+   "params": {
+    "clusters": 3,
+    "noise_mv": 3.0,
+    "length_um": 130.0,
+    "length_inh_um": 150.0,
+    "family": "rosette",
+    "rho_ei": 0.144414,
+    "w_ei_ns": 5.106427,
+    "w_ie_ns": 6.350557,
+    "stp_ee_u": 0.162807,
+    "stp_ee_rec_ms": 774.416094,
+    "stp_ei_u": 0.295973,
+    "nmda_ratio": 1.252624,
+    "gaba_b_ratio": 0.013913,
+    "adapt_exc_ns": 2.836491,
+    "adapt_inh_ns": 1.411727,
+    "refractory_exc_ms": 6.731447,
+    "refractory_inh_ms": 3.345353,
+    "v_reset_exc_mv": -59.958535,
+    "tonic_exc": 0.563561,
+    "tonic_inh": 0.462426,
+    "tonic_spread": 0.402151,
+    "amp_uv": 74.38913,
+    "axon_reach_um": 15.935964,
+    "bridge": 0.005493,
+    "w_ee_ns": 5.051271
+   },
+   "seed": 0,
+   "rejected": null,
+   "quantiles": {
+    "exc": {
+     "p10": 0.1083,
+     "median": 0.61,
+     "p90": 1.4233,
+     "mean": 0.7156,
+     "silent": 0.0015
+    },
+    "inh": {
+     "p10": 1.0465,
+     "median": 2.1075,
+     "p90": 3.625,
+     "mean": 2.2484,
+     "silent": 0.0
+    }
+   },
+   "quiet": {
+    "rate_hz": 4.033,
+    "bursts_min": 0.0,
+    "burst_ms": null,
+    "ibi_cv": null,
+    "in_bursts": null,
+    "rise_ms": null,
+    "join_ms": null,
+    "burst_hz": null,
+    "within": null,
+    "between": 0.010308996657758727,
+    "short_gaps": null,
+    "local1_min": 18.8,
+    "local2_min": 0.3,
+    "local_share": 1.0
+   },
+   "map": {
+    "groups": 0,
+    "quad": false,
+    "max_g": 2.65,
+    "same": null,
+    "other": null
+   },
+   "pulses": {},
+   "neuron_reply": {
+    "all8": {
+     "small": {
+      "e_frac_0_14": 0.0584,
+      "i_frac_0_14": 0.2901,
+      "e_frac_14_50": 0.0285,
+      "i_frac_14_50": 0.2394,
+      "e_frac_50_300": 0.3083,
+      "i_frac_50_300": 0.6482
+     },
+     "large": {
+      "e_frac_0_14": 0.2504,
+      "i_frac_0_14": 0.8287,
+      "e_frac_14_50": 0.2164,
+      "i_frac_14_50": 0.6653,
+      "e_frac_50_300": 0.8808,
+      "i_frac_50_300": 0.9686
+     },
+     "all": {
+      "e_frac_0_14": 0.1544,
+      "i_frac_0_14": 0.5594,
+      "e_frac_14_50": 0.1225,
+      "i_frac_14_50": 0.4524,
+      "e_frac_50_300": 0.5946,
+      "i_frac_50_300": 0.8084
+     }
+    },
+    "single": {
+     "large": {
+      "e_frac_0_14": 0.0432,
+      "i_frac_0_14": 0.2151,
+      "e_frac_14_50": 0.027,
+      "i_frac_14_50": 0.1851,
+      "e_frac_50_300": 0.3162,
+      "i_frac_50_300": 0.622
+     },
+     "all": {
+      "e_frac_0_14": 0.0432,
+      "i_frac_0_14": 0.2151,
+      "e_frac_14_50": 0.027,
+      "i_frac_14_50": 0.1851,
+      "e_frac_50_300": 0.3162,
+      "i_frac_50_300": 0.622
+     }
+    }
+   },
+   "direct": {
+    "all8": {
+     "300": {
+      "e": 460,
+      "i": 114
+     },
+     "80": {
+      "e": 62,
+      "i": 14
+     },
+     "450": {
+      "e": 781,
+      "i": 210
+     },
+     "160": {
+      "e": 187,
+      "i": 42
+     }
+    },
+    "single_400": {
+     "e": 55,
+     "i": 16
+    }
+   },
+   "wall_s": 332.5,
+   "invariants": {
+    "passed": 2,
+    "of": 7,
+    "checks": {
+     "tonic_e": true,
+     "quiet_rate": false,
+     "local": true,
+     "burst_shape": false,
+     "pulses": false,
+     "groups": false,
+     "replies": false
+    },
+    "penalty": 14.4374
+   }
+  },
+  {
+   "name": "s19",
+   "stem": "s15a_s19_80a4b731",
+   "params": {
+    "clusters": 3,
+    "noise_mv": 3.0,
+    "length_um": 130.0,
+    "length_inh_um": 150.0,
+    "family": "rosette",
+    "rho_ei": 0.122338,
+    "w_ei_ns": 3.258237,
+    "w_ie_ns": 11.418756,
+    "stp_ee_u": 0.193971,
+    "stp_ee_rec_ms": 478.866684,
+    "stp_ei_u": 0.136645,
+    "nmda_ratio": 1.144305,
+    "gaba_b_ratio": 0.021798,
+    "adapt_exc_ns": 2.299595,
+    "adapt_inh_ns": 0.946323,
+    "refractory_exc_ms": 8.40189,
+    "refractory_inh_ms": 4.800527,
+    "v_reset_exc_mv": -62.736089,
+    "tonic_exc": 0.515575,
+    "tonic_inh": 0.434675,
+    "tonic_spread": 0.318151,
+    "amp_uv": 55.188753,
+    "axon_reach_um": 10.982042,
+    "bridge": 0.003135,
+    "w_ee_ns": 3.847028
+   },
+   "seed": 0,
+   "rejected": null,
+   "quantiles": {
+    "exc": {
+     "p10": 0.19,
+     "median": 0.6342,
+     "p90": 1.24,
+     "mean": 0.6922,
+     "silent": 0.0008
+    },
+    "inh": {
+     "p10": 0.3198,
+     "median": 1.0575,
+     "p90": 2.2553,
+     "mean": 1.2112,
+     "silent": 0.0008
+    }
+   },
+   "quiet": {
+    "rate_hz": 2.422,
+    "bursts_min": 10.7,
+    "burst_ms": 148.5,
+    "ibi_cv": 0.799,
+    "in_bursts": 0.157,
+    "rise_ms": 25.0,
+    "join_ms": 44.0,
+    "burst_hz": null,
+    "within": 0.6410428638202612,
+    "between": 0.029282422969907084,
+    "short_gaps": 0.8584905660377359,
+    "local1_min": 27.1,
+    "local2_min": 23.7,
+    "local_share": 0.8260162601626017
+   },
+   "map": {
+    "groups": 2,
+    "quad": false,
+    "max_g": 0.3,
+    "same": 0.088,
+    "other": 0.046
+   },
+   "pulses": {
+    "small_all8": 0.16666666666666666,
+    "large_all8": 0.08333333333333333,
+    "trend": -0.08333333333333333,
+    "single": 0.125
+   },
+   "neuron_reply": {
+    "all8": {
+     "small": {
+      "e_frac_0_14": 0.0208,
+      "i_frac_0_14": 0.0197,
+      "e_frac_14_50": 0.0265,
+      "i_frac_14_50": 0.029,
+      "e_frac_50_300": 0.3011,
+      "i_frac_50_300": 0.3778
+     },
+     "large": {
+      "e_frac_0_14": 0.1037,
+      "i_frac_0_14": 0.1699,
+      "e_frac_14_50": 0.0947,
+      "i_frac_14_50": 0.1972,
+      "e_frac_50_300": 0.347,
+      "i_frac_50_300": 0.5425
+     },
+     "all": {
+      "e_frac_0_14": 0.0622,
+      "i_frac_0_14": 0.0948,
+      "e_frac_14_50": 0.0606,
+      "i_frac_14_50": 0.1131,
+      "e_frac_50_300": 0.324,
+      "i_frac_50_300": 0.4602
+     }
+    },
+    "single": {
+     "large": {
+      "e_frac_0_14": 0.0228,
+      "i_frac_0_14": 0.0324,
+      "e_frac_14_50": 0.047,
+      "i_frac_14_50": 0.0751,
+      "e_frac_50_300": 0.1799,
+      "i_frac_50_300": 0.2547
+     },
+     "all": {
+      "e_frac_0_14": 0.0228,
+      "i_frac_0_14": 0.0324,
+      "e_frac_14_50": 0.047,
+      "i_frac_14_50": 0.0751,
+      "e_frac_50_300": 0.1799,
+      "i_frac_50_300": 0.2547
+     }
+    }
+   },
+   "direct": {
+    "all8": {
+     "300": {
+      "e": 177,
+      "i": 42
+     },
+     "80": {
+      "e": 22,
+      "i": 2
+     },
+     "450": {
+      "e": 307,
+      "i": 79
+     },
+     "160": {
+      "e": 61,
+      "i": 16
+     }
+    },
+    "single_400": {
+     "e": 18,
+     "i": 4
+    }
+   },
+   "wall_s": 327.4,
+   "invariants": {
+    "passed": 3,
+    "of": 7,
+    "checks": {
+     "tonic_e": true,
+     "quiet_rate": false,
+     "local": true,
+     "burst_shape": false,
+     "pulses": false,
+     "groups": true,
+     "replies": false
+    },
+    "penalty": 5.9127
+   }
+  },
+  {
+   "name": "s20",
+   "stem": "s15a_s20_d5207bca",
+   "params": {
+    "clusters": 3,
+    "noise_mv": 3.0,
+    "length_um": 130.0,
+    "length_inh_um": 150.0,
+    "family": "rosette",
+    "rho_ei": 0.120468,
+    "w_ei_ns": 4.691093,
+    "w_ie_ns": 8.336777,
+    "stp_ee_u": 0.207868,
+    "stp_ee_rec_ms": 419.880201,
+    "stp_ei_u": 0.168375,
+    "nmda_ratio": 1.340531,
+    "gaba_b_ratio": 0.015598,
+    "adapt_exc_ns": 3.023539,
+    "adapt_inh_ns": 1.703958,
+    "refractory_exc_ms": 6.122587,
+    "refractory_inh_ms": 4.252218,
+    "v_reset_exc_mv": -61.133745,
+    "tonic_exc": 0.530737,
+    "tonic_inh": 0.423553,
+    "tonic_spread": 0.305672,
+    "amp_uv": 60.327499,
+    "axon_reach_um": 10.722767,
+    "bridge": 0.004746,
+    "w_ee_ns": 3.624267
+   },
+   "seed": 0,
+   "rejected": null,
+   "quantiles": {
+    "exc": {
+     "p10": 1.4715,
+     "median": 2.2683,
+     "p90": 3.2618,
+     "mean": 2.3226,
+     "silent": 0.0
+    },
+    "inh": {
+     "p10": 4.4525,
+     "median": 6.5917,
+     "p90": 9.0902,
+     "mean": 6.7071,
+     "silent": 0.0
+    }
+   },
+   "quiet": {
+    "rate_hz": 10.664,
+    "bursts_min": 27.3,
+    "burst_ms": 178.0,
+    "ibi_cv": 0.567,
+    "in_bursts": 0.675,
+    "rise_ms": 55.0,
+    "join_ms": 49.5,
+    "burst_hz": 238.8,
+    "within": 0.9624389199265311,
+    "between": -0.0008123053521091378,
+    "short_gaps": 1.0,
+    "local1_min": 47.2,
+    "local2_min": 12.1,
+    "local_share": 0.684757505773672
+   },
+   "map": {
+    "groups": 3,
+    "quad": false,
+    "max_g": 4.75,
+    "same": 0.161,
+    "other": 0.187
+   },
+   "pulses": {
+    "small_all8": 0.08333333333333333,
+    "large_all8": 0.5,
+    "trend": 0.4166666666666667,
+    "single": 0.0625
+   },
+   "neuron_reply": {
+    "all8": {
+     "small": {
+      "e_frac_0_14": 0.017,
+      "i_frac_0_14": 0.028,
+      "e_frac_14_50": 0.0179,
+      "i_frac_14_50": 0.0447,
+      "e_frac_50_300": 0.1292,
+      "i_frac_50_300": 0.1363
+     },
+     "large": {
+      "e_frac_0_14": 0.0828,
+      "i_frac_0_14": 0.1539,
+      "e_frac_14_50": 0.0454,
+      "i_frac_14_50": 0.1281,
+      "e_frac_50_300": 0.328,
+      "i_frac_50_300": 0.3477
+     },
+     "all": {
+      "e_frac_0_14": 0.0499,
+      "i_frac_0_14": 0.0909,
+      "e_frac_14_50": 0.0316,
+      "i_frac_14_50": 0.0864,
+      "e_frac_50_300": 0.2286,
+      "i_frac_50_300": 0.242
+     }
+    },
+    "single": {
+     "large": {
+      "e_frac_0_14": 0.0258,
+      "i_frac_0_14": 0.0749,
+      "e_frac_14_50": 0.0333,
+      "i_frac_14_50": 0.0993,
+      "e_frac_50_300": 0.2194,
+      "i_frac_50_300": 0.2676
+     },
+     "all": {
+      "e_frac_0_14": 0.0258,
+      "i_frac_0_14": 0.0749,
+      "e_frac_14_50": 0.0333,
+      "i_frac_14_50": 0.0993,
+      "e_frac_50_300": 0.2194,
+      "i_frac_50_300": 0.2676
+     }
+    }
+   },
+   "direct": {
+    "all8": {
+     "300": {
+      "e": 154,
+      "i": 33
+     },
+     "80": {
+      "e": 16,
+      "i": 5
+     },
+     "450": {
+      "e": 271,
+      "i": 63
+     },
+     "160": {
+      "e": 63,
+      "i": 13
+     }
+    },
+    "single_400": {
+     "e": 14,
+     "i": 4
+    }
+   },
+   "wall_s": 332.0,
+   "invariants": {
+    "passed": 2,
+    "of": 7,
+    "checks": {
+     "tonic_e": false,
+     "quiet_rate": false,
+     "local": false,
+     "burst_shape": false,
+     "pulses": true,
+     "groups": true,
+     "replies": false
+    },
+    "penalty": 10.464
+   }
+  },
+  {
+   "name": "s21",
+   "stem": "s15a_s21_f9081fe5",
+   "params": {
+    "clusters": 3,
+    "noise_mv": 3.0,
+    "length_um": 130.0,
+    "length_inh_um": 150.0,
+    "family": "rosette",
+    "rho_ei": 0.150521,
+    "w_ei_ns": 2.586081,
+    "w_ie_ns": 5.723853,
+    "stp_ee_u": 0.148797,
+    "stp_ee_rec_ms": 681.631059,
+    "stp_ei_u": 0.202914,
+    "nmda_ratio": 1.201047,
+    "gaba_b_ratio": 0.024447,
+    "adapt_exc_ns": 2.539984,
+    "adapt_inh_ns": 0.657022,
+    "refractory_exc_ms": 8.987231,
+    "refractory_inh_ms": 3.078478,
+    "v_reset_exc_mv": -62.157932,
+    "tonic_exc": 0.579599,
+    "tonic_inh": 0.470753,
+    "tonic_spread": 0.379651,
+    "amp_uv": 81.108793,
+    "axon_reach_um": 16.140672,
+    "bridge": 0.002754,
+    "w_ee_ns": 3.891959
+   },
+   "seed": 0,
+   "rejected": null,
+   "quantiles": {
+    "exc": {
+     "p10": 0.0467,
+     "median": 0.5167,
+     "p90": 1.3668,
+     "mean": 0.6382,
+     "silent": 0.0071
+    },
+    "inh": {
+     "p10": 0.05,
+     "median": 0.7567,
+     "p90": 2.9937,
+     "mean": 1.2256,
+     "silent": 0.0067
+    }
+   },
+   "quiet": {
+    "rate_hz": 3.476,
+    "bursts_min": 0.0,
+    "burst_ms": null,
+    "ibi_cv": null,
+    "in_bursts": null,
+    "rise_ms": null,
+    "join_ms": null,
+    "burst_hz": null,
+    "within": null,
+    "between": 0.009534436490388255,
+    "short_gaps": null,
+    "local1_min": 13.7,
+    "local2_min": 0.1,
+    "local_share": 1.0
+   },
+   "map": {
+    "groups": 0,
+    "quad": true,
+    "max_g": 2.1,
+    "same": null,
+    "other": null
+   },
+   "pulses": {},
+   "neuron_reply": {
+    "all8": {
+     "small": {
+      "e_frac_0_14": 0.0608,
+      "i_frac_0_14": 0.1235,
+      "e_frac_14_50": 0.0431,
+      "i_frac_14_50": 0.1551,
+      "e_frac_50_300": 0.1837,
+      "i_frac_50_300": 0.349
+     },
+     "large": {
+      "e_frac_0_14": 0.2502,
+      "i_frac_0_14": 0.5589,
+      "e_frac_14_50": 0.0774,
+      "i_frac_14_50": 0.4803,
+      "e_frac_50_300": 0.1862,
+      "i_frac_50_300": 0.5494
+     },
+     "all": {
+      "e_frac_0_14": 0.1555,
+      "i_frac_0_14": 0.3412,
+      "e_frac_14_50": 0.0603,
+      "i_frac_14_50": 0.3177,
+      "e_frac_50_300": 0.1849,
+      "i_frac_50_300": 0.4492
+     }
+    },
+    "single": {
+     "large": {
+      "e_frac_0_14": 0.0445,
+      "i_frac_0_14": 0.0972,
+      "e_frac_14_50": 0.0356,
+      "i_frac_14_50": 0.1221,
+      "e_frac_50_300": 0.1625,
+      "i_frac_50_300": 0.2915
+     },
+     "all": {
+      "e_frac_0_14": 0.0445,
+      "i_frac_0_14": 0.0972,
+      "e_frac_14_50": 0.0356,
+      "i_frac_14_50": 0.1221,
+      "e_frac_50_300": 0.1625,
+      "i_frac_50_300": 0.2915
+     }
+    }
+   },
+   "direct": {
+    "all8": {
+     "300": {
+      "e": 465,
+      "i": 109
+     },
+     "80": {
+      "e": 67,
+      "i": 18
+     },
+     "450": {
+      "e": 752,
+      "i": 200
+     },
+     "160": {
+      "e": 212,
+      "i": 53
+     }
+    },
+    "single_400": {
+     "e": 59,
+     "i": 19
+    }
+   },
+   "wall_s": 328.9,
+   "invariants": {
+    "passed": 2,
+    "of": 7,
+    "checks": {
+     "tonic_e": true,
+     "quiet_rate": false,
+     "local": true,
+     "burst_shape": false,
+     "pulses": false,
+     "groups": false,
+     "replies": false
+    },
+    "penalty": 14.0481
+   }
+  },
+  {
+   "name": "s22",
+   "stem": "s15a_s22_5ca97e7f",
+   "params": {
+    "clusters": 3,
+    "noise_mv": 3.0,
+    "length_um": 130.0,
+    "length_inh_um": 150.0,
+    "family": "rosette",
+    "rho_ei": 0.137032,
+    "w_ei_ns": 3.820025,
+    "w_ie_ns": 9.864759,
+    "stp_ee_u": 0.170352,
+    "stp_ee_rec_ms": 1087.83039,
+    "stp_ei_u": 0.262321,
+    "nmda_ratio": 1.426824,
+    "gaba_b_ratio": 0.019433,
+    "adapt_exc_ns": 2.196497,
+    "adapt_inh_ns": 1.117693,
+    "refractory_exc_ms": 7.401198,
+    "refractory_inh_ms": 2.38775,
+    "v_reset_exc_mv": -58.502342,
+    "tonic_exc": 0.502059,
+    "tonic_inh": 0.493584,
+    "tonic_spread": 0.359183,
+    "amp_uv": 72.56716,
+    "axon_reach_um": 12.802982,
+    "bridge": 0.002487,
+    "w_ee_ns": 4.938
+   },
+   "seed": 0,
+   "rejected": null,
+   "quantiles": {
+    "exc": {
+     "p10": 0.0183,
+     "median": 0.3133,
+     "p90": 1.0767,
+     "mean": 0.4563,
+     "silent": 0.0156
+    },
+    "inh": {
+     "p10": 0.3115,
+     "median": 1.1742,
+     "p90": 2.6588,
+     "mean": 1.3791,
+     "silent": 0.0
+    }
+   },
+   "quiet": {
+    "rate_hz": 2.141,
+    "bursts_min": 0.0,
+    "burst_ms": null,
+    "ibi_cv": null,
+    "in_bursts": null,
+    "rise_ms": null,
+    "join_ms": null,
+    "burst_hz": null,
+    "within": null,
+    "between": 0.004078241148260562,
+    "short_gaps": null,
+    "local1_min": 8.0,
+    "local2_min": 0.0,
+    "local_share": 1.0
+   },
+   "map": {
+    "groups": 0,
+    "quad": true,
+    "max_g": 1.05,
+    "same": null,
+    "other": null
+   },
+   "pulses": {},
+   "neuron_reply": {
+    "all8": {
+     "small": {
+      "e_frac_0_14": 0.032,
+      "i_frac_0_14": 0.1107,
+      "e_frac_14_50": 0.019,
+      "i_frac_14_50": 0.1335,
+      "e_frac_50_300": 0.1077,
+      "i_frac_50_300": 0.3117
+     },
+     "large": {
+      "e_frac_0_14": 0.1281,
+      "i_frac_0_14": 0.5133,
+      "e_frac_14_50": 0.0186,
+      "i_frac_14_50": 0.3795,
+      "e_frac_50_300": 0.0923,
+      "i_frac_50_300": 0.3453
+     },
+     "all": {
+      "e_frac_0_14": 0.08,
+      "i_frac_0_14": 0.312,
+      "e_frac_14_50": 0.0188,
+      "i_frac_14_50": 0.2565,
+      "e_frac_50_300": 0.1,
+      "i_frac_50_300": 0.3285
+     }
+    },
+    "single": {
+     "large": {
+      "e_frac_0_14": 0.0244,
+      "i_frac_0_14": 0.0911,
+      "e_frac_14_50": 0.0167,
+      "i_frac_14_50": 0.1093,
+      "e_frac_50_300": 0.1074,
+      "i_frac_50_300": 0.2951
+     },
+     "all": {
+      "e_frac_0_14": 0.0244,
+      "i_frac_0_14": 0.0911,
+      "e_frac_14_50": 0.0167,
+      "i_frac_14_50": 0.1093,
+      "e_frac_50_300": 0.1074,
+      "i_frac_50_300": 0.2951
+     }
+    }
+   },
+   "direct": {
+    "all8": {
+     "300": {
+      "e": 224,
+      "i": 68
+     },
+     "80": {
+      "e": 37,
+      "i": 8
+     },
+     "450": {
+      "e": 445,
+      "i": 102
+     },
+     "160": {
+      "e": 103,
+      "i": 29
+     }
+    },
+    "single_400": {
+     "e": 22,
+     "i": 6
+    }
+   },
+   "wall_s": 336.8,
+   "invariants": {
+    "passed": 2,
+    "of": 7,
+    "checks": {
+     "tonic_e": true,
+     "quiet_rate": false,
+     "local": true,
+     "burst_shape": false,
+     "pulses": false,
+     "groups": false,
+     "replies": false
+    },
+    "penalty": 14.0473
+   }
+  },
+  {
+   "name": "s23",
+   "stem": "s15a_s23_3422e32f",
+   "params": {
+    "clusters": 3,
+    "noise_mv": 3.0,
+    "length_um": 130.0,
+    "length_inh_um": 150.0,
+    "family": "rosette",
+    "rho_ei": 0.131948,
+    "w_ei_ns": 2.470456,
+    "w_ie_ns": 6.932831,
+    "stp_ee_u": 0.1332,
+    "stp_ee_rec_ms": 641.520959,
+    "stp_ei_u": 0.121858,
+    "nmda_ratio": 1.035622,
+    "gaba_b_ratio": 0.012414,
+    "adapt_exc_ns": 3.371229,
+    "adapt_inh_ns": 1.618379,
+    "refractory_exc_ms": 4.605703,
+    "refractory_inh_ms": 4.216367,
+    "v_reset_exc_mv": -64.80302,
+    "tonic_exc": 0.550069,
+    "tonic_inh": 0.440705,
+    "tonic_spread": 0.435494,
+    "amp_uv": 65.714891,
+    "axon_reach_um": 14.27912,
+    "bridge": 0.004277,
+    "w_ee_ns": 4.099609
+   },
+   "seed": 0,
+   "rejected": null,
+   "quantiles": {
+    "exc": {
+     "p10": 0.015,
+     "median": 0.3867,
+     "p90": 1.1502,
+     "mean": 0.5065,
+     "silent": 0.0256
+    },
+    "inh": {
+     "p10": 0.0017,
+     "median": 0.1808,
+     "p90": 1.3368,
+     "mean": 0.4764,
+     "silent": 0.0633
+    }
+   },
+   "quiet": {
+    "rate_hz": 2.129,
+    "bursts_min": 0.0,
+    "burst_ms": null,
+    "ibi_cv": null,
+    "in_bursts": null,
+    "rise_ms": null,
+    "join_ms": null,
+    "burst_hz": null,
+    "within": null,
+    "between": 0.002318809742684259,
+    "short_gaps": null,
+    "local1_min": 3.0,
+    "local2_min": 0.0,
+    "local_share": 1.0
+   },
+   "map": {
+    "groups": 0,
+    "quad": false,
+    "max_g": 0.9,
+    "same": null,
+    "other": null
+   },
+   "pulses": {},
+   "neuron_reply": {
+    "all8": {
+     "small": {
+      "e_frac_0_14": 0.0415,
+      "i_frac_0_14": 0.043,
+      "e_frac_14_50": 0.0398,
+      "i_frac_14_50": 0.041,
+      "e_frac_50_300": 0.2713,
+      "i_frac_50_300": 0.2663
+     },
+     "large": {
+      "e_frac_0_14": 0.191,
+      "i_frac_0_14": 0.2442,
+      "e_frac_14_50": 0.1966,
+      "i_frac_14_50": 0.24,
+      "e_frac_50_300": 0.4755,
+      "i_frac_50_300": 0.5506
+     },
+     "all": {
+      "e_frac_0_14": 0.1162,
+      "i_frac_0_14": 0.1436,
+      "e_frac_14_50": 0.1182,
+      "i_frac_14_50": 0.1405,
+      "e_frac_50_300": 0.3734,
+      "i_frac_50_300": 0.4084
+     }
+    },
+    "single": {
+     "large": {
+      "e_frac_0_14": 0.0326,
+      "i_frac_0_14": 0.0354,
+      "e_frac_14_50": 0.0383,
+      "i_frac_14_50": 0.0389,
+      "e_frac_50_300": 0.2233,
+      "i_frac_50_300": 0.2077
+     },
+     "all": {
+      "e_frac_0_14": 0.0326,
+      "i_frac_0_14": 0.0354,
+      "e_frac_14_50": 0.0383,
+      "i_frac_14_50": 0.0389,
+      "e_frac_50_300": 0.2233,
+      "i_frac_50_300": 0.2077
+     }
+    }
+   },
+   "direct": {
+    "all8": {
+     "300": {
+      "e": 359,
+      "i": 89
+     },
+     "80": {
+      "e": 46,
+      "i": 13
+     },
+     "450": {
+      "e": 581,
+      "i": 145
+     },
+     "160": {
+      "e": 142,
+      "i": 38
+     }
+    },
+    "single_400": {
+     "e": 46,
+     "i": 11
+    }
+   },
+   "wall_s": 334.6,
+   "invariants": {
+    "passed": 2,
+    "of": 7,
+    "checks": {
+     "tonic_e": true,
+     "quiet_rate": false,
+     "local": true,
+     "burst_shape": false,
+     "pulses": false,
+     "groups": false,
+     "replies": false
+    },
+    "penalty": 14.3973
+   }
+  }
+ ]
+}
