@@ -2075,6 +2075,51 @@ EXPERIMENTS = (
                     w_spread=0.942, w_ee_ns=2.312, nmda_ratio=0.853, adapt_exc_ns=1.89, tau_adapt_ms=905.5, amp_uv=63.9,
                     axon_reach_um=17.4)},
         ("V-stage1.7",)),
+    Exp("V-audit-plast", "2026-12-12", "V",
+        "Structural physics audit of real fs369 vs OrganoidV2 (14-300 ms PSTH, inhibition/adaptation, IB plateaus) plus "
+        "Track V's first active fused plasticity de-risk test: does v2 beat Track B's STDP runaway and pathway takeover?",
+        "info",
+        "two major breakthroughs and two clean falsifications (~2.5 GPU-h scratch diagnostics off-repo, zero engine edits): "
+        "(1) Track V's first active plasticity check broke Track B's STDP rate-runaway AND cross-pathway takeover walls on "
+        "5/5 10-min fused runs (0/5 runaways, 0/5 takeovers, cross 0.000-0.15 vs Track B's 14-36): on committed bursting s03, "
+        "both rev_istdp_het and trip_istdp_het_ih passed official score_plast on w2 (rate_ratio 0.71-0.80, own 0.19-0.24, "
+        "cross 0.006-0.039, ee_ratio 0.95-1.01, ie_ratio 1.12-1.21) and also held w3 (rate_ratio 0.76-0.84, own 0.64-0.76 / "
+        "0.12-0.15, cross 0.000-0.017); on 4/4-quad B2_inh45, both mult_istdp_het and trip_istdp_het_ih passed w3 (tripling "
+        "own 0.36->1.08-1.17, cross 0.011-0.067) and Vogels iSTDP (ie_ratio 1.60-1.62) pulled w0/w1 rate_ratio down below "
+        "1.50 (1.29/1.29) while shrinking cross to 0.000-0.050; (2) real fs369 400 pC replies peak sharply at 14-25 ms "
+        "(1.01-1.27 spikes, median ISI 4.2-4.5 ms) and shut down into a 60-120 ms inhibitory pause (0.12), whereas s07_n was "
+        "inverted (14-25 ms 0.06-0.11 -> 120-300 ms 6.3-10.8 burst explosion, solo=4 audible neurons/ch); (3) falsification of "
+        "heavy-inhibition + Mechanism A: raising inhibition ~5-8x (C4/B2, w_ei 4.5-6.5, w_ie 9.5-13, syn 180-250) replicated "
+        "the 14-40 ms volley + 60-120 ms pause and 4/4 non-fatiguing off quads, but killed spontaneous bursting (bm=0) and "
+        "turned out ~85% interneuron spikes (attenuating interneuron MEA dipole to 0.35x dropped 14-25 ms to 0.03-0.06 even "
+        "at w_ee=2.7, E_med=0.21 Hz, stp_ei_u=0.10); cooperative BurstSAHP (Mechanism A) repeated v1 F-episode-screen "
+        "(bm=0 straight to 719 Hz seizure); (4) Mechanism B (15% Layer-5 IB dendritic-plateau E cells above rheobase) produced "
+        "calm real-length bursts (bm 0.5-2.75/min, burst_ms 675-769 ms, burst_hz 30-33 Hz, local_share 0.94, single 0.06-0.19) "
+        "without seizure, while confirming genuine excitatory wires require staying near s03/s07_n's moderate inhibition "
+        "(w_ei~2.6, w_ie~5.7) with milder/faster adaptation",
+        "dd02100", (),
+        "diagnostic scratch series (~2.5 GPU-h total on 4 wells seed 0, off-repo): audit_volley, bridge_check, quiet_brake, "
+        "proto_ab, test_efirst_ib, dual_check; compared real fs369 14-300 ms PSTH against s07_n, tested visibility/tract/"
+        "inhibition/adaptation knobs, prototyped Mechanisms A (BurstSAHP) and B (IBPlateau) via zero-edit _after hook, and "
+        "ran Track V's first 10-min active fused Triton plasticity checks (mult_istdp_het, rev_istdp_het, trip_istdp_het_ih) "
+        "on committed s03 and scratch B2_inh45 under unchanged PROTO_1B_PLAST",
+        {"s03_active_plast": A("0/3 runaways, 0/3 takeovers: rev_istdp_het (w2 PASS rr=0.80 own 0.19/0.21 cross 0.006/0.039; "
+                               "w3 rr=0.84 own 0.76/0.15 cross 0.017/0.011), trip_istdp_het_ih (w2 PASS rr=0.71 own 0.19/0.24 "
+                               "cross 0.028/0.006; w3 rr=0.76 own 0.64/0.12 cross 0.000/0.028), mult_istdp_het (rr=0.76-0.80, "
+                               "cross 0.006-0.028, w2 keep_ok low 0.04/0.08); ee_ratio 0.95-1.01, ie_ratio 1.12-1.26",
+                               w_ee_ns=2.281, w_ei_ns=2.592, w_ie_ns=5.721, stdp_scale=0.05, istdp_eta=0.01),
+         "B2_inh45_active": A("0/2 runaways, 0/2 takeovers; 4/4 off quads; trip_istdp_het_ih PASS w3 (rr=1.22 own 1.08/0.93 "
+                              "cross 0.050/0.011) and pulled w0/w1 rr to 1.29/1.29 with cross 0.011-0.050; mult_istdp_het "
+                              "PASS w3 (rr=1.43 own 1.17/0.81 cross 0.067/0.050); ee_ratio 0.98-1.00, ie_ratio 1.60-1.62; "
+                              "bm=0.0 and ~85% of 14-40 ms reply was interneurons under amp_i=0.35 check",
+                              synapses_per_neuron=180.0, long_exc_frac=0.45, conduction_um_per_ms=110.0, delay_buckets=18,
+                              w_ee_ns=2.8, w_ei_ns=4.5, w_ie_ns=9.5, gaba_b_ratio=0.07, adapt_exc_ns=0.60, tau_adapt_ms=320.0,
+                              amp_d0_um=36.0, amp_uv=85.0, stdp_scale=0.05, istdp_eta=0.01),
+         "IB_plateau_proto": A("Mechanism B (15% IB dendritic plateau, i_plat=260 pA) yielded bm 2.75/min (4/4 wells), "
+                               "burst_ms 675-769 ms, burst_hz 30-33 Hz, local_share 0.94, single 0.06-0.19, zero seizure; "
+                               "under heavy E->I/I->E (5.5-6.5/9-10.5) excitatory 14-25 ms reply stayed 0.03",
+                               w_ee_ns=2.7, w_ei_ns=6.5, w_ie_ns=10.5, gaba_b_ratio=0.075, stp_ei=(0.10, 200.0, 250.0))},
+        ("V-stage1.7-nudge",)),
 )
 
 FINDINGS = (
@@ -2321,8 +2366,14 @@ FINDINGS = (
             "s03/s03_n reaching off_quads=3/4 and Track V's first eligible plasticity well; the nudge proved that nudging w_ee alone "
             "shortens bursts and exposes strong/slow spike-frequency adaptation (adapt_exc_ns 1.66-2.45 nS, tau_adapt_ms 905-1040 ms) "
             "as the final barrier causing negative same_fast (-0.036), high rest_ratio (5.18), and 10-min task fatigue of burst "
-            "decoders even with plasticity off",
-            ("V-engine", "V-stage1", "V-stage1.5", "V-stage1.6", "V-stage1.7", "V-stage1.7-nudge")),
+            "decoders even with plasticity off; a follow-up physics & plasticity audit (V-audit-plast) then broke Track B's "
+            "STDP rate-runaway AND cross-pathway takeover walls on 5/5 10-min active fused runs (0/5 runaways, 0/5 takeovers, "
+            "cross 0.000-0.15 vs Track B's 14-36; committed bursting s03 passed official score_plast on w2 and held w3 under "
+            "both rev_istdp_het and trip_istdp_het_ih with ee_ratio 0.95-1.01, rate_ratio 0.71-0.84, cross 0.000-0.039), while "
+            "falsifying heavy ~5-8x inhibition (which silenced excitatory replies to 0.03 and killed quiet bursts) and Mechanism "
+            "A BurstSAHP (seizure), leaving inside-cluster fatigue/visibility tuning around s03/s07_n's moderate inhibition as "
+            "the sole remaining piece to clear Stage 2 unlock",
+            ("V-engine", "V-stage1", "V-stage1.5", "V-stage1.6", "V-stage1.7", "V-stage1.7-nudge", "V-audit-plast")),
     Finding("real-structure", ("n_neurons", "radius_um", "thickness_um", "dome_um", "density_shells", "data"), "open",
             "FinalSpark's organoid covers all 8 of its electrodes: its photo shows 1.2-1.35 mm of tissue over them through a "
             "membrane hole of about 0.9 mm, one organoid per 8 electrodes (the user's reading), roughly centred, and the real "

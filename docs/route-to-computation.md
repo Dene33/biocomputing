@@ -712,6 +712,32 @@ the data on disk (fs369, fs437, TU Munich) and the literature.
       missing only `rate_ratio = 1.66 > 1.50`). Strong, slow spike-frequency adaptation (`adapt_exc_ns = 1.66–2.45 nS`,
       `tau_adapt_ms = 905–1040 ms`) plus reliance on burst-amplified (rather than direct sub-burst) same-group relays is
       now the sole remaining barrier to simultaneous long bursts, positive `same_fast`, and sustained 10-minute task relays.
+  - **Physics & active-plasticity audit (11–12 December, `V-audit-plast` in the ledger; ~2.5 GPU-h scratch, zero engine edits):**
+    - **Track B's STDP runaway AND pathway-takeover walls are broken in v2 (`5/5` 10-min active fused runs, `0` runaways,
+      `0` takeovers, `cross = 0.000–0.15` vs Track B's `14–36`):**
+      - On committed bursting **`s03`** (`clusters=3, bridge=0.004, w_ei=2.59, w_ie=5.72`), both `rev_istdp_het` and
+        `trip_istdp_het_ih` passed `score_plast` on eligible `w2` (`rate_ratio = 0.71–0.80`, `own = [0.19, 0.21–0.24]`,
+        `cross = [0.006–0.028, 0.006–0.039]`, `ee_ratio = 0.95–1.01`, `ie_ratio = 1.12–1.21`) and also held `w3`
+        (`rate_ratio = 0.76–0.84`, `own = [0.64–0.76, 0.12–0.15]`, `cross = [0.000–0.017, 0.011–0.028]`).
+      - On 4/4-quad **`B2_inh45`**, both `mult_istdp_het` and `trip_istdp_het_ih` passed `w3` (tripling `own` to
+        `1.08–1.17`, `cross = 0.011–0.067`) while Vogels iSTDP (`ie_ratio = 1.60–1.62`) pulled `w0/w1` `rate_ratio`
+        below `1.50` (`1.29/1.29`) and cut `cross` to `0.000–0.050`.
+    - **Real `fs369` vs v2 time course & falsifications:**
+      - Real `fs369` 400 pC replies peak sharply at `14–25 ms` (`1.01–1.27`, median ISI `4.2–4.5 ms`) and drop into a
+        `60–120 ms` inhibitory pause (`0.12`), whereas `s07_n` (`solo = 4`) was inverted (`0.06–0.11` → `6.3–10.8` burst).
+      - **Falsified:** heavy `5–8×` inhibition (`C4`/`B2`: `w_ei 4.5–6.5, w_ie 9.5–13, syn 180–250`) silenced spontaneous
+        bursts (`bm = 0`) and ~85% of its `14–40 ms` spikes were interneurons (scaling interneuron MEA amplitude to `0.35×`
+        dropped excitatory `14–25 ms` replies to `0.03–0.06` even at `w_ee = 2.7, E_med = 0.21 Hz, stp_ei_u = 0.10`);
+        cooperative `BurstSAHP` (Mechanism A) repeated v1 `F-episode-screen` (`bm = 0 → 719 Hz` seizure).
+      - **Promising fallback:** `15%` Layer-5 IB dendritic-plateau E cells (Mechanism B, `260 pA`) produced calm,
+        real-length bursts (`burst_ms = 675–769 ms`, `burst_hz = 30–33 Hz`, `local_share = 0.94`, `single = 0.06–0.19`,
+        zero seizure), but genuine excitatory wires require staying near `s03`/`s07_n`'s moderate `1×` inhibition.
+    - **Current status & next step:** Problems #1 (STDP rate runaway) and #2 (pathway takeover) are solved by v2's sealed
+      3-cluster conductance architecture + fused iSTDP/heterosynaptic brakes. Only #3 (inside-cluster fatigue/visibility
+      balance for simultaneous bursting + `≥ 2` eligible wires) remains. Next: fast ~8–10 min scratch check around
+      `s03`/`s07_n`'s moderate `1×` inhibition with milder/faster adaptation (`adapt_exc_ns = 0.8–1.3`, `tau_adapt = 400–650 ms`),
+      slightly denser/slower intra-cluster excitatory wiring (keeping total inhibition at `1×`), and `solo ≈ 6–8` visibility
+      before pre-registering Stage 1.8.
 - **Stage 2** (~12-24 GPU-hours): a bounded multi-parameter search on the full card with biophysical priors, then fresh
   seeds and TU Munich. **Then** Tier 1: F4 open-loop stability and le Feber et al. 2010's T1 (no runaway or takeover
   over 10-60 minutes); Tier 2: Eytan's stimulus-specific adaptation and the cart-pole / DishBrain coaching beating
