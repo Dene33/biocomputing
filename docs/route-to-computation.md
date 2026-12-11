@@ -658,6 +658,25 @@ the data on disk (fs369, fs437, TU Munich) and the literature.
     biophysical invariants (with `tonic_e`, `pulses`, `local`), produces at least one readable 400 pC reply organoid with
     `same > other` on the card, AND clears `>= 1` plasticity arm in `>= 2` eligible organoids (`>= 50%` of eligible) within
     the 4.5 GPU-hour cap.
+  - **Stage 1.7 result (11 December, `V-stage1.7` in the ledger; 3.382 / 4.5 GPU-hours, STOP just short of Stage 2):**
+    - Stage 1.7A (1.695 GPU-h, 12 auto-calibrated arms: `12/12` completed, `0` rejected, **`9/12` bursting arms produced
+      mappable quads**, best `5/7` in `s07`/`s00`) + Stage 1.7B (1.687 GPU-h, top 3 distinct arms `s07`, `s00`, `s03` on
+      `wells=4`, seed 0; `off`-first gate found `off_quads = 1, 0, 2` and `off_eligible = 0, 0, 1`, just 1 well short of
+      `>= 2` eligible so active plasticity was skipped). Both summary JSONs (`stage17a.json`, `stage17b.json`) repeat byte
+      for byte under `--score-only`.
+    - **Unlock verdict: `False` (`1/3` arms cleared `>= 5/6` invariants (`s00`, `core_ok=True`), `5/12` replay organoids
+      cleared `responding >= 0.10` (`s07` 3/4, `s00` 1/4, `s03` 1/4) and `9/12` had replay quads (`s03` 4/4, `s07` 3/4,
+      `s00` 2/4), and `s03` produced Track V's first eligible plasticity organoid (`off_eligible = 1`, `off_quads = 2`)).**
+    - **Major milestones:** `s00` restored full long bursts (`burst_ms = 388.3 ms`, `rise_ms = 70.0`, `join_ms = 164.0`,
+      `local_share = 0.970`, `local1 = 15.05`, `local2 = 1.45`, `small_all8 = 0.32`, `single = 0.15`), `s03` hit
+      `burst_hz = 98.1 Hz` (1.4 Hz from real 96.6) with `4/4` replay quads and `w2` passing the full `off` plasticity gate
+      (`rate_ratio = 1.435`, `own = 0.306 / 0.350`, `cross = 0.017 / 0.006`), and `s07` cleared `responding >= 0.10` on
+      `3/4` organoids (`0.107–0.143`).
+    - **Single narrow gap left:** all 3 Stage 1.7B arms settled at very sparse bursting on 4 wells (`bursts_min = 0.30–0.60/min`),
+      leaving only `0–1` quiet groups detected on the `5` wells that cleared `responding >= 0.10` (so `organoid_replies`,
+      which requires `>= 2` quiet groups AND `responding >= 0.10` on the same well, remained unread; `s00 w2` had `2` groups
+      at `resp = 0.071`), and `1` rather than `>= 2` eligible plasticity wells in `s03`. Raising calibrated burst rate slightly
+      (from `0.3–0.6` to `~1.5–3.0/min`, `+2–4%` on `w_ee_ns`) directly closes this final coincidence gap.
 - **Stage 2** (~12-24 GPU-hours): a bounded multi-parameter search on the full card with biophysical priors, then fresh
   seeds and TU Munich. **Then** Tier 1: F4 open-loop stability and le Feber et al. 2010's T1 (no runaway or takeover
   over 10-60 minutes); Tier 2: Eytan's stimulus-specific adaptation and the cart-pole / DishBrain coaching beating
