@@ -2257,6 +2257,7 @@ def test_stage17_v2_space_anchors_and_configs():
                               row | {"name": "far", "params": arms[-1]["params"], "invariants": {"passed": 7, "of": 7, "penalty": 0.1}}],
                              k=2, min_dist=0.15)
     assert [p["name"] for p in picked] == ["ok", "far"]
+    assert set(S17.NUDGE_INIT) == {"s07", "s00", "s03"} and all(lo < w0 < hi for lo, hi, w0 in S17.NUDGE_INIT.values())
 
 
 def test_burst_starts_tell_a_local_start_from_one_everywhere():

@@ -677,6 +677,22 @@ the data on disk (fs369, fs437, TU Munich) and the literature.
       which requires `>= 2` quiet groups AND `responding >= 0.10` on the same well, remained unread; `s00 w2` had `2` groups
       at `resp = 0.071`), and `1` rather than `>= 2` eligible plasticity wells in `s03`. Raising calibrated burst rate slightly
       (from `0.3–0.6` to `~1.5–3.0/min`, `+2–4%` on `w_ee_ns`) directly closes this final coincidence gap.
+  - **Stage 1.7B nudge rule (pre-registered 11 December, before its first seed, `scripts/stage17_v2.py --phase nudge`,
+    3.0 GPU-hour incremental cap):**
+    - Take Stage 1.7B's exact 3 arms (`s07`, `s00`, `s03` from `outputs/stage17_v2/stage17a.json`) with every parameter held
+      fixed except `w_ee_ns`.
+    - For each arm, calibrate `w_ee_ns` directly on `wells=4`, seed 0 (`<= 3` short `180 s` quiet probes after `20 s` warm-up,
+      starting at the midpoint of its Stage 1.7A burst bracket: `s07` `3.015` in `[2.9676, 3.0423]`, `s00` `2.185` in
+      `[2.1572, 2.2182]`, `s03` `2.312` in `[2.2810, 2.3455]`) to land 4-well median `bursts_min` inside `1.2–3.8/min`
+      (breaking ties toward more wells with `>= 2` quiet groups and median closest to `2.2/min`).
+    - Run the exact unchanged Stage 1.7B validation on `wells=4`, seed 0 (full 19-row card with `native=True` + 10-minute
+      alternating-pulse plasticity `off`-first gate, then fused `mult_istdp_het`, `rev_istdp_het`, `trip_istdp_het_ih` on
+      every arm with `off_eligible >= 2`, prioritized by card score within the 3.0 GPU-hour cap), writing
+      `outputs/stage17_v2/stage17b_nudge.json`.
+    - **Unlock rule (unchanged from Stage 1.7):** at least 1 arm clears `>= 5/6` biophysical invariants (with `tonic_e`,
+      `pulses`, `local`), has `>= 1` readable reply organoid with `same > other` on 400 pC replay, AND `>= 1` active
+      plasticity rule passes in `>= 2` eligible organoids (`>= 50%` of eligible). Stop on `unlock` (pass -> Stage 2) or on
+      the 3.0 GPU-hour cap.
 - **Stage 2** (~12-24 GPU-hours): a bounded multi-parameter search on the full card with biophysical priors, then fresh
   seeds and TU Munich. **Then** Tier 1: F4 open-loop stability and le Feber et al. 2010's T1 (no runaway or takeover
   over 10-60 minutes); Tier 2: Eytan's stimulus-specific adaptation and the cart-pole / DishBrain coaching beating

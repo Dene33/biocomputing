@@ -81,6 +81,18 @@ CAL_17A = dict(warm_s=15.0, quiet_s=120.0, chunk_ms=1000.0, check_s=30.0, max_pr
 SMOKE_CAL = dict(warm_s=2.0, quiet_s=10.0, chunk_ms=500.0, check_s=5.0, max_probes=2, bm_lo=0.0, bm_hi=100.0)
 PROTO_17A = S1.PROTO_1A | dict(map_stims=38, map_isi_ms=400.0, map_pc=400.0)
 SMOKE_17A = S1.SMOKE_1A | dict(map_stims=4, map_isi_ms=200.0, map_pc=400.0)
+NUDGE_CAP_H = 3.0
+NUDGE_INIT = {"s07": (2.9676, 3.0423, 3.015), "s00": (2.1572, 2.2182, 2.185), "s03": (2.2810, 2.3455, 2.312)}
+CAL_NUDGE = dict(warm_s=20.0, quiet_s=180.0, chunk_ms=1000.0, max_probes=3, bm_lo=1.2, bm_hi=3.8)
+SMOKE_NUDGE = dict(warm_s=2.0, quiet_s=10.0, chunk_ms=500.0, max_probes=1, bm_lo=0.0, bm_hi=100.0)
+NUDGE_RULE = dict(
+    base="Stage 1.7B's exact 3 picked arms (s07, s00, s03 from stage17a.json), calibrating only w_ee_ns on wells=4 seed=0 "
+         "using <=3 short 180 s quiet probes inside each arm's Stage 1.7A bracket into median 1.2-3.8 bursts/min",
+    eval="exact unchanged Stage 1.7B validation on wells=4 seed=0: full 19-row card (native=True) + 10-min alternating-pulse "
+         "plasticity (off-first eligibility gate, then fused mult_istdp_het, rev_istdp_het, trip_istdp_het_ih)",
+    unlock=None,
+    cap_h=NUDGE_CAP_H,
+)
 RULE = dict(
     pocket="two-scale intra-group excitatory wiring (long_exc_frac 0.22-0.45, long_exc_um 220-320, length_um 50-75), "
            "local inhibition (length_inh_um 75-125), fast 200 ms recovery (stp_ee_u 0.15-0.28, stp_ee_rec_ms 200-360, "
@@ -405,10 +417,148 @@ def _safe_17b_plast(job):
         return {"stopped": str(e)}
 
 
+def eval_nudge_cal(job: tuple) -> dict:
+    arm, bounds, seed, cal, model, out = job
+    name, base_params = arm["name"], arm["params"]
+    lo_w, hi_w, w = [float(x) for x in bounds]
+    stem = job_key(f"s17n_cal_{name}", {"params": base_params, "bounds": bounds, "seed": seed, "cal": cal, "model": model})
+    path = Path(out) / "jobs" / f"{stem}.json"
+    if path.exists():
+        return json.loads(path.read_text())
+    t0 = time.time()
+    torch.set_num_threads(4)
+    dist = S.pair_dist(BR.model_xy())
+    trace = []
+    for _ in range(cal["max_probes"]):
+        p = dict(base_params) | {"w_ee_ns": round(float(w), 4)}
+        g = Guard(f"s17n:{name}:{w:.3f}", Path(out) / "heartbeat")
+        ccfg, mcfg = configs_of(p, wells=4, seed=seed, model_override=model)
+        dev = SimulatedBiocomputer(ccfg, mcfg, keep_raster=False)
+        for _ in range(int(round(cal["warm_s"] * 1000.0 / cal["chunk_ms"]))):
+            dev.step(cal["chunk_ms"])
+        tq, cq, _, _ = S1.step_collect(dev, cal["quiet_s"], cal["chunk_ms"], g, stem, "cal4w")
+        bms, rts, grps = [], [], []
+        for wi in range(4):
+            m = (cq >= 8 * wi) & (cq < 8 * wi + 8)
+            qt = TC.measures(tq[m], cq[m] - 8 * wi, cal["quiet_s"], dist)
+            lab = S.quiet_labels(tq[m] / 1000.0, cq[m] - 8 * wi, cal["quiet_s"])
+            bms.append(float(qt["bursts_min"]))
+            rts.append(float(qt["rate_hz"]))
+            grps.append(int(len(np.unique(lab[lab >= 0]))))
+        med_bm = float(np.median(bms))
+        rec = {"w_ee": round(float(w), 4), "med_bm": round(med_bm, 3), "med_rt": round(float(np.median(rts)), 3),
+               "bms": [round(x, 2) for x in bms], "grps": grps, "n_grp2": sum(x >= 2 for x in grps)}
+        trace.append(rec)
+        if cal["bm_lo"] <= med_bm <= cal["bm_hi"]:
+            break
+        if med_bm < cal["bm_lo"]:
+            lo_w = w
+            w = 0.5 * (lo_w + hi_w) if hi_w > lo_w else w * 1.02
+        else:
+            hi_w = w
+            w = 0.5 * (lo_w + hi_w) if hi_w > lo_w else w * 0.98
+    best = min(trace, key=lambda r: (0 if cal["bm_lo"] <= r["med_bm"] <= cal["bm_hi"] else 1, -r["n_grp2"], abs(r["med_bm"] - 2.2)))
+    res = {"name": f"{name}_n", "parent": name, "stem": stem, "params": dict(base_params) | {"w_ee_ns": best["w_ee"]},
+           "cal_trace": trace, "wall_s": round(time.time() - t0, 1)}
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps(res, indent=1))
+    return res
+
+
+def _safe_nudge_cal(job):
+    try:
+        return eval_nudge_cal(job)
+    except clv.Stopped as e:
+        return {"stopped": str(e)}
+
+
+def run_17b_block(top: list[dict], out: Path, w_1b: int, smoke: bool, score_only: bool, model: dict,
+                  track_budget: bool = True, cap_h: float | None = None, spent_h: float = 0.0) -> dict:
+    p1b_c = dict(S1.SMOKE_1B_CARD) if smoke else dict(S1.PROTO_1B_CARD)
+    p1b_p = dict(S1.SMOKE_1B_PLAST) if smoke else dict(S1.PROTO_1B_PLAST)
+    sweep = [80, 160, 300, 450] if smoke else S.real_sweep(p1b_c["per_charge"])
+    replay = S.real_replay(RG.SMOKE_REPLAY["blocks"], RG.SMOKE_REPLAY["cap"]) if smoke else S.real_replay(RG.REPLAY["blocks"], RG.REPLAY["cap"])
+    c_jobs = [(r, 0, p1b_c, sweep, replay, model, out) for r in top]
+    c_rows = [] if score_only else S1.run_pool(_safe_17b_card, c_jobs, w_1b)
+    if score_only:
+        for r in top:
+            st = job_key(f"s17b_card_{r['name']}", {"params": r["params"], "seed": 0, "proto": p1b_c, "sweep": sweep,
+                                                    "replay_n": len(replay), "model": model})
+            if (out / "jobs" / f"{st}.json").exists():
+                c_rows.append(json.loads((out / "jobs" / f"{st}.json").read_text()))
+    by_c = {r["name"]: r for r in c_rows}
+    c_rows = [by_c[r["name"]] for r in top if r["name"] in by_c]
+    bands = ({r["feature"]: r["real"] for r in json.loads((TC.OUT / "card.json").read_text())["features"] if r.get("real")}
+             if (TC.OUT / "card.json").exists() else TC.real_side()[0])
+    cards = {}
+    for cr in c_rows:
+        st = cr["stem"]
+        p = out / "jobs" / f"{st}.npz"
+        card = TC.model_card([p], [p.with_name(f"{st}.single.npz")], p1b_c["quiet_s"],
+                             (p1b_c["gap_ms"], p1b_c["gap_ms"]), bands,
+                             replays=[p.with_name(f"{st}.replay.npz")], native=True,
+                             tail_ms=p1b_c["replay_tail_ms"]) | {"quantiles": cr["quantiles"],
+                                                                 "neuron_reply": cr["neuron_reply"]}
+        card["invariants"] = S1.card_invariants(card)
+        card["reply_ok"] = S15.reply_ok_card(card)
+        cards[cr["name"]] = card
+    off_jobs = [(r, "off", S1.PLAST_ARMS["off"], 0, p1b_p, model, out) for r in top]
+    off_rows = [] if score_only else S1.run_pool(_safe_17b_plast, off_jobs, w_1b)
+    if score_only:
+        for r in top:
+            st = job_key(f"s17b_plast_{r['name']}_off", {"params": r["params"], "plast": S1.PLAST_ARMS["off"], "seed": 0,
+                                                         "proto": p1b_p, "model": model})
+            if (out / "jobs" / f"{st}.json").exists():
+                off_rows.append(json.loads((out / "jobs" / f"{st}.json").read_text()))
+    off_by = {r["name"]: r for r in off_rows}
+    elig_top = [r for r in top if r["name"] in off_by
+                and (smoke or S1.score_plast(off_by[r["name"]], off_by[r["name"]])["eligible"] >= 2)]
+    act_rows = []
+    if score_only:
+        for r in top:
+            for pn, pc in S1.PLAST_ARMS.items():
+                if pn == "off":
+                    continue
+                st = job_key(f"s17b_plast_{r['name']}_{pn}", {"params": r["params"], "plast": pc, "seed": 0, "proto": p1b_p, "model": model})
+                if (out / "jobs" / f"{st}.json").exists():
+                    act_rows.append(json.loads((out / "jobs" / f"{st}.json").read_text()))
+    elif cap_h is None:
+        act_jobs = [(r, pn, pc, 0, p1b_p, model, out) for r in elig_top for pn, pc in S1.PLAST_ARMS.items() if pn != "off"]
+        act_rows = S1.run_pool(_safe_17b_plast, act_jobs, w_1b)
+    else:
+        ordered = sorted(elig_top, key=lambda r: (
+            cards[r["name"]]["invariants"]["core_ok"], cards[r["name"]]["reply_ok"],
+            cards[r["name"]]["invariants"]["passed"],
+            S1.score_plast(off_by[r["name"]], off_by[r["name"]])["eligible"]), reverse=True)
+        for r in ordered:
+            cur_h = spent_h + sum(float(x.get("wall_s", 0.0)) for x in c_rows + off_rows + act_rows) / 3600.0
+            if cur_h >= cap_h:
+                break
+            act_jobs = [(r, pn, pc, 0, p1b_p, model, out) for pn, pc in S1.PLAST_ARMS.items() if pn != "off"]
+            act_rows.extend(S1.run_pool(_safe_17b_plast, act_jobs, w_1b))
+    p_rows = off_rows + act_rows
+    phase_b_h = sum(float(r.get("wall_s", 0.0)) for r in c_rows + p_rows) / 3600.0
+    used_h = S1.add_budget(out, c_rows + p_rows) if track_budget else round(spent_h + phase_b_h, 3)
+    by_np = {(r["name"], r["plast"]): r for r in p_rows}
+    plast_scores = {}
+    for r in top:
+        n = r["name"]
+        if (n, "off") in by_np:
+            off_r = by_np[(n, "off")]
+            plast_scores[n] = {"off_eligible": S1.score_plast(off_r, off_r)["eligible"],
+                               "off_quads": sum(w["quad"] is not None for w in off_r["wells"])} | {
+                pn: S1.score_plast(off_r, by_np[(n, pn)]) for pn in S1.PLAST_ARMS if pn != "off" and (n, pn) in by_np}
+    unlock_arms = [n for n in cards if cards[n]["invariants"]["core_ok"] and cards[n]["reply_ok"]
+                   and any(isinstance(s, dict) and s.get("ok") for s in (plast_scores.get(n) or {}).values())]
+    return {"picked": [r["name"] for r in top], "gpu_h": round(phase_b_h, 3), "used_h": round(used_h, 3),
+            "cards": cards, "plasticity": plast_scores, "unlock": {"pass": bool(unlock_arms), "arms": unlock_arms},
+            "sweep_sha256": hashlib.sha256(json.dumps(sweep).encode()).hexdigest()[:16]}
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--out", default="outputs/stage17_v2")
-    ap.add_argument("--phase", choices=("17a", "17b", "all"), default="all")
+    ap.add_argument("--phase", choices=("17a", "17b", "all", "nudge"), default="all")
     ap.add_argument("--workers", type=int, default=3)
     ap.add_argument("--smoke", action="store_true")
     ap.add_argument("--score-only", action="store_true")
@@ -422,6 +572,42 @@ def main():
         shutil.rmtree(out, ignore_errors=True)
     out.mkdir(parents=True, exist_ok=True)
     model = dict(S1.SMOKE_MODEL) if a.smoke else {}
+    if a.phase == "nudge":
+        cal_n = dict(SMOKE_NUDGE) if a.smoke else dict(CAL_NUDGE)
+        if a.smoke:
+            base_arms = arms_17a(n_sobol=0, n_anchors=1)
+            b_list = [(base_arms[0], (4.5, 4.9, 4.7))]
+        else:
+            src = json.loads((Path(a.out) / "stage17a.json").read_text())["rows"]
+            by_s = {r["name"]: r for r in src}
+            b_list = [(by_s[nm], NUDGE_INIT[nm]) for nm in ("s07", "s00", "s03")]
+        cal_jobs = [(arm, bnd, 0, cal_n, model, out) for arm, bnd in b_list]
+        if a.score_only:
+            nudged = []
+            for arm, bnd in b_list:
+                st = job_key(f"s17n_cal_{arm['name']}", {"params": arm["params"], "bounds": bnd, "seed": 0, "cal": cal_n, "model": model})
+                if (out / "jobs" / f"{st}.json").exists():
+                    nudged.append(json.loads((out / "jobs" / f"{st}.json").read_text()))
+        else:
+            nudged = S1.run_pool(_safe_nudge_cal, cal_jobs, min(a.workers, 2))
+        by_n = {r["parent"]: r for r in nudged}
+        nudged = [by_n[arm["name"]] for arm, _ in b_list if arm["name"] in by_n]
+        cal_h = sum(float(r.get("wall_s", 0.0)) for r in nudged) / 3600.0
+        blk = run_17b_block(nudged, out, min(a.workers, 2), a.smoke, a.score_only, model,
+                            track_budget=False, cap_h=NUDGE_CAP_H, spent_h=cal_h)
+        n_rule = NUDGE_RULE | {"unlock": RULE["unlock"]}
+        res_n = {"rule": n_rule, "picked": blk["picked"], "cal_gpu_h": round(cal_h, 3), "gpu_h": round(cal_h + blk["gpu_h"], 3),
+                 "calibration": {r["name"]: {"w_ee_ns": r["params"]["w_ee_ns"], "cal_trace": r["cal_trace"]} for r in nudged},
+                 "cards": blk["cards"], "plasticity": blk["plasticity"], "unlock": blk["unlock"],
+                 "sweep_sha256": blk["sweep_sha256"]}
+        (out / "stage17b_nudge.json").write_text(json.dumps(res_n, indent=1, default=str))
+        print(json.dumps({"phase": "nudge", "picked": res_n["picked"], "w_ee": {k: v["w_ee_ns"] for k, v in res_n["calibration"].items()},
+                          "gpu_h": res_n["gpu_h"], "card_inside": {k: v["verdict"]["inside"] for k, v in blk["cards"].items()},
+                          "card_inv": {k: v["invariants"]["passed"] for k, v in blk["cards"].items()},
+                          "reply_ok": {k: v["reply_ok"] for k, v in blk["cards"].items()},
+                          "plast_ok": {k: [pn for pn, s in v.items() if isinstance(s, dict) and s.get("ok")] for k, v in blk["plasticity"].items()},
+                          "unlock": res_n["unlock"]}), flush=True)
+        return
     cal = dict(SMOKE_CAL) if a.smoke else dict(CAL_17A)
     p17a = dict(SMOKE_17A) if a.smoke else dict(PROTO_17A)
     arms = arms_17a(n_sobol=1 if a.smoke else 8, n_anchors=1 if a.smoke else 4)
@@ -448,85 +634,22 @@ def main():
     print(json.dumps({"phase": "17a", "arms": len(rows_a), "rejected": s17a["rejected"], "quads": s17a["quads"],
                       "best": [(r["name"], r["invariants"]["passed"], r["invariants"]["penalty"]) for r in ranked[:5]],
                       "gpu_h": round(used_h, 3)}), flush=True)
-    if a.phase in ("17b", "all") and S1.add_budget(out, []) < BUDGET_H:
+    if a.phase in ("17b", "all") and (a.score_only or S1.add_budget(out, []) < BUDGET_H):
         top = pick_top_17(rows_a, 1 if a.smoke else 3, 0.15)
         if not top:
             print(json.dumps({"phase": "17b", "status": "no non-rejected arms"}), flush=True)
             return
-        p1b_c = dict(S1.SMOKE_1B_CARD) if a.smoke else dict(S1.PROTO_1B_CARD)
-        p1b_p = dict(S1.SMOKE_1B_PLAST) if a.smoke else dict(S1.PROTO_1B_PLAST)
-        sweep = [80, 160, 300, 450] if a.smoke else S.real_sweep(p1b_c["per_charge"])
-        replay = S.real_replay(RG.SMOKE_REPLAY["blocks"], RG.SMOKE_REPLAY["cap"]) if a.smoke else S.real_replay(RG.REPLAY["blocks"], RG.REPLAY["cap"])
-        w_1b = min(a.workers, 2)
-        c_jobs = [(r, 0, p1b_c, sweep, replay, model, out) for r in top]
-        c_rows = [] if a.score_only else S1.run_pool(_safe_17b_card, c_jobs, w_1b)
-        if a.score_only:
-            for r in top:
-                st = job_key(f"s17b_card_{r['name']}", {"params": r["params"], "seed": 0, "proto": p1b_c, "sweep": sweep,
-                                                        "replay_n": len(replay), "model": model})
-                if (out / "jobs" / f"{st}.json").exists():
-                    c_rows.append(json.loads((out / "jobs" / f"{st}.json").read_text()))
-        by_c = {r["name"]: r for r in c_rows}
-        c_rows = [by_c[r["name"]] for r in top if r["name"] in by_c]
-        bands = ({r["feature"]: r["real"] for r in json.loads((TC.OUT / "card.json").read_text())["features"] if r.get("real")}
-                 if (TC.OUT / "card.json").exists() else TC.real_side()[0])
-        cards = {}
-        for cr in c_rows:
-            st = cr["stem"]
-            p = out / "jobs" / f"{st}.npz"
-            card = TC.model_card([p], [p.with_name(f"{st}.single.npz")], p1b_c["quiet_s"],
-                                 (p1b_c["gap_ms"], p1b_c["gap_ms"]), bands,
-                                 replays=[p.with_name(f"{st}.replay.npz")], native=True,
-                                 tail_ms=p1b_c["replay_tail_ms"]) | {"quantiles": cr["quantiles"],
-                                                                     "neuron_reply": cr["neuron_reply"]}
-            card["invariants"] = S1.card_invariants(card)
-            card["reply_ok"] = S15.reply_ok_card(card)
-            cards[cr["name"]] = card
-        off_jobs = [(r, "off", S1.PLAST_ARMS["off"], 0, p1b_p, model, out) for r in top]
-        off_rows = [] if a.score_only else S1.run_pool(_safe_17b_plast, off_jobs, w_1b)
-        if a.score_only:
-            for r in top:
-                st = job_key(f"s17b_plast_{r['name']}_off", {"params": r["params"], "plast": S1.PLAST_ARMS["off"], "seed": 0,
-                                                             "proto": p1b_p, "model": model})
-                if (out / "jobs" / f"{st}.json").exists():
-                    off_rows.append(json.loads((out / "jobs" / f"{st}.json").read_text()))
-        off_by = {r["name"]: r for r in off_rows}
-        elig_top = [r for r in top if r["name"] in off_by
-                    and (a.smoke or S1.score_plast(off_by[r["name"]], off_by[r["name"]])["eligible"] >= 2)]
-        act_jobs = [(r, pn, pc, 0, p1b_p, model, out) for r in elig_top for pn, pc in S1.PLAST_ARMS.items() if pn != "off"]
-        act_rows = [] if a.score_only else S1.run_pool(_safe_17b_plast, act_jobs, w_1b)
-        if a.score_only:
-            for r in top:
-                for pn, pc in S1.PLAST_ARMS.items():
-                    if pn == "off":
-                        continue
-                    st = job_key(f"s17b_plast_{r['name']}_{pn}", {"params": r["params"], "plast": pc, "seed": 0, "proto": p1b_p, "model": model})
-                    if (out / "jobs" / f"{st}.json").exists():
-                        act_rows.append(json.loads((out / "jobs" / f"{st}.json").read_text()))
-        p_rows = off_rows + act_rows
-        used_h = S1.add_budget(out, c_rows + p_rows)
-        phase_b_h = sum(float(r.get("wall_s", 0.0)) for r in c_rows + p_rows) / 3600.0
-        by_np = {(r["name"], r["plast"]): r for r in p_rows}
-        plast_scores = {}
-        for r in top:
-            n = r["name"]
-            if (n, "off") in by_np:
-                off_r = by_np[(n, "off")]
-                plast_scores[n] = {"off_eligible": S1.score_plast(off_r, off_r)["eligible"],
-                                   "off_quads": sum(w["quad"] is not None for w in off_r["wells"])} | {
-                    pn: S1.score_plast(off_r, by_np[(n, pn)]) for pn in S1.PLAST_ARMS if pn != "off" and (n, pn) in by_np}
-        unlock_arms = [n for n in cards if cards[n]["invariants"]["core_ok"] and cards[n]["reply_ok"]
-                       and any(isinstance(s, dict) and s.get("ok") for s in (plast_scores.get(n) or {}).values())]
-        res_17b = {"rule": RULE, "picked": [r["name"] for r in top], "gpu_h": round(phase_b_h, 3),
-                   "total_gpu_h": round(phase_h + phase_b_h, 3), "cards": cards,
-                   "plasticity": plast_scores, "unlock": {"pass": bool(unlock_arms), "arms": unlock_arms},
-                   "sweep_sha256": hashlib.sha256(json.dumps(sweep).encode()).hexdigest()[:16]}
+        blk = run_17b_block(top, out, min(a.workers, 2), a.smoke, a.score_only, model)
+        res_17b = {"rule": RULE, "picked": blk["picked"], "gpu_h": blk["gpu_h"],
+                   "total_gpu_h": round(phase_h + blk["gpu_h"], 3), "cards": blk["cards"],
+                   "plasticity": blk["plasticity"], "unlock": blk["unlock"],
+                   "sweep_sha256": blk["sweep_sha256"]}
         (out / "stage17b.json").write_text(json.dumps(res_17b, indent=1, default=str))
-        print(json.dumps({"phase": "17b", "picked": res_17b["picked"], "gpu_h": round(used_h, 3),
-                          "card_inside": {k: v["verdict"]["inside"] for k, v in cards.items()},
-                          "card_inv": {k: v["invariants"]["passed"] for k, v in cards.items()},
-                          "reply_ok": {k: v["reply_ok"] for k, v in cards.items()},
-                          "plast_ok": {k: [pn for pn, s in v.items() if isinstance(s, dict) and s.get("ok")] for k, v in plast_scores.items()},
+        print(json.dumps({"phase": "17b", "picked": res_17b["picked"], "gpu_h": blk["used_h"],
+                          "card_inside": {k: v["verdict"]["inside"] for k, v in blk["cards"].items()},
+                          "card_inv": {k: v["invariants"]["passed"] for k, v in blk["cards"].items()},
+                          "reply_ok": {k: v["reply_ok"] for k, v in blk["cards"].items()},
+                          "plast_ok": {k: [pn for pn, s in v.items() if isinstance(s, dict) and s.get("ok")] for k, v in blk["plasticity"].items()},
                           "unlock": res_17b["unlock"]}), flush=True)
 
 
