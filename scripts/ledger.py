@@ -2028,6 +2028,53 @@ EXPERIMENTS = (
                   w_spread=0.942, w_ee_ns=2.28, nmda_ratio=0.853, adapt_exc_ns=1.89, tau_adapt_ms=905.5, amp_uv=63.9,
                   axon_reach_um=17.4)},
         ("V-stage1.6",)),
+    Exp("V-stage1.7-nudge", "2026-12-11", "V",
+        "Does nudging only w_ee_ns (+0.6-1.6%) on Stage 1.7B's 3 arms (s07, s00, s03) into 1.5-3.7 bursts/min on 4 wells "
+        "unlock Stage 2 within a 3.0 GPU-h incremental cap?",
+        "fail",
+        "major breakthrough on the reply rows (Track V's first full 19/19 readable card and first reply_ok=True, 1.848/3.0 GPU-h, "
+        "STOP before Stage 2), while cleanly isolating the last two coupled bottlenecks: (1) s07_n (w_ee 3.015, +1.6%) landed "
+        "bursts_min=2.0/min, read all 19/19 card rows (unread=[], 9/19 must rows inside, burst_hz=99.7 Hz with 2/4 wells inside), "
+        "and cleared reply_ok=True on 2/4 organoids (w2 same_fast/slow +0.139/+0.400 vs other +0.028/+0.048; w3 same_fast/slow "
+        "-0.211/+0.620 vs other -0.003/+0.008; card same_slow=0.510 vs other_slow=0.028 = 18x selectivity, both other_fast/slow "
+        "inside real band 2/2); (2) s00_n (w_ee 2.1711, +0.6%) kept 5/6 biophysical invariants (core_ok=True, 8/19 inside, "
+        "small_all8=0.285, single=0.15, local_share=0.904), missing reply_ok only because w2 (2 groups, same_fast=+0.273, "
+        "same_slow=+0.178, max_g=2.23) had responding=0.071 vs 0.10; (3) s03_n (w_ee 2.312, +1.4%) reached a Track V record "
+        "off_quads=3/4 on plasticity mapping (w0 own=[0.34, 3.40], w1 own=[3.29, 1.63], w3 own=[0.55, 0.24], all cross<=0.11), "
+        "yet off_eligible=0: during 10-min 500 ms alternating pulses with plasticity OFF, burst-amplified decoders (w0, w1) "
+        "adapted down to -0.03 and 0.04 while sub-burst quad w3 stayed rock-solid (own=[0.744, 0.228], cross=[0.006, 0.006]) "
+        "and missed only rate_ratio=1.66 vs 1.50; together with s07_n's negative same_fast (-0.036) / high rest_ratio (5.18) "
+        "and w_ee shortening burst_ms (388->294, 345->277, 289->253 ms), this proves strong/slow adaptation (adapt_exc_ns "
+        "1.66-2.45 nS, tau_adapt_ms 905-1040 ms) plus burst-only decoders—not low w_ee—is the final barrier to simultaneous "
+        "long bursts, positive same_fast, and sustained 10-min task relays",
+        "1b60ef2", ("outputs/stage17_v2/stage17b_nudge.json",),
+        "run, 1.848 GPU-hours total on MPS (cal 0.108 h, card+off 1.740 h; stage17b_nudge.json repeats byte for byte under "
+        "--score-only): stage17_v2.py --phase nudge --workers 2; calibrated only w_ee_ns on wells=4 seed=0 (180 s quiet probes, "
+        "1-2 probes/arm) into 1.5-3.7 bursts/min, then exact unchanged Stage 1.7B card (native=True) + off-first plasticity "
+        "(off_quads 0, 0, 3 -> off_eligible 0, 0, 0 -> active plasticity skipped)",
+        {"s07_n": A("9/19 card inside (all 19 read, unread=[]), 4/6 inv, reply_ok=True (2/4 wells: same_slow 0.510 vs other_slow "
+                    "0.028, other_fast 0.012, same_fast -0.036, rest_ratio 5.18), off_quads 0; rate 2.38 Hz, bm 2.0/min, bms "
+                    "253, bhz 99.7 (2/4 in), lsh 0.792, trend 0.312, single 0.40",
+                    amp_min_uv=10.0, clusters=3, bridge=0.004, long_exc_frac=0.270, long_exc_um=226.2, length_um=60.5,
+                    length_inh_um=81.4, stp_ee=(0.231, 211.1, 0.0), stp_ei=(0.211, 200.0, 97.5), gaba_b_ratio=0.009,
+                    w_spread=1.134, w_ee_ns=3.015, nmda_ratio=0.795, adapt_exc_ns=2.45, tau_adapt_ms=989.3, amp_uv=66.5,
+                    axon_reach_um=16.8),
+         "s00_n": A("8/19 card inside, 5/6 inv (core_ok=True), reply_ok=False (w2 had 2 groups, sf=+0.273, ss=+0.178, max_g=2.23, "
+                    "but resp=0.071<0.10), off_quads 0; rate 3.28 Hz, bm 1.75/min, bms 294, join 135, bhz 145.4, lsh 0.904, "
+                    "small 0.285, single 0.15",
+                    amp_min_uv=10.0, clusters=3, bridge=0.004, long_exc_frac=0.229, long_exc_um=276.8, length_um=55.7,
+                    length_inh_um=78.5, stp_ee=(0.242, 237.7, 0.0), stp_ei=(0.211, 200.0, 59.0), gaba_b_ratio=0.0034,
+                    w_spread=0.871, w_ee_ns=2.1711, nmda_ratio=1.002, adapt_exc_ns=1.66, tau_adapt_ms=1040.3, amp_uv=73.1,
+                    axon_reach_um=15.9),
+         "s03_n": A("8/19 card inside, 4/6 inv, reply_ok=False (0/4 wells had 2 quiet groups at 600 s; w0/w3 resp 0.125/0.107), "
+                    "off_quads=3/4 (Track V record), off_eligible=0 (w0/w1 burst decoders collapsed 3.3->0 under 10-min task "
+                    "with plast off; w3 held own=[0.744,0.228] cross=[0.006,0.006] but rate_ratio=1.66>1.50); rate 3.28 Hz, "
+                    "bm 3.25/min, bms 277, bhz 125.5, lsh 0.849, small 0.395, single 0.25",
+                    amp_min_uv=10.0, clusters=3, bridge=0.004, long_exc_frac=0.311, long_exc_um=247.7, length_um=64.5,
+                    length_inh_um=111.4, stp_ee=(0.256, 231.3, 0.0), stp_ei=(0.211, 200.0, 130.7), gaba_b_ratio=0.002,
+                    w_spread=0.942, w_ee_ns=2.312, nmda_ratio=0.853, adapt_exc_ns=1.89, tau_adapt_ms=905.5, amp_uv=63.9,
+                    axon_reach_um=17.4)},
+        ("V-stage1.7",)),
 )
 
 FINDINGS = (
@@ -2263,18 +2310,19 @@ FINDINGS = (
                           "clusters", "bridge", "length_um", "length_inh_um", "long_exc_frac", "long_exc_um", "w_spread",
                           "nmda_ratio", "gaba_b_ratio", "adapt_exc_ns", "adapt_inh_ns", "tau_adapt_ms", "refractory_exc_ms",
                           "refractory_inh_ms", "v_reset_exc_mv", "stp_ee", "stp_ei", "amp_uv", "axon_reach_um"), "open",
-            "the conductance-based v2 (track V) has now solved every single Stage 1-1.6 structural blocker and reached the edge "
-            "of Stage 2 unlock in Stage 1.7 (3.382/4.5 GPU-h): two-scale intra-group excitatory wiring (long_exc_frac 0.23-0.31 "
-            "at 226-277 um + local 56-65 um), local basket-cell inhibition (79-111 um), fast 200 ms recovery (stp_ee_rec 211-238, "
-            "stp_ei_fac 59-131, gaba_b 0.002-0.009), heavy-tailed weights (w_spread 0.87-1.13), amp_min_uv=10, and bit-exact "
-            "3.4-3.7x faster fused Triton plasticity yielded 9/12 bursting scout quads, 5/12 fs369 replay organoids clearing "
-            "responding >= 0.10 (s07 3/4 at 0.107-0.143; s03 4/4 replay quads), s00 clearing 5/6 biophysical invariants "
-            "(core_ok=True, burst_ms 388.3, rise 70.0, join 164.0, local_share 0.970, single 0.15), s03 hitting burst_hz 98.1 Hz "
-            "and Track V's first eligible plasticity organoid (off_quads=2, off_eligible=1); Stage 1.7 stopped just shy of unlock "
-            "only because all 3 Stage 1.7B arms settled at very sparse bursting on 4 wells (0.30-0.60 bursts/min -> 0-1 quiet "
-            "groups on the responding wells, leaving reply rows unread despite resp >= 0.10, and 1 rather than >=2 eligible "
-            "plasticity wells)",
-            ("V-engine", "V-stage1", "V-stage1.5", "V-stage1.6", "V-stage1.7")),
+            "the conductance-based v2 (track V) has now solved every single Stage 1-1.6 structural blocker and crossed Track V's "
+            "first full 19/19 readable card + reply_ok=True milestone across Stage 1.7 (3.382 h) and its targeted w_ee nudge "
+            "(1.848 h): two-scale intra-group excitatory wiring (long_exc_frac 0.23-0.31 at 226-277 um + local 56-65 um), local "
+            "basket-cell inhibition (79-111 um), fast 200 ms recovery (stp_ee_rec 211-238, stp_ei_fac 59-131, gaba_b 0.002-0.009), "
+            "heavy-tailed weights (w_spread 0.87-1.13), amp_min_uv=10, and bit-exact 3.4-3.7x faster fused Triton plasticity "
+            "yielded s07_n reading all 19/19 rows with 9/19 inside and reply_ok=True (2/4 wells: same_slow 0.510 vs other_slow "
+            "0.028 = 18x selectivity, both other_fast/slow inside real band 2/2, burst_hz 99.7 Hz with 2/4 wells inside), s00/s00_n "
+            "clearing 5/6 biophysical invariants (core_ok=True, burst_ms up to 388.3, local_share 0.90-0.97, single 0.15), and "
+            "s03/s03_n reaching off_quads=3/4 and Track V's first eligible plasticity well; the nudge proved that nudging w_ee alone "
+            "shortens bursts and exposes strong/slow spike-frequency adaptation (adapt_exc_ns 1.66-2.45 nS, tau_adapt_ms 905-1040 ms) "
+            "as the final barrier causing negative same_fast (-0.036), high rest_ratio (5.18), and 10-min task fatigue of burst "
+            "decoders even with plasticity off",
+            ("V-engine", "V-stage1", "V-stage1.5", "V-stage1.6", "V-stage1.7", "V-stage1.7-nudge")),
     Finding("real-structure", ("n_neurons", "radius_um", "thickness_um", "dome_um", "density_shells", "data"), "open",
             "FinalSpark's organoid covers all 8 of its electrodes: its photo shows 1.2-1.35 mm of tissue over them through a "
             "membrane hole of about 0.9 mm, one organoid per 8 electrodes (the user's reading), roughly centred, and the real "

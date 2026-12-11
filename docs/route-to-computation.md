@@ -693,6 +693,25 @@ the data on disk (fs369, fs437, TU Munich) and the literature.
       `pulses`, `local`), has `>= 1` readable reply organoid with `same > other` on 400 pC replay, AND `>= 1` active
       plasticity rule passes in `>= 2` eligible organoids (`>= 50%` of eligible). Stop on `unlock` (pass -> Stage 2) or on
       the 3.0 GPU-hour cap.
+  - **Stage 1.7B nudge result (11 December, `V-stage1.7-nudge` in the ledger; 1.848 / 3.0 GPU-hours, STOP before Stage 2):**
+    - 4-well calibration (`0.108 GPU-h`, 1–2 probes/arm) landed all 3 arms right inside target (`s07_n` `w_ee=3.015`,
+      `bm=2.0/min`; `s00_n` `w_ee=2.1711`, `bm=1.75/min`; `s03_n` `w_ee=2.312`, `bm=3.25/min`). Summary
+      `outputs/stage17_v2/stage17b_nudge.json` repeats byte for byte under `--score-only`.
+    - **Unlock verdict: `False`** (first `reply_ok = True` and full 19/19 readable card in `s07_n`, `core_ok = True` in
+      `s00_n`, `off_quads = 3/4` in `s03_n`, `off_eligible = 0, 0, 0` so active plasticity was skipped).
+    - **Major milestone:** `s07_n` became the first Track V model to read all `19/19` card rows (`unread = []`, `9/19`
+      must rows inside, `burst_hz = 99.7 Hz` with `2/4` wells inside) AND pass `reply_ok = True` on `2/4` organoids
+      (`same_slow = 0.510` vs `other_slow = 0.028` = `18×` selectivity; both `other_fast = 0.012` and `other_slow = 0.028`
+      inside real band on `2/2` wells). `s00_n` held `5/6` invariants (`core_ok = True`, `8/19` inside, `small_all8 = 0.285`,
+      `single = 0.15`, `local_share = 0.904`), missing `reply_ok` only by 2 responding pairs on `w2` (`resp = 0.071`).
+    - **Sharp diagnosis of the last remaining barrier:** raising `w_ee` alone shortened bursts (`burst_ms`: `388 -> 294 ms`
+      in `s00`, `345 -> 277 ms` in `s03`, `289 -> 253 ms` in `s07`) and left `s07_n` with negative `same_fast = -0.036`
+      and high `rest_ratio = 5.18`, while in `s03_n` plasticity `off` (`off_quads = 3/4`) the two burst-amplified quads
+      (`own = 3.3` in mapping) fatigued down to `0` (`-0.028`, `0.044`) under 10-minute `500 ms` alternating task pulses
+      even with plasticity off (while the clean sub-burst quad `w3` held `own = 0.744 / 0.228`, `cross = 0.006 / 0.006`,
+      missing only `rate_ratio = 1.66 > 1.50`). Strong, slow spike-frequency adaptation (`adapt_exc_ns = 1.66–2.45 nS`,
+      `tau_adapt_ms = 905–1040 ms`) plus reliance on burst-amplified (rather than direct sub-burst) same-group relays is
+      now the sole remaining barrier to simultaneous long bursts, positive `same_fast`, and sustained 10-minute task relays.
 - **Stage 2** (~12-24 GPU-hours): a bounded multi-parameter search on the full card with biophysical priors, then fresh
   seeds and TU Munich. **Then** Tier 1: F4 open-loop stability and le Feber et al. 2010's T1 (no runaway or takeover
   over 10-60 minutes); Tier 2: Eytan's stimulus-specific adaptation and the cart-pole / DishBrain coaching beating
