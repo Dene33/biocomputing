@@ -2120,6 +2120,58 @@ EXPERIMENTS = (
                                "under heavy E->I/I->E (5.5-6.5/9-10.5) excitatory 14-25 ms reply stayed 0.03",
                                w_ee_ns=2.7, w_ei_ns=6.5, w_ie_ns=10.5, gaba_b_ratio=0.075, stp_ei=(0.10, 200.0, 250.0))},
         ("V-stage1.7-nudge",)),
+    Exp("V-stage1.8", "2026-12-12", "V",
+        "Does adding opt-in fused Layer-5 IB dendritic plateaus (OrganoidV2, 4470377) over moderate 1x inhibition, milder/faster "
+        "adaptation, and denser slower intra-cluster E tracts unlock Stage 2 within a 4.5 GPU-h cap?",
+        "fail",
+        "huge realism leap on the full 19-row card (Track V record 12/19 must rows inside, 0 unread, FIRST model in the repo to "
+        "clear ALL 9/9 quiet must rows on 4 organoids + reply_ok=True with exact real rest_ratio 1.15-1.17, 4.296/4.5 GPU-h, "
+        "STOP just short of Stage 2): (1) Stage 1.8A (1.915 h, 12/12 completed, 0 rejected, 11/12 quads = 92%) hit Track V's "
+        "first 6/7 invariant arms (a0_s3_ib260 and s03); (2) on Stage 1.8B's full 4-well card, both a0_s3_ib260 and s03 cleared "
+        "12/19 must rows inside (unread=[]), 5/6 biophysical invariants (all 5 non-pulse invariants passing: tonic_e, quiet_rate, "
+        "local, burst_shape, groups), e014 < 0.25 (0.202 and 0.174), AND reply_ok=True on 3/4 and 2/4 wells with exact real "
+        "rest_ratio (1.151 and 1.165, 3/3 and 2/2 inside; other_fast/slow 0.004/0.015 and -0.010/0.011 = 12-48x selectivity); "
+        "s03 cleared ALL 9/9 quiet must rows (rate 1.86, bm 1.45, burst_ms 1114 [4/4], rise 25.0, join 364, burst_hz 40.5, "
+        "within 0.449, between 0.021, local_share 0.843 [4/4]), and a0_s3_ib260 hit exact real burst_ms (704.1 ms [4/4] vs real "
+        "764 ms median), burst_hz 39.3 Hz [4/4], small_all8 0.44 (inside <=0.45); (3) why unlock=False: one shared over-strong "
+        "IB knob (ib_plat_pa 260-284 pA, ib_tau_dur 720-946 ms vs scratch winner S3_IB_220pA's 220 pA / 550 ms where single=0.062 "
+        "and trip_istdp_het_ih passed 3/3) let single 400 pC pulses trigger IB plateaus (single=0.338 and 0.306 -> missed pulses "
+        "and core_ok) and pushed s03's 2/4 plasticity off quads slightly above rate_ratio 1.50 (w3 rr=1.541, own=[0.583, 0.456], "
+        "cross=[0.011, 0.006]; w2 rr=1.867, own=[0.300, 0.794], cross=[0.022, 0.039]), while lower axon_reach_um (14.9-15.8 vs "
+        "17.5) left a0_s3_ib260 with 1/4 off quads (w3 PASS: rr=1.341, own=[0.433, 0.561], cross=[0.056, 0.006] -> off_eligible "
+        "1, 0, 0 -> active plasticity skipped); backing ib_plat_pa/ib_tau_dur gently to 220-240 pA / 550-640 ms and lifting "
+        "axon_reach_um to 16.5-17.2 um sits directly between S3_IB_220pA and a0_s3_ib260/s03",
+        "53e7035", ("outputs/stage18_v2/stage18a.json", "outputs/stage18_v2/stage18b.json"),
+        "run, 4.296 GPU-hours total on MPS (stage18a 1.915 h, stage18b 2.381 h; both JSONs repeat byte for byte under "
+        "--score-only): stage18_v2.py on OrganoidV2 (4470377, fused Layer-5 IBPlateau, 6,000 neurons, clusters=3, bridge=0.004) "
+        "and fs8_v2 (amp_min_uv=10.0, amp_d0_um 32-38); Stage 1.8A: 12 arms (4 anchors + 8 scrambled Sobol, wells=1, seed 0; "
+        "12/12 completed, 0 rejected, 11/12 quads, best 6/7 in a0_s3_ib260/s03); Stage 1.8B: top 3 distinct arms (a0_s3_ib260, "
+        "s03, s05) on wells=4 seed 0, 4-well ib_gn_thr verification + full 19-row card (native=True) + off-first plasticity "
+        "(off_quads 1, 2, 1 -> off_eligible 1, 0, 0 -> active plasticity skipped)",
+        {"a0_s3_ib260": A("12/19 card inside (0 unread), 5/6 inv (missing only single=0.338; e014=0.202, small=0.44), reply_ok=True "
+                          "(3/4 wells: same 0.190/0.180 vs other 0.004/0.015, rest_ratio=1.151 [3/3]), off_quads 1 / off_elig 1 "
+                          "(w3 PASS rr=1.341 own 0.433/0.561 cross 0.056/0.006); rate 2.73, bm 3.45, bms 704.1 [4/4], bhz 39.3 [4/4], "
+                          "within 0.511 [4/4], lsh 0.806",
+                          amp_min_uv=10.0, amp_d0_um=35.0, amp_uv=71.0, axon_reach_um=15.8, clusters=3, bridge=0.004,
+                          synapses_per_neuron=145.0, long_exc_frac=0.45, conduction_um_per_ms=120.0, delay_buckets=16,
+                          w_ee_ns=1.3925, w_ei_ns=2.05, w_ie_ns=4.6, nmda_ratio=0.88, gaba_b_ratio=0.015, adapt_exc_ns=1.1,
+                          tau_adapt_ms=500.0, tonic_exc=0.43, ib_frac=0.16, ib_gn_thr=3.4485, ib_plat_pa=260.0, ib_tau_dur_ms=720.0),
+         "s03": A("12/19 card inside (0 unread; ALL 9/9 quiet must rows inside!), 5/6 inv (missing single=0.306, small=0.545; "
+                  "e014=0.174), reply_ok=True (2/4 wells: same 0.254/0.284 vs other -0.010/0.011, rest_ratio=1.165 [2/2]), "
+                  "off_quads 2 / off_elig 0 (w3 own 0.583/0.456 cross 0.011/0.006 rr=1.541; w2 own 0.300/0.794 cross 0.022/0.039 "
+                  "rr=1.867); rate 1.86 [4/4], bm 1.45 [4/4], bms 1114 [4/4], rise 25.0, bhz 40.5, within 0.449, lsh 0.843 [4/4]",
+                  amp_min_uv=10.0, amp_d0_um=36.2, amp_uv=71.7, axon_reach_um=14.9, clusters=3, bridge=0.004,
+                  synapses_per_neuron=153.4, long_exc_frac=0.433, conduction_um_per_ms=120.0, delay_buckets=16,
+                  w_ee_ns=1.2815, w_ei_ns=2.25, w_ie_ns=4.18, nmda_ratio=0.949, gaba_b_ratio=0.016, adapt_exc_ns=1.01,
+                  tau_adapt_ms=500.0, tonic_exc=0.40, ib_frac=0.159, ib_gn_thr=3.6559, ib_plat_pa=283.8, ib_tau_dur_ms=946.0),
+         "s05": A("5/19 card inside, 2/6 inv, reply_ok=False (4-well cal stepped ib_gn_thr 5.46->3.55 pushing bm 1.0->7.15/min, "
+                  "rate 6.11 Hz, bhz 226.6, lsh 0.447), small_all8 0.155 [4/4], single 0.212, off_quads 1 (w3 rr=1.348, "
+                  "own 0.406/0.267, cross 0.067/0.161)",
+                  amp_min_uv=10.0, amp_d0_um=35.5, amp_uv=67.6, axon_reach_um=14.6, clusters=3, bridge=0.004,
+                  synapses_per_neuron=145.3, long_exc_frac=0.450, conduction_um_per_ms=120.0, delay_buckets=16,
+                  w_ee_ns=1.4257, w_ei_ns=1.84, w_ie_ns=5.11, nmda_ratio=0.910, adapt_exc_ns=0.989, tau_adapt_ms=500.0,
+                  tonic_exc=0.411, ib_frac=0.175, ib_gn_thr=3.5486, ib_plat_pa=244.7, ib_tau_dur_ms=659.9)},
+        ("V-audit-plast",)),
 )
 
 FINDINGS = (
@@ -2351,29 +2403,26 @@ FINDINGS = (
             "0-8.7) and are kept as second-tier rows, while the share of events on 1-2 electrodes (real 0.741-1.0, median 0.93; "
             "v1 0.625, 1 of 8 inside) separates it cleanly as the quiet must row (V-card)",
             ("F-burst-starts", "L-partial-events", "F-locality", "F-clusters", "F-combo-screen", "V-card")),
-    Finding("v2-engine", ("amp_falloff", "amp_min_uv", "detect_mode", "tonic_exc", "tonic_spread", "noise_mv", "stim_mode",
-                          "clusters", "bridge", "length_um", "length_inh_um", "long_exc_frac", "long_exc_um", "w_spread",
-                          "nmda_ratio", "gaba_b_ratio", "adapt_exc_ns", "adapt_inh_ns", "tau_adapt_ms", "refractory_exc_ms",
-                          "refractory_inh_ms", "v_reset_exc_mv", "stp_ee", "stp_ei", "amp_uv", "axon_reach_um"), "open",
-            "the conductance-based v2 (track V) has now solved every single Stage 1-1.6 structural blocker and crossed Track V's "
-            "first full 19/19 readable card + reply_ok=True milestone across Stage 1.7 (3.382 h) and its targeted w_ee nudge "
-            "(1.848 h): two-scale intra-group excitatory wiring (long_exc_frac 0.23-0.31 at 226-277 um + local 56-65 um), local "
-            "basket-cell inhibition (79-111 um), fast 200 ms recovery (stp_ee_rec 211-238, stp_ei_fac 59-131, gaba_b 0.002-0.009), "
-            "heavy-tailed weights (w_spread 0.87-1.13), amp_min_uv=10, and bit-exact 3.4-3.7x faster fused Triton plasticity "
-            "yielded s07_n reading all 19/19 rows with 9/19 inside and reply_ok=True (2/4 wells: same_slow 0.510 vs other_slow "
-            "0.028 = 18x selectivity, both other_fast/slow inside real band 2/2, burst_hz 99.7 Hz with 2/4 wells inside), s00/s00_n "
-            "clearing 5/6 biophysical invariants (core_ok=True, burst_ms up to 388.3, local_share 0.90-0.97, single 0.15), and "
-            "s03/s03_n reaching off_quads=3/4 and Track V's first eligible plasticity well; the nudge proved that nudging w_ee alone "
-            "shortens bursts and exposes strong/slow spike-frequency adaptation (adapt_exc_ns 1.66-2.45 nS, tau_adapt_ms 905-1040 ms) "
-            "as the final barrier causing negative same_fast (-0.036), high rest_ratio (5.18), and 10-min task fatigue of burst "
-            "decoders even with plasticity off; a follow-up physics & plasticity audit (V-audit-plast) then broke Track B's "
-            "STDP rate-runaway AND cross-pathway takeover walls on 5/5 10-min active fused runs (0/5 runaways, 0/5 takeovers, "
-            "cross 0.000-0.15 vs Track B's 14-36; committed bursting s03 passed official score_plast on w2 and held w3 under "
-            "both rev_istdp_het and trip_istdp_het_ih with ee_ratio 0.95-1.01, rate_ratio 0.71-0.84, cross 0.000-0.039), while "
-            "falsifying heavy ~5-8x inhibition (which silenced excitatory replies to 0.03 and killed quiet bursts) and Mechanism "
-            "A BurstSAHP (seizure), leaving inside-cluster fatigue/visibility tuning around s03/s07_n's moderate inhibition as "
-            "the sole remaining piece to clear Stage 2 unlock",
-            ("V-engine", "V-stage1", "V-stage1.5", "V-stage1.6", "V-stage1.7", "V-stage1.7-nudge", "V-audit-plast")),
+    Finding("v2-engine", ("amp_falloff", "amp_min_uv", "amp_d0_um", "detect_mode", "tonic_exc", "tonic_spread", "noise_mv",
+                          "stim_mode", "clusters", "bridge", "length_um", "length_inh_um", "long_exc_frac", "long_exc_um",
+                          "w_spread", "nmda_ratio", "gaba_b_ratio", "adapt_exc_ns", "adapt_inh_ns", "tau_adapt_ms",
+                          "refractory_exc_ms", "refractory_inh_ms", "v_reset_exc_mv", "stp_ee", "stp_ei", "amp_uv",
+                          "axon_reach_um", "ib_frac", "ib_gn_thr", "ib_plat_pa", "ib_tau_dur_ms"), "open",
+            "the conductance-based v2 (track V) with opt-in fused Layer-5 IB dendritic plateaus (4470377, 0.321 s/sim-s, "
+            "bit-exact Triton==torch, spike-exact resume) has now cleared ALL 9/9 quiet must rows on 4 organoids AND hit "
+            "12/19 must rows inside (0 unread) with reply_ok=True and exact real rest_ratio=1.15-1.17 in Stage 1.8 (4.296 h): "
+            "a0_s3_ib260 (12/19 inside, burst_ms 704.1 ms [4/4] vs real 764 ms median, burst_hz 39.3 Hz [4/4], within 0.511 "
+            "[4/4], small_all8 0.44, e014 0.202, rest_ratio 1.151 [3/3], other 0.004/0.015, w3 off PASS rr=1.341) and s03 "
+            "(12/19 inside, ALL 9/9 quiet rows inside: rate 1.86, bm 1.45, burst_ms 1114 [4/4], rise 25.0, join 364, burst_hz "
+            "40.5, within 0.449, between 0.021, local_share 0.843 [4/4], e014 0.174, rest_ratio 1.165 [2/2], 2/4 off quads "
+            "with own 0.30-0.79 / cross 0.006-0.039); meanwhile Track B's STDP rate-runaway and cross-pathway takeover walls "
+            "are broken across all active fused plasticity checks (V-audit-plast: 0/5 runaways, 0/5 takeovers, committed s03 "
+            "passed rev_istdp_het & trip_istdp_het_ih; scratch S3_IB_220pA at ib_plat_pa=220/ib_tau_dur=550/axon_reach=17.5 "
+            "cleared 3/3 = 100% under trip_istdp_het_ih with single=0.062); Stage 1.8 missed Stage 2 unlock only because its "
+            "stronger IB plateaus (260-284 pA, 720-946 ms) let single 400 pC pulses trigger plateaus (single=0.31-0.34, s03 w3 "
+            "rr=1.541 vs 1.50) while narrower axon_reach_um (14.9-15.8) trimmed a0_s3_ib260 to 1/4 off quads — dialing "
+            "ib_plat_pa/ib_tau_dur gently to 220-240 pA / 550-640 ms with axon_reach_um 16.5-17.2 um bridges both points cleanly",
+            ("V-engine", "V-stage1", "V-stage1.5", "V-stage1.6", "V-stage1.7", "V-stage1.7-nudge", "V-audit-plast", "V-stage1.8")),
     Finding("real-structure", ("n_neurons", "radius_um", "thickness_um", "dome_um", "density_shells", "data"), "open",
             "FinalSpark's organoid covers all 8 of its electrodes: its photo shows 1.2-1.35 mm of tissue over them through a "
             "membrane hole of about 0.9 mm, one organoid per 8 electrodes (the user's reading), roughly centred, and the real "

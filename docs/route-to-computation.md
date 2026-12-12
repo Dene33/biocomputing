@@ -766,6 +766,29 @@ the data on disk (fs369, fs437, TU Munich) and the literature.
     biophysical invariants (with `tonic_e`, `pulses`, `local`), produces at least one readable 400 pC reply organoid with
     `same > other` on the card, AND clears `>= 1` plasticity arm in `>= 2` eligible organoids (`>= 50%` of eligible) within
     the 4.5 GPU-hour cap.
+  - **Stage 1.8 result (12 December, `V-stage1.8` in the ledger; 4.296 / 4.5 GPU-hours, STOP just short of Stage 2):**
+    - Stage 1.8A (`1.915 GPU-h`, 12 arms: `12/12` completed, `0` rejected, **`11/12` quads = 92%**, Track V's first **`6/7`
+      invariant arms** in `a0_s3_ib260` and `s03`) + Stage 1.8B (`2.381 GPU-h`, top 3 distinct arms `a0_s3_ib260`, `s03`,
+      `s05` on `wells=4`, seed 0; `off_quads = 1, 2, 1`, `off_eligible = 1, 0, 0` so active plasticity was skipped). Both
+      summary JSONs (`stage18a.json`, `stage18b.json`) repeat byte for byte under `--score-only`.
+    - **Unlock verdict: `False`** — yet a huge milestone on realism: **`a0_s3_ib260` and `s03` both hit a Track V record
+      `12/19` must rows inside (`unread = []`)**, `5/6` biophysical invariants (all 5 non-pulse invariants passing),
+      `e_frac_0_14 < 0.25` (`0.202` and `0.174`), AND **`reply_ok = True` on `3/4` and `2/4` organoids with exact real
+      `rest_ratio`** (`1.151` [3/3] and `1.165` [2/2], `other_fast/slow = 0.004/0.015` and `-0.010/0.011` = `12–48×`
+      selectivity). **`s03` became the first model in the repo to clear ALL `9/9` quiet must rows on 4 organoids**
+      (`rate_hz = 1.86`, `bursts_min = 1.45`, `burst_ms = 1,114 ms` [4/4], `rise_ms = 25.0`, `join_ms = 364`,
+      `burst_hz = 40.5 Hz`, `within = 0.449`, `between = 0.021`, `local_share = 0.843` [4/4]), while **`a0_s3_ib260`** hit
+      exact real burst length (`704.1 ms` [4/4] vs real `764 ms` median), `burst_hz = 39.3 Hz` [4/4], `within = 0.511` [4/4],
+      `small_all8 = 0.44` (inside `<= 0.45`), and passed `off` plasticity on `w3` (`rr = 1.341`, `own = [0.433, 0.561]`,
+      `cross = [0.056, 0.006]`).
+    - **Single exact remaining gap:** the stronger IB plateaus picked in Stage 1.8B (`ib_plat_pa = 260–284 pA`,
+      `ib_tau_dur_ms = 720–946 ms` vs scratch winner `S3_IB_220pA`'s `220 pA / 550 ms` where `single = 0.062` and
+      `trip_istdp_het_ih` passed `3/3`) let single 400 pC pulses trigger plateaus (`single = 0.338` and `0.306` → missed
+      `pulses` / `core_ok`) and pushed `s03`'s `2/4` solid quads just above `rate_ratio = 1.50` (`w3`: `rr = 1.541`,
+      `own = [0.583, 0.456]`, `cross = [0.011, 0.006]`; `w2`: `rr = 1.867`, `own = [0.300, 0.794]`, `cross = [0.022, 0.039]`),
+      while narrower `axon_reach_um` (`14.9–15.8 µm` vs `17.5`) left `a0_s3_ib260` with `1/4` `off` quads. Gently tuning
+      `ib_plat_pa` (`220–240 pA`), `ib_tau_dur_ms` (`550–640 ms`), and `axon_reach_um` (`16.5–17.2 µm`) bridges `S3_IB_220pA`
+      and `a0_s3_ib260`/`s03` directly.
 - **Stage 2** (~12-24 GPU-hours): a bounded multi-parameter search on the full card with biophysical priors, then fresh
   seeds and TU Munich. **Then** Tier 1: F4 open-loop stability and le Feber et al. 2010's T1 (no runaway or takeover
   over 10-60 minutes); Tier 2: Eytan's stimulus-specific adaptation and the cart-pole / DishBrain coaching beating
