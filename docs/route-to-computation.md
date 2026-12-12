@@ -733,11 +733,39 @@ the data on disk (fs369, fs437, TU Munich) and the literature.
         real-length bursts (`burst_ms = 675–769 ms`, `burst_hz = 30–33 Hz`, `local_share = 0.94`, `single = 0.06–0.19`,
         zero seizure), but genuine excitatory wires require staying near `s03`/`s07_n`'s moderate `1×` inhibition.
     - **Current status & next step:** Problems #1 (STDP rate runaway) and #2 (pathway takeover) are solved by v2's sealed
-      3-cluster conductance architecture + fused iSTDP/heterosynaptic brakes. Only #3 (inside-cluster fatigue/visibility
-      balance for simultaneous bursting + `≥ 2` eligible wires) remains. Next: fast ~8–10 min scratch check around
-      `s03`/`s07_n`'s moderate `1×` inhibition with milder/faster adaptation (`adapt_exc_ns = 0.8–1.3`, `tau_adapt = 400–650 ms`),
-      slightly denser/slower intra-cluster excitatory wiring (keeping total inhibition at `1×`), and `solo ≈ 6–8` visibility
-      before pre-registering Stage 1.8.
+      3-cluster conductance architecture + fused iSTDP/heterosynaptic brakes. Follow-up scratch tests around `s03`/`s07_n`'s
+      moderate `1×` inhibition (`step1_s03_pocket` → `S3_s07_mild_vis`, then `s3_ib` → `S3_IB_220pA`) showed that milder/faster
+      adaptation (`adapt_exc_ns = 1.15`, `tau_adapt_ms = 500 ms`) + denser slower intra-cluster E tracts (`syn = 135`,
+      `conduction = 120 µm/ms`, `delay_buckets = 16`) + wider pickup (`amp_d0_um = 33 µm`) cleared Track V's first
+      `off_eligible = 2/4` with genuine excitatory wires (`68%` E), and adding `14%` Layer-5 `IBPlateau` E cells (`220 pA`)
+      hit all three pillars simultaneously (`6/6` quiet/shape invariants: `bm = 2.8/min`, `burst_ms = 429.6 ms`,
+      `burst_hz = 34.45 Hz`, `local_share = 0.878`, `single = 0.062`; `25×` selective replies; `off_eligible = 3/4` with
+      `trip_istdp_het_ih` passing `3/3` (`100%`), `0` runaway, `0` takeover). That opt-in fused Triton `IBPlateau` upgrade is
+      now in `OrganoidV2` (`4470377`, `ib_frac = 0.0` default, bit-exact Triton == PyTorch, spike-exact resume, `0.321 s/sim-s`).
+- **Stage 1.8 (fused Layer-5 IB plateaus + moderate 1× inhibition + mild adaptation, pre-registered 12 December before its first
+  seed; hard cap 4.5 GPU-hours):** `scripts/stage18_v2.py` on `OrganoidV2` (`4470377`, `n_neurons = 6,000`, `clusters = 3`,
+  `bridge = 0.004`):
+  1. *Search pocket (16 dimensions around `S3_IB_220pA`):* fused Layer-5 IB dendritic plateaus (`ib_frac` 0.13–0.20,
+     `ib_plat_pa` 220–310 pA, `ib_tau_dur_ms` 550–950 ms, `ib_tau_d_ms = 140 ms`, `ib_tau_s_ms = 7,000 ms`,
+     `ib_sahp_pa = 50 pA`), moderate `1×` inhibition (`w_ei_ns` 1.75–2.35, `w_ie_ns` 4.10–5.20, `length_inh_um` 78–118 µm,
+     `gaba_b_ratio` 0.008–0.025 with 20/100 ms kinetics), denser slower intra-cluster excitatory tracts
+     (`synapses_per_neuron` 130–175, `long_exc_frac` 0.36–0.56 at `260 µm`, `conduction_um_per_ms = 120`, `delay_buckets = 16`,
+     `stp_ee_u` 0.21–0.31, `nmda_ratio` 0.72–1.05), milder faster adaptation (`adapt_exc_ns` 0.85–1.25, `tau_adapt_ms = 500 ms`,
+     `refractory_exc_ms = 7.5 ms`), calm tonic drive (`tonic_exc` 0.38–0.48), moderate `axon_reach_um` 14.5–17.5 µm (keeping
+     `0–14 ms` direct E spike share `< 0.25`), and wider pickup (`amp_d0_um` 32–38 µm, `amp_uv` 66–76 µV, `amp_min_uv = 10.0`).
+  2. *Stage 1.8A (12 arms = 4 anchors + 8 scrambled Sobol, `wells=1`, seed 0):* each arm first verifies a calm non-IB base
+     (`ib_frac = 0`, `<= 3` short 30 s checks, measuring NMDA `gn_p98`), then auto-calibrates `ib_gn_thr` on `<= 4` short 120 s
+     quiet probes into `1.4–3.8 bursts/min` and `rate_hz <= 4.2`, then runs 20 s warm, 600 s quiet, a 38×8 staggered 400 pC
+     mapping probe (400 ms ISI), 24 all-8 sweep pulses, and 16 rested single 400 pC pulses; scored on Stage 1.6–1.7's exact 7
+     invariants plus the responding-share (`>= 0.10`) penalty.
+  3. *Stage 1.8B (top 3 distinct arms, spacing ≥ 0.15, `wells=4`, seed 0):* `<= 2` short 120 s 4-well `ib_gn_thr` verification
+     probes into median `1.2–3.8 bursts/min`, then exact unchanged full 19-row card (`native=True`) plus 10-minute
+     alternating-pulse plasticity (`off`-first eligibility gate, then fused Triton `mult_istdp_het`, `rev_istdp_het`,
+     `trip_istdp_het_ih`, prioritized by card score within the 4.5 GPU-hour cap).
+  - **Pass / stop rule (unchanged from Stages 1.5–1.7):** Unlocks Stage 2 if at least one Stage 1.8B arm clears `>= 5/6`
+    biophysical invariants (with `tonic_e`, `pulses`, `local`), produces at least one readable 400 pC reply organoid with
+    `same > other` on the card, AND clears `>= 1` plasticity arm in `>= 2` eligible organoids (`>= 50%` of eligible) within
+    the 4.5 GPU-hour cap.
 - **Stage 2** (~12-24 GPU-hours): a bounded multi-parameter search on the full card with biophysical priors, then fresh
   seeds and TU Munich. **Then** Tier 1: F4 open-loop stability and le Feber et al. 2010's T1 (no runaway or takeover
   over 10-60 minutes); Tier 2: Eytan's stimulus-specific adaptation and the cart-pole / DishBrain coaching beating

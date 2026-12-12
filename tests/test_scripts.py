@@ -2260,6 +2260,29 @@ def test_stage17_v2_space_anchors_and_configs():
     assert set(S17.NUDGE_INIT) == {"s07", "s00", "s03"} and all(lo < w0 < hi for lo, hi, w0 in S17.NUDGE_INIT.values())
 
 
+def test_stage18_v2_space_anchors_configs_and_ib_calibration():
+    S18 = load("stage18_v2")
+    arms = S18.arms_18a(n_sobol=4, n_anchors=4)
+    assert len(arms) == 8 and [a["name"] for a in arms[:4]] == [n for n, _ in S18.ANCHORS]
+    for a in arms:
+        u = S18.unit_of(a["params"])
+        assert np.all((u >= 0.0) & (u <= 1.0))
+        ccfg, mcfg = S18.configs_of(a["params"], wells=1, seed=0)
+        assert ccfg.clusters == 3 and ccfg.bridge == 0.004 and ccfg.delay_buckets == 16 and ccfg.conduction_um_per_ms == 120.0
+        assert 0.13 <= ccfg.ib_frac <= 0.20 and 220.0 <= ccfg.ib_plat_pa <= 310.0 and 550.0 <= ccfg.ib_tau_dur_ms <= 950.0
+        assert ccfg.refractory_exc_ms < 10.0 and 32.0 <= mcfg.amp_d0_um <= 38.0 and mcfg.amp_min_uv == 10.0
+    nxt_dn, lo, hi = S18.next_ib_thr(2.0, None, None, too_few=True)
+    assert nxt_dn < 2.0 and lo is None and hi == 2.0
+    nxt_up, lo2, hi2 = S18.next_ib_thr(nxt_dn, lo, hi, too_few=False)
+    assert nxt_dn < nxt_up < 2.0 and lo2 == nxt_dn and hi2 == 2.0
+    row = {"name": "ok", "params": arms[0]["params"], "rejected": None,
+           "invariants": {"passed": 7, "of": 7, "penalty": 0.0}}
+    picked = S18.pick_top_18([row, row | {"name": "zdup"},
+                              row | {"name": "far", "params": arms[-1]["params"], "invariants": {"passed": 7, "of": 7, "penalty": 0.1}}],
+                             k=2, min_dist=0.15)
+    assert [p["name"] for p in picked] == ["ok", "far"]
+
+
 def test_burst_starts_tell_a_local_start_from_one_everywhere():
     BS = load("burst_starts")
     g = np.random.default_rng(0)
