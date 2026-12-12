@@ -95,6 +95,33 @@ SMOKE_CAL = dict(base_warm_s=1.0, base_s=4.0, base_tries=1, warm_s=2.0, quiet_s=
                  max_probes=2, bm_lo=0.0, bm_hi=100.0, rt_hi=100.0)
 CAL_18B = dict(warm_s=15.0, quiet_s=120.0, chunk_ms=1000.0, max_probes=2, bm_lo=1.2, bm_hi=3.8, rt_hi=4.2)
 SMOKE_CAL_18B = dict(warm_s=2.0, quiet_s=10.0, chunk_ms=500.0, max_probes=1, bm_lo=0.0, bm_hi=100.0, rt_hi=100.0)
+NUDGE_CAP_H = 2.5
+CAL_NUDGE = dict(warm_s=15.0, quiet_s=120.0, chunk_ms=1000.0, max_probes=4, bm_lo=1.4, bm_hi=3.8, rt_hi=4.0)
+SMOKE_NUDGE = dict(warm_s=2.0, quiet_s=10.0, chunk_ms=500.0, max_probes=1, bm_lo=0.0, bm_hi=100.0, rt_hi=100.0)
+NUDGE_ARMS = (
+    ("n0_s3_ib220", dict(synapses_per_neuron=135.0, long_exc_frac=0.38, length_inh_um=81.413428, w_ee_ns=1.5172,
+                         w_ei_ns=2.10, w_ie_ns=4.60, stp_ee_u=0.230644, gaba_b_ratio=0.015, nmda_ratio=0.795161,
+                         adapt_exc_ns=1.15, tonic_exc=0.46, amp_d0_um=34.0, amp_uv=70.0, axon_reach_um=16.8,
+                         ib_frac=0.14, ib_plat_pa=220.0, ib_tau_dur_ms=580.0, ib_gn_thr=1.75)),
+    ("n1_a0_ib230", dict(synapses_per_neuron=145.0, long_exc_frac=0.45, length_inh_um=85.0, w_ee_ns=1.3925,
+                         w_ei_ns=2.05, w_ie_ns=4.60, stp_ee_u=0.24, gaba_b_ratio=0.015, nmda_ratio=0.88,
+                         adapt_exc_ns=1.10, tonic_exc=0.43, amp_d0_um=35.0, amp_uv=71.0, axon_reach_um=16.8,
+                         ib_frac=0.15, ib_plat_pa=230.0, ib_tau_dur_ms=600.0, ib_gn_thr=2.50)),
+    ("n2_s03_ib235", dict(synapses_per_neuron=153.374389, long_exc_frac=0.433293, length_inh_um=87.331121,
+                          w_ee_ns=1.2815, w_ei_ns=2.246372, w_ie_ns=4.182645, stp_ee_u=0.219738,
+                          gaba_b_ratio=0.009942, nmda_ratio=0.948994, adapt_exc_ns=1.009662, tonic_exc=0.400317,
+                          amp_d0_um=36.228428, amp_uv=71.725708, axon_reach_um=16.5,
+                          ib_frac=0.15, ib_plat_pa=235.0, ib_tau_dur_ms=640.0, ib_gn_thr=2.65)),
+)
+NUDGE_RULE = dict(
+    base="3 targeted bridge points between scratch winner S3_IB_220pA and Stage 1.8B's 12/19 arms a0_s3_ib260 and s03 "
+         "(ib_plat_pa 220-235 pA, ib_tau_dur_ms 580-640 ms, ib_frac 0.14-0.15, axon_reach_um 16.5-16.8 um), calibrating "
+         "only ib_gn_thr on wells=4 seed=0 using <=4 short 120 s quiet probes into median 1.4-3.8 bursts/min and rate <=4.0 Hz",
+    eval="exact unchanged Stage 1.8B validation on wells=4 seed=0: full 19-row card (native=True) + 10-min alternating-pulse "
+         "plasticity (off-first eligibility gate, then fused mult_istdp_het, rev_istdp_het, trip_istdp_het_ih)",
+    unlock=None,
+    cap_h=NUDGE_CAP_H,
+)
 PROTO_18A = dict(S17.PROTO_17A)
 SMOKE_18A = dict(S17.SMOKE_17A)
 RULE = dict(
@@ -162,6 +189,11 @@ def arms_18a(n_sobol: int = 8, n_anchors: int = 4) -> list[dict]:
         for i in range(n_sobol):
             arms.append({"name": f"s{i:02d}", "params": params_of(u[i])})
     return arms
+
+
+def nudge_arms(n: int | None = None) -> list[dict]:
+    items = NUDGE_ARMS if n is None else NUDGE_ARMS[:n]
+    return [{"name": nm, "params": dict(BASE_FIXED) | dict(p)} for nm, p in items]
 
 
 def next_ib_thr(thr: float, lo_t: float | None, hi_t: float | None, too_few: bool) -> tuple[float, float | None, float | None]:
@@ -262,6 +294,8 @@ def calibrate_ib(name: str, params: dict, seed: int, cal: dict, model: dict, out
             return p | {"ib_gn_thr": r["ib_gn_thr"]}, {"base": base_trace, "ib": trace}
         too_few = r["rejected"] is None and r["bm"] < cal["bm_lo"] and r["rate_hz"] <= cal["rt_hi"]
         thr, lo_t, hi_t = next_ib_thr(thr, lo_t, hi_t, too_few)
+        if any(abs(thr - prev["ib_gn_thr"]) / max(prev["ib_gn_thr"], 1e-6) < 0.02 for prev in trace):
+            break
         if any(abs(thr - prev["ib_gn_thr"]) / max(prev["ib_gn_thr"], 1e-6) < 0.02 for prev in trace):
             break
     ok = [r for r in trace if r["rejected"] is None and r["rate_hz"] <= cal["rt_hi"] * 1.25]
@@ -378,6 +412,8 @@ def eval_18b_cal(job: tuple) -> dict:
             break
         too_few = r["rejected"] is None and r["bm"] < cal["bm_lo"] and r["rate_hz"] <= cal["rt_hi"]
         thr, lo_t, hi_t = next_ib_thr(thr, lo_t, hi_t, too_few)
+        if any(abs(thr - prev["ib_gn_thr"]) / max(prev["ib_gn_thr"], 1e-6) < 0.02 for prev in trace):
+            break
     best = min(trace, key=lambda r: (
         0 if (r["rejected"] is None and cal["bm_lo"] <= r["bm"] <= cal["bm_hi"] and r["rate_hz"] <= cal["rt_hi"]) else 1,
         -(r.get("n_grp2") or 0), abs((r["bm"] if r["bm"] is not None else 50.0) - 2.4)))
@@ -537,8 +573,9 @@ def _safe_18b_plast(job):
 
 
 def run_18b_block(top: list[dict], out: Path, w_1b: int, smoke: bool, score_only: bool, model: dict,
-                  cap_h: float = BUDGET_H, spent_h: float = 0.0) -> dict:
-    cal_b = dict(SMOKE_CAL_18B) if smoke else dict(CAL_18B)
+                  cap_h: float = BUDGET_H, spent_h: float = 0.0, track_budget: bool = True,
+                  cal_override: dict | None = None) -> dict:
+    cal_b = dict(cal_override) if cal_override is not None else (dict(SMOKE_CAL_18B) if smoke else dict(CAL_18B))
     p1b_c = dict(S1.SMOKE_1B_CARD) if smoke else dict(S1.PROTO_1B_CARD)
     p1b_p = dict(S1.SMOKE_1B_PLAST) if smoke else dict(S1.PROTO_1B_PLAST)
     sweep = [80, 160, 300, 450] if smoke else S.real_sweep(p1b_c["per_charge"])
@@ -614,7 +651,7 @@ def run_18b_block(top: list[dict], out: Path, w_1b: int, smoke: bool, score_only
     act_rows = [by_act[(r["name"], pn)] for r in cal_top for pn in S1.PLAST_ARMS if pn != "off" and (r["name"], pn) in by_act]
     p_rows = off_rows + act_rows
     phase_b_h = sum(float(r.get("wall_s", 0.0)) for r in cal_rows + c_rows + p_rows) / 3600.0
-    used_h = S1.add_budget(out, cal_rows + c_rows + p_rows)
+    used_h = S1.add_budget(out, cal_rows + c_rows + p_rows) if track_budget else round(spent_h + phase_b_h, 3)
     by_np = {(r["name"], r["plast"]): r for r in p_rows}
     plast_scores = {}
     for r in cal_top:
@@ -638,7 +675,7 @@ def run_18b_block(top: list[dict], out: Path, w_1b: int, smoke: bool, score_only
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--out", default="outputs/stage18_v2")
-    ap.add_argument("--phase", choices=("18a", "18b", "all"), default="all")
+    ap.add_argument("--phase", choices=("18a", "18b", "all", "nudge"), default="all")
     ap.add_argument("--workers", type=int, default=3)
     ap.add_argument("--smoke", action="store_true")
     ap.add_argument("--score-only", action="store_true")
@@ -652,6 +689,24 @@ def main():
         shutil.rmtree(out, ignore_errors=True)
     out.mkdir(parents=True, exist_ok=True)
     model = dict(S1.SMOKE_MODEL) if a.smoke else {}
+    if a.phase == "nudge":
+        cal_n = dict(SMOKE_NUDGE) if a.smoke else dict(CAL_NUDGE)
+        top_n = nudge_arms(1 if a.smoke else None)
+        blk = run_18b_block(top_n, out, min(a.workers, 2), a.smoke, a.score_only, model,
+                            cap_h=NUDGE_CAP_H, spent_h=0.0, track_budget=False, cal_override=cal_n)
+        n_rule = NUDGE_RULE | {"unlock": RULE["unlock"]}
+        res_n = {"rule": n_rule, "picked": blk["picked"], "calibration": blk["calibration"],
+                 "gpu_h": blk["gpu_h"], "cards": blk["cards"], "plasticity": blk["plasticity"],
+                 "unlock": blk["unlock"], "sweep_sha256": blk["sweep_sha256"]}
+        (out / "stage18b_nudge.json").write_text(json.dumps(res_n, indent=1, default=str))
+        print(json.dumps({"phase": "nudge", "picked": res_n["picked"], "gpu_h": res_n["gpu_h"],
+                          "card_inside": {k: v["verdict"]["inside"] for k, v in blk["cards"].items()},
+                          "card_inv": {k: v["invariants"]["passed"] for k, v in blk["cards"].items()},
+                          "core_ok": {k: v["invariants"]["core_ok"] for k, v in blk["cards"].items()},
+                          "reply_ok": {k: v["reply_ok"] for k, v in blk["cards"].items()},
+                          "plast_ok": {k: [pn for pn, s in v.items() if isinstance(s, dict) and s.get("ok")] for k, v in blk["plasticity"].items()},
+                          "unlock": res_n["unlock"]}), flush=True)
+        return
     cal = dict(SMOKE_CAL) if a.smoke else dict(CAL_18A)
     p18a = dict(SMOKE_18A) if a.smoke else dict(PROTO_18A)
     arms = arms_18a(n_sobol=1 if a.smoke else 8, n_anchors=1 if a.smoke else 4)

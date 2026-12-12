@@ -789,6 +789,24 @@ the data on disk (fs369, fs437, TU Munich) and the literature.
       while narrower `axon_reach_um` (`14.9–15.8 µm` vs `17.5`) left `a0_s3_ib260` with `1/4` `off` quads. Gently tuning
       `ib_plat_pa` (`220–240 pA`), `ib_tau_dur_ms` (`550–640 ms`), and `axon_reach_um` (`16.5–17.2 µm`) bridges `S3_IB_220pA`
       and `a0_s3_ib260`/`s03` directly.
+  - **Stage 1.8B nudge rule (pre-registered 13 December before its first seed, `scripts/stage18_v2.py --phase nudge`,
+    hard cap 2.5 GPU-hours, `--workers 1`):**
+    - Three targeted bridge arms directly between scratch winner `S3_IB_220pA` and Stage 1.8B's 12/19 arms `a0_s3_ib260`
+      and `s03`:
+      1. `n0_s3_ib220`: exact `S3_IB_220pA` (`syn=135, w_ee=1.5172, ib_frac=0.14, ib_plat_pa=220, ib_tau_dur_ms=580`) with
+         `axon_reach_um=16.8` and `amp_d0_um=34.0` (init `ib_gn_thr=1.75`).
+      2. `n1_a0_ib230`: exact `a0_s3_ib260` (`syn=145, w_ee=1.3925, amp_d0_um=35.0`) dialed to `ib_frac=0.15,
+         ib_plat_pa=230, ib_tau_dur_ms=600, axon_reach_um=16.8` (init `ib_gn_thr=2.50`).
+      3. `n2_s03_ib235`: exact `s03` (`syn=153.4, w_ee=1.2815, amp_d0_um=36.2`) dialed to `ib_frac=0.15, ib_plat_pa=235,
+         ib_tau_dur_ms=640, axon_reach_um=16.5` (init `ib_gn_thr=2.65`).
+    - Calibrate only `ib_gn_thr` directly on `wells=4`, seed 0 (`<= 4` short `120 s` quiet probes after `15 s` warm-up)
+      into median `1.4–3.8 bursts/min` and `rate_hz <= 4.0`, then run exact unchanged Stage 1.8B validation on `wells=4`,
+      seed 0: full 19-row card (`native=True`) + 10-minute alternating-pulse plasticity (`off`-first gate, then fused
+      `mult_istdp_het`, `rev_istdp_het`, `trip_istdp_het_ih` prioritized by card score within the 2.5 GPU-hour cap), writing
+      `outputs/stage18_v2/stage18b_nudge.json`.
+    - **Unlock rule (unchanged from Stages 1.5–1.8):** at least 1 arm clears `>= 5/6` biophysical invariants (with `tonic_e`,
+      `pulses`, `local`), has `>= 1` readable reply organoid with `same > other` on 400 pC replay, AND `>= 1` active
+      plasticity rule passes in `>= 2` eligible organoids (`>= 50%` of eligible). Stop on `unlock` or on the 2.5 GPU-h cap.
 - **Stage 2** (~12-24 GPU-hours): a bounded multi-parameter search on the full card with biophysical priors, then fresh
   seeds and TU Munich. **Then** Tier 1: F4 open-loop stability and le Feber et al. 2010's T1 (no runaway or takeover
   over 10-60 minutes); Tier 2: Eytan's stimulus-specific adaptation and the cart-pole / DishBrain coaching beating

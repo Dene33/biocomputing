@@ -2281,6 +2281,12 @@ def test_stage18_v2_space_anchors_configs_and_ib_calibration():
                               row | {"name": "far", "params": arms[-1]["params"], "invariants": {"passed": 7, "of": 7, "penalty": 0.1}}],
                              k=2, min_dist=0.15)
     assert [p["name"] for p in picked] == ["ok", "far"]
+    narms = S18.nudge_arms()
+    assert [a["name"] for a in narms] == ["n0_s3_ib220", "n1_a0_ib230", "n2_s03_ib235"]
+    for a in narms:
+        ccfg, mcfg = S18.configs_of(a["params"], wells=4, seed=0)
+        assert 220.0 <= ccfg.ib_plat_pa <= 235.0 and 580.0 <= ccfg.ib_tau_dur_ms <= 640.0
+        assert 16.5 <= mcfg.axon_reach_um <= 16.8 and mcfg.amp_min_uv == 10.0
 
 
 def test_burst_starts_tell_a_local_start_from_one_everywhere():
