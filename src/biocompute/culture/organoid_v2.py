@@ -79,6 +79,14 @@ class CultureV2Config:
     background_rate_hz: float = 0.0
     background_ns: float = 2.0
 
+    ib_frac: float = 0.0
+    ib_gn_thr: float = 2.0
+    ib_plat_pa: float = 220.0
+    ib_sahp_pa: float = 50.0
+    ib_tau_d_ms: float = 140.0
+    ib_tau_dur_ms: float = 550.0
+    ib_tau_s_ms: float = 7000.0
+
     seed: int = 0
     device: str = "cpu"
     extra: dict = field(default_factory=dict)
@@ -105,7 +113,7 @@ def peak_norm(rise_ms: float, decay_ms: float) -> float:
 
 class OrganoidV2(OrganoidCulture):
     STATE_V2 = ("v", "ref", "g_ampa", "nmda_a", "nmda_b", "g_gaba_a", "gaba_b_a", "gaba_b_b", "g_adapt", "x_e", "u_e", "x_i",
-                "u_i", "history", "w", "w0", "excitability", "alive")
+                "u_i", "history", "w", "w0", "excitability", "alive", "ib_d", "ib_p", "ib_s")
 
     def __init__(self, cfg: CultureV2Config):
         self.cfg = cfg
@@ -128,6 +136,7 @@ class OrganoidV2(OrganoidCulture):
         self.syn_exc = self.excitatory[self.pre]
         self.syn_to_inh = ~self.excitatory[self.post]
         self._cell_params(cat("tonic").to(**to))
+        self.ib_mask = cat("ib_mask").to(**to)
         self.alive = torch.ones(self.n, dtype=torch.bool, device=dev)
         self.excitability = torch.zeros(self.n, device=dev)
         self.plasticity = None
@@ -150,7 +159,11 @@ class OrganoidV2(OrganoidCulture):
         delay = torch.clamp(((cfg.min_delay_ms + dist / cfg.conduction_um_per_ms) / cfg.dt_ms).round().long(), 1, cfg.delay_buckets)
         pos = pos.clone()
         pos[:, 0] += well * cfg.well_spacing_um
-        return dict(pos=pos, exc=exc, tonic=tonic, cluster=cluster, pre=pre, post=post, w=w, delay=delay)
+        ib_mask = torch.zeros(n, dtype=torch.float32)
+        if cfg.ib_frac > 0.0:
+            gib = torch.Generator(device="cpu").manual_seed(seed + 4242)
+            ib_mask[:n_exc] = (torch.rand(n_exc, generator=gib) < cfg.ib_frac).float()
+        return dict(pos=pos, exc=exc, tonic=tonic, cluster=cluster, pre=pre, post=post, w=w, delay=delay, ib_mask=ib_mask)
 
     def _dome(self, g: torch.Generator, n: int, batch: int = 65536) -> torch.Tensor:
         a, h = self.cfg.radius_um, self.cfg.dome_um
@@ -235,6 +248,7 @@ class OrganoidV2(OrganoidCulture):
         self.v = torch.full((n,), float(cfg.e_leak_mv), device=dev)
         self.ref = z()
         self.g_ampa, self.nmda_a, self.nmda_b, self.g_gaba_a, self.gaba_b_a, self.gaba_b_b, self.g_adapt = (z() for _ in range(7))
+        self.ib_d, self.ib_p, self.ib_s = z(), z(), z()
         self.x_e, self.x_i = torch.ones(n, device=dev), torch.ones(n, device=dev)
         self.u_e, self.u_i = self.stp_param[0][0].clone(), self.stp_param[1][0].clone()
         self.history = torch.zeros(cfg.delay_buckets + 1, 2 * n, device=dev)
@@ -272,17 +286,20 @@ class OrganoidV2(OrganoidCulture):
 
     def constants(self) -> dict:
         cfg, dt = self.cfg, self.cfg.dt_ms
+        d_ib_d = math.exp(-dt / cfg.ib_tau_d_ms)
         return dict(
             d_ampa=math.exp(-dt / cfg.tau_ampa_ms), d_nr=math.exp(-dt / cfg.tau_nmda_rise_ms), d_nd=math.exp(-dt / cfg.tau_nmda_ms),
             nmda_norm=peak_norm(cfg.tau_nmda_rise_ms, cfg.tau_nmda_ms), d_ga=math.exp(-dt / cfg.tau_gaba_a_ms),
             d_gbr=math.exp(-dt / cfg.tau_gaba_b_rise_ms), d_gbd=math.exp(-dt / cfg.tau_gaba_b_ms),
             gaba_b_norm=peak_norm(cfg.tau_gaba_b_rise_ms, cfg.tau_gaba_b_ms), d_adapt=math.exp(-dt / cfg.tau_adapt_ms),
-            mg_c=cfg.mg_mM / 3.57, mg_k=-0.062, bg_p=cfg.background_rate_hz * dt * 1e-3)
+            mg_c=cfg.mg_mM / 3.57, mg_k=-0.062, bg_p=cfg.background_rate_hz * dt * 1e-3,
+            d_ib_d=d_ib_d, a_ib_d=(1.0 - d_ib_d) / max(cfg.ib_gn_thr, 1e-6),
+            ib_a_up=dt / 45.0, ib_a_dn=dt / 140.0, d_ib_s=math.exp(-dt / cfg.ib_tau_s_ms), a_ib_s=dt / cfg.ib_tau_dur_ms)
 
     def flags(self, i_ext) -> dict:
         cfg = self.cfg
         return dict(NMDA=bool(cfg.nmda_ratio), GABAB=bool(cfg.gaba_b_ratio), ADAPT=bool(cfg.adapt_exc_ns or cfg.adapt_inh_ns),
-                    EXPO=bool(cfg.delta_t_mv), BG=bool(cfg.background_rate_hz), EXT=i_ext is not None)
+                    EXPO=bool(cfg.delta_t_mv), BG=bool(cfg.background_rate_hz), EXT=i_ext is not None, IB=bool(cfg.ib_frac > 0.0))
 
     def substep(self, i_ext: torch.Tensor | None = None) -> torch.Tensor:
         k = self.cfg.delay_buckets + 1
@@ -330,6 +347,8 @@ class OrganoidV2(OrganoidCulture):
             gt = gt + gk
             num = num + gk * cfg.e_k_mv
         cur = self.tonic + self.excitability
+        if f["IB"]:
+            cur = cur + self.ib_mask * (self.ib_p * cfg.ib_plat_pa - self.ib_s * cfg.ib_sahp_pa)
         if f["EXT"]:
             cur = cur + i_ext
         if f["EXPO"]:
@@ -354,6 +373,15 @@ class OrganoidV2(OrganoidCulture):
         if f["ADAPT"]:
             self.g_adapt = gk * c["d_adapt"] + torch.where(sp, self.adapt_inc, 0.0)
         spf = sp.float()
+        if f["IB"]:
+            gn_ib = ((na - nb) * c["nmda_norm"]).clamp_min(0.0) if f["NMDA"] else torch.zeros_like(vn)
+            ibd = self.ib_d * c["d_ib_d"] + gn_ib * c["a_ib_d"] + (spf * self.ib_mask) * 0.45
+            arg = ((ibd + self.ib_p * 0.72 - 1.0 - self.ib_s * 1.5) / 0.14).clamp(-20.0, 20.0)
+            drv = 1.0 / (1.0 + torch.exp(-arg))
+            sr = torch.where(drv > self.ib_p, c["ib_a_up"], c["ib_a_dn"])
+            ibp_n = (self.ib_p + (drv - self.ib_p) * sr).clamp(0.0, 1.0)
+            ibs_n = (self.ib_s * c["d_ib_s"] + ibp_n * c["a_ib_s"]).clamp(0.0, 2.0)
+            self.ib_d, self.ib_p, self.ib_s = ibd, ibp_n, ibs_n
         row = self.history[self.head]
         for j, (xs, us) in enumerate((("x_e", "u_e"), ("x_i", "u_i"))):
             u0, rec, ef = self.stp_param[j]

@@ -25,11 +25,13 @@ def _stp(x_ptr, u_ptr, u0_ptr, rec_ptr, ef_ptr, hist, offs, m, sp, spf):
 def _neuron_step_v2(out, v_ptr, ref_ptr, g_ampa, nmda_a, nmda_b, g_gaba_a, gaba_b_a, gaba_b_b, g_adapt,
                     x_e, u_e, x_i, u_i, u0_e, rec_e, ef_e, u0_i, rec_i, ef_i,
                     g_leak, dt_c, v_th, v_reset, t_ref, tonic, excit, noise, adapt_inc, alive_ptr,
+                    ib_mask_ptr, ib_d_ptr, ib_p_ptr, ib_s_ptr,
                     rnd, rndn, i_ext, hist, spikes, n,
                     e_leak, e_exc, e_ga, e_gb, e_k, nmda_ratio, nmda_norm, mg_c, mg_k, gb_ratio, gb_norm,
                     d_ampa, d_nr, d_nd, d_ga, d_gbr, d_gbd, d_adapt, bg_p, bg_ns, delta_t, v_peak, dt,
+                    ib_plat, ib_sahp, d_ib_d, a_ib_d, ib_a_up, ib_a_dn, d_ib_s, a_ib_s,
                     NMDA: tl.constexpr, GABAB: tl.constexpr, ADAPT: tl.constexpr, EXPO: tl.constexpr, BG: tl.constexpr,
-                    EXT: tl.constexpr, BLOCK: tl.constexpr):
+                    EXT: tl.constexpr, IB: tl.constexpr, BLOCK: tl.constexpr):
     offs = tl.program_id(0) * BLOCK + tl.arange(0, BLOCK)
     m = offs < n
     oe = tl.load(out + offs, mask=m)
@@ -62,6 +64,11 @@ def _neuron_step_v2(out, v_ptr, ref_ptr, g_ampa, nmda_a, nmda_b, g_gaba_a, gaba_
         gt = gt + gk
         num = num + gk * e_k
     cur = tl.load(tonic + offs, mask=m) + tl.load(excit + offs, mask=m)
+    if IB:
+        ibm = tl.load(ib_mask_ptr + offs, mask=m)
+        ibp = tl.load(ib_p_ptr + offs, mask=m)
+        ibs = tl.load(ib_s_ptr + offs, mask=m)
+        cur = cur + ibm * (ibp * ib_plat - ibs * ib_sahp)
     if EXT:
         cur = cur + tl.load(i_ext + offs, mask=m)
     vth = tl.load(v_th + offs, mask=m)
@@ -95,6 +102,17 @@ def _neuron_step_v2(out, v_ptr, ref_ptr, g_ampa, nmda_a, nmda_b, g_gaba_a, gaba_
     if ADAPT:
         tl.store(g_adapt + offs, gk * d_adapt + tl.where(sp, tl.load(adapt_inc + offs, mask=m), 0.0), mask=m)
     spf = sp.to(tl.float32)
+    if IB:
+        gn_ib = tl.maximum((na - nb) * nmda_norm, 0.0) if NMDA else tl.zeros_like(vn)
+        ibd = tl.load(ib_d_ptr + offs, mask=m) * d_ib_d + gn_ib * a_ib_d + (spf * ibm) * 0.45
+        arg = tl.minimum(tl.maximum(libdevice.div_rn(ibd + ibp * 0.72 - 1.0 - ibs * 1.5, 0.14), -20.0), 20.0)
+        drv = libdevice.div_rn(1.0, 1.0 + libdevice.exp(-arg))
+        sr = tl.where(drv > ibp, ib_a_up, ib_a_dn)
+        ibp_n = tl.minimum(tl.maximum(ibp + (drv - ibp) * sr, 0.0), 1.0)
+        ibs_n = tl.minimum(tl.maximum(ibs * d_ib_s + ibp_n * a_ib_s, 0.0), 2.0)
+        tl.store(ib_d_ptr + offs, ibd, mask=m)
+        tl.store(ib_p_ptr + offs, ibp_n, mask=m)
+        tl.store(ib_s_ptr + offs, ibs_n, mask=m)
     _stp(x_e, u_e, u0_e, rec_e, ef_e, hist, offs, m, sp, spf)
     _stp(x_i, u_i, u0_i, rec_i, ef_i, hist + n, offs, m, sp, spf)
     tl.store(spikes + offs, sp.to(tl.int8), mask=m)
@@ -110,13 +128,17 @@ def neuron_step_v2(cu, out: torch.Tensor, rnd: torch.Tensor | None, rndn: torch.
         out, cu.v, cu.ref, cu.g_ampa, cu.nmda_a, cu.nmda_b, cu.g_gaba_a, cu.gaba_b_a, cu.gaba_b_b, cu.g_adapt,
         cu.x_e, cu.u_e, cu.x_i, cu.u_i, u0e, rece, efe, u0i, reci, efi,
         cu.g_leak, cu.dt_c, cu.v_th, cu.v_reset, cu.t_ref, cu.tonic, cu.excitability, cu.noise_scale, cu.adapt_inc,
-        cu.alive.view(torch.int8), dummy if rnd is None else rnd, rndn, dummy if i_ext is None else i_ext, cu.history[head],
+        cu.alive.view(torch.int8), cu.ib_mask, cu.ib_d, cu.ib_p, cu.ib_s,
+        dummy if rnd is None else rnd, rndn, dummy if i_ext is None else i_ext, cu.history[head],
         spikes, n,
         _f32(cfg.e_leak_mv), _f32(cfg.e_exc_mv), _f32(cfg.e_gaba_a_mv), _f32(cfg.e_gaba_b_mv), _f32(cfg.e_k_mv),
         _f32(cfg.nmda_ratio), _f32(c["nmda_norm"]), _f32(c["mg_c"]), _f32(c["mg_k"]), _f32(cfg.gaba_b_ratio),
         _f32(c["gaba_b_norm"]), _f32(c["d_ampa"]), _f32(c["d_nr"]), _f32(c["d_nd"]), _f32(c["d_ga"]), _f32(c["d_gbr"]),
         _f32(c["d_gbd"]), _f32(c["d_adapt"]), _f32(c["bg_p"]), _f32(cfg.background_ns), _f32(cfg.delta_t_mv) or 1.0,
-        _f32(cfg.v_peak_mv), _f32(cfg.dt_ms), **f, BLOCK=BLOCK, enable_fp_fusion=False)
+        _f32(cfg.v_peak_mv), _f32(cfg.dt_ms),
+        _f32(cfg.ib_plat_pa), _f32(cfg.ib_sahp_pa), _f32(c["d_ib_d"]), _f32(c["a_ib_d"]),
+        _f32(c["ib_a_up"]), _f32(c["ib_a_dn"]), _f32(c["d_ib_s"]), _f32(c["a_ib_s"]),
+        **f, BLOCK=BLOCK, enable_fp_fusion=False)
     return spikes.view(torch.bool)
 
 

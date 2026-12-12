@@ -1029,3 +1029,38 @@ def test_v2_two_scale_excitatory_wiring_adds_long_tracts_and_keeps_zero_bit_exac
     assert ft > fb + 0.08
     assert abs(int(et.sum()) / int(base.excitatory.sum()) - 20.0) < 4.0
     assert float((ts.cluster[ts.pre[et]] != ts.cluster[ts.post[et]]).float().mean()) < 0.05
+
+
+def test_v2_ib_plateau_fused_matches_torch_bit_for_bit_and_resumes_exactly():
+    from biocompute.culture.organoid_v2 import OrganoidV2
+
+    base = _v2(seed=4, n_neurons=600, ib_frac=0.0)
+    assert float(base.ib_mask.sum()) == 0.0
+    base.run(50.0)
+    assert float(base.ib_p.abs().max()) == 0.0 and float(base.ib_s.abs().max()) == 0.0
+
+    kw = dict(seed=4, wells=2, n_neurons=800, nmda_ratio=0.9, ib_frac=0.15, ib_gn_thr=1.5, ib_plat_pa=220.0)
+    a = _v2(**kw)
+    assert 0.08 < float(a.ib_mask[a.excitatory].mean()) < 0.22 and float(a.ib_mask[~a.excitatory].sum()) == 0.0
+    ext = torch.zeros(a.n)
+    ext[:120] = 30000.0
+    for s in range(400):
+        a.substep(ext if s < 4 else None)
+    assert float(a.ib_p.max()) > 0.2 and float(a.ib_s.max()) > 0.01
+    st = a.state()
+    ref = torch.stack([a.substep() for _ in range(100)])
+    b = _v2(**kw)
+    b.load_state(st)
+    out = torch.stack([b.substep() for _ in range(100)])
+    assert torch.equal(ref, out) and all(torch.equal(getattr(a, k), getattr(b, k)) for k in OrganoidV2.STATE_V2)
+
+    if torch.cuda.is_available():
+        f, p = _v2(device="cuda", **kw), _v2(device="cuda", **kw)
+        p.fused = False
+        ext_g = torch.zeros(f.n, device="cuda")
+        ext_g[:120] = 30000.0
+        for s in range(600):
+            e = ext_g if s % 200 < 3 else None
+            assert torch.equal(f.substep(e), p.substep(e)), s
+        assert float(f.ib_p.max()) > 0.2
+        assert all(torch.equal(getattr(f, k), getattr(p, k)) for k in OrganoidV2.STATE_V2)
