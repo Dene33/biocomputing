@@ -26,6 +26,7 @@ class MEAConfig:
     max_rate_hz: float = 200.0
     stim_mode: str = "soma"
     axon_reach_um: float = 15.0
+    inh_reach_scale: float = 1.0
     recruit_softness: float = 0.25
 
     detect_mode: str = "bernoulli"
@@ -63,7 +64,8 @@ def make_mea_config(preset: str = "mcs60", **overrides) -> MEAConfig:
 
 class MEA:
     def __init__(self, cfg: MEAConfig, neuron_pos: torch.Tensor, device: torch.device,
-                 axons: tuple[torch.Tensor, torch.Tensor] | None = None):
+                 axons: tuple[torch.Tensor, torch.Tensor] | None = None,
+                 excitatory: torch.Tensor | None = None):
         self.cfg, self.device = cfg, device
         xs = (np.arange(cfg.cols) - (cfg.cols - 1) / 2) * cfg.pitch_um
         ys = (np.arange(cfg.rows) - (cfg.rows - 1) / 2) * cfg.pitch_um
@@ -95,10 +97,17 @@ class MEA:
         drive[dead] = 0.0
         self.drive3 = drive.to(device)
         self.axon_dist3 = None
+        if cfg.inh_reach_scale <= 0.0:
+            raise ValueError(f"inh_reach_scale must be > 0, got {cfg.inh_reach_scale}")
         if cfg.stim_mode in ("axon", "axon_p"):
             if axons is None:
                 raise ValueError(f"stim_mode {cfg.stim_mode!r} needs the culture's connections")
             self.axon_dist3 = self._axon_dist(e, neuron_pos, *axons, dead)
+            if cfg.inh_reach_scale != 1.0:
+                if excitatory is None:
+                    raise ValueError("inh_reach_scale != 1.0 needs excitatory neuron mask")
+                inh = (~excitatory).reshape(K, 1, N).to(self.device)
+                self.axon_dist3 = torch.where(inh, self.axon_dist3 / float(cfg.inh_reach_scale), self.axon_dist3)
         elif cfg.stim_mode != "soma":
             raise ValueError(f"unknown stim_mode {cfg.stim_mode!r}")
         self.amp3, self.last_kept, self.clock_ms = None, None, 0.0

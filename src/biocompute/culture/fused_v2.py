@@ -29,9 +29,9 @@ def _neuron_step_v2(out, v_ptr, ref_ptr, g_ampa, nmda_a, nmda_b, g_gaba_a, gaba_
                     rnd, rndn, i_ext, hist, spikes, n,
                     e_leak, e_exc, e_ga, e_gb, e_k, nmda_ratio, nmda_norm, mg_c, mg_k, gb_ratio, gb_norm,
                     d_ampa, d_nr, d_nd, d_ga, d_gbr, d_gbd, d_adapt, bg_p, bg_ns, delta_t, v_peak, dt,
-                    ib_plat, ib_sahp, d_ib_d, a_ib_d, ib_a_up, ib_a_dn, d_ib_s, a_ib_s,
+                    ib_plat, ib_sahp, d_ib_d, a_ib_d, ib_a_up, ib_a_dn, d_ib_s, a_ib_s, ib_gb_shunt, ib_self_kick,
                     NMDA: tl.constexpr, GABAB: tl.constexpr, ADAPT: tl.constexpr, EXPO: tl.constexpr, BG: tl.constexpr,
-                    EXT: tl.constexpr, IB: tl.constexpr, BLOCK: tl.constexpr):
+                    EXT: tl.constexpr, IB: tl.constexpr, IB_MG: tl.constexpr, IB_GB: tl.constexpr, BLOCK: tl.constexpr):
     offs = tl.program_id(0) * BLOCK + tl.arange(0, BLOCK)
     m = offs < n
     oe = tl.load(out + offs, mask=m)
@@ -103,9 +103,21 @@ def _neuron_step_v2(out, v_ptr, ref_ptr, g_ampa, nmda_a, nmda_b, g_gaba_a, gaba_
         tl.store(g_adapt + offs, gk * d_adapt + tl.where(sp, tl.load(adapt_inc + offs, mask=m), 0.0), mask=m)
     spf = sp.to(tl.float32)
     if IB:
-        gn_ib = tl.maximum((na - nb) * nmda_norm, 0.0) if NMDA else tl.zeros_like(vn)
-        ibd = tl.load(ib_d_ptr + offs, mask=m) * d_ib_d + gn_ib * a_ib_d + (spf * ibm) * 0.45
-        arg = tl.minimum(tl.maximum(libdevice.div_rn(ibd + ibp * 0.72 - 1.0 - ibs * 1.5, 0.14), -20.0), 20.0)
+        if NMDA:
+            if IB_MG:
+                gn_ib = tl.maximum(gn, 0.0)
+            else:
+                gn_ib = tl.maximum((na - nb) * nmda_norm, 0.0)
+        else:
+            gn_ib = tl.zeros_like(vn)
+        if IB_GB:
+            gb_pos = tl.maximum(gb, 0.0)
+            gn_ib = libdevice.div_rn(gn_ib, 1.0 + gb_pos * ib_gb_shunt)
+        ibd = tl.load(ib_d_ptr + offs, mask=m) * d_ib_d + gn_ib * a_ib_d + (spf * ibm) * ib_self_kick
+        num_arg = ibd + ibp * 0.72 - 1.0 - ibs * 1.5
+        if IB_GB:
+            num_arg = num_arg - gb_pos * ib_gb_shunt
+        arg = tl.minimum(tl.maximum(libdevice.div_rn(num_arg, 0.14), -20.0), 20.0)
         drv = libdevice.div_rn(1.0, 1.0 + libdevice.exp(-arg))
         sr = tl.where(drv > ibp, ib_a_up, ib_a_dn)
         ibp_n = tl.minimum(tl.maximum(ibp + (drv - ibp) * sr, 0.0), 1.0)
@@ -138,6 +150,7 @@ def neuron_step_v2(cu, out: torch.Tensor, rnd: torch.Tensor | None, rndn: torch.
         _f32(cfg.v_peak_mv), _f32(cfg.dt_ms),
         _f32(cfg.ib_plat_pa), _f32(cfg.ib_sahp_pa), _f32(c["d_ib_d"]), _f32(c["a_ib_d"]),
         _f32(c["ib_a_up"]), _f32(c["ib_a_dn"]), _f32(c["d_ib_s"]), _f32(c["a_ib_s"]),
+        _f32(cfg.ib_gb_shunt), _f32(cfg.ib_self_kick),
         **f, BLOCK=BLOCK, enable_fp_fusion=False)
     return spikes.view(torch.bool)
 

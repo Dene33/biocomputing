@@ -86,6 +86,9 @@ class CultureV2Config:
     ib_tau_d_ms: float = 140.0
     ib_tau_dur_ms: float = 550.0
     ib_tau_s_ms: float = 7000.0
+    ib_mg_gate: bool = False
+    ib_gb_shunt: float = 0.0
+    ib_self_kick: float = 0.45
 
     seed: int = 0
     device: str = "cpu"
@@ -299,7 +302,9 @@ class OrganoidV2(OrganoidCulture):
     def flags(self, i_ext) -> dict:
         cfg = self.cfg
         return dict(NMDA=bool(cfg.nmda_ratio), GABAB=bool(cfg.gaba_b_ratio), ADAPT=bool(cfg.adapt_exc_ns or cfg.adapt_inh_ns),
-                    EXPO=bool(cfg.delta_t_mv), BG=bool(cfg.background_rate_hz), EXT=i_ext is not None, IB=bool(cfg.ib_frac > 0.0))
+                    EXPO=bool(cfg.delta_t_mv), BG=bool(cfg.background_rate_hz), EXT=i_ext is not None,
+                    IB=bool(cfg.ib_frac > 0.0), IB_MG=bool(cfg.ib_frac > 0.0 and cfg.ib_mg_gate),
+                    IB_GB=bool(cfg.ib_frac > 0.0 and cfg.gaba_b_ratio and cfg.ib_gb_shunt > 0.0))
 
     def substep(self, i_ext: torch.Tensor | None = None) -> torch.Tensor:
         k = self.cfg.delay_buckets + 1
@@ -374,9 +379,18 @@ class OrganoidV2(OrganoidCulture):
             self.g_adapt = gk * c["d_adapt"] + torch.where(sp, self.adapt_inc, 0.0)
         spf = sp.float()
         if f["IB"]:
-            gn_ib = ((na - nb) * c["nmda_norm"]).clamp_min(0.0) if f["NMDA"] else torch.zeros_like(vn)
-            ibd = self.ib_d * c["d_ib_d"] + gn_ib * c["a_ib_d"] + (spf * self.ib_mask) * 0.45
-            arg = ((ibd + self.ib_p * 0.72 - 1.0 - self.ib_s * 1.5) / 0.14).clamp(-20.0, 20.0)
+            if f["NMDA"]:
+                gn_ib = gn.clamp_min(0.0) if f["IB_MG"] else ((na - nb) * c["nmda_norm"]).clamp_min(0.0)
+            else:
+                gn_ib = torch.zeros_like(vn)
+            if f["IB_GB"]:
+                gb_pos = gb.clamp_min(0.0)
+                gn_ib = gn_ib / (1.0 + gb_pos * cfg.ib_gb_shunt)
+            ibd = self.ib_d * c["d_ib_d"] + gn_ib * c["a_ib_d"] + (spf * self.ib_mask) * cfg.ib_self_kick
+            num_arg = ibd + self.ib_p * 0.72 - 1.0 - self.ib_s * 1.5
+            if f["IB_GB"]:
+                num_arg = num_arg - gb_pos * cfg.ib_gb_shunt
+            arg = (num_arg / vn.new_tensor(0.14)).clamp(-20.0, 20.0)
             drv = 1.0 / (1.0 + torch.exp(-arg))
             sr = torch.where(drv > self.ib_p, c["ib_a_up"], c["ib_a_dn"])
             ibp_n = (self.ib_p + (drv - self.ib_p) * sr).clamp(0.0, 1.0)

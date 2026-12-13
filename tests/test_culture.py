@@ -1064,3 +1064,120 @@ def test_v2_ib_plateau_fused_matches_torch_bit_for_bit_and_resumes_exactly():
             assert torch.equal(f.substep(e), p.substep(e)), s
         assert float(f.ib_p.max()) > 0.2
         assert all(torch.equal(getattr(f, k), getattr(p, k)) for k in OrganoidV2.STATE_V2)
+
+
+def test_v2_ib_mg_and_gaba_b_gating_suppress_plateaus_and_match_fused_bit_for_bit():
+    from biocompute.culture.organoid_v2 import OrganoidV2
+
+    base = dict(seed=4, wells=2, n_neurons=600, nmda_ratio=0.9, gaba_b_ratio=0.05, ib_frac=0.2, ib_plat_pa=220.0)
+    d0, d1 = _v2(**base, ib_gn_thr=1.5), _v2(**base, ib_gn_thr=1.5, ib_mg_gate=False, ib_gb_shunt=0.0, ib_self_kick=0.45)
+    for _ in range(100):
+        assert torch.equal(d0.substep(), d1.substep())
+    assert all(torch.equal(getattr(d0, k), getattr(d1, k)) for k in OrganoidV2.STATE_V2)
+
+    s0 = _v2(seed=4, n_neurons=200, nmda_ratio=0.0, ib_frac=0.5, ib_self_kick=0.0, noise_mv=0.0)
+    s1 = _v2(seed=4, n_neurons=200, nmda_ratio=0.0, ib_frac=0.5, ib_self_kick=0.45, noise_mv=0.0)
+    s0.w.zero_()
+    s1.w.zero_()
+    ext = torch.full((s0.n,), 1e5)
+    s0.substep(ext)
+    s1.substep(ext)
+    assert float(s0.ib_d.max()) == 0.0 and torch.allclose(s1.ib_d, s1.ib_mask * 0.45)
+
+    m_lo = _v2(seed=4, n_neurons=200, nmda_ratio=0.9, gaba_b_ratio=0.05, ib_frac=0.5, ib_gn_thr=0.2,
+               ib_mg_gate=True, ib_self_kick=0.0, noise_mv=0.0, tonic_exc=0.0, tonic_inh=0.0)
+    m_hi = _v2(seed=4, n_neurons=200, nmda_ratio=0.9, gaba_b_ratio=0.05, ib_frac=0.5, ib_gn_thr=0.2,
+               ib_mg_gate=True, ib_self_kick=0.0, noise_mv=0.0, tonic_exc=0.0, tonic_inh=0.0)
+    for c, v0 in ((m_lo, -80.0), (m_hi, -48.0)):
+        c.w.zero_()
+        c.v[:] = v0
+        c.nmda_a[:] = 4.0
+        c.substep()
+    assert float(m_hi.ib_d.mean()) > 3.0 * float(m_lo.ib_d.mean()) > 0.0
+
+    g0 = _v2(seed=4, n_neurons=200, nmda_ratio=0.9, gaba_b_ratio=0.05, ib_frac=0.5, ib_gn_thr=0.15,
+             ib_mg_gate=True, ib_gb_shunt=0.0, ib_self_kick=0.0, noise_mv=0.0, tonic_exc=0.0, tonic_inh=0.0)
+    g1 = _v2(seed=4, n_neurons=200, nmda_ratio=0.9, gaba_b_ratio=0.05, ib_frac=0.5, ib_gn_thr=0.15,
+             ib_mg_gate=True, ib_gb_shunt=6.0, ib_self_kick=0.0, noise_mv=0.0, tonic_exc=0.0, tonic_inh=0.0)
+    for c in (g0, g1):
+        c.w.zero_()
+    for _ in range(300):
+        for c in (g0, g1):
+            c.v[:] = -52.0
+            c.nmda_a[:] = 5.0
+            c.gaba_b_a[:] = 1.5
+            c.substep()
+    assert float(g0.ib_p.mean()) > 0.4 and float(g1.ib_p.mean()) < 0.05 * float(g0.ib_p.mean())
+
+    rk = dict(**base, ib_gn_thr=0.15, ib_mg_gate=True, ib_gb_shunt=6.0, ib_self_kick=0.1)
+    a = _v2(**rk)
+    pulse = torch.zeros(a.n)
+    pulse[:120] = 30000.0
+    for s in range(300):
+        a.substep(pulse if s < 4 else None)
+    st = a.state()
+    ref = torch.stack([a.substep() for _ in range(100)])
+    b = _v2(**rk)
+    b.load_state(st)
+    out = torch.stack([b.substep() for _ in range(100)])
+    assert torch.equal(ref, out) and all(torch.equal(getattr(a, k), getattr(b, k)) for k in OrganoidV2.STATE_V2)
+
+    if torch.cuda.is_available():
+        cases = (
+            dict(ib_gn_thr=0.15, ib_mg_gate=True, ib_gb_shunt=6.0, ib_self_kick=0.1),
+            dict(ib_gn_thr=0.15, ib_mg_gate=True, ib_gb_shunt=0.0, ib_self_kick=0.0),
+            dict(ib_gn_thr=1.5, ib_mg_gate=False, ib_gb_shunt=4.0, ib_self_kick=0.2),
+        )
+        for ck in cases:
+            f, p = _v2(device="cuda", **base, **ck), _v2(device="cuda", **base, **ck)
+            p.fused = False
+            ext_g = torch.zeros(f.n, device="cuda")
+            ext_g[:150] = 30000.0
+            for s in range(500):
+                e = ext_g if s % 200 < 3 else None
+                assert torch.equal(f.substep(e), p.substep(e)), (ck, s)
+            assert float(f.ib_p.max()) > 0.1, ck
+            assert all(torch.equal(getattr(f, k), getattr(p, k)) for k in OrganoidV2.STATE_V2), ck
+
+
+def test_mea_inh_reach_scale_reduces_only_inhibitory_recruitment_and_keeps_one_exact():
+    from biocompute.culture.organoid_v2 import make_config_v2
+    from biocompute.mea.electrodes import MEA, MEAConfig
+
+    assert MEAConfig().inh_reach_scale == 1.0
+    pos = torch.tensor([[10.0, 0.0, 0.0], [10.0, 0.0, 0.0], [50.0, 0.0, 0.0], [50.0, 0.0, 0.0]])
+    ax = (torch.tensor([0, 1], dtype=torch.int32), torch.tensor([2, 3], dtype=torch.int32))
+    exc = torch.tensor([True, False, True, False])
+    with pytest.raises(ValueError):
+        MEA(MEAConfig(rows=1, cols=1, skip_corners=False, stim_mode="axon", inh_reach_scale=0.0),
+            pos, torch.device("cpu"), axons=ax, excitatory=exc)
+    with pytest.raises(ValueError):
+        MEA(MEAConfig(rows=1, cols=1, skip_corners=False, stim_mode="axon", inh_reach_scale=0.5),
+            pos, torch.device("cpu"), axons=ax)
+    m_def = MEA(MEAConfig(rows=1, cols=1, skip_corners=False, stim_mode="axon", axon_reach_um=15.0, stim_current=100.0),
+                pos, torch.device("cpu"), axons=ax)
+    m_one = MEA(MEAConfig(rows=1, cols=1, skip_corners=False, stim_mode="axon", axon_reach_um=15.0, stim_current=100.0,
+                          inh_reach_scale=1.0), pos, torch.device("cpu"), axons=ax, excitatory=exc)
+    m_half = MEA(MEAConfig(rows=1, cols=1, skip_corners=False, stim_mode="axon", axon_reach_um=15.0, stim_current=100.0,
+                           inh_reach_scale=0.5), pos, torch.device("cpu"), axons=ax, excitatory=exc)
+    assert torch.equal(m_def.axon_dist3, m_one.axon_dist3)
+    assert torch.allclose(m_half.axon_dist3[0, 0], torch.tensor([10.0, 20.0, 50.0, 100.0]))
+    assert m_one.stim_current(torch.tensor([1.0])).tolist() == [100.0, 100.0, 0.0, 0.0]
+    assert m_half.stim_current(torch.tensor([1.0])).tolist() == [100.0, 0.0, 0.0, 0.0]
+
+    d_one = SimulatedBiocomputer(make_config_v2("cpu_v2", n_neurons=1000, wells=4, seed=3),
+                                 make_mea_config("fs8_v2", seed=3, inh_reach_scale=1.0))
+    d_half = SimulatedBiocomputer(make_config_v2("cpu_v2", n_neurons=1000, wells=4, seed=3),
+                                  make_mea_config("fs8_v2", seed=3, inh_reach_scale=0.5))
+    exc_m = d_one.culture.excitatory.reshape(4, 1, 1000)
+    assert torch.equal(d_one.mea.axon_dist3[exc_m.expand_as(d_one.mea.axon_dist3)],
+                       d_half.mea.axon_dist3[exc_m.expand_as(d_half.mea.axon_dist3)])
+    torch.testing.assert_close(d_half.mea.axon_dist3[(~exc_m).expand_as(d_half.mea.axon_dist3)],
+                               2.0 * d_one.mea.axon_dist3[(~exc_m).expand_as(d_one.mea.axon_dist3)])
+    amps = torch.zeros(d_one.mea.n_channels)
+    amps[[0, 8, 16, 24]] = 0.8
+    h_one = torch.stack([d_one.mea.axon_fired(amps).any(1).reshape(-1) for _ in range(40)]).float().mean(0)
+    h_half = torch.stack([d_half.mea.axon_fired(amps).any(1).reshape(-1) for _ in range(40)]).float().mean(0)
+    assert float(h_half[~d_one.culture.excitatory].sum()) < 0.5 * float(h_one[~d_one.culture.excitatory].sum())
+    assert abs(float(h_half[d_one.culture.excitatory].sum()) - float(h_one[d_one.culture.excitatory].sum())) < 0.2 * float(h_one[d_one.culture.excitatory].sum())
+
