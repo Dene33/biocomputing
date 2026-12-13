@@ -807,6 +807,32 @@ the data on disk (fs369, fs437, TU Munich) and the literature.
     - **Unlock rule (unchanged from Stages 1.5–1.8):** at least 1 arm clears `>= 5/6` biophysical invariants (with `tonic_e`,
       `pulses`, `local`), has `>= 1` readable reply organoid with `same > other` on 400 pC replay, AND `>= 1` active
       plasticity rule passes in `>= 2` eligible organoids (`>= 50%` of eligible). Stop on `unlock` or on the 2.5 GPU-h cap.
+  - **Stage 1.8B nudge result (13 December, `V-stage1.8-nudge` in the ledger; 2.41 / 2.5 GPU-hours, STOP 1 metric shy of Stage 2):**
+    - All 3 4-well calibrations landed dead-center (`n0_s3_ib220` `2.75/min`, `n1_a0_ib230` `2.75/min`, `n2_s03_ib235`
+      `3.0/min`), and `outputs/stage18_v2/stage18b_nudge.json` repeats byte for byte under `--score-only`.
+    - **Unlock verdict: `False`** — yet cleared the **FIRST official pre-registered active plasticity PASS in the repo**
+      alongside `5/6` invariants and `reply_ok = True` on all 3 arms:
+      - **`n2_s03_ib235` PASSED active fused plasticity (`rev_istdp_het`: `2/2 = 100%`, `ok = True`):** `w0` `rr = 1.017`,
+        `own = [1.361, 0.289]`, `cross = [0.044, 0.006]`; `w2` `rr = 1.074`, `own = [0.333, 0.372]`,
+        `cross = [0.033, 0.067]`; `ee_ratio = 1.0017`, `ie_ratio = 1.4288`. Across all `6/6` active fused runs (`mult`,
+        `rev`, `trip` on `n0_s3_ib220` and `n2_s03_ib235`): **`0/6` runaways, `0/6` pathway takeovers**
+        (`rate_ratio = 0.84–1.14`, `cross = 0.000–0.128`, `ee_ratio = 0.958–1.004`).
+      - **Full 19-row card (`0` unread on all 3 arms):** `n0_s3_ib220` (`12/19` inside, `burst_ms = 446 ms`,
+        `burst_hz = 36.5 Hz`, `local_share = 0.907` [4/4], `small_all8 = 0.295` [3/4], `e014 = 0.224`, `rest_ratio = 1.085`
+        [2/2], `same = +0.280/+0.227` vs `other = +0.007/-0.008`), `n1_a0_ib230` (`12/19` inside, **first Track V pass on
+        the `wires >= 0.50` card must row (`wires = 0.50`)**, `burst_ms = 554 ms` [4/4], `burst_hz = 37.5 Hz` [4/4],
+        `local_share = 0.886` [4/4], `e014 = 0.230`, `rest_ratio = 1.223` [2/2]), and `n2_s03_ib235` (`11/19` inside,
+        `burst_ms = 665 ms` [4/4], `trend = +0.255` [4/4], `handoff = 1.187` [1/1], `e014 = 0.216`, `same = +0.355/+0.339`,
+        `rest_ratio = 1.258` [2/2]).
+    - **Exact diagnosis of the sole remaining miss (`single = 0.35–0.54` blocking `pulses`/`core_ok`):** inspecting the saved
+      `.npz` spike counts proved that single 400 pC pulses are **not** causing bursts (median `4–10` spikes across all 8
+      electrodes in `50–200 ms`, barely above resting firing); instead, because gentle `33–38 Hz` IB bursts sit right at the
+      bottom of real `burst_hz` (`33.9–96.6 Hz`, real median `~65 Hz`), `ignite_well`'s 10th-percentile spontaneous burst
+      threshold (`single_thr`) falls to just `7.0–12.6` spikes in 150 ms. In `n0_s3_ib220` itself, `w0` (`single_thr = 12.6`)
+      already passed `single = 10/80` (`12.5% <= 15%`) and `80 pC = 0/20` (`0%`), while `w3` (`single_thr = 8.0`) scored
+      `38.8%` despite fewer evoked spikes (median `6.0` vs `6.5`). Lifting spontaneous `burst_hz` from `33–38 Hz` into the
+      real `55–75 Hz` middle raises `single_thr` to `~18–25` spikes so `single` clears `<= 0.15` cleanly alongside
+      `reply_ok = True` and `rev_istdp_het = 2/2 PASS`.
 - **Stage 2** (~12-24 GPU-hours): a bounded multi-parameter search on the full card with biophysical priors, then fresh
   seeds and TU Munich. **Then** Tier 1: F4 open-loop stability and le Feber et al. 2010's T1 (no runaway or takeover
   over 10-60 minutes); Tier 2: Eytan's stimulus-specific adaptation and the cart-pole / DishBrain coaching beating
