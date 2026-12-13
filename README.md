@@ -479,15 +479,18 @@ the spikes that come within 3 ms of the last.
 Track V (9–13 December, [Track V](docs/route-to-computation.md#track-v-the-biophysical-twin-v2)) builds the conductance-based
 v2 twin (`OrganoidV2` + `fs8_v2`) beside untouched v1 against an expanded 19-row card (`twin_card.py`). Across Stages 1–1.8
 and the Stage 1.8B nudge, local electrode thresholding (`amp_min_uv=10`), two-scale intra-group excitatory tracts, fused Triton
-plasticity, and opt-in fused Layer-5 IB dendritic plateaus (`ib_frac`) cleared every individual Stage 2 pillar on pre-registered
-4-organoid runs: all `9/9` quiet must rows (`s03`), `12/19` full-card rows with `0` unread (`a0_s3_ib260`, `s03`, `n0_s3_ib220`,
-`n1_a0_ib230`), the first `wires = 0.50` card pass (`n1_a0_ib230`), `reply_ok = True` with exact real `rest_ratio = 1.09–1.26`,
-and the **first official pre-registered active plasticity PASS in the repo** (`n2_s03_ib235` under Verhoog reversed STDP
-`rev_istdp_het`: `2/2 = 100%` PASS, `0/6` runaways and `0/6` pathway takeovers across all active nudge runs). Only `single <= 0.15`
-(kept elevated because faint `33–38 Hz` bursts lowered `ignite_well`'s spontaneous threshold `single_thr` to `7–12` spikes) stood
-between Stage 1.8B nudge and full Stage 2 unlock; a follow-up scratch check showed raising `ib_frac` to `0.22–0.24` with slower
-dendritic integration (`ib_tau_d_ms = 280 ms`) cut `single` from `0.35 → 0.172` (`2/4` wells `0.125`), lifted `quads` to `4/4`,
-restored `rise_ms = 17.5–30.0 ms`, and lifted `burst_hz` to `83.9 Hz` at `ib_frac = 0.24`.
+plasticity, and opt-in fused Layer-5 IB dendritic plateaus (`ib_frac`) cleared individual Stage 2 pillars across separate arms
+on `seed=0`: all `9/9` quiet must rows (`s03` and scratch `C1`), `12/19` full-card rows with `0` unread (`a0_s3_ib260`, `s03`,
+`n0_s3_ib220`, `n1_a0_ib230`), the first `wires = 0.50` card pass (`n1_a0_ib230`), `reply_ok = True` with real `rest_ratio =
+1.09–1.26`, and the first pre-registered active plasticity pass (`n2_s03_ib235` under `rev_istdp_het`: `2/2`, `0/6` runaways and
+`0/6` takeovers across active nudge runs). No single arm clears unlock yet: an audit and follow-up scratch diagnostic
+(`V-audit-bright-burst`) falsified the "low `single_thr` from faint bursts" hypothesis (`0/4` bright-burst arms cleared
+`single <= 0.15`; real `fs369` shares the same `6.6–9.2` threshold yet scores `0/32` rested) while confirming genuine 10-min
+active plasticity stability under real E→E turnover (`C3`: `4/4` PASS under `mult_istdp_het` at `0.05` and `rev_istdp_het` at
+`0.50`, with `13–15%` of E→E synapses moving `> 10%` and plateauing `ie_ratio = 1.62–1.96`). The main remaining realism gap is
+the inverted post-pulse time course: weak `14–60 ms` replies (`0.19–0.36` vs real `1.82`) followed by slow NMDA/IB spillover
+into `50–200 ms` (`single = 0.22–0.54`, `large_all8 = 0.72–1.0`) rather than a sharp `14–25 ms` volley plus `60–120 ms` pause;
+60-min plasticity endurance, unseen seeds, and directed learning also remain untested.
 
 ## Limits of the simulation
 

@@ -2176,56 +2176,88 @@ EXPERIMENTS = (
         "Does dialing IB plateaus gently (220-235 pA, 580-640 ms, ib_frac 0.14-0.15) with axon_reach_um 16.5-16.8 um on 3 "
         "targeted bridge arms (n0_s3_ib220, n1_a0_ib230, n2_s03_ib235) unlock Stage 2 within a 2.5 GPU-h cap?",
         "fail",
-        "FIRST pre-registered active plasticity PASS in the entire repo + ALL 3 arms clearing 5/6 biophysical invariants, "
-        "e014<0.25, and reply_ok=True (2.41/2.5 GPU-h, STOP 1 single-pulse metric shy of Stage 2): (1) n2_s03_ib235 cleared "
-        "the official active fused plasticity gate under Verhoog reversed STDP (rev_istdp_het: 2/2 = 100% PASS, w0 rr=1.017 "
-        "own=[1.361, 0.289] cross=[0.044, 0.006], w2 rr=1.074 own=[0.333, 0.372] cross=[0.033, 0.067], ee_ratio=1.0017, "
-        "ie_ratio=1.4288), while ALL 6/6 active fused runs across n0_s3_ib220 and n2_s03_ib235 had 0/6 runaways and 0/6 "
-        "pathway takeovers (rate_ratio 0.84-1.14, cross 0.000-0.128, ee_ratio 0.958-1.004); (2) on the full 19-row card "
-        "(0 unread on all 3 arms), n0_s3_ib220 (12/19 inside: burst_ms 446, burst_hz 36.5, local_share 0.907 [4/4], small_all8 "
-        "0.295 [3/4], e014 0.224, rest_ratio 1.085 [2/2], same +0.280/+0.227 vs other +0.007/-0.008) and n1_a0_ib230 (12/19 "
-        "inside, FIRST Track V arm to pass the wires>=0.50 card must row: wires=0.50, burst_ms 554 [4/4], burst_hz 37.5 [4/4], "
-        "local_share 0.886 [4/4], e014 0.230, rest_ratio 1.223 [2/2], same +0.303/+0.279) and n2_s03_ib235 (11/19 inside, "
-        "burst_ms 665 [4/4], trend +0.255 [4/4], handoff 1.187 [1/1], e014 0.216, same +0.355/+0.339, rest_ratio 1.258 [2/2]) "
-        "all cleared 5/6 invariants and reply_ok=True; (3) exact diagnosis of the sole remaining miss (single=0.35-0.54 "
-        "blocking pulses/core_ok): inspecting the saved .npz files showed single 400 pC pulses are NOT causing bursts "
-        "(median 50-200 ms spikes = 4-10 across all 8 electrodes, near rest), but because gentle 33-38 Hz IB bursts sit at "
-        "the bottom of real burst_hz (33.9-96.6 Hz, median ~65 Hz), ignite_well's p10 spontaneous burst threshold (single_thr) "
-        "falls to only 7.0-12.6 spikes in 150 ms — in n0_s3_ib220 itself, w0 (single_thr=12.6) ALREADY passed single=10/80 "
-        "(12.5% <= 15%) and 80 pC=0/20 (0%), whereas w3 (single_thr=8.0) scored 38.8% despite fewer evoked spikes (median 6.0 "
-        "vs 6.5); lifting burst_hz from 33-38 Hz into the real 55-75 Hz middle raises single_thr to ~18-25 spikes and drops "
-        "single directly below 0.15",
+        "FIRST pre-registered active plasticity pass in the repo (n2_s03_ib235 rev_istdp_het 2/2) and first Track V wires>=0.50 "
+        "pass (n1_a0_ib230 wires=0.50), but unlock=False (2.41/2.5 GPU-h, STOP before Stage 2; no single arm is one metric "
+        "from unlock): (1) n2_s03_ib235 passed 10-min active plasticity under rev_istdp_het (2/2, w0 rr=1.017 own=[1.361, 0.289] "
+        "vs off [1.394, 0.300], w2 rr=1.074 own=[0.333, 0.372] vs off [0.283, 0.511], cross<=0.067, ee_ratio=1.0017, "
+        "ie_ratio=1.4288; 0/6 runaways and 0/6 takeovers across all 6 active fused runs on seed=0), showing survival rather "
+        "than learning; n0 passed plasticity only 1/2 under all three rules, and n1 had only 1 eligible well; (2) full 19-row "
+        "card tied Stage 1.8's 12/19 record with 0 unread (n0 12/19, n1 12/19, n2 11/19): all 3 cleared 5/6 invariants and "
+        "reply_ok=True (rest_ratio 1.085-1.258), but all 3 missed pulses/core_ok (n0 single=0.350; n1 single=0.369, small=0.600; "
+        "n2 single=0.537, small=0.745, plus lost quiet rows rise_ms=10.0 and burst_hz=32.9<33.9), all 3 saturated large_all8 "
+        "(0.875-1.0 vs real <=0.703), and replies stayed 3-6x below real (same 0.28-0.36 vs real 1.03-3.13, median 1.82)",
         "a2cc7be", ("outputs/stage18_v2/stage18b_nudge.json",),
         "run, 2.41 GPU-hours solo (--workers 1; stage18b_nudge.json repeats byte for byte under --score-only): stage18_v2.py "
         "--phase nudge on OrganoidV2 (4470377, 6,000 neurons, clusters=3, bridge=0.004) and fs8_v2 (amp_min_uv=10.0); 3 "
         "targeted bridge arms (n0_s3_ib220, n1_a0_ib230, n2_s03_ib235), 4-well ib_gn_thr cal (all 3 landed 2.75-3.0/min) + "
         "unchanged 19-row card (native=True) + unchanged PROTO_1B_PLAST (off_eligible 2, 1, 2 -> all 3 active rules run on "
         "n0_s3_ib220 and n2_s03_ib235)",
-        {"n0_s3_ib220": A("12/19 card inside (0 unread), 5/6 inv (missing ONLY single=0.35; w0 passed single=12.5% at thr=12.6, "
-                          "small=0.295 [3/4], e014=0.224), reply_ok=True (same +0.280/+0.227 vs other +0.007/-0.008, rest_ratio "
-                          "1.085 [2/2]), off_elig=2 (rev/mult/trip all passed 1/2 w3 rr=0.96-1.14, 0 runaway, 0 takeover); bm 2.7, "
+        {"n0_s3_ib220": A("12/19 card inside (0 unread), 5/6 inv (missing single=0.35; small=0.295 [3/4], large=0.875, rise=10, "
+                          "e014=0.224), reply_ok=True (same +0.280/+0.227 vs other +0.007/-0.008, rest_ratio 1.085 [2/2], "
+                          "wires=0.0), off_elig=2 (rev/mult/trip all passed 1/2 w3 rr=0.96-1.14, 0 runaway, 0 takeover); bm 2.7, "
                           "bms 446, bhz 36.5, lsh 0.907 [4/4]",
                           amp_min_uv=10.0, amp_d0_um=34.0, amp_uv=70.0, axon_reach_um=16.8, clusters=3, bridge=0.004,
                           synapses_per_neuron=135.0, long_exc_frac=0.38, conduction_um_per_ms=120.0, delay_buckets=16,
                           w_ee_ns=1.5172, w_ei_ns=2.10, w_ie_ns=4.60, nmda_ratio=0.795, gaba_b_ratio=0.015, adapt_exc_ns=1.15,
                           tau_adapt_ms=500.0, tonic_exc=0.46, ib_frac=0.14, ib_gn_thr=1.75, ib_plat_pa=220.0, ib_tau_dur_ms=580.0),
          "n1_a0_ib230": A("12/19 card inside (0 unread; FIRST Track V wires>=0.50 pass: wires=0.50), 5/6 inv (missing single=0.369, "
-                          "small=0.60; e014=0.230), reply_ok=True (same +0.303/+0.279 vs other +0.016/-0.029, rest_ratio 1.223 [2/2]), "
-                          "off_elig=1; bm 2.7, bms 554 [4/4], bhz 37.5 [4/4], lsh 0.886 [4/4]",
+                          "small=0.60; large=1.0, rise=10, e014=0.230), reply_ok=True (same +0.303/+0.279 vs other +0.016/-0.029, "
+                          "rest_ratio 1.223 [2/2]), off_elig=1; bm 2.7, bms 554 [4/4], bhz 37.5 [4/4], lsh 0.886 [4/4]",
                           amp_min_uv=10.0, amp_d0_um=35.0, amp_uv=71.0, axon_reach_um=16.8, clusters=3, bridge=0.004,
                           synapses_per_neuron=145.0, long_exc_frac=0.45, conduction_um_per_ms=120.0, delay_buckets=16,
                           w_ee_ns=1.3925, w_ei_ns=2.05, w_ie_ns=4.60, nmda_ratio=0.88, gaba_b_ratio=0.015, adapt_exc_ns=1.10,
                           tau_adapt_ms=500.0, tonic_exc=0.43, ib_frac=0.15, ib_gn_thr=2.50, ib_plat_pa=230.0, ib_tau_dur_ms=600.0),
          "n2_s03_ib235": A("11/19 card inside (0 unread), 5/6 inv (e014=0.216, trend=+0.255 [4/4], handoff=1.187 [1/1]; missing "
-                           "single=0.537, small=0.745), reply_ok=True (same +0.355/+0.339 vs other +0.013/-0.032, rest_ratio 1.258 "
-                           "[2/2]), FIRST official active plasticity PASS: off_quads=3, off_elig=2, rev_istdp_het PASS 2/2 (w0 "
-                           "rr=1.017 own 1.361/0.289 cross 0.044/0.006; w2 rr=1.074 own 0.333/0.372 cross 0.033/0.067; ee=1.002, "
-                           "ie=1.429); mult/trip passed 1/2 (w0) with 0 runaway/takeover; bm 3.2, bms 665 [4/4], bhz 32.9, lsh 0.849",
+                           "single=0.537, small=0.745, large=1.0, rise=10, bhz=32.9<33.9), reply_ok=True (same +0.355/+0.339 vs "
+                           "other +0.013/-0.032, rest_ratio 1.258 [2/2], wires=0.25), FIRST official active plasticity PASS: "
+                           "off_quads=3, off_elig=2, rev_istdp_het PASS 2/2 (w0 rr=1.017 own 1.361/0.289 cross 0.044/0.006; w2 "
+                           "rr=1.074 own 0.333/0.372 cross 0.033/0.067; ee=1.002, ie=1.429); mult/trip passed 1/2 (w0) with 0 "
+                           "runaway/takeover; bm 3.2, bms 665 [4/4], lsh 0.849",
                            amp_min_uv=10.0, amp_d0_um=36.2, amp_uv=71.7, axon_reach_um=16.5, clusters=3, bridge=0.004,
                            synapses_per_neuron=153.4, long_exc_frac=0.433, conduction_um_per_ms=120.0, delay_buckets=16,
                            w_ee_ns=1.2815, w_ei_ns=2.25, w_ie_ns=4.18, nmda_ratio=0.949, gaba_b_ratio=0.010, adapt_exc_ns=1.01,
                            tau_adapt_ms=500.0, tonic_exc=0.40, ib_frac=0.15, ib_gn_thr=2.1365, ib_plat_pa=235.0, ib_tau_dur_ms=640.0)},
         ("V-stage1.8",)),
+    Exp("V-audit-bright-burst", "2026-12-13", "V",
+        "Does raising IB burst brightness (ib_frac 0.24-0.26, ib_tau_d_ms 300-360) fix single<=0.15 without breaking replies "
+        "or plasticity, and does active plasticity remain bounded when E->E weights genuinely move?",
+        "mixed",
+        "two decisive findings from ~1.4 GPU-h off-repo scratch diagnostics on wells=4 seed=0 (zero engine edits): (1) FALSIFIED "
+        "the low-single_thr bright-burst hypothesis: 0/4 arms (C0-C3) cleared single<=0.15 (0.219-0.375) or core_ok; even at "
+        "burst_hz=110.9-136.3 Hz (C2/C3), single_thr stayed 6.0-11.0 (slow rise_ms=102-115 ms kept first-150ms burst counts "
+        "low), and ignite.json proves real fs369 organoids have the exact same thresholds (6.6 and 9.2) yet score 0/32 (0%) "
+        "rested; on C3 replay, bright bursts shrank same_fast/slow (0.355/0.339 -> 0.185/0.203), dropped wires to 0.0, and left "
+        "rest_ratio unread (11/19 card); C1 cleared all 9/9 quiet rows and large_all8=0.722 but lost quads (1/4) and missed "
+        "single=0.266 — proving the true bottleneck is the inverted post-pulse time course (weak 14-60 ms volley + slow NMDA/IB "
+        "reverberation into 50-200 ms, instead of a crisp 14-25 ms volley + 60-120 ms inhibitory pause); (2) PROVED genuine "
+        "10-min active plasticity stability under real E->E turnover: bit-exact trace of n2 rev_istdp_het (0.05) confirmed E->E "
+        "was nearly frozen (p50 |dw/w0|=0.03%, 1.0% >10%) while ie_ratio decelerated (+0.100 -> +0.013/min, p99=38.3x, "
+        "unstimulated w1 +21%); on C3 (4/4 off_eligible), rev (0.05), mult (0.05), and 10x rev (0.50) ALL passed 4/4 (100%) "
+        "with 0 runaways, 0 takeovers (cross<=0.067), and plateauing ie_ratio (1.62-1.96, min-10 delta -0.007 to +0.010, "
+        "ie_at_cap<=0.005%), while mult (0.05) and rev (0.50) moved 13.2-14.6% of E->E synapses >10% (3.8% >40%, mult lifting "
+        "w0 own 1.267->1.678 and w3 0.956->1.122)",
+        "", (),
+        "off-repo scratch (~86 min solo on wells=4 seed=0, zero engine edits): bit-exact per-minute plasticity trace of n2 "
+        "rev_istdp_het + 4-arm 4-well screen (600 s quiet, 24 all-8 sweep, 32 single, 38x8 map) + C3 full fs369 replay and "
+        "traced 10-min plasticity (off, rev 0.05, mult 0.05, rev 0.50)",
+        {"n2_rev_trace": A("bit-exact match (ee=1.0017, ie=1.4288, w0 rr=1.017, w2 rr=1.074); E->E nearly frozen (p50 0.03%, "
+                           "p90 1.17%, 1.01% >10%); ie decelerated (+0.100 -> +0.013/min, p99 38.3x, unstim w1 +21%, cap 0.012%)",
+                           ib_frac=0.15, ib_gn_thr=2.1365, ib_tau_d_ms=140.0, stdp_scale=0.05, istdp_eta=0.01),
+         "C0_n0_ib24_td300": A("5/6 inv (core_ok=False), quads=1, bm=2.6, bms=670, bhz=42.7, rise=12.5, lsh=0.808, small=0.333, "
+                               "large=0.944, single=0.219 (thr 7.7-12.0), e014=0.218",
+                               ib_frac=0.24, ib_tau_d_ms=300.0, ib_gn_thr=3.3987),
+         "C1_n0_ib26_td360": A("ALL 9/9 quiet rows inside (bms=755, bhz=46.2, rise=25.0, join=230, within=0.555, lsh=0.829), "
+                               "small=0.267, large=0.722, but single=0.266 (thr 8.1-10.0) and quads=1 (map_resp 0.02-0.04)",
+                               ib_frac=0.26, ib_tau_d_ms=360.0, ib_gn_thr=3.3987),
+         "C2_n2_ib24_td300": A("2/6 inv (bhz=136.3 over ceiling, rate=3.73, lsh=0.680), quads=3, rise=115, small=0.333, "
+                               "large=0.944, single=0.297 (thr still 7.0-11.0!)",
+                               ib_frac=0.24, ib_tau_d_ms=300.0, ib_gn_thr=2.6944),
+         "C3_n2_ib24_td360": A("11/19 card (bhz=110.9, rise=102.5, bms=968, lsh=0.79, small=0.367, large=0.944, single=0.375 "
+                               "at thr 6.0-8.0; replay same 0.185/0.203, wires=0.0, rest_ratio unread); plast 4/4 off_elig -> "
+                               "rev 0.05 PASS 4/4 (ee 1.002, ie 1.793 flat), mult 0.05 PASS 4/4 (ee 0.999, 13.2% >10%, 3.85% >40%, "
+                               "ie 1.625), rev 0.50 PASS 4/4 (ee 1.021, 14.6% >10%, 3.82% >40%, ie 1.963); 0 runaway/takeover",
+                               ib_frac=0.24, ib_tau_d_ms=360.0, ib_gn_thr=2.7108, stdp_scale=0.50, istdp_eta=0.01)},
+        ("V-stage1.8-nudge",)),
 )
 
 FINDINGS = (
@@ -2461,28 +2493,22 @@ FINDINGS = (
                           "stim_mode", "clusters", "bridge", "length_um", "length_inh_um", "long_exc_frac", "long_exc_um",
                           "w_spread", "nmda_ratio", "gaba_b_ratio", "adapt_exc_ns", "adapt_inh_ns", "tau_adapt_ms",
                           "refractory_exc_ms", "refractory_inh_ms", "v_reset_exc_mv", "stp_ee", "stp_ei", "amp_uv",
-                          "axon_reach_um", "ib_frac", "ib_gn_thr", "ib_plat_pa", "ib_tau_dur_ms"), "open",
+                          "axon_reach_um", "ib_frac", "ib_gn_thr", "ib_plat_pa", "ib_tau_dur_ms", "ib_tau_d_ms"), "open",
             "the conductance-based v2 (track V) with opt-in fused Layer-5 IB dendritic plateaus (4470377, 0.321 s/sim-s, "
-            "bit-exact Triton==torch, spike-exact resume) has now cleared EVERY individual Stage 2 pillar on pre-registered "
-            "4-organoid runs across Stage 1.8 (4.296 h) and Stage 1.8B nudge (2.41 h): (1) ALL 9/9 quiet must rows inside (s03) "
-            "and 12/19 full-card rows inside with 0 unread (a0_s3_ib260, s03, n0_s3_ib220, n1_a0_ib230), including Track V's "
-            "first wires>=0.50 card pass (n1_a0_ib230 wires=0.50) and exact real burst length (446-1114 ms [4/4]), burst_hz "
-            "(36.5-40.5 Hz), local_share (0.81-0.91 [4/4]), e014<0.25 (0.174-0.230), small_all8 (0.295 [3/4]), and rest_ratio "
-            "(1.085-1.258 [2/2-3/3]); (2) reply_ok=True across all 5 top IB arms (same +0.19 to +0.36 vs other -0.03 to +0.02); "
-            "(3) FIRST official pre-registered active plasticity PASS in the repo (n2_s03_ib235 under Verhoog reversed STDP "
-            "rev_istdp_het: 2/2=100% PASS, rate_ratio 1.017/1.074, own 1.36/0.29 & 0.33/0.37, cross 0.006-0.067, ee_ratio "
-            "1.0017, ie_ratio 1.4288; 0/6 runaways and 0/6 takeovers across all 6 active fused nudge runs); (4) exact sole "
-            "remaining gap to unlock=True (core_ok missed ONLY on single=0.35-0.54): .npz threshold audit proved single 400 pC "
-            "pulses are NOT bursting (median 4-10 spikes in 50-200 ms across 8 ch), but gentle 33-38 Hz IB bursts sit at the "
-            "bottom of real burst_hz (33.9-96.6 Hz, median ~65 Hz), pulling ignite_well's p10 spontaneous threshold (single_thr) "
-            "down to 7.0-12.6 spikes (n0_s3_ib220 w0 at thr=12.6 already passed single=12.5% and 80 pC=0%); a follow-up 4-arm "
-            "off-repo scratch check confirmed that raising ib_frac to 0.22-0.24 with slower dendritic integration "
-            "(ib_tau_d_ms=280 ms) cut single in half on n0 (0.35->0.172, 2/4 wells 0.125, quads 4/4, bms 603, bhz 43.6, rise 17.5, "
-            "e014 0.221), gave monotonic single vs single_thr on n2 (thr 4.7/7.2/8.0/12.9 -> single 53/41/34/12.5%, quads 4/4, "
-            "rise 30.0, within 0.694), and hit bhz=83.9 Hz / bms=813.5 ms at ib_frac=0.24 on n2 (extra gaba_b=0.030 suppressed "
-            "bhz to 28.7 Hz), setting up a final Stage 1.8C unlock run at ib_frac=0.24-0.26, ib_tau_d_ms=300-360 ms",
+            "bit-exact Triton==torch, spike-exact resume) clears individual Stage 2 pillars across separate arms (all 9/9 quiet "
+            "rows on s03 & C1, 12/19 full-card rows with 0 unread, wires=0.50 on n1, rest_ratio 1.09-1.26, and active plasticity "
+            "pass on n2 2/2 and C3 4/4), but NO single arm clears unlock yet (seed=0 only across 7 rounds): (1) 10-min active "
+            "plasticity stability is genuinely solved even under real E->E turnover — while n2 rev_istdp_het (0.05) barely moved "
+            "E->E (p50 0.03%, 1.0% >10%), on C3_n2_ib24_td360 both mult_istdp_het (0.05) and 10x rev_istdp_het (0.50) passed 4/4 "
+            "(0 runaways, 0 takeovers, cross<=0.044, plateauing ie_ratio 1.62-1.96 with p99 36-52x and cap<=0.005%) while moving "
+            "13.2-14.6% of E->E synapses >10% (3.8% >40%); 60-min endurance, unseen seeds, and directed learning remain untested; "
+            "(2) the bright-burst / low-single_thr hypothesis is FALSIFIED (V-audit-bright-burst: 0/4 arms at ib_frac 0.24-0.26, "
+            "ib_tau_d_ms 300-360 cleared single<=0.15; single_thr stayed 6-11 even at burst_hz=111-136 Hz, and real fs369 has "
+            "the exact same thresholds 6.6 and 9.2 yet scores 0/32 rested); (3) true remaining realism bottleneck is the inverted "
+            "post-pulse time course: weak 14-60 ms replies (0.19-0.36 vs real 1.82) followed by slow NMDA + IB spillover into "
+            "50-200 ms (single=0.22-0.54, large_all8=0.72-1.0) instead of a crisp 14-25 ms volley + 60-120 ms inhibitory pause",
             ("V-engine", "V-stage1", "V-stage1.5", "V-stage1.6", "V-stage1.7", "V-stage1.7-nudge", "V-audit-plast",
-             "V-stage1.8", "V-stage1.8-nudge")),
+             "V-stage1.8", "V-stage1.8-nudge", "V-audit-bright-burst")),
     Finding("real-structure", ("n_neurons", "radius_um", "thickness_um", "dome_um", "density_shells", "data"), "open",
             "FinalSpark's organoid covers all 8 of its electrodes: its photo shows 1.2-1.35 mm of tissue over them through a "
             "membrane hole of about 0.9 mm, one organoid per 8 electrodes (the user's reading), roughly centred, and the real "
