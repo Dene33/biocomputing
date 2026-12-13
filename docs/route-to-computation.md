@@ -833,6 +833,17 @@ the data on disk (fs369, fs437, TU Munich) and the literature.
       `38.8%` despite fewer evoked spikes (median `6.0` vs `6.5`). Lifting spontaneous `burst_hz` from `33–38 Hz` into the
       real `55–75 Hz` middle raises `single_thr` to `~18–25` spikes so `single` clears `<= 0.15` cleanly alongside
       `reply_ok = True` and `rev_istdp_het = 2/2 PASS`.
+    - **Post-nudge bright-burst scratch check (13 December, 4 arms off-repo, zero engine edits):** raising `ib_frac` to
+      `0.22` and slowing dendritic integration (`ib_tau_d_ms = 280 ms`, low-pass filtering brief 40 ms single pulses) confirmed
+      the `single_thr` mechanism directly: on `n0` (`B3_n0_ib22_td280`), `single` dropped in half (`0.350 → 0.172`, with `2/4`
+      wells already passing at `0.125`), `quads` rose to `4/4`, `burst_ms = 603 ms`, `burst_hz = 43.6 Hz`, `rise_ms = 17.5 ms`,
+      `within = 0.476`, `e014 = 0.221`, `grps = [1, 2, 3, 2]` (`small_all8 = 0.458`, just `0.008` over `0.45`); on `n2`
+      (`B0_n2_ib22_td280`), `quads = 4/4`, `rise_ms = 30.0 ms`, `within = 0.694`, `burst_ms = 964 ms`, `e014 = 0.218`, and
+      `single` tracked `single_thr` strictly across wells (`4.7 → 53%`, `7.2 → 41%`, `8.0 → 34%`, `12.9 → 12.5%` PASS);
+      furthermore, `n2` at `ib_frac = 0.24, ib_tau_d_ms = 280 ms` hit `burst_hz = 83.9 Hz, burst_ms = 813.5 ms` (dead inside
+      real `33.9–96.6 Hz` and `764 ms` median, with no cliff; extra `gaba_b = 0.030` was counter-productive, pulling `burst_hz`
+      down to `28.7 Hz`). Next step: verify `ib_frac = 0.24–0.26, ib_tau_d_ms = 300–360 ms` on `n0`/`n2` and run a targeted
+      Stage 1.8C unlock (`<= 2.5 GPU-h`) to clear `core_ok` + `reply_ok` + active plasticity simultaneously into Stage 2.
 - **Stage 2** (~12-24 GPU-hours): a bounded multi-parameter search on the full card with biophysical priors, then fresh
   seeds and TU Munich. **Then** Tier 1: F4 open-loop stability and le Feber et al. 2010's T1 (no runaway or takeover
   over 10-60 minutes); Tier 2: Eytan's stimulus-specific adaptation and the cart-pole / DishBrain coaching beating

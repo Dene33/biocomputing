@@ -2475,8 +2475,12 @@ FINDINGS = (
             "remaining gap to unlock=True (core_ok missed ONLY on single=0.35-0.54): .npz threshold audit proved single 400 pC "
             "pulses are NOT bursting (median 4-10 spikes in 50-200 ms across 8 ch), but gentle 33-38 Hz IB bursts sit at the "
             "bottom of real burst_hz (33.9-96.6 Hz, median ~65 Hz), pulling ignite_well's p10 spontaneous threshold (single_thr) "
-            "down to 7.0-12.6 spikes (n0_s3_ib220 w0 at thr=12.6 already passed single=12.5% and 80 pC=0%); raising burst_hz "
-            "into the real 55-75 Hz middle lifts single_thr to ~18-25 spikes so single clears <=0.15 cleanly",
+            "down to 7.0-12.6 spikes (n0_s3_ib220 w0 at thr=12.6 already passed single=12.5% and 80 pC=0%); a follow-up 4-arm "
+            "off-repo scratch check confirmed that raising ib_frac to 0.22-0.24 with slower dendritic integration "
+            "(ib_tau_d_ms=280 ms) cut single in half on n0 (0.35->0.172, 2/4 wells 0.125, quads 4/4, bms 603, bhz 43.6, rise 17.5, "
+            "e014 0.221), gave monotonic single vs single_thr on n2 (thr 4.7/7.2/8.0/12.9 -> single 53/41/34/12.5%, quads 4/4, "
+            "rise 30.0, within 0.694), and hit bhz=83.9 Hz / bms=813.5 ms at ib_frac=0.24 on n2 (extra gaba_b=0.030 suppressed "
+            "bhz to 28.7 Hz), setting up a final Stage 1.8C unlock run at ib_frac=0.24-0.26, ib_tau_d_ms=300-360 ms",
             ("V-engine", "V-stage1", "V-stage1.5", "V-stage1.6", "V-stage1.7", "V-stage1.7-nudge", "V-audit-plast",
              "V-stage1.8", "V-stage1.8-nudge")),
     Finding("real-structure", ("n_neurons", "radius_um", "thickness_um", "dome_um", "density_shells", "data"), "open",
