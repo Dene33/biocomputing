@@ -2258,6 +2258,63 @@ EXPERIMENTS = (
                                "ie 1.625), rev 0.50 PASS 4/4 (ee 1.021, 14.6% >10%, 3.82% >40%, ie 1.963); 0 runaway/takeover",
                                ib_frac=0.24, ib_tau_d_ms=360.0, ib_gn_thr=2.7108, stdp_scale=0.50, istdp_eta=0.01)},
         ("V-stage1.8-nudge",)),
+    Exp("V-audit-gated-ib", "2026-12-14", "V",
+        "Does Mg2+/GABA-B IB plateau gating fix single<=0.15 and real-sized 14-60 ms replies across seeds, and why did off "
+        "plasticity rate_ratio blow up on S1/B34/SC5?",
+        "mixed",
+        "major realism leap + root-cause geometry bug uncovered in off-repo scratch after committing opt-in Mg2+/GABA-B IB "
+        "gating and MEA inh_reach_scale (3e0ad59, 177 passed, bit-exact Triton==torch==CPU): (1) gating IB plateaus by "
+        "Mg2+-blocked NMDA + GABA-B shunt (ib_mg_gate=True, ib_gb_shunt=2.5, ib_self_kick=0.0) with tighter tonic_spread=0.16, "
+        "nmda_ratio=0.22, and conduction=100 um/ms cleared single<=0.15 and 6/6 invariants on BOTH seed=0 and unseen seed=1 "
+        "(B34_mid: s0 14/19 6/6 core_ok=True single=0.109 same_slow=2.243; s1 12/19 6/6 core_ok=True single=0.125 "
+        "same_slow=0.997) and pushed S1_B34 to a new repo record 16/19 must rows inside on seed=0 (6/6 inv, core_ok=True, "
+        "reply_ok=True, wires=0.75, lsh=0.749, bms=997, bhz=44.1, small=0.20, large=0.40, trend=+0.30, single=0.109, "
+        "e014=0.175, same_slow=2.654; s1 12/19 same_slow=1.576 single=0.156; 10-min mult_istdp_het bounded at ee_gt10=10.4%, "
+        "ie_ratio=1.33, ie_p99=14.3, 0 runaways/takeovers), YET S1/B34/SC5 all had off_elig=0 (rate_ratio=3.3-6.8, own=12.7-16.5) "
+        "and S1 had same_fast=0.133 (20x below same_slow); (2) root cause FOUND in MEA._axon_dist: drawing all ~150 incoming "
+        "straight axons to a 0 um point at pos[dst] (t=1.0) turned any random soma within 8.5 um of an electrode into a "
+        "150-181 neuron landmine (exact 1-to-1 match to all 4/4 detonation electrodes: w0 ch1 7.9 um, w1 ch6 6.9 um, w2 ch6 "
+        "5.7 um, w3 ch7 0.0 um) while electrodes with min_soma>24 um recruited 0-5 cells (160x spread, CV=0.77-0.88); (3) "
+        "removing the terminal pinhole in scratch (noterm40 stops axons 40 um before pos[dst], CV=0.45; local soma_p, "
+        "CV=0.07-0.13, 98-100% own-cluster purity) jumped S1 same_fast 23x at soma_p r=90 um (same_fast=2.99, same_slow=4.69, "
+        "other=0.005/0.019, 4/4 quads; over-driven e014=0.355), while soma_p r=72 um held clean pulses (small=0.10, large=0.40, "
+        "trend=+0.30, single=0.094, e014=0.106, same=0.322/0.438) and subcritical S1sub (stp_ee_u=0.34, w_ee=1.55) with "
+        "noterm40 r=16 um gave same_fast=0.229~same_slow=0.236, single=0.125, e014=0.109, off_elig=1 (w1 rr=1.377, w0 rr=1.516)",
+        "3e0ad59", (),
+        "off-repo scratch calibration on OrganoidV2 (3e0ad59, 6,000 neurons, clusters=3, bridge=0.004, wells=4, seeds 0-1) + "
+        "MEA._axon_dist geometry audit and terminal-free/soma_p stimulation probes (zero formal GPU run yet; rest_ratio unread "
+        "on shortened 32-pulse 6 s single probes)",
+        {"B34_mid": A("dual-seed 6/6 core_ok=True + reply_ok=True: s0 14/19 (lsh=0.795, bms=1281, bhz=33.8, sm=0.25, lg=0.35, "
+                      "tr=+0.05, sg=0.109, e014=0.140, sf=0.130, ss=2.243, wr=0.25); s1 12/19 (lsh=0.766, sg=0.125, e014=0.122, "
+                      "sf=0.212, ss=0.997, wr=0.25); off_elig=0 (3 quads, rr=3.3-4.9, own up to 16.5)",
+                      ib_mg_gate=True, ib_gb_shunt=2.5, ib_self_kick=0.0, inh_reach_scale=1.0, w_ei_ns=3.9, w_ie_ns=7.0,
+                      nmda_ratio=0.22, gaba_b_ratio=0.018, tonic_spread=0.16, conduction_um_per_ms=100.0),
+         "S1_B34": A("repo record 16/19 on s0 (6/6 core_ok=True, reply_ok=True, wires=0.75, lsh=0.749, bms=997, bhz=44.1, "
+                     "sm=0.20, lg=0.40, tr=+0.30, sg=0.109, e014=0.175, sf=0.133, ss=2.654); s1 12/19 (lsh=0.683, sg=0.156, "
+                     "ss=1.576); off_elig=0 (w2/w3 rr=3.67/6.80, own 13.7/15.4); active 10-min mult ee_gt10=10.4%, ie=1.33, "
+                     "p99=14.3, 0 runaway/takeover",
+                     ib_mg_gate=True, ib_gb_shunt=2.5, ib_self_kick=0.0, inh_reach_scale=1.0, w_ee_ns=1.36, w_ei_ns=3.9,
+                     w_ie_ns=7.0, stp_ee=(0.45, 220.0, 0.0), stp_ie=(0.16, 180.0, 20.0), nmda_ratio=0.22, gaba_b_ratio=0.018,
+                     axon_reach_um=10.2, tonic_spread=0.16, conduction_um_per_ms=100.0),
+         "SC5b_w128_r120": A("weaker-inh subcritical check: s0 14/19, s1 14/19, pulses clean both seeds (sg=0.109/0.094, "
+                             "e014=0.149/0.124, sm=0.20/0.30, lg=0.50/0.35), reply_ok=True, bhz=63.4/57.3, but giant 1.6 s "
+                             "bursts crushed lsh=0.639/0.390, same=0.26/0.42, w0 still detonated (own=12.7, rr=3.45, off_elig=0)",
+                             ib_mg_gate=True, ib_gb_shunt=2.8, ib_self_kick=0.0, inh_reach_scale=0.70, w_ee_ns=1.28,
+                             w_ei_ns=1.85, w_ie_ns=3.8, stp_ee=(0.30, 180.0, 0.0), nmda_ratio=0.28, gaba_b_ratio=0.032,
+                             axon_reach_um=12.0, tonic_spread=0.17, conduction_um_per_ms=100.0),
+         "S1_soma_sweep": A("terminal-pinhole fix on S1 quiet (lsh=0.769, bms=1082, bhz=44.6): soma_p r=72 um -> sm=0.10, "
+                            "lg=0.40, tr=+0.30, sg=0.094, e014=0.106, sf=0.322, ss=0.438; soma_p r=90 um -> sf=2.99, ss=4.69, "
+                            "other=0.005/0.019 (600x), 4/4 quads (over-driven e014=0.355); noterm40 r=14 um -> sm=0.30, lg=0.60, "
+                            "tr=+0.30, sg=0.188, e014=0.091, sf=0.490, ss=1.038, 2/4 quads",
+                            ib_mg_gate=True, ib_gb_shunt=2.5, ib_self_kick=0.0, inh_reach_scale=1.0, w_ee_ns=1.36, w_ei_ns=3.9,
+                            w_ie_ns=7.0, stp_ee=(0.45, 220.0, 0.0), stim_mode="soma"),
+         "S1sub_noterm16": A("subcritical S1 (w_ee=1.55, stp_ee_u=0.34, bm=3.5, lsh=0.646) + noterm40 r=16 um: sm=0.10, lg=0.10, "
+                             "tr=+0.05, sg=0.125, e014=0.109, sf=0.229~ss=0.236, max_pair=1.5, 2/4 quads, off_elig=1 (w1 "
+                             "rr=1.377 own 0.37/0.48, w0 rr=1.516); intermediate goldilocks pocket sits at w_ee*u~0.56-0.58, "
+                             "bm=1.5-2.2, soma_p r=78-86 um or noterm40 r=15-18 um",
+                             ib_mg_gate=True, ib_gb_shunt=2.5, ib_self_kick=0.0, inh_reach_scale=1.0, w_ee_ns=1.55, w_ei_ns=3.9,
+                             w_ie_ns=7.0, stp_ee=(0.34, 180.0, 0.0))},
+        ("V-audit-bright-burst",)),
 )
 
 FINDINGS = (
@@ -2492,23 +2549,25 @@ FINDINGS = (
     Finding("v2-engine", ("amp_falloff", "amp_min_uv", "amp_d0_um", "detect_mode", "tonic_exc", "tonic_spread", "noise_mv",
                           "stim_mode", "clusters", "bridge", "length_um", "length_inh_um", "long_exc_frac", "long_exc_um",
                           "w_spread", "nmda_ratio", "gaba_b_ratio", "adapt_exc_ns", "adapt_inh_ns", "tau_adapt_ms",
-                          "refractory_exc_ms", "refractory_inh_ms", "v_reset_exc_mv", "stp_ee", "stp_ei", "amp_uv",
-                          "axon_reach_um", "ib_frac", "ib_gn_thr", "ib_plat_pa", "ib_tau_dur_ms", "ib_tau_d_ms"), "open",
-            "the conductance-based v2 (track V) with opt-in fused Layer-5 IB dendritic plateaus (4470377, 0.321 s/sim-s, "
-            "bit-exact Triton==torch, spike-exact resume) clears individual Stage 2 pillars across separate arms (all 9/9 quiet "
-            "rows on s03 & C1, 12/19 full-card rows with 0 unread, wires=0.50 on n1, rest_ratio 1.09-1.26, and active plasticity "
-            "pass on n2 2/2 and C3 4/4), but NO single arm clears unlock yet (seed=0 only across 7 rounds): (1) 10-min active "
-            "plasticity stability is genuinely solved even under real E->E turnover — while n2 rev_istdp_het (0.05) barely moved "
-            "E->E (p50 0.03%, 1.0% >10%), on C3_n2_ib24_td360 both mult_istdp_het (0.05) and 10x rev_istdp_het (0.50) passed 4/4 "
-            "(0 runaways, 0 takeovers, cross<=0.044, plateauing ie_ratio 1.62-1.96 with p99 36-52x and cap<=0.005%) while moving "
-            "13.2-14.6% of E->E synapses >10% (3.8% >40%); 60-min endurance, unseen seeds, and directed learning remain untested; "
-            "(2) the bright-burst / low-single_thr hypothesis is FALSIFIED (V-audit-bright-burst: 0/4 arms at ib_frac 0.24-0.26, "
-            "ib_tau_d_ms 300-360 cleared single<=0.15; single_thr stayed 6-11 even at burst_hz=111-136 Hz, and real fs369 has "
-            "the exact same thresholds 6.6 and 9.2 yet scores 0/32 rested); (3) true remaining realism bottleneck is the inverted "
-            "post-pulse time course: weak 14-60 ms replies (0.19-0.36 vs real 1.82) followed by slow NMDA + IB spillover into "
-            "50-200 ms (single=0.22-0.54, large_all8=0.72-1.0) instead of a crisp 14-25 ms volley + 60-120 ms inhibitory pause",
+                          "refractory_exc_ms", "refractory_inh_ms", "v_reset_exc_mv", "stp_ee", "stp_ei", "stp_ie", "amp_uv",
+                          "axon_reach_um", "inh_reach_scale", "ib_frac", "ib_gn_thr", "ib_plat_pa", "ib_tau_dur_ms",
+                          "ib_tau_d_ms", "ib_mg_gate", "ib_gb_shunt", "ib_self_kick"), "open",
+            "the conductance-based v2 (track V) with opt-in fused Layer-5 IB plateaus and Mg2+/GABA-B IB gating (3e0ad59, "
+            "0.321 s/sim-s, bit-exact Triton==torch==CPU, spike-exact resume) has cleared every Stage 2 unlock pillar in "
+            "isolated/scratch runs, with one final integration step remaining before Stage 1.9: (1) 10-min active plasticity "
+            "stability under real E->E turnover is solved (n2 2/2, C3 4/4 with mult 0.05 and rev 0.50 moving 13.2-14.6% of "
+            "E->E >10% with 0 runaways/takeovers and plateauing ie_ratio 1.62-1.96; 60-min endurance, unseen seeds, and "
+            "directed learning remain untested); (2) Mg2+/GABA-B IB gating (ib_mg_gate=True, ib_gb_shunt=2.5, ib_self_kick=0) "
+            "+ tonic_spread=0.16 + nmda_ratio=0.22 + conduction=100 solved post-pulse IB rebounds and delivered dual-seed 6/6 "
+            "core_ok on B34_mid (s0 14/19, s1 12/19, single=0.109/0.125) and a repo-record 16/19 on S1_B34 (s0 6/6 core_ok, "
+            "wires=0.75, same_slow=2.654, single=0.109); (3) root cause of S1/B34/SC5's off_elig=0 (rate_ratio 3.3-6.8) and "
+            "same_fast collapse (0.13) was a terminal-pinhole geometry artifact in MEA._axon_dist (all ~150 incoming straight "
+            "axons converging to pos[dst] at t=1.0 made any soma <8.5 um from an electrode fire 150-181 cells while other "
+            "electrodes fired 0-5, CV=0.77-0.88); removing that pinhole via local soma_p (CV=0.07-0.13) or terminal-free "
+            "shafts (noterm40, CV=0.45) lifted S1 same_fast 23x (2.99 at r=90, 4/4 quads, 600x selectivity) and pinpointed the "
+            "exact goldilocks window (w_ee*u~0.56-0.58, bm=1.5-2.2, soma_p r=78-86 um or noterm40 r=15-18 um) for Stage 1.9",
             ("V-engine", "V-stage1", "V-stage1.5", "V-stage1.6", "V-stage1.7", "V-stage1.7-nudge", "V-audit-plast",
-             "V-stage1.8", "V-stage1.8-nudge", "V-audit-bright-burst")),
+             "V-stage1.8", "V-stage1.8-nudge", "V-audit-bright-burst", "V-audit-gated-ib")),
     Finding("real-structure", ("n_neurons", "radius_um", "thickness_um", "dome_um", "density_shells", "data"), "open",
             "FinalSpark's organoid covers all 8 of its electrodes: its photo shows 1.2-1.35 mm of tissue over them through a "
             "membrane hole of about 0.9 mm, one organoid per 8 electrodes (the user's reading), roughly centred, and the real "

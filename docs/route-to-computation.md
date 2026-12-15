@@ -860,6 +860,49 @@ the data on disk (fs369, fs437, TU Munich) and the literature.
       - *Next step:* do not launch Stage 1.8C in the bright-burst IB pocket; first diagnose and fix the `14–25 ms` early
         volley vs `50–200 ms` inhibitory pause mismatch (Bottleneck #1), then verify 60-min plasticity, unseen seeds, and
         directed learning before committing to Stage 2.
+    - **Mg²⁺/GABA-B IB gating + `MEA._axon_dist` terminal-pinhole discovery (14 December, commit `3e0ad59`, `V-audit-gated-ib`
+      in the ledger; off-repo scratch calibration, zero formal GPU run yet):**
+      - *Engine upgrade committed (`3e0ad59`, `177 passed`):* opt-in `ib_mg_gate`, `ib_gb_shunt`, `ib_self_kick` in
+        `OrganoidV2` + `fused_v2.py` (bit-exact Triton == PyTorch GPU == CPU, spike-exact resume, default off) and opt-in
+        `MEAConfig.inh_reach_scale` (default `1.0` bit-exact untouched).
+      - *Breakthrough on `single <= 0.15`, quiet shape, and real-sized `same_slow` (with `inh_reach_scale = 1.0`):*
+        gating IB plateaus by Mg²⁺-blocked NMDA + GABA-B shunt (`ib_mg_gate = True, ib_gb_shunt = 2.5, ib_self_kick = 0.0`),
+        tightening tonic heterogeneity (`tonic_spread = 0.16, tonic_exc = 0.415`), lowering NMDA (`0.22`), and slowing
+        conduction (`100 µm/ms`, `delay_buckets = 18`) decoupled quiet bursts from post-pulse rebounds:
+        - **`B34_mid`**: first dual-seed **`6/6` invariants (`core_ok = True`) + `reply_ok = True`** on BOTH `seed = 0`
+          (`14/19`, `local_share = 0.795`, `single = 0.109`, `same_slow = 2.243`) AND unseen `seed = 1` (`12/19`,
+          `local_share = 0.766`, `single = 0.125`, `same_slow = 0.997`, zero retuning).
+        - **`S1_B34` (`stp_ie_rec = 180 ms, w_ee = 1.36, w_ei = 3.9, w_ie = 7.0, stp_ee = (0.45, 220), axon_reach = 10.2`)**:
+          new repo record **`16/19` must rows inside** on `seed = 0` (`6/6` invariants, `core_ok = True`, `reply_ok = True`,
+          `wires = 0.75`, `local_share = 0.749`, `burst_ms = 997`, `burst_hz = 44.1`, `small = 0.20`, `large = 0.40`,
+          `trend = +0.30`, `single = 0.109`, `e014 = 0.175`, `same_slow = 2.654`; `seed = 1`: `12/19`, `same_slow = 1.576`,
+          `single = 0.156`). Active 10-min plasticity remained bounded (`mult_istdp_het`: `10.4%` E→E `> 10%`, `ie_ratio = 1.33`,
+          `ie_p99 = 14.3`, `0` runaways/takeovers), **but `off_eligible = 0`** (`w2/w3` `rate_ratio = 3.67–6.80`, `own = 13.7–15.4`)
+          and `same_fast` collapsed to `0.133` (`20×` below `same_slow`).
+        - *Subcritical weaker-inhibition `SC5` family (`w_ei = 1.65–1.85, w_ie = 3.5–3.8`):* cleared all pulse rows on both seeds
+          (`single = 0.094–0.109`, `e014 = 0.124–0.150`), but giant `1.6–2.0 s` IB bursts dropped `local_share` (`0.64 / 0.39`),
+          replies dropped to `0.26 / 0.42`, and `w0` still detonated (`own = 12.7`, `rr = 3.45`, `off_eligible = 0`).
+      - *Root-cause geometry artifact uncovered in `MEA._axon_dist`:* per-electrode recruitment audit showed `160×`
+        electrode-to-electrode variance (`0.9` to `175` E cells at `400 pC`, `CV = 0.77–0.88`). Because `_axon_dist` draws all
+        `~150` incoming straight axons to a single mathematical point at `pos[dst]` (`t = 1.0`), whenever 1 random soma sits
+        within `8.5 µm` of an electrode (`w0 ch1: 7.9 µm`, `w1 ch6: 6.9 µm`, `w2 ch6: 5.7 µm`, `w3 ch7: 0.0 µm`), zapping that
+        electrode fires **150–181 neurons at once** (a `1-to-1` match to all 4 detonation electrodes in `S1`/`SC5b`), while
+        electrodes with `min_soma > 24 µm` recruit `0–5` cells.
+      - *Immediate fix validated in scratch (`test_stim_physics.py`, `test_stim_sweetspot.py`):*
+        - Stopping straight axons `40 µm` before `pos[dst]` (`noterm40`, realistic dendritic arbor) cuts recruitment `CV` in half
+          (`0.88 -> 0.45`, `99%` own-cluster purity); local probabilistic soma/AIS recruitment (`soma_p`, planar 30 µm Pt MEA
+          physics) cuts `CV` to `0.07–0.13` (`98–100%` own-cluster purity) and eliminates antidromic pre-firing of target
+          electrodes.
+        - On `S1`'s exact quiet base (`local_share = 0.769`, `burst_hz = 44.6`, `burst_ms = 1082`), `soma_p` jumped `same_fast`
+          **`23×`** at `r = 90 µm` (`same_fast = 2.99`, `same_slow = 4.69`, `other = 0.005/0.019` = `600×` selectivity, **`4/4`
+          quads** — over-driven with `e014 = 0.355`), while `r = 72 µm` gave clean `small = 0.10, large = 0.40, trend = +0.30,
+          single = 0.094, e014 = 0.106, same_fast = 0.322, same_slow = 0.438`. On subcritical `S1sub` (`stp_ee_u = 0.34,
+          w_ee = 1.55`), `noterm40 r = 16 µm` gave `same_fast = 0.229 ≈ same_slow = 0.236`, `single = 0.125`, `e014 = 0.109`,
+          and `off_elig = 1` (`w1 rr = 1.377`, `w0 rr = 1.516`, `0.016` from `2/4`).
+        - *Next step when resuming:* test the exact intermediate goldilocks pocket (`S1`'s strong inhibition `w_ei = 3.9,
+          w_ie = 7.0`, `bm = 1.5–2.2/min`, `w_ee * stp_ee_u ≈ 0.56–0.58`, `soma_p r = 78–86 µm` or `noterm40 r = 15–18 µm`),
+          add the opt-in terminal-free / `soma_p` stimulation mode to `MEAConfig` (default bit-exact untouched), verify
+          dual-seed (`seed = 0, 1`) card + 10-min plasticity, then pre-register and run Stage 1.9.
 - **Stage 2** (~12-24 GPU-hours): a bounded multi-parameter search on the full card with biophysical priors, then fresh
   seeds and TU Munich. **Then** Tier 1: F4 open-loop stability and le Feber et al. 2010's T1 (no runaway or takeover
   over 10-60 minutes); Tier 2: Eytan's stimulus-specific adaptation and the cart-pole / DishBrain coaching beating
