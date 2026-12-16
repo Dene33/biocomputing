@@ -1181,3 +1181,49 @@ def test_mea_inh_reach_scale_reduces_only_inhibitory_recruitment_and_keeps_one_e
     assert float(h_half[~d_one.culture.excitatory].sum()) < 0.5 * float(h_one[~d_one.culture.excitatory].sum())
     assert abs(float(h_half[d_one.culture.excitatory].sum()) - float(h_one[d_one.culture.excitatory].sum())) < 0.2 * float(h_one[d_one.culture.excitatory].sum())
 
+
+def test_mea_axon_term_um_removes_terminal_pinhole_and_soma_p_uses_soma_distance():
+    from biocompute.culture.organoid_v2 import make_config_v2
+    from biocompute.mea.electrodes import MEA, MEAConfig
+
+    assert MEAConfig().axon_term_um == 0.0
+    pos = torch.tensor([[100.0, 0.0, 0.0], [100.0, 20.0, 0.0], [2.0, 0.0, 0.0], [15.0, 0.0, 0.0]])
+    ax = (torch.tensor([0, 1], dtype=torch.int32), torch.tensor([2, 2], dtype=torch.int32))
+    exc = torch.tensor([True, True, True, False])
+    with pytest.raises(ValueError):
+        MEA(MEAConfig(rows=1, cols=1, skip_corners=False, stim_mode="axon_p", axon_term_um=-1.0),
+            pos, torch.device("cpu"), axons=ax)
+    m0 = MEA(MEAConfig(rows=1, cols=1, skip_corners=False, stim_mode="axon", axon_reach_um=10.0, stim_current=100.0),
+             pos, torch.device("cpu"), axons=ax)
+    m0_ex = MEA(MEAConfig(rows=1, cols=1, skip_corners=False, stim_mode="axon", axon_reach_um=10.0, stim_current=100.0,
+                          axon_term_um=0.0), pos, torch.device("cpu"), axons=ax)
+    assert torch.equal(m0.axon_dist3, m0_ex.axon_dist3)
+    assert float(m0.axon_dist3[0, 0, 0]) < 3.0 and float(m0.axon_dist3[0, 0, 1]) < 3.0
+    m40 = MEA(MEAConfig(rows=1, cols=1, skip_corners=False, stim_mode="axon", axon_reach_um=10.0, stim_current=100.0,
+                        axon_term_um=40.0), pos, torch.device("cpu"), axons=ax)
+    assert float(m40.axon_dist3[0, 0, 0]) > 40.0 and float(m40.axon_dist3[0, 0, 1]) > 40.0
+    assert float(m40.axon_dist3[0, 0, 2]) == pytest.approx(2.0, abs=1e-5)
+    assert m0.stim_current(torch.tensor([1.0])).tolist() == [100.0, 100.0, 100.0, 0.0]
+    assert m40.stim_current(torch.tensor([1.0])).tolist() == [0.0, 0.0, 100.0, 0.0]
+
+    ms = MEA(MEAConfig(rows=1, cols=1, skip_corners=False, stim_mode="soma_p", axon_reach_um=20.0, stim_current=100.0,
+                       inh_reach_scale=0.5), pos, torch.device("cpu"), excitatory=exc)
+    assert torch.allclose(ms.axon_dist3[0, 0], torch.tensor([100.0, float(np.hypot(100.0, 20.0)), 2.0, 30.0]), atol=1e-4)
+
+    d_def = SimulatedBiocomputer(make_config_v2("cpu_v2", n_neurons=800, wells=2, seed=4),
+                                 make_mea_config("fs8_v2", wells=2, seed=4))
+    d_zero = SimulatedBiocomputer(make_config_v2("cpu_v2", n_neurons=800, wells=2, seed=4),
+                                  make_mea_config("fs8_v2", wells=2, seed=4, axon_term_um=0.0))
+    assert torch.equal(d_def.mea.axon_dist3, d_zero.mea.axon_dist3)
+    d_term = SimulatedBiocomputer(make_config_v2("cpu_v2", n_neurons=800, wells=2, seed=4),
+                                  make_mea_config("fs8_v2", wells=2, seed=4, axon_term_um=40.0))
+    assert bool((d_term.mea.axon_dist3 >= d_def.mea.axon_dist3 - 1e-6).all())
+    assert bool((d_term.mea.axon_dist3 > d_def.mea.axon_dist3 + 1.0).any())
+    d_soma = SimulatedBiocomputer(make_config_v2("cpu_v2", n_neurons=800, wells=2, seed=4),
+                                  make_mea_config("fs8_v2", wells=2, seed=4, stim_mode="soma_p", axon_reach_um=60.0))
+    amps = torch.zeros(d_soma.mea.n_channels)
+    amps[[0, 8]] = 0.5
+    h = torch.stack([d_soma.mea.axon_fired(amps).any(1).reshape(-1) for _ in range(20)]).float().mean(0)
+    assert float(h.sum()) > 1.0
+
+

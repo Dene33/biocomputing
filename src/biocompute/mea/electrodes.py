@@ -26,6 +26,7 @@ class MEAConfig:
     max_rate_hz: float = 200.0
     stim_mode: str = "soma"
     axon_reach_um: float = 15.0
+    axon_term_um: float = 0.0
     inh_reach_scale: float = 1.0
     recruit_softness: float = 0.25
 
@@ -99,17 +100,23 @@ class MEA:
         self.axon_dist3 = None
         if cfg.inh_reach_scale <= 0.0:
             raise ValueError(f"inh_reach_scale must be > 0, got {cfg.inh_reach_scale}")
+        if cfg.axon_term_um < 0.0:
+            raise ValueError(f"axon_term_um must be >= 0, got {cfg.axon_term_um}")
         if cfg.stim_mode in ("axon", "axon_p"):
             if axons is None:
                 raise ValueError(f"stim_mode {cfg.stim_mode!r} needs the culture's connections")
             self.axon_dist3 = self._axon_dist(e, neuron_pos, *axons, dead)
-            if cfg.inh_reach_scale != 1.0:
-                if excitatory is None:
-                    raise ValueError("inh_reach_scale != 1.0 needs excitatory neuron mask")
-                inh = (~excitatory).reshape(K, 1, N).to(self.device)
-                self.axon_dist3 = torch.where(inh, self.axon_dist3 / float(cfg.inh_reach_scale), self.axon_dist3)
+        elif cfg.stim_mode == "soma_p":
+            soma_dist = dist.clone()
+            soma_dist[dead] = math.inf
+            self.axon_dist3 = soma_dist.to(self.device)
         elif cfg.stim_mode != "soma":
             raise ValueError(f"unknown stim_mode {cfg.stim_mode!r}")
+        if self.axon_dist3 is not None and cfg.inh_reach_scale != 1.0:
+            if excitatory is None:
+                raise ValueError("inh_reach_scale != 1.0 needs excitatory neuron mask")
+            inh = (~excitatory).reshape(K, 1, N).to(self.device)
+            self.axon_dist3 = torch.where(inh, self.axon_dist3 / float(cfg.inh_reach_scale), self.axon_dist3)
         self.amp3, self.last_kept, self.clock_ms = None, None, 0.0
         if cfg.detect_mode == "amplitude":
             g = np.random.default_rng(cfg.seed + 3000)
@@ -142,13 +149,21 @@ class MEA:
         dev = pre.device
         pos, e = pos.float().to(dev), e.to(dev)
         out = torch.empty(K, C, N, device=dev)
+        term_um = float(self.cfg.axon_term_um)
         for w in range(K):
             m = (pre >= w * N) & (pre < (w + 1) * N)
             src, dst = pre[m].long(), post[m].long()
             p, v = pos[src], pos[dst] - pos[src]
             vv = (v * v).sum(1).clamp_min(1e-12)
+            tmax = None
+            if term_um > 0.0:
+                L = v.norm(dim=1).clamp_min(1e-6)
+                tmax = ((L - term_um) / L).clamp(0.0, 1.0)
             for c in range(C):
-                t = (((e[w, c] - p) * v).sum(1) / vv).clamp(0.0, 1.0)
+                if tmax is None:
+                    t = (((e[w, c] - p) * v).sum(1) / vv).clamp(0.0, 1.0)
+                else:
+                    t = torch.minimum((((e[w, c] - p) * v).sum(1) / vv).clamp(min=0.0), tmax)
                 d = (p + t[:, None] * v - e[w, c]).norm(dim=1)
                 soma = (pos[w * N : (w + 1) * N] - e[w, c]).norm(dim=1)
                 out[w, c] = soma.scatter_reduce(0, src - w * N, d, "amin")
@@ -158,7 +173,7 @@ class MEA:
     def axon_fired(self, amplitudes: torch.Tensor) -> torch.Tensor:
         amps = amplitudes.clamp(0.0, self.cfg.max_amplitude).reshape(self.wells, -1, 1)
         reach = self.cfg.axon_reach_um * amps.sqrt()
-        if self.cfg.stim_mode == "axon_p":
+        if self.cfg.stim_mode in ("axon_p", "soma_p"):
             p = torch.sigmoid((reach - self.axon_dist3) / (self.cfg.recruit_softness * reach).clamp_min(1e-6)) * (amps > 0)
             return torch.rand(p.shape, generator=self.gen, device=self.device) < p
         return self.axon_dist3 < reach
