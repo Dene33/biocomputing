@@ -1,0 +1,3661 @@
+{
+ "rule": {
+  "pocket": "Mg2+/GABA-B gated Layer-5 IB plateaus (3e0ad59: ib_mg_gate=True, ib_gb_shunt=38-40, ib_self_kick=0, ib_tau_d_ms=500, ib_tau_s_ms=16000) + terminal-free MEA axon recruitment (49df656: axon_term_um=40.0, inh_reach_scale=1.0, axon_reach_um=15.2-15.5) + strong balanced inhibition (w_ei=3.9, w_ie=7.0, gaba_b=0.006) + moderate adaptation (tau_adapt_ms=380-440) + tight tonic heterogeneity (tonic_spread=0.16)",
+  "eval": "2 fixed arms (m2_r152, m1_r155) evaluated across BOTH seed=0 and unseen seed=1 (wells=4 per seed = 8 organoids/arm, zero retuning) on exact unchanged 19-row PROTO_1B_CARD (native=True) + exact unchanged 10-min PROTO_1B_PLAST with per-minute weight traces (off-first gate, then mult_istdp_g, rev_istdp_g at istdp_eta=0.0025 scaled for w_ie=7.0, and unchanged S1.PLAST_ARMS at istdp_eta=0.01 within the 3.5 GPU-h cap)",
+  "unlock": "at least 1 arm clears core_ok=True and reply_ok=True on seed=0, unseen seed=1, AND pooled 8 organoids, AND at least 1 active plasticity rule passes score_plast (ok=True: >=2 eligible and >=50% passing, 0 runaways, 0 takeovers) on BOTH pooled 8 organoids and unseen seed=1 with real E->E turnover (ee_gt10>=0.05) and bounded ie_ratio<=2.0",
+  "cap_h": 3.5
+ },
+ "arms": [
+  "m2_r152",
+  "m1_r155"
+ ],
+ "seeds": [
+  0,
+  1
+ ],
+ "gpu_h": 3.693,
+ "used_h": 3.693,
+ "cards": {
+  "m2_r152": {
+   "seed0": {
+    "score": {
+     "rate_hz": {
+      "value": 2.601,
+      "n": 4,
+      "in": true,
+      "inside": 4
+     },
+     "bursts_min": {
+      "value": 4.5,
+      "n": 4,
+      "in": false,
+      "inside": 2
+     },
+     "burst_ms": {
+      "value": 741.2,
+      "n": 4,
+      "in": true,
+      "inside": 4
+     },
+     "ibi_cv": {
+      "value": 0.952,
+      "n": 4,
+      "in": true,
+      "inside": 4
+     },
+     "in_bursts": {
+      "value": 0.279,
+      "n": 4,
+      "in": true,
+      "inside": 4
+     },
+     "rise_ms": {
+      "value": 11.25,
+      "n": 4,
+      "in": false,
+      "inside": 0
+     },
+     "join_ms": {
+      "value": 344.875,
+      "n": 4,
+      "in": true,
+      "inside": 4
+     },
+     "burst_hz": {
+      "value": 29.05,
+      "n": 4,
+      "in": false,
+      "inside": 0
+     },
+     "within": {
+      "value": 0.36,
+      "n": 4,
+      "in": false,
+      "inside": 1
+     },
+     "between": {
+      "value": 0.047,
+      "n": 4,
+      "in": true,
+      "inside": 4
+     },
+     "short_gaps": {
+      "value": 0.369,
+      "n": 4,
+      "in": true,
+      "inside": 4
+     },
+     "local_share": {
+      "value": 0.828,
+      "n": 4,
+      "in": true,
+      "inside": 4
+     },
+     "local1_min": {
+      "value": 15.0,
+      "n": 4,
+      "in": true,
+      "inside": 4
+     },
+     "local2_min": {
+      "value": 6.15,
+      "n": 4,
+      "in": true,
+      "inside": 4
+     },
+     "small_all8": {
+      "value": 0.055,
+      "n": 4,
+      "in": true,
+      "inside": 4
+     },
+     "large_all8": {
+      "value": 0.183,
+      "n": 4,
+      "in": true,
+      "inside": 4
+     },
+     "trend": {
+      "value": 0.128,
+      "n": 4,
+      "in": true,
+      "inside": 4
+     },
+     "single": {
+      "value": 0.15,
+      "n": 4,
+      "in": false,
+      "inside": 0
+     },
+     "same_fast": {
+      "value": 0.158,
+      "n": 4,
+      "in": false,
+      "inside": 0
+     },
+     "same_slow": {
+      "value": 0.435,
+      "n": 4,
+      "in": false,
+      "inside": 0
+     },
+     "other_fast": {
+      "value": 0.009,
+      "n": 4,
+      "in": true,
+      "inside": 4
+     },
+     "other_slow": {
+      "value": 0.024,
+      "n": 4,
+      "in": true,
+      "inside": 4
+     },
+     "rest_ratio": {
+      "value": 3.049,
+      "n": 4,
+      "in": true,
+      "inside": 2
+     },
+     "wires": {
+      "value": 0.75,
+      "n": 4,
+      "in": true,
+      "inside": 3
+     },
+     "dip": {
+      "value": 0.966,
+      "n": 1,
+      "in": true,
+      "inside": 1
+     },
+     "return": {
+      "value": 0.208,
+      "n": 1,
+      "in": false,
+      "inside": 0
+     },
+     "handoff": {
+      "value": 1.614,
+      "n": 1,
+      "in": true,
+      "inside": 1
+     }
+    },
+    "verdict": {
+     "pass": false,
+     "passes_read_rows": false,
+     "inside": 12,
+     "of": 19,
+     "missed": {
+      "quiet": [
+       "bursts_min",
+       "rise_ms",
+       "burst_hz",
+       "within"
+      ],
+      "pulse": [
+       "single"
+      ],
+      "reply": [
+       "same_fast",
+       "same_slow"
+      ]
+     },
+     "unread": []
+    },
+    "pooled_events": {
+     "dip": 15,
+     "return": 7,
+     "handoff": 16
+    },
+    "raw_and_rule": {
+     "rate_hz": [
+      2.6005000000000003,
+      2.6005000000000003
+     ],
+     "bursts_min": [
+      4.5,
+      4.5
+     ],
+     "burst_ms": [
+      741.2,
+      741.2
+     ],
+     "ibi_cv": [
+      0.9515,
+      0.9515
+     ],
+     "in_bursts": [
+      0.279,
+      0.279
+     ],
+     "rise_ms": [
+      11.25,
+      11.25
+     ],
+     "join_ms": [
+      344.875,
+      344.875
+     ],
+     "burst_hz": [
+      29.049999999999997,
+      29.049999999999997
+     ],
+     "within": [
+      0.36026701593706373,
+      0.36026701593706373
+     ],
+     "between": [
+      0.04685989740906754,
+      0.04685989740906754
+     ],
+     "short_gaps": [
+      0.36936936936936937,
+      0.36936936936936937
+     ],
+     "local_share": [
+      0.827787464168563,
+      0.827787464168563
+     ],
+     "local1_min": [
+      15.0,
+      15.0
+     ],
+     "local2_min": [
+      6.15,
+      6.15
+     ],
+     "small_all8": [
+      0.055,
+      0.055
+     ],
+     "large_all8": [
+      0.18333333333333335,
+      0.18333333333333335
+     ],
+     "trend": [
+      0.12833333333333335,
+      0.12833333333333335
+     ],
+     "single": [
+      0.15000000000000002,
+      0.15000000000000002
+     ]
+    },
+    "quantiles": {
+     "exc": {
+      "p10": 0.0283,
+      "median": 0.165,
+      "p90": 0.5618,
+      "mean": 0.2436,
+      "silent": 0.001
+     },
+     "inh": {
+      "p10": 0.0117,
+      "median": 0.0483,
+      "p90": 0.1202,
+      "mean": 0.0597,
+      "silent": 0.0071
+     }
+    },
+    "neuron_reply": {
+     "all8": {
+      "small": {
+       "e_frac_0_14": 0.0237,
+       "i_frac_0_14": 0.0181,
+       "e_frac_14_50": 0.0161,
+       "i_frac_14_50": 0.0128,
+       "e_frac_50_300": 0.0411,
+       "i_frac_50_300": 0.0114
+      },
+      "large": {
+       "e_frac_0_14": 0.1043,
+       "i_frac_0_14": 0.1396,
+       "e_frac_14_50": 0.1802,
+       "i_frac_14_50": 0.3305,
+       "e_frac_50_300": 0.0917,
+       "i_frac_50_300": 0.1022
+      },
+      "all": {
+       "e_frac_0_14": 0.0526,
+       "i_frac_0_14": 0.0596,
+       "e_frac_14_50": 0.0713,
+       "i_frac_14_50": 0.1186,
+       "e_frac_50_300": 0.0639,
+       "i_frac_50_300": 0.0507
+      }
+     },
+     "single": {
+      "large": {
+       "e_frac_0_14": 0.0157,
+       "i_frac_0_14": 0.0126,
+       "e_frac_14_50": 0.0163,
+       "i_frac_14_50": 0.0158,
+       "e_frac_50_300": 0.0476,
+       "i_frac_50_300": 0.0223
+      },
+      "all": {
+       "e_frac_0_14": 0.0157,
+       "i_frac_0_14": 0.0126,
+       "e_frac_14_50": 0.0163,
+       "i_frac_14_50": 0.0158,
+       "e_frac_50_300": 0.0476,
+       "i_frac_50_300": 0.0223
+      }
+     }
+    },
+    "invariants": {
+     "passed": 5,
+     "of": 6,
+     "checks": {
+      "tonic_e": true,
+      "quiet_rate": false,
+      "local": true,
+      "burst_shape": true,
+      "pulses": true,
+      "groups": true
+     },
+     "penalty": 0.0178,
+     "core_ok": true
+    },
+    "reply_ok": true
+   },
+   "seed1": {
+    "score": {
+     "rate_hz": {
+      "value": 2.28,
+      "n": 4,
+      "in": true,
+      "inside": 4
+     },
+     "bursts_min": {
+      "value": 4.3,
+      "n": 4,
+      "in": true,
+      "inside": 2
+     },
+     "burst_ms": {
+      "value": 728.4,
+      "n": 4,
+      "in": true,
+      "inside": 4
+     },
+     "ibi_cv": {
+      "value": 0.996,
+      "n": 4,
+      "in": true,
+      "inside": 4
+     },
+     "in_bursts": {
+      "value": 0.257,
+      "n": 4,
+      "in": true,
+      "inside": 4
+     },
+     "rise_ms": {
+      "value": 10.0,
+      "n": 4,
+      "in": false,
+      "inside": 1
+     },
+     "join_ms": {
+      "value": 298.625,
+      "n": 4,
+      "in": true,
+      "inside": 3
+     },
+     "burst_hz": {
+      "value": 28.55,
+      "n": 4,
+      "in": false,
+      "inside": 0
+     },
+     "within": {
+      "value": 0.363,
+      "n": 3,
+      "in": false,
+      "inside": 1
+     },
+     "between": {
+      "value": 0.054,
+      "n": 4,
+      "in": true,
+      "inside": 4
+     },
+     "short_gaps": {
+      "value": 0.333,
+      "n": 4,
+      "in": true,
+      "inside": 4
+     },
+     "local_share": {
+      "value": 0.833,
+      "n": 4,
+      "in": true,
+      "inside": 4
+     },
+     "local1_min": {
+      "value": 14.3,
+      "n": 4,
+      "in": true,
+      "inside": 4
+     },
+     "local2_min": {
+      "value": 6.15,
+      "n": 4,
+      "in": true,
+      "inside": 4
+     },
+     "small_all8": {
+      "value": 0.06,
+      "n": 4,
+      "in": true,
+      "inside": 4
+     },
+     "large_all8": {
+      "value": 0.192,
+      "n": 4,
+      "in": true,
+      "inside": 4
+     },
+     "trend": {
+      "value": 0.133,
+      "n": 4,
+      "in": true,
+      "inside": 4
+     },
+     "single": {
+      "value": 0.144,
+      "n": 4,
+      "in": false,
+      "inside": 2
+     },
+     "same_fast": {
+      "value": 0.203,
+      "n": 2,
+      "in": false,
+      "inside": 0
+     },
+     "same_slow": {
+      "value": 0.344,
+      "n": 2,
+      "in": false,
+      "inside": 0
+     },
+     "other_fast": {
+      "value": 0.011,
+      "n": 2,
+      "in": true,
+      "inside": 2
+     },
+     "other_slow": {
+      "value": -0.02,
+      "n": 2,
+      "in": true,
+      "inside": 2
+     },
+     "rest_ratio": {
+      "value": 3.02,
+      "n": 2,
+      "in": true,
+      "inside": 1
+     },
+     "wires": {
+      "value": 0.5,
+      "n": 4,
+      "in": true,
+      "inside": 2
+     },
+     "dip": {
+      "value": 0.99,
+      "n": 1,
+      "in": true,
+      "inside": 1
+     },
+     "return": {
+      "value": 0.223,
+      "n": 1,
+      "in": false,
+      "inside": 0
+     },
+     "handoff": {
+      "value": 1.835,
+      "n": 1,
+      "in": true,
+      "inside": 1
+     }
+    },
+    "verdict": {
+     "pass": false,
+     "passes_read_rows": false,
+     "inside": 13,
+     "of": 19,
+     "missed": {
+      "quiet": [
+       "rise_ms",
+       "burst_hz",
+       "within"
+      ],
+      "pulse": [
+       "single"
+      ],
+      "reply": [
+       "same_fast",
+       "same_slow"
+      ]
+     },
+     "unread": []
+    },
+    "pooled_events": {
+     "dip": 12,
+     "return": 6,
+     "handoff": 15
+    },
+    "raw_and_rule": {
+     "rate_hz": [
+      2.2800000000000002,
+      2.2800000000000002
+     ],
+     "bursts_min": [
+      4.3,
+      4.3
+     ],
+     "burst_ms": [
+      728.4,
+      728.4
+     ],
+     "ibi_cv": [
+      0.996,
+      0.996
+     ],
+     "in_bursts": [
+      0.2565,
+      0.2565
+     ],
+     "rise_ms": [
+      10.0,
+      10.0
+     ],
+     "join_ms": [
+      298.625,
+      298.625
+     ],
+     "burst_hz": [
+      28.549999999999997,
+      28.549999999999997
+     ],
+     "within": [
+      0.3628267089521953,
+      0.3628267089521953
+     ],
+     "between": [
+      0.05436461786706352,
+      0.05436461786706352
+     ],
+     "short_gaps": [
+      0.33272946859903385,
+      0.33272946859903385
+     ],
+     "local_share": [
+      0.8332560911016949,
+      0.8332560911016949
+     ],
+     "local1_min": [
+      14.3,
+      14.3
+     ],
+     "local2_min": [
+      6.15,
+      6.15
+     ],
+     "small_all8": [
+      0.06,
+      0.06
+     ],
+     "large_all8": [
+      0.19166666666666665,
+      0.19166666666666665
+     ],
+     "trend": [
+      0.13333333333333333,
+      0.13333333333333333
+     ],
+     "single": [
+      0.14375,
+      0.14375
+     ]
+    },
+    "quantiles": {
+     "exc": {
+      "p10": 0.0267,
+      "median": 0.165,
+      "p90": 0.5667,
+      "mean": 0.2458,
+      "silent": 0.001
+     },
+     "inh": {
+      "p10": 0.0117,
+      "median": 0.05,
+      "p90": 0.1267,
+      "mean": 0.0614,
+      "silent": 0.0035
+     }
+    },
+    "neuron_reply": {
+     "all8": {
+      "small": {
+       "e_frac_0_14": 0.0247,
+       "i_frac_0_14": 0.0179,
+       "e_frac_14_50": 0.0168,
+       "i_frac_14_50": 0.0137,
+       "e_frac_50_300": 0.0399,
+       "i_frac_50_300": 0.0119
+      },
+      "large": {
+       "e_frac_0_14": 0.1061,
+       "i_frac_0_14": 0.1387,
+       "e_frac_14_50": 0.1794,
+       "i_frac_14_50": 0.3271,
+       "e_frac_50_300": 0.0921,
+       "i_frac_50_300": 0.0987
+      },
+      "all": {
+       "e_frac_0_14": 0.0543,
+       "i_frac_0_14": 0.0596,
+       "e_frac_14_50": 0.0711,
+       "i_frac_14_50": 0.1173,
+       "e_frac_50_300": 0.062,
+       "i_frac_50_300": 0.0464
+      }
+     },
+     "single": {
+      "large": {
+       "e_frac_0_14": 0.0159,
+       "i_frac_0_14": 0.0126,
+       "e_frac_14_50": 0.0189,
+       "i_frac_14_50": 0.0188,
+       "e_frac_50_300": 0.0513,
+       "i_frac_50_300": 0.0299
+      },
+      "all": {
+       "e_frac_0_14": 0.0159,
+       "i_frac_0_14": 0.0126,
+       "e_frac_14_50": 0.0189,
+       "i_frac_14_50": 0.0188,
+       "e_frac_50_300": 0.0513,
+       "i_frac_50_300": 0.0299
+      }
+     }
+    },
+    "invariants": {
+     "passed": 6,
+     "of": 6,
+     "checks": {
+      "tonic_e": true,
+      "quiet_rate": true,
+      "local": true,
+      "burst_shape": true,
+      "pulses": true,
+      "groups": true
+     },
+     "penalty": 0.0,
+     "core_ok": true
+    },
+    "reply_ok": true
+   },
+   "pooled": {
+    "score": {
+     "rate_hz": {
+      "value": 2.367,
+      "n": 8,
+      "in": true,
+      "inside": 8
+     },
+     "bursts_min": {
+      "value": 4.5,
+      "n": 8,
+      "in": false,
+      "inside": 4
+     },
+     "burst_ms": {
+      "value": 734.25,
+      "n": 8,
+      "in": true,
+      "inside": 8
+     },
+     "ibi_cv": {
+      "value": 0.968,
+      "n": 8,
+      "in": true,
+      "inside": 8
+     },
+     "in_bursts": {
+      "value": 0.273,
+      "n": 8,
+      "in": true,
+      "inside": 8
+     },
+     "rise_ms": {
+      "value": 10.0,
+      "n": 8,
+      "in": false,
+      "inside": 1
+     },
+     "join_ms": {
+      "value": 334.375,
+      "n": 8,
+      "in": true,
+      "inside": 7
+     },
+     "burst_hz": {
+      "value": 28.8,
+      "n": 8,
+      "in": false,
+      "inside": 0
+     },
+     "within": {
+      "value": 0.363,
+      "n": 7,
+      "in": false,
+      "inside": 2
+     },
+     "between": {
+      "value": 0.052,
+      "n": 8,
+      "in": true,
+      "inside": 8
+     },
+     "short_gaps": {
+      "value": 0.347,
+      "n": 8,
+      "in": true,
+      "inside": 8
+     },
+     "local_share": {
+      "value": 0.828,
+      "n": 8,
+      "in": true,
+      "inside": 8
+     },
+     "local1_min": {
+      "value": 14.7,
+      "n": 8,
+      "in": true,
+      "inside": 8
+     },
+     "local2_min": {
+      "value": 6.15,
+      "n": 8,
+      "in": true,
+      "inside": 8
+     },
+     "small_all8": {
+      "value": 0.055,
+      "n": 8,
+      "in": true,
+      "inside": 8
+     },
+     "large_all8": {
+      "value": 0.183,
+      "n": 8,
+      "in": true,
+      "inside": 8
+     },
+     "trend": {
+      "value": 0.132,
+      "n": 8,
+      "in": true,
+      "inside": 8
+     },
+     "single": {
+      "value": 0.15,
+      "n": 8,
+      "in": false,
+      "inside": 2
+     },
+     "same_fast": {
+      "value": 0.19,
+      "n": 6,
+      "in": false,
+      "inside": 0
+     },
+     "same_slow": {
+      "value": 0.354,
+      "n": 6,
+      "in": false,
+      "inside": 0
+     },
+     "other_fast": {
+      "value": 0.009,
+      "n": 6,
+      "in": true,
+      "inside": 6
+     },
+     "other_slow": {
+      "value": -0.007,
+      "n": 6,
+      "in": true,
+      "inside": 6
+     },
+     "rest_ratio": {
+      "value": 3.049,
+      "n": 6,
+      "in": true,
+      "inside": 3
+     },
+     "wires": {
+      "value": 0.625,
+      "n": 8,
+      "in": true,
+      "inside": 5
+     },
+     "dip": {
+      "value": 1.002,
+      "n": 1,
+      "in": true,
+      "inside": 1
+     },
+     "return": {
+      "value": 0.213,
+      "n": 1,
+      "in": false,
+      "inside": 0
+     },
+     "handoff": {
+      "value": 1.748,
+      "n": 1,
+      "in": true,
+      "inside": 1
+     }
+    },
+    "verdict": {
+     "pass": false,
+     "passes_read_rows": false,
+     "inside": 12,
+     "of": 19,
+     "missed": {
+      "quiet": [
+       "bursts_min",
+       "rise_ms",
+       "burst_hz",
+       "within"
+      ],
+      "pulse": [
+       "single"
+      ],
+      "reply": [
+       "same_fast",
+       "same_slow"
+      ]
+     },
+     "unread": []
+    },
+    "pooled_events": {
+     "dip": 27,
+     "return": 13,
+     "handoff": 31
+    },
+    "raw_and_rule": {
+     "rate_hz": [
+      2.367,
+      2.367
+     ],
+     "bursts_min": [
+      4.5,
+      4.5
+     ],
+     "burst_ms": [
+      734.25,
+      734.25
+     ],
+     "ibi_cv": [
+      0.968,
+      0.968
+     ],
+     "in_bursts": [
+      0.273,
+      0.273
+     ],
+     "rise_ms": [
+      10.0,
+      10.0
+     ],
+     "join_ms": [
+      334.375,
+      334.375
+     ],
+     "burst_hz": [
+      28.799999999999997,
+      28.799999999999997
+     ],
+     "within": [
+      0.3628267089521953,
+      0.3628267089521953
+     ],
+     "between": [
+      0.052046208093664295,
+      0.052046208093664295
+     ],
+     "short_gaps": [
+      0.3472222222222222,
+      0.3472222222222222
+     ],
+     "local_share": [
+      0.827787464168563,
+      0.827787464168563
+     ],
+     "local1_min": [
+      14.7,
+      14.7
+     ],
+     "local2_min": [
+      6.15,
+      6.15
+     ],
+     "small_all8": [
+      0.055,
+      0.055
+     ],
+     "large_all8": [
+      0.18333333333333335,
+      0.18333333333333335
+     ],
+     "trend": [
+      0.13166666666666668,
+      0.13166666666666668
+     ],
+     "single": [
+      0.15000000000000002,
+      0.15000000000000002
+     ]
+    },
+    "quantiles": {
+     "exc": {
+      "p10": 0.0275,
+      "median": 0.165,
+      "p90": 0.5642,
+      "mean": 0.2447,
+      "silent": 0.001
+     },
+     "inh": {
+      "p10": 0.0117,
+      "median": 0.0491,
+      "p90": 0.1235,
+      "mean": 0.0606,
+      "silent": 0.0053
+     }
+    },
+    "neuron_reply": {
+     "all8": {
+      "small": {
+       "e_frac_0_14": 0.0242,
+       "i_frac_0_14": 0.018,
+       "e_frac_14_50": 0.0164,
+       "i_frac_14_50": 0.0133,
+       "e_frac_50_300": 0.0405,
+       "i_frac_50_300": 0.0117
+      },
+      "large": {
+       "e_frac_0_14": 0.1052,
+       "i_frac_0_14": 0.1391,
+       "e_frac_14_50": 0.1798,
+       "i_frac_14_50": 0.3288,
+       "e_frac_50_300": 0.0919,
+       "i_frac_50_300": 0.1004
+      },
+      "all": {
+       "e_frac_0_14": 0.0534,
+       "i_frac_0_14": 0.0596,
+       "e_frac_14_50": 0.0712,
+       "i_frac_14_50": 0.1179,
+       "e_frac_50_300": 0.063,
+       "i_frac_50_300": 0.0485
+      }
+     },
+     "single": {
+      "large": {
+       "e_frac_0_14": 0.0158,
+       "i_frac_0_14": 0.0126,
+       "e_frac_14_50": 0.0176,
+       "i_frac_14_50": 0.0173,
+       "e_frac_50_300": 0.0495,
+       "i_frac_50_300": 0.0261
+      },
+      "all": {
+       "e_frac_0_14": 0.0158,
+       "i_frac_0_14": 0.0126,
+       "e_frac_14_50": 0.0176,
+       "i_frac_14_50": 0.0173,
+       "e_frac_50_300": 0.0495,
+       "i_frac_50_300": 0.0261
+      }
+     }
+    },
+    "invariants": {
+     "passed": 5,
+     "of": 6,
+     "checks": {
+      "tonic_e": true,
+      "quiet_rate": false,
+      "local": true,
+      "burst_shape": true,
+      "pulses": true,
+      "groups": true
+     },
+     "penalty": 0.0178,
+     "core_ok": true
+    },
+    "reply_ok": true
+   }
+  },
+  "m1_r155": {
+   "seed0": {
+    "score": {
+     "rate_hz": {
+      "value": 2.449,
+      "n": 4,
+      "in": true,
+      "inside": 4
+     },
+     "bursts_min": {
+      "value": 3.9,
+      "n": 4,
+      "in": true,
+      "inside": 3
+     },
+     "burst_ms": {
+      "value": 879.35,
+      "n": 4,
+      "in": true,
+      "inside": 4
+     },
+     "ibi_cv": {
+      "value": 1.041,
+      "n": 4,
+      "in": true,
+      "inside": 4
+     },
+     "in_bursts": {
+      "value": 0.231,
+      "n": 4,
+      "in": true,
+      "inside": 4
+     },
+     "rise_ms": {
+      "value": 15.0,
+      "n": 4,
+      "in": false,
+      "inside": 1
+     },
+     "join_ms": {
+      "value": 395.125,
+      "n": 4,
+      "in": true,
+      "inside": 2
+     },
+     "burst_hz": {
+      "value": 30.1,
+      "n": 4,
+      "in": false,
+      "inside": 0
+     },
+     "within": {
+      "value": 0.368,
+      "n": 4,
+      "in": true,
+      "inside": 2
+     },
+     "between": {
+      "value": 0.031,
+      "n": 4,
+      "in": true,
+      "inside": 4
+     },
+     "short_gaps": {
+      "value": 0.328,
+      "n": 4,
+      "in": true,
+      "inside": 4
+     },
+     "local_share": {
+      "value": 0.842,
+      "n": 4,
+      "in": true,
+      "inside": 4
+     },
+     "local1_min": {
+      "value": 12.75,
+      "n": 4,
+      "in": true,
+      "inside": 4
+     },
+     "local2_min": {
+      "value": 6.2,
+      "n": 4,
+      "in": true,
+      "inside": 4
+     },
+     "small_all8": {
+      "value": 0.06,
+      "n": 4,
+      "in": true,
+      "inside": 4
+     },
+     "large_all8": {
+      "value": 0.217,
+      "n": 4,
+      "in": true,
+      "inside": 4
+     },
+     "trend": {
+      "value": 0.157,
+      "n": 4,
+      "in": true,
+      "inside": 3
+     },
+     "single": {
+      "value": 0.138,
+      "n": 4,
+      "in": false,
+      "inside": 0
+     },
+     "same_fast": {
+      "value": 0.21,
+      "n": 4,
+      "in": false,
+      "inside": 0
+     },
+     "same_slow": {
+      "value": 0.426,
+      "n": 4,
+      "in": false,
+      "inside": 0
+     },
+     "other_fast": {
+      "value": -0.012,
+      "n": 4,
+      "in": true,
+      "inside": 4
+     },
+     "other_slow": {
+      "value": -0.008,
+      "n": 4,
+      "in": true,
+      "inside": 4
+     },
+     "rest_ratio": {
+      "value": 2.438,
+      "n": 4,
+      "in": true,
+      "inside": 4
+     },
+     "wires": {
+      "value": 1.0,
+      "n": 4,
+      "in": true,
+      "inside": 4
+     },
+     "dip": {
+      "value": 1.025,
+      "n": 1,
+      "in": true,
+      "inside": 1
+     },
+     "return": {
+      "value": 0.218,
+      "n": 1,
+      "in": false,
+      "inside": 0
+     },
+     "handoff": {
+      "value": 1.345,
+      "n": 1,
+      "in": true,
+      "inside": 1
+     }
+    },
+    "verdict": {
+     "pass": false,
+     "passes_read_rows": false,
+     "inside": 14,
+     "of": 19,
+     "missed": {
+      "quiet": [
+       "rise_ms",
+       "burst_hz"
+      ],
+      "pulse": [
+       "single"
+      ],
+      "reply": [
+       "same_fast",
+       "same_slow"
+      ]
+     },
+     "unread": []
+    },
+    "pooled_events": {
+     "dip": 11,
+     "return": 5,
+     "handoff": 11
+    },
+    "raw_and_rule": {
+     "rate_hz": [
+      2.449,
+      2.449
+     ],
+     "bursts_min": [
+      3.9000000000000004,
+      3.9000000000000004
+     ],
+     "burst_ms": [
+      879.35,
+      879.35
+     ],
+     "ibi_cv": [
+      1.041,
+      1.041
+     ],
+     "in_bursts": [
+      0.23099999999999998,
+      0.23099999999999998
+     ],
+     "rise_ms": [
+      15.0,
+      15.0
+     ],
+     "join_ms": [
+      395.125,
+      395.125
+     ],
+     "burst_hz": [
+      30.1,
+      30.1
+     ],
+     "within": [
+      0.36759396669347844,
+      0.36759396669347844
+     ],
+     "between": [
+      0.03070006510757324,
+      0.03070006510757324
+     ],
+     "short_gaps": [
+      0.3284313725490196,
+      0.3284313725490196
+     ],
+     "local_share": [
+      0.8423694147262429,
+      0.8423694147262429
+     ],
+     "local1_min": [
+      12.75,
+      12.75
+     ],
+     "local2_min": [
+      6.199999999999999,
+      6.199999999999999
+     ],
+     "small_all8": [
+      0.060000000000000005,
+      0.060000000000000005
+     ],
+     "large_all8": [
+      0.21666666666666667,
+      0.21666666666666667
+     ],
+     "trend": [
+      0.15666666666666668,
+      0.15666666666666668
+     ],
+     "single": [
+      0.1375,
+      0.1375
+     ]
+    },
+    "quantiles": {
+     "exc": {
+      "p10": 0.025,
+      "median": 0.1483,
+      "p90": 0.535,
+      "mean": 0.2288,
+      "silent": 0.0009
+     },
+     "inh": {
+      "p10": 0.01,
+      "median": 0.0433,
+      "p90": 0.1133,
+      "mean": 0.0562,
+      "silent": 0.0069
+     }
+    },
+    "neuron_reply": {
+     "all8": {
+      "small": {
+       "e_frac_0_14": 0.0243,
+       "i_frac_0_14": 0.0188,
+       "e_frac_14_50": 0.0159,
+       "i_frac_14_50": 0.0136,
+       "e_frac_50_300": 0.0381,
+       "i_frac_50_300": 0.0104
+      },
+      "large": {
+       "e_frac_0_14": 0.1096,
+       "i_frac_0_14": 0.1493,
+       "e_frac_14_50": 0.1844,
+       "i_frac_14_50": 0.3477,
+       "e_frac_50_300": 0.0931,
+       "i_frac_50_300": 0.1031
+      },
+      "all": {
+       "e_frac_0_14": 0.0549,
+       "i_frac_0_14": 0.0634,
+       "e_frac_14_50": 0.0726,
+       "i_frac_14_50": 0.125,
+       "e_frac_50_300": 0.0603,
+       "i_frac_50_300": 0.0476
+      }
+     },
+     "single": {
+      "large": {
+       "e_frac_0_14": 0.0163,
+       "i_frac_0_14": 0.0133,
+       "e_frac_14_50": 0.0164,
+       "i_frac_14_50": 0.0167,
+       "e_frac_50_300": 0.0475,
+       "i_frac_50_300": 0.0237
+      },
+      "all": {
+       "e_frac_0_14": 0.0163,
+       "i_frac_0_14": 0.0133,
+       "e_frac_14_50": 0.0164,
+       "i_frac_14_50": 0.0167,
+       "e_frac_50_300": 0.0475,
+       "i_frac_50_300": 0.0237
+      }
+     }
+    },
+    "invariants": {
+     "passed": 6,
+     "of": 6,
+     "checks": {
+      "tonic_e": true,
+      "quiet_rate": true,
+      "local": true,
+      "burst_shape": true,
+      "pulses": true,
+      "groups": true
+     },
+     "penalty": 0.0,
+     "core_ok": true
+    },
+    "reply_ok": true
+   },
+   "seed1": {
+    "score": {
+     "rate_hz": {
+      "value": 2.142,
+      "n": 4,
+      "in": true,
+      "inside": 4
+     },
+     "bursts_min": {
+      "value": 4.45,
+      "n": 4,
+      "in": false,
+      "inside": 2
+     },
+     "burst_ms": {
+      "value": 815.25,
+      "n": 4,
+      "in": true,
+      "inside": 4
+     },
+     "ibi_cv": {
+      "value": 0.977,
+      "n": 4,
+      "in": true,
+      "inside": 4
+     },
+     "in_bursts": {
+      "value": 0.295,
+      "n": 4,
+      "in": true,
+      "inside": 4
+     },
+     "rise_ms": {
+      "value": 10.0,
+      "n": 4,
+      "in": false,
+      "inside": 1
+     },
+     "join_ms": {
+      "value": 313.5,
+      "n": 4,
+      "in": true,
+      "inside": 4
+     },
+     "burst_hz": {
+      "value": 25.6,
+      "n": 4,
+      "in": false,
+      "inside": 0
+     },
+     "within": {
+      "value": 0.353,
+      "n": 4,
+      "in": false,
+      "inside": 1
+     },
+     "between": {
+      "value": 0.065,
+      "n": 4,
+      "in": true,
+      "inside": 4
+     },
+     "short_gaps": {
+      "value": 0.422,
+      "n": 4,
+      "in": true,
+      "inside": 4
+     },
+     "local_share": {
+      "value": 0.81,
+      "n": 4,
+      "in": true,
+      "inside": 3
+     },
+     "local1_min": {
+      "value": 12.4,
+      "n": 4,
+      "in": true,
+      "inside": 4
+     },
+     "local2_min": {
+      "value": 5.3,
+      "n": 4,
+      "in": true,
+      "inside": 4
+     },
+     "small_all8": {
+      "value": 0.03,
+      "n": 4,
+      "in": true,
+      "inside": 3
+     },
+     "large_all8": {
+      "value": 0.242,
+      "n": 4,
+      "in": true,
+      "inside": 4
+     },
+     "trend": {
+      "value": 0.202,
+      "n": 4,
+      "in": true,
+      "inside": 4
+     },
+     "single": {
+      "value": 0.119,
+      "n": 4,
+      "in": false,
+      "inside": 1
+     },
+     "same_fast": {
+      "value": 0.183,
+      "n": 3,
+      "in": false,
+      "inside": 0
+     },
+     "same_slow": {
+      "value": 0.366,
+      "n": 3,
+      "in": false,
+      "inside": 0
+     },
+     "other_fast": {
+      "value": 0.004,
+      "n": 3,
+      "in": true,
+      "inside": 3
+     },
+     "other_slow": {
+      "value": -0.022,
+      "n": 3,
+      "in": true,
+      "inside": 3
+     },
+     "rest_ratio": {
+      "value": 2.132,
+      "n": 3,
+      "in": true,
+      "inside": 2
+     },
+     "wires": {
+      "value": 0.5,
+      "n": 4,
+      "in": true,
+      "inside": 2
+     },
+     "dip": {
+      "value": 1.85,
+      "n": 1,
+      "in": false,
+      "inside": 0
+     },
+     "return": {
+      "value": 0.249,
+      "n": 1,
+      "in": false,
+      "inside": 0
+     },
+     "handoff": {
+      "value": 1.201,
+      "n": 1,
+      "in": true,
+      "inside": 1
+     }
+    },
+    "verdict": {
+     "pass": false,
+     "passes_read_rows": false,
+     "inside": 12,
+     "of": 19,
+     "missed": {
+      "quiet": [
+       "bursts_min",
+       "rise_ms",
+       "burst_hz",
+       "within"
+      ],
+      "pulse": [
+       "single"
+      ],
+      "reply": [
+       "same_fast",
+       "same_slow"
+      ]
+     },
+     "unread": []
+    },
+    "pooled_events": {
+     "dip": 21,
+     "return": 6,
+     "handoff": 13
+    },
+    "raw_and_rule": {
+     "rate_hz": [
+      2.1420000000000003,
+      2.1420000000000003
+     ],
+     "bursts_min": [
+      4.45,
+      4.45
+     ],
+     "burst_ms": [
+      815.25,
+      815.25
+     ],
+     "ibi_cv": [
+      0.977,
+      0.977
+     ],
+     "in_bursts": [
+      0.295,
+      0.295
+     ],
+     "rise_ms": [
+      10.0,
+      10.0
+     ],
+     "join_ms": [
+      313.5,
+      313.5
+     ],
+     "burst_hz": [
+      25.6,
+      25.6
+     ],
+     "within": [
+      0.35301920766140604,
+      0.35301920766140604
+     ],
+     "between": [
+      0.06477488054559419,
+      0.06477488054559419
+     ],
+     "short_gaps": [
+      0.42179863147605084,
+      0.42179863147605084
+     ],
+     "local_share": [
+      0.8098080743711811,
+      0.8098080743711811
+     ],
+     "local1_min": [
+      12.4,
+      12.4
+     ],
+     "local2_min": [
+      5.3,
+      5.3
+     ],
+     "small_all8": [
+      0.03,
+      0.03
+     ],
+     "large_all8": [
+      0.24166666666666667,
+      0.24166666666666667
+     ],
+     "trend": [
+      0.20166666666666666,
+      0.20166666666666666
+     ],
+     "single": [
+      0.11875,
+      0.11875
+     ]
+    },
+    "quantiles": {
+     "exc": {
+      "p10": 0.025,
+      "median": 0.1483,
+      "p90": 0.5367,
+      "mean": 0.2296,
+      "silent": 0.0009
+     },
+     "inh": {
+      "p10": 0.01,
+      "median": 0.0467,
+      "p90": 0.1217,
+      "mean": 0.058,
+      "silent": 0.005
+     }
+    },
+    "neuron_reply": {
+     "all8": {
+      "small": {
+       "e_frac_0_14": 0.0254,
+       "i_frac_0_14": 0.0188,
+       "e_frac_14_50": 0.0156,
+       "i_frac_14_50": 0.013,
+       "e_frac_50_300": 0.0376,
+       "i_frac_50_300": 0.0109
+      },
+      "large": {
+       "e_frac_0_14": 0.1113,
+       "i_frac_0_14": 0.1488,
+       "e_frac_14_50": 0.1804,
+       "i_frac_14_50": 0.3373,
+       "e_frac_50_300": 0.093,
+       "i_frac_50_300": 0.1037
+      },
+      "all": {
+       "e_frac_0_14": 0.0565,
+       "i_frac_0_14": 0.0635,
+       "e_frac_14_50": 0.0706,
+       "i_frac_14_50": 0.1202,
+       "e_frac_50_300": 0.061,
+       "i_frac_50_300": 0.0471
+      }
+     },
+     "single": {
+      "large": {
+       "e_frac_0_14": 0.0166,
+       "i_frac_0_14": 0.0138,
+       "e_frac_14_50": 0.0181,
+       "i_frac_14_50": 0.0203,
+       "e_frac_50_300": 0.0458,
+       "i_frac_50_300": 0.0232
+      },
+      "all": {
+       "e_frac_0_14": 0.0166,
+       "i_frac_0_14": 0.0138,
+       "e_frac_14_50": 0.0181,
+       "i_frac_14_50": 0.0203,
+       "e_frac_50_300": 0.0458,
+       "i_frac_50_300": 0.0232
+      }
+     }
+    },
+    "invariants": {
+     "passed": 5,
+     "of": 6,
+     "checks": {
+      "tonic_e": true,
+      "quiet_rate": false,
+      "local": true,
+      "burst_shape": true,
+      "pulses": true,
+      "groups": true
+     },
+     "penalty": 0.0059,
+     "core_ok": true
+    },
+    "reply_ok": true
+   },
+   "pooled": {
+    "score": {
+     "rate_hz": {
+      "value": 2.211,
+      "n": 8,
+      "in": true,
+      "inside": 8
+     },
+     "bursts_min": {
+      "value": 4.05,
+      "n": 8,
+      "in": true,
+      "inside": 5
+     },
+     "burst_ms": {
+      "value": 840.5,
+      "n": 8,
+      "in": true,
+      "inside": 8
+     },
+     "ibi_cv": {
+      "value": 1.008,
+      "n": 8,
+      "in": true,
+      "inside": 8
+     },
+     "in_bursts": {
+      "value": 0.239,
+      "n": 8,
+      "in": true,
+      "inside": 8
+     },
+     "rise_ms": {
+      "value": 12.5,
+      "n": 8,
+      "in": false,
+      "inside": 2
+     },
+     "join_ms": {
+      "value": 325.5,
+      "n": 8,
+      "in": true,
+      "inside": 6
+     },
+     "burst_hz": {
+      "value": 28.5,
+      "n": 8,
+      "in": false,
+      "inside": 0
+     },
+     "within": {
+      "value": 0.355,
+      "n": 8,
+      "in": false,
+      "inside": 3
+     },
+     "between": {
+      "value": 0.048,
+      "n": 8,
+      "in": true,
+      "inside": 8
+     },
+     "short_gaps": {
+      "value": 0.345,
+      "n": 8,
+      "in": true,
+      "inside": 8
+     },
+     "local_share": {
+      "value": 0.813,
+      "n": 8,
+      "in": true,
+      "inside": 7
+     },
+     "local1_min": {
+      "value": 12.65,
+      "n": 8,
+      "in": true,
+      "inside": 8
+     },
+     "local2_min": {
+      "value": 5.3,
+      "n": 8,
+      "in": true,
+      "inside": 8
+     },
+     "small_all8": {
+      "value": 0.04,
+      "n": 8,
+      "in": true,
+      "inside": 7
+     },
+     "large_all8": {
+      "value": 0.242,
+      "n": 8,
+      "in": true,
+      "inside": 8
+     },
+     "trend": {
+      "value": 0.197,
+      "n": 8,
+      "in": true,
+      "inside": 7
+     },
+     "single": {
+      "value": 0.131,
+      "n": 8,
+      "in": false,
+      "inside": 1
+     },
+     "same_fast": {
+      "value": 0.203,
+      "n": 7,
+      "in": false,
+      "inside": 0
+     },
+     "same_slow": {
+      "value": 0.382,
+      "n": 7,
+      "in": false,
+      "inside": 0
+     },
+     "other_fast": {
+      "value": -0.002,
+      "n": 7,
+      "in": true,
+      "inside": 7
+     },
+     "other_slow": {
+      "value": -0.022,
+      "n": 7,
+      "in": true,
+      "inside": 7
+     },
+     "rest_ratio": {
+      "value": 2.185,
+      "n": 7,
+      "in": true,
+      "inside": 6
+     },
+     "wires": {
+      "value": 0.75,
+      "n": 8,
+      "in": true,
+      "inside": 6
+     },
+     "dip": {
+      "value": 1.47,
+      "n": 1,
+      "in": false,
+      "inside": 0
+     },
+     "return": {
+      "value": 0.229,
+      "n": 1,
+      "in": false,
+      "inside": 0
+     },
+     "handoff": {
+      "value": 1.253,
+      "n": 1,
+      "in": true,
+      "inside": 1
+     }
+    },
+    "verdict": {
+     "pass": false,
+     "passes_read_rows": false,
+     "inside": 13,
+     "of": 19,
+     "missed": {
+      "quiet": [
+       "rise_ms",
+       "burst_hz",
+       "within"
+      ],
+      "pulse": [
+       "single"
+      ],
+      "reply": [
+       "same_fast",
+       "same_slow"
+      ]
+     },
+     "unread": []
+    },
+    "pooled_events": {
+     "dip": 32,
+     "return": 11,
+     "handoff": 24
+    },
+    "raw_and_rule": {
+     "rate_hz": [
+      2.2110000000000003,
+      2.2110000000000003
+     ],
+     "bursts_min": [
+      4.050000000000001,
+      4.050000000000001
+     ],
+     "burst_ms": [
+      840.5,
+      840.5
+     ],
+     "ibi_cv": [
+      1.0085,
+      1.0085
+     ],
+     "in_bursts": [
+      0.2395,
+      0.2395
+     ],
+     "rise_ms": [
+      12.5,
+      12.5
+     ],
+     "join_ms": [
+      325.5,
+      325.5
+     ],
+     "burst_hz": [
+      28.5,
+      28.5
+     ],
+     "within": [
+      0.3549068779121217,
+      0.3549068779121217
+     ],
+     "between": [
+      0.04762993029158241,
+      0.04762993029158241
+     ],
+     "short_gaps": [
+      0.34523809523809523,
+      0.34523809523809523
+     ],
+     "local_share": [
+      0.8132778751978103,
+      0.8132778751978103
+     ],
+     "local1_min": [
+      12.65,
+      12.65
+     ],
+     "local2_min": [
+      5.3,
+      5.3
+     ],
+     "small_all8": [
+      0.04,
+      0.04
+     ],
+     "large_all8": [
+      0.24166666666666667,
+      0.24166666666666667
+     ],
+     "trend": [
+      0.19666666666666666,
+      0.19666666666666666
+     ],
+     "single": [
+      0.13125,
+      0.13125
+     ]
+    },
+    "quantiles": {
+     "exc": {
+      "p10": 0.025,
+      "median": 0.1483,
+      "p90": 0.5358,
+      "mean": 0.2292,
+      "silent": 0.0009
+     },
+     "inh": {
+      "p10": 0.01,
+      "median": 0.045,
+      "p90": 0.1175,
+      "mean": 0.0571,
+      "silent": 0.006
+     }
+    },
+    "neuron_reply": {
+     "all8": {
+      "small": {
+       "e_frac_0_14": 0.0248,
+       "i_frac_0_14": 0.0188,
+       "e_frac_14_50": 0.0158,
+       "i_frac_14_50": 0.0133,
+       "e_frac_50_300": 0.0379,
+       "i_frac_50_300": 0.0106
+      },
+      "large": {
+       "e_frac_0_14": 0.1104,
+       "i_frac_0_14": 0.149,
+       "e_frac_14_50": 0.1824,
+       "i_frac_14_50": 0.3425,
+       "e_frac_50_300": 0.093,
+       "i_frac_50_300": 0.1034
+      },
+      "all": {
+       "e_frac_0_14": 0.0557,
+       "i_frac_0_14": 0.0635,
+       "e_frac_14_50": 0.0716,
+       "i_frac_14_50": 0.1226,
+       "e_frac_50_300": 0.0606,
+       "i_frac_50_300": 0.0474
+      }
+     },
+     "single": {
+      "large": {
+       "e_frac_0_14": 0.0164,
+       "i_frac_0_14": 0.0135,
+       "e_frac_14_50": 0.0173,
+       "i_frac_14_50": 0.0185,
+       "e_frac_50_300": 0.0466,
+       "i_frac_50_300": 0.0234
+      },
+      "all": {
+       "e_frac_0_14": 0.0164,
+       "i_frac_0_14": 0.0135,
+       "e_frac_14_50": 0.0173,
+       "i_frac_14_50": 0.0185,
+       "e_frac_50_300": 0.0466,
+       "i_frac_50_300": 0.0234
+      }
+     }
+    },
+    "invariants": {
+     "passed": 6,
+     "of": 6,
+     "checks": {
+      "tonic_e": true,
+      "quiet_rate": true,
+      "local": true,
+      "burst_shape": true,
+      "pulses": true,
+      "groups": true
+     },
+     "penalty": 0.0,
+     "core_ok": true
+    },
+    "reply_ok": true
+   }
+  }
+ },
+ "plasticity": {
+  "m2_r152": {
+   "seed0": {
+    "off_eligible": 2,
+    "off_quads": 3,
+    "off_wells": [
+     {
+      "well": 0,
+      "rest_hz": 2.6056,
+      "task_hz": 3.3273,
+      "rate_ratio": 1.277,
+      "own": [
+       0.6,
+       0.633
+      ],
+      "cross": [
+       0.017,
+       0.044
+      ]
+     },
+     {
+      "well": 1,
+      "rest_hz": 2.4743,
+      "task_hz": 3.1852,
+      "rate_ratio": 1.287,
+      "own": [
+       1.228,
+       0.539
+      ],
+      "cross": [
+       0.006,
+       0.022
+      ]
+     },
+     {
+      "well": 2,
+      "rest_hz": 2.5368,
+      "task_hz": 2.5254,
+      "rate_ratio": 0.996,
+      "own": null,
+      "cross": null
+     },
+     {
+      "well": 3,
+      "rest_hz": 2.4104,
+      "task_hz": 4.069,
+      "rate_ratio": 1.688,
+      "own": [
+       2.244,
+       0.589
+      ],
+      "cross": [
+       0.006,
+       0.022
+      ]
+     }
+    ],
+    "mult_istdp_g": {
+     "eligible": 2,
+     "passed": 2,
+     "ok": true,
+     "wells": [
+      {
+       "well": 0,
+       "pass": true,
+       "rate_ok": true,
+       "sep_ok": true,
+       "keep_ok": true,
+       "rate_ratio": 1.215,
+       "own": [
+        0.711,
+        0.722
+       ],
+       "cross": [
+        0.011,
+        0.044
+       ]
+      },
+      {
+       "well": 1,
+       "pass": true,
+       "rate_ok": true,
+       "sep_ok": true,
+       "keep_ok": true,
+       "rate_ratio": 1.182,
+       "own": [
+        1.05,
+        1.028
+       ],
+       "cross": [
+        0.006,
+        0.011
+       ]
+      }
+     ],
+     "weights": {
+      "ee_ratio": 1.0044,
+      "ee_gt10": 0.1529,
+      "ie_ratio": 1.1001,
+      "ie_p99": 4.6,
+      "ie_cap": 0.00057
+     },
+     "ie_trace": [
+      1.0206,
+      1.0327,
+      1.044,
+      1.0519,
+      1.0642,
+      1.0723,
+      1.0786,
+      1.0856,
+      1.0943,
+      1.1001
+     ]
+    }
+   },
+   "seed1": {
+    "off_eligible": 2,
+    "off_quads": 3,
+    "off_wells": [
+     {
+      "well": 0,
+      "rest_hz": 2.8847,
+      "task_hz": 2.939,
+      "rate_ratio": 1.019,
+      "own": [
+       0.433,
+       0.7
+      ],
+      "cross": [
+       0.056,
+       0.006
+      ]
+     },
+     {
+      "well": 1,
+      "rest_hz": 2.1139,
+      "task_hz": 1.9902,
+      "rate_ratio": 0.941,
+      "own": null,
+      "cross": null
+     },
+     {
+      "well": 2,
+      "rest_hz": 2.7319,
+      "task_hz": 4.4181,
+      "rate_ratio": 1.617,
+      "own": [
+       1.794,
+       1.317
+      ],
+      "cross": [
+       0.006,
+       0.106
+      ]
+     },
+     {
+      "well": 3,
+      "rest_hz": 2.2785,
+      "task_hz": 3.0644,
+      "rate_ratio": 1.345,
+      "own": [
+       1.644,
+       1.256
+      ],
+      "cross": [
+       0.044,
+       0.044
+      ]
+     }
+    ],
+    "mult_istdp_g": {
+     "eligible": 2,
+     "passed": 2,
+     "ok": true,
+     "wells": [
+      {
+       "well": 0,
+       "pass": true,
+       "rate_ok": true,
+       "sep_ok": true,
+       "keep_ok": true,
+       "rate_ratio": 0.955,
+       "own": [
+        0.444,
+        0.694
+       ],
+       "cross": [
+        0.011,
+        0.011
+       ]
+      },
+      {
+       "well": 3,
+       "pass": true,
+       "rate_ok": true,
+       "sep_ok": true,
+       "keep_ok": true,
+       "rate_ratio": 1.212,
+       "own": [
+        1.15,
+        1.572
+       ],
+       "cross": [
+        0.0,
+        0.05
+       ]
+      }
+     ],
+     "weights": {
+      "ee_ratio": 1.0056,
+      "ee_gt10": 0.1711,
+      "ie_ratio": 1.1299,
+      "ie_p99": 6.11,
+      "ie_cap": 0.0009
+     },
+     "ie_trace": [
+      1.0236,
+      1.0376,
+      1.0571,
+      1.0683,
+      1.0784,
+      1.0891,
+      1.1007,
+      1.1098,
+      1.1209,
+      1.1299
+     ]
+    }
+   },
+   "pooled": {
+    "off_eligible": 4,
+    "off_quads": 6,
+    "mult_istdp_g": {
+     "eligible": 4,
+     "passed": 4,
+     "ok": true,
+     "wells": [
+      {
+       "well": 0,
+       "pass": true,
+       "rate_ok": true,
+       "sep_ok": true,
+       "keep_ok": true,
+       "rate_ratio": 1.215,
+       "own": [
+        0.711,
+        0.722
+       ],
+       "cross": [
+        0.011,
+        0.044
+       ]
+      },
+      {
+       "well": 1,
+       "pass": true,
+       "rate_ok": true,
+       "sep_ok": true,
+       "keep_ok": true,
+       "rate_ratio": 1.182,
+       "own": [
+        1.05,
+        1.028
+       ],
+       "cross": [
+        0.006,
+        0.011
+       ]
+      },
+      {
+       "well": 0,
+       "pass": true,
+       "rate_ok": true,
+       "sep_ok": true,
+       "keep_ok": true,
+       "rate_ratio": 0.955,
+       "own": [
+        0.444,
+        0.694
+       ],
+       "cross": [
+        0.011,
+        0.011
+       ]
+      },
+      {
+       "well": 3,
+       "pass": true,
+       "rate_ok": true,
+       "sep_ok": true,
+       "keep_ok": true,
+       "rate_ratio": 1.212,
+       "own": [
+        1.15,
+        1.572
+       ],
+       "cross": [
+        0.0,
+        0.05
+       ]
+      }
+     ],
+     "weights": {
+      "ee_ratio": 1.005,
+      "ee_gt10": 0.162,
+      "ie_ratio": 1.115,
+      "ie_p99_max": 6.11,
+      "ie_cap_max": 0.0009
+     }
+    }
+   }
+  },
+  "m1_r155": {
+   "seed0": {
+    "off_eligible": 2,
+    "off_quads": 3,
+    "off_wells": [
+     {
+      "well": 0,
+      "rest_hz": 2.4042,
+      "task_hz": 3.4079,
+      "rate_ratio": 1.418,
+      "own": [
+       0.733,
+       1.894
+      ],
+      "cross": [
+       0.028,
+       0.006
+      ]
+     },
+     {
+      "well": 1,
+      "rest_hz": 2.3278,
+      "task_hz": 3.2017,
+      "rate_ratio": 1.375,
+      "own": [
+       0.661,
+       0.578
+      ],
+      "cross": [
+       0.011,
+       0.006
+      ]
+     },
+     {
+      "well": 2,
+      "rest_hz": 2.5333,
+      "task_hz": 2.339,
+      "rate_ratio": 0.923,
+      "own": null,
+      "cross": null
+     },
+     {
+      "well": 3,
+      "rest_hz": 2.2451,
+      "task_hz": 3.9083,
+      "rate_ratio": 1.741,
+      "own": [
+       2.356,
+       0.428
+      ],
+      "cross": [
+       0.017,
+       0.017
+      ]
+     }
+    ],
+    "mult_istdp_g": {
+     "eligible": 2,
+     "passed": 2,
+     "ok": true,
+     "wells": [
+      {
+       "well": 0,
+       "pass": true,
+       "rate_ok": true,
+       "sep_ok": true,
+       "keep_ok": true,
+       "rate_ratio": 1.263,
+       "own": [
+        0.822,
+        1.678
+       ],
+       "cross": [
+        0.039,
+        0.006
+       ]
+      },
+      {
+       "well": 1,
+       "pass": true,
+       "rate_ok": true,
+       "sep_ok": true,
+       "keep_ok": true,
+       "rate_ratio": 1.21,
+       "own": [
+        0.472,
+        1.05
+       ],
+       "cross": [
+        0.006,
+        0.022
+       ]
+      }
+     ],
+     "weights": {
+      "ee_ratio": 1.0045,
+      "ee_gt10": 0.1458,
+      "ie_ratio": 1.0996,
+      "ie_p99": 4.65,
+      "ie_cap": 0.00071
+     },
+     "ie_trace": [
+      1.0205,
+      1.0343,
+      1.0461,
+      1.0568,
+      1.0653,
+      1.072,
+      1.0778,
+      1.0852,
+      1.0939,
+      1.0996
+     ]
+    },
+    "rev_istdp_g": {
+     "eligible": 2,
+     "passed": 2,
+     "ok": true,
+     "wells": [
+      {
+       "well": 0,
+       "pass": true,
+       "rate_ok": true,
+       "sep_ok": true,
+       "keep_ok": true,
+       "rate_ratio": 1.178,
+       "own": [
+        0.472,
+        1.111
+       ],
+       "cross": [
+        0.033,
+        0.011
+       ]
+      },
+      {
+       "well": 1,
+       "pass": true,
+       "rate_ok": true,
+       "sep_ok": true,
+       "keep_ok": true,
+       "rate_ratio": 1.083,
+       "own": [
+        0.433,
+        0.4
+       ],
+       "cross": [
+        0.011,
+        0.028
+       ]
+      }
+     ],
+     "weights": {
+      "ee_ratio": 1.0138,
+      "ee_gt10": 0.0951,
+      "ie_ratio": 1.0749,
+      "ie_p99": 3.74,
+      "ie_cap": 0.00081
+     },
+     "ie_trace": [
+      1.0177,
+      1.0315,
+      1.041,
+      1.0486,
+      1.0547,
+      1.0588,
+      1.0628,
+      1.067,
+      1.0712,
+      1.0749
+     ]
+    },
+    "mult_istdp_het": {
+     "eligible": 2,
+     "passed": 0,
+     "ok": false,
+     "wells": [
+      {
+       "well": 0,
+       "pass": false,
+       "rate_ok": true,
+       "sep_ok": true,
+       "keep_ok": false,
+       "rate_ratio": 1.051,
+       "own": [
+        0.317,
+        1.022
+       ],
+       "cross": [
+        0.039,
+        0.006
+       ]
+      },
+      {
+       "well": 1,
+       "pass": false,
+       "rate_ok": true,
+       "sep_ok": true,
+       "keep_ok": false,
+       "rate_ratio": 0.927,
+       "own": [
+        0.256,
+        0.45
+       ],
+       "cross": [
+        0.006,
+        0.011
+       ]
+      }
+     ],
+     "weights": {
+      "ee_ratio": 1.002,
+      "ee_gt10": 0.081,
+      "ie_ratio": 1.1434,
+      "ie_p99": 7.05,
+      "ie_cap": 0.00612
+     },
+     "ie_trace": [
+      1.0409,
+      1.0615,
+      1.0769,
+      1.09,
+      1.1021,
+      1.1126,
+      1.1209,
+      1.129,
+      1.1364,
+      1.1434
+     ]
+    },
+    "rev_istdp_het": {
+     "eligible": 2,
+     "passed": 0,
+     "ok": false,
+     "wells": [
+      {
+       "well": 0,
+       "pass": false,
+       "rate_ok": true,
+       "sep_ok": true,
+       "keep_ok": false,
+       "rate_ratio": 1.022,
+       "own": [
+        0.233,
+        0.917
+       ],
+       "cross": [
+        0.039,
+        0.017
+       ]
+      },
+      {
+       "well": 1,
+       "pass": false,
+       "rate_ok": true,
+       "sep_ok": true,
+       "keep_ok": false,
+       "rate_ratio": 0.925,
+       "own": [
+        0.311,
+        0.344
+       ],
+       "cross": [
+        0.0,
+        0.0
+       ]
+      }
+     ],
+     "weights": {
+      "ee_ratio": 1.0011,
+      "ee_gt10": 0.003,
+      "ie_ratio": 1.1473,
+      "ie_p99": 7.3,
+      "ie_cap": 0.00621
+     },
+     "ie_trace": [
+      1.0469,
+      1.0697,
+      1.0859,
+      1.0977,
+      1.1091,
+      1.1194,
+      1.1271,
+      1.1347,
+      1.1414,
+      1.1473
+     ]
+    },
+    "trip_istdp_het_ih": {
+     "eligible": 2,
+     "passed": 0,
+     "ok": false,
+     "wells": [
+      {
+       "well": 0,
+       "pass": false,
+       "rate_ok": true,
+       "sep_ok": true,
+       "keep_ok": false,
+       "rate_ratio": 0.868,
+       "own": [
+        0.3,
+        0.744
+       ],
+       "cross": [
+        0.0,
+        0.011
+       ]
+      },
+      {
+       "well": 1,
+       "pass": false,
+       "rate_ok": true,
+       "sep_ok": true,
+       "keep_ok": false,
+       "rate_ratio": 0.881,
+       "own": [
+        0.294,
+        0.317
+       ],
+       "cross": [
+        0.033,
+        0.0
+       ]
+      }
+     ],
+     "weights": {
+      "ee_ratio": 0.9888,
+      "ee_gt10": 0.0715,
+      "ie_ratio": 1.113,
+      "ie_p99": 5.28,
+      "ie_cap": 0.00234
+     },
+     "ie_trace": [
+      1.0367,
+      1.0563,
+      1.0707,
+      1.0796,
+      1.0865,
+      1.0923,
+      1.0976,
+      1.1024,
+      1.1079,
+      1.113
+     ]
+    }
+   },
+   "seed1": {
+    "off_eligible": 3,
+    "off_quads": 4,
+    "off_wells": [
+     {
+      "well": 0,
+      "rest_hz": 2.7181,
+      "task_hz": 2.7623,
+      "rate_ratio": 1.016,
+      "own": [
+       0.528,
+       0.772
+      ],
+      "cross": [
+       0.044,
+       0.006
+      ]
+     },
+     {
+      "well": 1,
+      "rest_hz": 1.8201,
+      "task_hz": 1.9131,
+      "rate_ratio": 1.051,
+      "own": [
+       0.422,
+       0.478
+      ],
+      "cross": [
+       0.039,
+       0.061
+      ]
+     },
+     {
+      "well": 2,
+      "rest_hz": 2.4361,
+      "task_hz": 4.2792,
+      "rate_ratio": 1.757,
+      "own": [
+       2.039,
+       1.678
+      ],
+      "cross": [
+       0.017,
+       0.033
+      ]
+     },
+     {
+      "well": 3,
+      "rest_hz": 2.2535,
+      "task_hz": 3.0671,
+      "rate_ratio": 1.361,
+      "own": [
+       1.122,
+       0.656
+      ],
+      "cross": [
+       0.017,
+       0.0
+      ]
+     }
+    ],
+    "mult_istdp_g": {
+     "eligible": 3,
+     "passed": 3,
+     "ok": true,
+     "wells": [
+      {
+       "well": 0,
+       "pass": true,
+       "rate_ok": true,
+       "sep_ok": true,
+       "keep_ok": true,
+       "rate_ratio": 0.967,
+       "own": [
+        0.467,
+        0.622
+       ],
+       "cross": [
+        0.017,
+        0.011
+       ]
+      },
+      {
+       "well": 1,
+       "pass": true,
+       "rate_ok": true,
+       "sep_ok": true,
+       "keep_ok": true,
+       "rate_ratio": 1.043,
+       "own": [
+        0.6,
+        0.656
+       ],
+       "cross": [
+        0.011,
+        0.044
+       ]
+      },
+      {
+       "well": 3,
+       "pass": true,
+       "rate_ok": true,
+       "sep_ok": true,
+       "keep_ok": true,
+       "rate_ratio": 1.125,
+       "own": [
+        1.389,
+        0.728
+       ],
+       "cross": [
+        0.017,
+        0.022
+       ]
+      }
+     ],
+     "weights": {
+      "ee_ratio": 1.006,
+      "ee_gt10": 0.1741,
+      "ie_ratio": 1.137,
+      "ie_p99": 6.22,
+      "ie_cap": 0.0011
+     },
+     "ie_trace": [
+      1.0267,
+      1.0394,
+      1.0567,
+      1.0701,
+      1.0808,
+      1.0927,
+      1.1045,
+      1.1138,
+      1.1259,
+      1.137
+     ]
+    },
+    "rev_istdp_g": {
+     "eligible": 3,
+     "passed": 2,
+     "ok": true,
+     "wells": [
+      {
+       "well": 0,
+       "pass": true,
+       "rate_ok": true,
+       "sep_ok": true,
+       "keep_ok": true,
+       "rate_ratio": 0.96,
+       "own": [
+        0.467,
+        0.483
+       ],
+       "cross": [
+        0.0,
+        0.011
+       ]
+      },
+      {
+       "well": 1,
+       "pass": true,
+       "rate_ok": true,
+       "sep_ok": true,
+       "keep_ok": true,
+       "rate_ratio": 1.02,
+       "own": [
+        0.417,
+        0.356
+       ],
+       "cross": [
+        0.022,
+        0.028
+       ]
+      },
+      {
+       "well": 3,
+       "pass": false,
+       "rate_ok": true,
+       "sep_ok": true,
+       "keep_ok": false,
+       "rate_ratio": 1.011,
+       "own": [
+        0.506,
+        0.511
+       ],
+       "cross": [
+        0.006,
+        0.011
+       ]
+      }
+     ],
+     "weights": {
+      "ee_ratio": 1.0144,
+      "ee_gt10": 0.1021,
+      "ie_ratio": 1.0825,
+      "ie_p99": 3.93,
+      "ie_cap": 0.00076
+     },
+     "ie_trace": [
+      1.028,
+      1.0381,
+      1.0463,
+      1.0519,
+      1.0575,
+      1.0623,
+      1.0672,
+      1.0743,
+      1.0785,
+      1.0825
+     ]
+    },
+    "mult_istdp_het": {
+     "eligible": 3,
+     "passed": 1,
+     "ok": false,
+     "wells": [
+      {
+       "well": 0,
+       "pass": false,
+       "rate_ok": true,
+       "sep_ok": true,
+       "keep_ok": false,
+       "rate_ratio": 0.864,
+       "own": [
+        0.383,
+        0.344
+       ],
+       "cross": [
+        0.072,
+        0.028
+       ]
+      },
+      {
+       "well": 1,
+       "pass": true,
+       "rate_ok": true,
+       "sep_ok": true,
+       "keep_ok": true,
+       "rate_ratio": 0.966,
+       "own": [
+        0.478,
+        0.422
+       ],
+       "cross": [
+        0.011,
+        0.022
+       ]
+      },
+      {
+       "well": 3,
+       "pass": false,
+       "rate_ok": true,
+       "sep_ok": true,
+       "keep_ok": false,
+       "rate_ratio": 0.929,
+       "own": [
+        0.444,
+        0.511
+       ],
+       "cross": [
+        0.017,
+        0.011
+       ]
+      }
+     ],
+     "weights": {
+      "ee_ratio": 1.0023,
+      "ee_gt10": 0.0916,
+      "ie_ratio": 1.1598,
+      "ie_p99": 7.58,
+      "ie_cap": 0.00651
+     },
+     "ie_trace": [
+      1.0455,
+      1.0649,
+      1.0828,
+      1.0988,
+      1.1122,
+      1.1243,
+      1.1342,
+      1.1434,
+      1.1522,
+      1.1598
+     ]
+    },
+    "rev_istdp_het": {
+     "eligible": 3,
+     "passed": 1,
+     "ok": false,
+     "wells": [
+      {
+       "well": 0,
+       "pass": false,
+       "rate_ok": true,
+       "sep_ok": true,
+       "keep_ok": false,
+       "rate_ratio": 0.873,
+       "own": [
+        0.311,
+        0.317
+       ],
+       "cross": [
+        0.033,
+        0.006
+       ]
+      },
+      {
+       "well": 1,
+       "pass": true,
+       "rate_ok": true,
+       "sep_ok": true,
+       "keep_ok": true,
+       "rate_ratio": 0.946,
+       "own": [
+        0.422,
+        0.339
+       ],
+       "cross": [
+        0.006,
+        0.006
+       ]
+      },
+      {
+       "well": 3,
+       "pass": false,
+       "rate_ok": true,
+       "sep_ok": true,
+       "keep_ok": false,
+       "rate_ratio": 0.896,
+       "own": [
+        0.4,
+        0.433
+       ],
+       "cross": [
+        0.0,
+        0.017
+       ]
+      }
+     ],
+     "weights": {
+      "ee_ratio": 1.0011,
+      "ee_gt10": 0.0033,
+      "ie_ratio": 1.1593,
+      "ie_p99": 7.66,
+      "ie_cap": 0.00625
+     },
+     "ie_trace": [
+      1.0528,
+      1.0741,
+      1.0911,
+      1.1041,
+      1.118,
+      1.1286,
+      1.138,
+      1.1455,
+      1.1529,
+      1.1593
+     ]
+    },
+    "trip_istdp_het_ih": {
+     "eligible": 3,
+     "passed": 1,
+     "ok": false,
+     "wells": [
+      {
+       "well": 0,
+       "pass": false,
+       "rate_ok": true,
+       "sep_ok": true,
+       "keep_ok": false,
+       "rate_ratio": 0.847,
+       "own": [
+        0.406,
+        0.272
+       ],
+       "cross": [
+        0.011,
+        0.011
+       ]
+      },
+      {
+       "well": 1,
+       "pass": true,
+       "rate_ok": true,
+       "sep_ok": true,
+       "keep_ok": true,
+       "rate_ratio": 0.879,
+       "own": [
+        0.317,
+        0.239
+       ],
+       "cross": [
+        0.05,
+        0.017
+       ]
+      },
+      {
+       "well": 3,
+       "pass": false,
+       "rate_ok": true,
+       "sep_ok": true,
+       "keep_ok": false,
+       "rate_ratio": 0.797,
+       "own": [
+        0.306,
+        0.456
+       ],
+       "cross": [
+        0.022,
+        0.028
+       ]
+      }
+     ],
+     "weights": {
+      "ee_ratio": 0.9881,
+      "ee_gt10": 0.0753,
+      "ie_ratio": 1.1178,
+      "ie_p99": 5.2,
+      "ie_cap": 0.00249
+     },
+     "ie_trace": [
+      1.0404,
+      1.0524,
+      1.0653,
+      1.0737,
+      1.0846,
+      1.0938,
+      1.1012,
+      1.1066,
+      1.1119,
+      1.1178
+     ]
+    }
+   },
+   "pooled": {
+    "off_eligible": 5,
+    "off_quads": 7,
+    "mult_istdp_g": {
+     "eligible": 5,
+     "passed": 5,
+     "ok": true,
+     "wells": [
+      {
+       "well": 0,
+       "pass": true,
+       "rate_ok": true,
+       "sep_ok": true,
+       "keep_ok": true,
+       "rate_ratio": 1.263,
+       "own": [
+        0.822,
+        1.678
+       ],
+       "cross": [
+        0.039,
+        0.006
+       ]
+      },
+      {
+       "well": 1,
+       "pass": true,
+       "rate_ok": true,
+       "sep_ok": true,
+       "keep_ok": true,
+       "rate_ratio": 1.21,
+       "own": [
+        0.472,
+        1.05
+       ],
+       "cross": [
+        0.006,
+        0.022
+       ]
+      },
+      {
+       "well": 0,
+       "pass": true,
+       "rate_ok": true,
+       "sep_ok": true,
+       "keep_ok": true,
+       "rate_ratio": 0.967,
+       "own": [
+        0.467,
+        0.622
+       ],
+       "cross": [
+        0.017,
+        0.011
+       ]
+      },
+      {
+       "well": 1,
+       "pass": true,
+       "rate_ok": true,
+       "sep_ok": true,
+       "keep_ok": true,
+       "rate_ratio": 1.043,
+       "own": [
+        0.6,
+        0.656
+       ],
+       "cross": [
+        0.011,
+        0.044
+       ]
+      },
+      {
+       "well": 3,
+       "pass": true,
+       "rate_ok": true,
+       "sep_ok": true,
+       "keep_ok": true,
+       "rate_ratio": 1.125,
+       "own": [
+        1.389,
+        0.728
+       ],
+       "cross": [
+        0.017,
+        0.022
+       ]
+      }
+     ],
+     "weights": {
+      "ee_ratio": 1.0052,
+      "ee_gt10": 0.16,
+      "ie_ratio": 1.1183,
+      "ie_p99_max": 6.22,
+      "ie_cap_max": 0.0011
+     }
+    },
+    "rev_istdp_g": {
+     "eligible": 5,
+     "passed": 4,
+     "ok": true,
+     "wells": [
+      {
+       "well": 0,
+       "pass": true,
+       "rate_ok": true,
+       "sep_ok": true,
+       "keep_ok": true,
+       "rate_ratio": 1.178,
+       "own": [
+        0.472,
+        1.111
+       ],
+       "cross": [
+        0.033,
+        0.011
+       ]
+      },
+      {
+       "well": 1,
+       "pass": true,
+       "rate_ok": true,
+       "sep_ok": true,
+       "keep_ok": true,
+       "rate_ratio": 1.083,
+       "own": [
+        0.433,
+        0.4
+       ],
+       "cross": [
+        0.011,
+        0.028
+       ]
+      },
+      {
+       "well": 0,
+       "pass": true,
+       "rate_ok": true,
+       "sep_ok": true,
+       "keep_ok": true,
+       "rate_ratio": 0.96,
+       "own": [
+        0.467,
+        0.483
+       ],
+       "cross": [
+        0.0,
+        0.011
+       ]
+      },
+      {
+       "well": 1,
+       "pass": true,
+       "rate_ok": true,
+       "sep_ok": true,
+       "keep_ok": true,
+       "rate_ratio": 1.02,
+       "own": [
+        0.417,
+        0.356
+       ],
+       "cross": [
+        0.022,
+        0.028
+       ]
+      },
+      {
+       "well": 3,
+       "pass": false,
+       "rate_ok": true,
+       "sep_ok": true,
+       "keep_ok": false,
+       "rate_ratio": 1.011,
+       "own": [
+        0.506,
+        0.511
+       ],
+       "cross": [
+        0.006,
+        0.011
+       ]
+      }
+     ],
+     "weights": {
+      "ee_ratio": 1.0141,
+      "ee_gt10": 0.0986,
+      "ie_ratio": 1.0787,
+      "ie_p99_max": 3.93,
+      "ie_cap_max": 0.00081
+     }
+    },
+    "mult_istdp_het": {
+     "eligible": 5,
+     "passed": 1,
+     "ok": false,
+     "wells": [
+      {
+       "well": 0,
+       "pass": false,
+       "rate_ok": true,
+       "sep_ok": true,
+       "keep_ok": false,
+       "rate_ratio": 1.051,
+       "own": [
+        0.317,
+        1.022
+       ],
+       "cross": [
+        0.039,
+        0.006
+       ]
+      },
+      {
+       "well": 1,
+       "pass": false,
+       "rate_ok": true,
+       "sep_ok": true,
+       "keep_ok": false,
+       "rate_ratio": 0.927,
+       "own": [
+        0.256,
+        0.45
+       ],
+       "cross": [
+        0.006,
+        0.011
+       ]
+      },
+      {
+       "well": 0,
+       "pass": false,
+       "rate_ok": true,
+       "sep_ok": true,
+       "keep_ok": false,
+       "rate_ratio": 0.864,
+       "own": [
+        0.383,
+        0.344
+       ],
+       "cross": [
+        0.072,
+        0.028
+       ]
+      },
+      {
+       "well": 1,
+       "pass": true,
+       "rate_ok": true,
+       "sep_ok": true,
+       "keep_ok": true,
+       "rate_ratio": 0.966,
+       "own": [
+        0.478,
+        0.422
+       ],
+       "cross": [
+        0.011,
+        0.022
+       ]
+      },
+      {
+       "well": 3,
+       "pass": false,
+       "rate_ok": true,
+       "sep_ok": true,
+       "keep_ok": false,
+       "rate_ratio": 0.929,
+       "own": [
+        0.444,
+        0.511
+       ],
+       "cross": [
+        0.017,
+        0.011
+       ]
+      }
+     ],
+     "weights": {
+      "ee_ratio": 1.0021,
+      "ee_gt10": 0.0863,
+      "ie_ratio": 1.1516,
+      "ie_p99_max": 7.58,
+      "ie_cap_max": 0.00651
+     }
+    },
+    "rev_istdp_het": {
+     "eligible": 5,
+     "passed": 1,
+     "ok": false,
+     "wells": [
+      {
+       "well": 0,
+       "pass": false,
+       "rate_ok": true,
+       "sep_ok": true,
+       "keep_ok": false,
+       "rate_ratio": 1.022,
+       "own": [
+        0.233,
+        0.917
+       ],
+       "cross": [
+        0.039,
+        0.017
+       ]
+      },
+      {
+       "well": 1,
+       "pass": false,
+       "rate_ok": true,
+       "sep_ok": true,
+       "keep_ok": false,
+       "rate_ratio": 0.925,
+       "own": [
+        0.311,
+        0.344
+       ],
+       "cross": [
+        0.0,
+        0.0
+       ]
+      },
+      {
+       "well": 0,
+       "pass": false,
+       "rate_ok": true,
+       "sep_ok": true,
+       "keep_ok": false,
+       "rate_ratio": 0.873,
+       "own": [
+        0.311,
+        0.317
+       ],
+       "cross": [
+        0.033,
+        0.006
+       ]
+      },
+      {
+       "well": 1,
+       "pass": true,
+       "rate_ok": true,
+       "sep_ok": true,
+       "keep_ok": true,
+       "rate_ratio": 0.946,
+       "own": [
+        0.422,
+        0.339
+       ],
+       "cross": [
+        0.006,
+        0.006
+       ]
+      },
+      {
+       "well": 3,
+       "pass": false,
+       "rate_ok": true,
+       "sep_ok": true,
+       "keep_ok": false,
+       "rate_ratio": 0.896,
+       "own": [
+        0.4,
+        0.433
+       ],
+       "cross": [
+        0.0,
+        0.017
+       ]
+      }
+     ],
+     "weights": {
+      "ee_ratio": 1.0011,
+      "ee_gt10": 0.0032,
+      "ie_ratio": 1.1533,
+      "ie_p99_max": 7.66,
+      "ie_cap_max": 0.00625
+     }
+    },
+    "trip_istdp_het_ih": {
+     "eligible": 5,
+     "passed": 1,
+     "ok": false,
+     "wells": [
+      {
+       "well": 0,
+       "pass": false,
+       "rate_ok": true,
+       "sep_ok": true,
+       "keep_ok": false,
+       "rate_ratio": 0.868,
+       "own": [
+        0.3,
+        0.744
+       ],
+       "cross": [
+        0.0,
+        0.011
+       ]
+      },
+      {
+       "well": 1,
+       "pass": false,
+       "rate_ok": true,
+       "sep_ok": true,
+       "keep_ok": false,
+       "rate_ratio": 0.881,
+       "own": [
+        0.294,
+        0.317
+       ],
+       "cross": [
+        0.033,
+        0.0
+       ]
+      },
+      {
+       "well": 0,
+       "pass": false,
+       "rate_ok": true,
+       "sep_ok": true,
+       "keep_ok": false,
+       "rate_ratio": 0.847,
+       "own": [
+        0.406,
+        0.272
+       ],
+       "cross": [
+        0.011,
+        0.011
+       ]
+      },
+      {
+       "well": 1,
+       "pass": true,
+       "rate_ok": true,
+       "sep_ok": true,
+       "keep_ok": true,
+       "rate_ratio": 0.879,
+       "own": [
+        0.317,
+        0.239
+       ],
+       "cross": [
+        0.05,
+        0.017
+       ]
+      },
+      {
+       "well": 3,
+       "pass": false,
+       "rate_ok": true,
+       "sep_ok": true,
+       "keep_ok": false,
+       "rate_ratio": 0.797,
+       "own": [
+        0.306,
+        0.456
+       ],
+       "cross": [
+        0.022,
+        0.028
+       ]
+      }
+     ],
+     "weights": {
+      "ee_ratio": 0.9885,
+      "ee_gt10": 0.0734,
+      "ie_ratio": 1.1154,
+      "ie_p99_max": 5.28,
+      "ie_cap_max": 0.00249
+     }
+    }
+   }
+  }
+ },
+ "unlock": {
+  "pass": true,
+  "arms": [
+   "m2_r152",
+   "m1_r155"
+  ],
+  "unchanged_plast_arms": []
+ },
+ "sweep_sha256": "e760f4128b84b674"
+}

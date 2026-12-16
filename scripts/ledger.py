@@ -2315,6 +2315,53 @@ EXPERIMENTS = (
                              ib_mg_gate=True, ib_gb_shunt=2.5, ib_self_kick=0.0, inh_reach_scale=1.0, w_ee_ns=1.55, w_ei_ns=3.9,
                              w_ie_ns=7.0, stp_ee=(0.34, 180.0, 0.0))},
         ("V-audit-bright-burst",)),
+    Exp("V-stage1.9", "2026-12-16", "V",
+        "Does combining Mg2+/GABA-B IB gating (3e0ad59), terminal-free MEA axons (49df656, axon_term_um=40), and moderate "
+        "adaptation (tau_adapt=380-440) unlock Stage 2 across BOTH seed=0 and unseen seed=1 on the full 19-row card and "
+        "10-min traced plasticity?",
+        "pass",
+        "STAGE 2 UNLOCKED (unlock=True on BOTH pre-registered arms m1_r155 and m2_r152 across seed=0, unseen seed=1, and "
+        "pooled 8 organoids; 3.693 GPU-h solo --workers 1; stage19.json repeats byte for byte under --score-only): (1) "
+        "m1_r155 set a new pre-registered 19-row card record of 14/19 on seed=0 (6/6 inv, core_ok=True, reply_ok=True, "
+        "0 unread, wires=1.00 [4/4], rest_ratio=2.438, burst_ms=879, local_share=0.842, small=0.060, large=0.217, "
+        "trend=+0.157, single=0.138<=0.15, e014=0.110) and transferred to unseen seed=1 (12/19, 5/6 core_ok=True, "
+        "reply_ok=True, wires=0.50, rest_ratio=2.132, small=0.030, large=0.242, trend=+0.202, single=0.119, e014=0.111; "
+        "pooled 8 organoids 13/19, 6/6 core_ok=True, wires=0.75); under pre-registered w_ie-scaled istdp_eta=0.0025, "
+        "mult_istdp_g passed 5/5 (100%: 2/2 s0, 3/3 s1, rr=0.967-1.263, cross<=0.044, ee_gt10=16.0%, ie_ratio=1.118, "
+        "ie_p99<=6.22x, ie_cap<=0.11%) and rev_istdp_g (stdp_scale=0.50) passed 4/5 (80%: 2/2 s0, 2/3 s1, ee_gt10=9.9%, "
+        "ie_ratio=1.079, ie_p99<=3.93x); (2) m2_r152 also unlocked (s0 12/19 5/6 core_ok wires=0.75, unseen s1 13/19 6/6 "
+        "core_ok wires=0.50, pooled 12/19 wires=0.625; mult_istdp_g PASS 4/4 = 100% [2/2 s0, 2/2 s1], ee_gt10=16.2%, "
+        "ie_ratio=1.115, ie_p99<=6.11x); (3) honest caveats carried into Stage 2: unchanged S1.PLAST_ARMS (istdp_eta=0.01) "
+        "passed only 1/5 pooled on m1_r155 (unchanged_plast_arms=[], 15/15 rate_ok & sep_ok with 0 runaways/takeovers, "
+        "missing keep_ok from over-braking w_ie=7.0); replay same_fast/same_slow remain 0.16-0.21 / 0.34-0.44 (3-5x below "
+        "real 1.03-2.90), burst_hz 25.6-30.1<33.9, rise_ms 10-15<17.5, single 0.119-0.150 (in invariant, above 0.107 card "
+        "bound); 60-min endurance (ie_ratio still +0.006-0.011/min at min 10) and directed learning remain for Stage 2",
+        "f822787", ("outputs/stage19_v2/stage19.json",),
+        "run, 3.693 GPU-hours solo (--workers 1; pre-registered at f822787 before launch; last 2-seed batch started at "
+        "3.43<3.5 GPU-h cap; stage19.json repeats byte for byte under --score-only): stage19_v2.py on OrganoidV2 (3e0ad59, "
+        "6,000 neurons, clusters=3, bridge=0.004) + fs8_v2 (49df656, axon_term_um=40.0, inh_reach_scale=1.0, amp_min_uv=10.0); "
+        "2 fixed arms (m2_r152, m1_r155) x 2 seeds (seed=0 and unseen seed=1 = 8 organoids/arm, zero retuning) on exact "
+        "unchanged 19-row PROTO_1B_CARD (native=True) + exact unchanged 10-min PROTO_1B_PLAST with per-minute weight traces",
+        {"m1_r155": A("UNLOCK=True: s0 14/19 (6/6 core_ok, wires=1.00, rr=2.44, sm=0.06, lg=0.22, tr=+0.16, sg=0.138, e014=0.110), "
+                      "s1 12/19 (5/6 core_ok, wires=0.50, rr=2.13, sm=0.03, lg=0.24, tr=+0.20, sg=0.119, e014=0.111), pooled 13/19 "
+                      "(6/6, wires=0.75, same 0.203/0.382 vs other -0.002/-0.022); plast off_elig=5/8 (2 s0, 3 s1) -> mult_istdp_g "
+                      "PASS 5/5 (100%, ee_gt10=16.0%, ie=1.118), rev_istdp_g PASS 4/5 (80%, ee_gt10=9.9%, ie=1.079), unchanged "
+                      "istdp_eta=0.01 rules 1/5 (0 runaway/takeover)",
+                      ib_mg_gate=True, ib_gb_shunt=38.0, ib_self_kick=0.0, ib_frac=0.25, ib_gn_thr=0.044, ib_plat_pa=450.0,
+                      ib_tau_d_ms=500.0, ib_tau_dur_ms=800.0, ib_tau_s_ms=16000.0, axon_term_um=40.0, axon_reach_um=15.5,
+                      inh_reach_scale=1.0, w_ee_ns=1.45, w_ei_ns=3.9, w_ie_ns=7.0, stp_ee=(0.40, 200.0, 0.0),
+                      stp_ie=(0.16, 180.0, 20.0), nmda_ratio=0.22, gaba_b_ratio=0.006, tau_adapt_ms=380.0, adapt_exc_ns=1.22,
+                      tonic_exc=0.418, tonic_spread=0.16, conduction_um_per_ms=100.0, istdp_eta=0.0025),
+         "m2_r152": A("UNLOCK=True: s0 12/19 (5/6 core_ok, wires=0.75, rr=3.05, sm=0.055, lg=0.183, tr=+0.128, sg=0.150, e014=0.104), "
+                      "s1 13/19 (6/6 core_ok, wires=0.50, rr=3.02, sm=0.060, lg=0.192, tr=+0.133, sg=0.144, e014=0.106), pooled "
+                      "12/19 (5/6, wires=0.625, same 0.190/0.354 vs other 0.009/-0.007); plast off_elig=4/8 (2 s0, 2 s1) -> "
+                      "mult_istdp_g PASS 4/4 (100%: 2/2 s0, 2/2 s1, ee_gt10=16.2%, ie=1.115, ie_p99<=6.11x, 0 runaway/takeover)",
+                      ib_mg_gate=True, ib_gb_shunt=40.0, ib_self_kick=0.0, ib_frac=0.26, ib_gn_thr=0.045, ib_plat_pa=460.0,
+                      ib_tau_d_ms=500.0, ib_tau_dur_ms=850.0, ib_tau_s_ms=16000.0, axon_term_um=40.0, axon_reach_um=15.2,
+                      inh_reach_scale=1.0, w_ee_ns=1.45, w_ei_ns=3.9, w_ie_ns=7.0, stp_ee=(0.40, 200.0, 0.0),
+                      stp_ie=(0.16, 180.0, 20.0), nmda_ratio=0.22, gaba_b_ratio=0.006, tau_adapt_ms=440.0, adapt_exc_ns=1.18,
+                      tonic_exc=0.422, tonic_spread=0.16, conduction_um_per_ms=100.0, istdp_eta=0.0025)},
+        ("V-audit-gated-ib",)),
 )
 
 FINDINGS = (
@@ -2550,24 +2597,24 @@ FINDINGS = (
                           "stim_mode", "clusters", "bridge", "length_um", "length_inh_um", "long_exc_frac", "long_exc_um",
                           "w_spread", "nmda_ratio", "gaba_b_ratio", "adapt_exc_ns", "adapt_inh_ns", "tau_adapt_ms",
                           "refractory_exc_ms", "refractory_inh_ms", "v_reset_exc_mv", "stp_ee", "stp_ei", "stp_ie", "amp_uv",
-                          "axon_reach_um", "inh_reach_scale", "ib_frac", "ib_gn_thr", "ib_plat_pa", "ib_tau_dur_ms",
-                          "ib_tau_d_ms", "ib_mg_gate", "ib_gb_shunt", "ib_self_kick"), "open",
-            "the conductance-based v2 (track V) with opt-in fused Layer-5 IB plateaus and Mg2+/GABA-B IB gating (3e0ad59, "
-            "0.321 s/sim-s, bit-exact Triton==torch==CPU, spike-exact resume) has cleared every Stage 2 unlock pillar in "
-            "isolated/scratch runs, with one final integration step remaining before Stage 1.9: (1) 10-min active plasticity "
-            "stability under real E->E turnover is solved (n2 2/2, C3 4/4 with mult 0.05 and rev 0.50 moving 13.2-14.6% of "
-            "E->E >10% with 0 runaways/takeovers and plateauing ie_ratio 1.62-1.96; 60-min endurance, unseen seeds, and "
-            "directed learning remain untested); (2) Mg2+/GABA-B IB gating (ib_mg_gate=True, ib_gb_shunt=2.5, ib_self_kick=0) "
-            "+ tonic_spread=0.16 + nmda_ratio=0.22 + conduction=100 solved post-pulse IB rebounds and delivered dual-seed 6/6 "
-            "core_ok on B34_mid (s0 14/19, s1 12/19, single=0.109/0.125) and a repo-record 16/19 on S1_B34 (s0 6/6 core_ok, "
-            "wires=0.75, same_slow=2.654, single=0.109); (3) root cause of S1/B34/SC5's off_elig=0 (rate_ratio 3.3-6.8) and "
-            "same_fast collapse (0.13) was a terminal-pinhole geometry artifact in MEA._axon_dist (all ~150 incoming straight "
-            "axons converging to pos[dst] at t=1.0 made any soma <8.5 um from an electrode fire 150-181 cells while other "
-            "electrodes fired 0-5, CV=0.77-0.88); removing that pinhole via local soma_p (CV=0.07-0.13) or terminal-free "
-            "shafts (noterm40, CV=0.45) lifted S1 same_fast 23x (2.99 at r=90, 4/4 quads, 600x selectivity) and pinpointed the "
-            "exact goldilocks window (w_ee*u~0.56-0.58, bm=1.5-2.2, soma_p r=78-86 um or noterm40 r=15-18 um) for Stage 1.9",
+                          "axon_reach_um", "axon_term_um", "inh_reach_scale", "ib_frac", "ib_gn_thr", "ib_plat_pa",
+                          "ib_tau_dur_ms", "ib_tau_d_ms", "ib_tau_s_ms", "ib_mg_gate", "ib_gb_shunt", "ib_self_kick"), "works",
+            "the conductance-based v2 twin (track V: OrganoidV2 with opt-in Mg2+/GABA-B gated Layer-5 IB plateaus 3e0ad59 "
+            "and terminal-free MEA axon recruitment axon_term_um=40 49df656, 0.321 s/sim-s, bit-exact Triton==torch==CPU, "
+            "spike-exact resume) UNLOCKED STAGE 2 in pre-registered dual-seed Stage 1.9 (V-stage1.9, f822787, 3.693 GPU-h, "
+            "byte-exact --score-only): BOTH fixed arms (m1_r155, m2_r152) cleared core_ok=True and reply_ok=True with 0 unread "
+            "on seed=0, unseen seed=1 (zero retuning), and pooled 8 organoids (m1_r155: record 14/19 s0 with 6/6 inv and "
+            "wires=1.00 [4/4], 12/19 s1 with 5/6, 13/19 pooled with 6/6 and wires=0.75, small=0.04, large=0.24, trend=+0.20, "
+            "single=0.131<=0.15, e014=0.110, local_share=0.813, burst_ms=841, rest_ratio=2.19; m2_r152: 12/19 s0, 13/19 s1 "
+            "with 6/6, wires=0.625) AND passed 10-min traced active plasticity with real E->E turnover and bounded inhibition "
+            "under pre-registered w_ie-scaled istdp_eta=0.0025 (mult_istdp_g: 9/9 = 100% across both arms and both seeds, "
+            "m1_r155 5/5 + m2_r152 4/4, ee_gt10=16.0-16.2%, ie_ratio=1.115-1.118, ie_p99<=6.22x, ie_cap<=0.11%, 0 runaways, "
+            "0 takeovers; rev_istdp_g: 4/5 = 80% on m1_r155, ee_gt10=9.9%, ie_ratio=1.079); remaining Stage 2 gaps: unchanged "
+            "istdp_eta=0.01 rules over-brake w_ie=7.0 (1/5 keep_ok, 0 runaways/takeovers), replay reply size remains 3-5x below "
+            "real (0.19-0.20 / 0.35-0.38 vs 1.03-2.90), burst_hz 28.5-28.8<33.9, rise_ms 10-12.5<17.5, and 60-min plasticity "
+            "endurance (Tier 1 le Feber) + directed learning (Tier 2 Eytan SSA / DishBrain coaching) are next",
             ("V-engine", "V-stage1", "V-stage1.5", "V-stage1.6", "V-stage1.7", "V-stage1.7-nudge", "V-audit-plast",
-             "V-stage1.8", "V-stage1.8-nudge", "V-audit-bright-burst", "V-audit-gated-ib")),
+             "V-stage1.8", "V-stage1.8-nudge", "V-audit-bright-burst", "V-audit-gated-ib", "V-stage1.9")),
     Finding("real-structure", ("n_neurons", "radius_um", "thickness_um", "dome_um", "density_shells", "data"), "open",
             "FinalSpark's organoid covers all 8 of its electrodes: its photo shows 1.2-1.35 mm of tissue over them through a "
             "membrane hole of about 0.9 mm, one organoid per 8 electrodes (the user's reading), roughly centred, and the real "

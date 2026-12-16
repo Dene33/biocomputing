@@ -225,6 +225,8 @@ uv run scripts/launch.py --mps --unit bio-v2-s18 --log outputs/stage18_v2/stage1
 uv run scripts/launch.py --unit bio-v2-s18n --log outputs/stage18_v2/stage18_nudge.log -- \
     scripts/stage18_v2.py --phase nudge --workers 1                                   # Stage 1.8B nudge: 3 IB bridge arms (<= 2.5 GPU-h)
 uv run python scripts/stage18_v2.py --phase all --score-only                          # Stage 1.8 byte-exact rescore (also --phase nudge --score-only)
+uv run python scripts/stage19_v2.py --workers 1                                       # Stage 1.9: dual-seed (0, 1) unlock run (<= 3.5 GPU-h)
+uv run python scripts/stage19_v2.py --score-only                                      # Stage 1.9 byte-exact rescore
 ```
 
 Tasks (`src/biocompute/train/tasks.py`):
@@ -476,21 +478,22 @@ and found no untried setting; no run is proposed. Track F is paused (the user's 
 review (4 December, no runs) found the evoked targets thin (2 organoids, one session), the excitation trade-off read on
 38-pulse trains that overstate replies, and the model's electrode unlike FinalSpark's detector, which records about half
 the spikes that come within 3 ms of the last.
-Track V (9–13 December, [Track V](docs/route-to-computation.md#track-v-the-biophysical-twin-v2)) builds the conductance-based
-v2 twin (`OrganoidV2` + `fs8_v2`) beside untouched v1 against an expanded 19-row card (`twin_card.py`). Across Stages 1–1.8
-and the Stage 1.8B nudge, local electrode thresholding (`amp_min_uv=10`), two-scale intra-group excitatory tracts, fused Triton
-plasticity, and opt-in fused Layer-5 IB dendritic plateaus (`ib_frac`) cleared individual Stage 2 pillars across separate arms
-on `seed=0`: all `9/9` quiet must rows (`s03` and scratch `C1`), `12/19` full-card rows with `0` unread (`a0_s3_ib260`, `s03`,
-`n0_s3_ib220`, `n1_a0_ib230`), the first `wires = 0.50` card pass (`n1_a0_ib230`), `reply_ok = True` with real `rest_ratio =
-1.09–1.26`, and the first pre-registered active plasticity pass (`n2_s03_ib235` under `rev_istdp_het`: `2/2`, `0/6` runaways and
-`0/6` takeovers across active nudge runs). No single arm clears unlock yet: an audit and follow-up scratch diagnostic
-(`V-audit-bright-burst`) falsified the "low `single_thr` from faint bursts" hypothesis (`0/4` bright-burst arms cleared
-`single <= 0.15`; real `fs369` shares the same `6.6–9.2` threshold yet scores `0/32` rested) while confirming genuine 10-min
-active plasticity stability under real E→E turnover (`C3`: `4/4` PASS under `mult_istdp_het` at `0.05` and `rev_istdp_het` at
-`0.50`, with `13–15%` of E→E synapses moving `> 10%` and plateauing `ie_ratio = 1.62–1.96`). The main remaining realism gap is
-the inverted post-pulse time course: weak `14–60 ms` replies (`0.19–0.36` vs real `1.82`) followed by slow NMDA/IB spillover
-into `50–200 ms` (`single = 0.22–0.54`, `large_all8 = 0.72–1.0`) rather than a sharp `14–25 ms` volley plus `60–120 ms` pause;
-60-min plasticity endurance, unseen seeds, and directed learning also remain untested.
+Track V (9–16 December, [Track V](docs/route-to-computation.md#track-v-the-biophysical-twin-v2)) builds the conductance-based
+v2 twin (`OrganoidV2` + `fs8_v2`) beside untouched v1 against an expanded 19-row card (`twin_card.py`). Adding opt-in
+Mg²⁺/GABA-B IB plateau gating (`3e0ad59`) and terminal-free MEA axon recruitment (`49df656`, `axon_term_um=40`, fixing a
+single-soma terminal convergence artifact in `_axon_dist`) **unlocked Stage 2 in pre-registered dual-seed Stage 1.9**
+(`V-stage1.9`, `outputs/stage19_v2/stage19.json`, `3.693 GPU-h`, byte-exact under `--score-only`): both fixed arms
+(`m1_r155`, `m2_r152`) cleared `core_ok=True` and `reply_ok=True` with `0` unread across `seed=0`, unseen `seed=1` (zero
+retuning), and pooled 8 organoids (`m1_r155`: record `14/19` on `seed=0` with `6/6` invariants and `wires=1.00`, `12/19` on
+`seed=1`, `13/19` pooled with `wires=0.75`, `small=0.040`, `large=0.242`, `trend=+0.197`, `single=0.131<=0.15`, `e014=0.110`,
+`local_share=0.813`, `burst_ms=841`, `rest_ratio=2.185`; `m2_r152`: `12/19` s0, `13/19` s1 with `6/6`, `wires=0.625`) AND
+passed 10-minute active fused plasticity with real E→E turnover and bounded inhibition under pre-registered `w_ie`-scaled
+`istdp_eta=0.0025` (`mult_istdp_g`: **`9/9 = 100%`** across both arms & seeds, `ee_gt10=16.0–16.2%`, `ie_ratio=1.115–1.118`,
+`ie_p99<=6.22×`, `ie_cap<=0.11%`, `0` runaways, `0` takeovers; `rev_istdp_g`: `4/5 = 80%` on `m1_r155`, `ee_gt10=9.9%`,
+`ie_ratio=1.079`). Open items carried into Stage 2: unchanged `istdp_eta=0.01` rules over-brake `w_ie=7.0` (`1/5` `keep_ok`,
+`0` runaways/takeovers), replay reply size remains `3–5×` below real (`0.19–0.20 / 0.35–0.38` vs `1.03–2.90`), `burst_hz`
+(`28.5–28.8 < 33.9`) and `rise_ms` (`10–12.5 < 17.5`) remain just below band floors, and 60-minute endurance (Tier 1 le Feber)
++ directed learning (Tier 2 Eytan SSA / DishBrain coaching) are next.
 
 ## Limits of the simulation
 

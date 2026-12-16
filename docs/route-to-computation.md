@@ -935,6 +935,50 @@ the data on disk (fs369, fs437, TU Munich) and the literature.
     `0` runaways, `0` takeovers) on BOTH pooled `8` organoids AND unseen `seed = 1` with `ee_gt10 >= 0.05` and
     `ie_ratio <= 2.0` (reporting unchanged `S1.PLAST_ARMS` separately from `w_ie`-scaled `istdp_eta = 0.0025` arms). Stop on
     completion or at the `3.5 GPU-h` cap.
+  - **Stage 1.9 result (16 December, `V-stage1.9` in the ledger; `3.693 GPU-h` solo `--workers 1`, last 2-seed batch started at
+    `3.43 < 3.5 GPU-h`; `outputs/stage19_v2/stage19.json` repeats byte for byte under `--score-only` — STAGE 2 UNLOCKED):**
+    - **Unlock verdict: `True` on BOTH pre-registered arms (`m1_r155` and `m2_r152`) across `seed = 0`, unseen `seed = 1`,
+      AND pooled `8` organoids** (`unchanged_plast_arms = []`, transparent breakdown below):
+      1. **`m1_r155` (new pre-registered repo record `14/19` on `seed = 0`, `13/19` pooled `8` organoids, `0` unread):**
+         - *Cards (`core_ok = True` and `reply_ok = True` on all three):*
+           - `seed = 0`: **`14/19` inside, `6/6` invariants**, **`wires = 1.00` (`4/4` organoids, exact real median)**,
+             `rest_ratio = 2.438` (in), `rate_hz = 2.449`, `bursts_min = 3.90`, `burst_ms = 879 ms`, `join_ms = 395 ms`,
+             `within = 0.368` (in), `between = 0.031`, `local_share = 0.842`, **`small_all8 = 0.060`, `large_all8 = 0.217`,
+             `trend = +0.157`**, `single = 0.138 <= 0.15` (clears invariant; `> 0.107` card bound), `e014 = 0.110`.
+           - Unseen `seed = 1` (zero retuning): **`12/19` inside, `5/6` invariants (`core_ok = True`)**, `wires = 0.50` (in),
+             `rest_ratio = 2.132` (in), `burst_ms = 815 ms`, `local_share = 0.810`, **`small = 0.030, large = 0.242,
+             trend = +0.202`**, `single = 0.119`, `e014 = 0.111`.
+           - Pooled `8` organoids: **`13/19` inside, `6/6` invariants (`core_ok = True`)**, **`wires = 0.75` (`6/8`)**,
+             `rest_ratio = 2.185`, `burst_ms = 841 ms`, `local_share = 0.813`, `small = 0.040, large = 0.242, trend = +0.197`,
+             `single = 0.131`, `e014 = 0.110`.
+         - *Active 10-min plasticity (`off_elig = 2/4` on `seed = 0`, `3/4` on unseen `seed = 1`, `5/8` pooled; `0` runaways,
+           `0` takeovers across all 10 active runs):*
+           - **`mult_istdp_g` (`istdp_eta = 0.0025`): `5/5` (`100%`) PASS (`seed 0`: `2/2`, `seed 1`: `3/3`)** — `rate_ratio =
+             0.967–1.263`, `cross <= 0.044`, multiple wires strengthened (`w1` `0.578 -> 1.050` on `s0`; `w1` `0.422/0.478 ->
+             0.600/0.656` and `w3` `1.122/0.656 -> 1.389/0.728` on `s1`), `ee_ratio = 1.005`, **`ee_gt10 = 16.0%`** (`14.6%` s0,
+             `17.4%` s1), **`ie_ratio = 1.118`** (`1.021 -> 1.100` s0, `1.027 -> 1.137` s1, `ie_p99 <= 6.22×`, `ie_cap <= 0.11%`).
+           - **`rev_istdp_g` (`stdp_scale = 0.50, istdp_eta = 0.0025`): `4/5` (`80%`) PASS (`seed 0`: `2/2`, `seed 1`: `2/3`)**
+             — `rate_ratio = 0.960–1.178`, `cross <= 0.033`, `ee_gt10 = 9.9%`, `ie_ratio = 1.079` (`ie_p99 <= 3.93×`, `ie_cap <= 0.08%`).
+           - *Unchanged `S1.PLAST_ARMS` (`istdp_eta = 0.01`):* `mult_istdp_het`, `rev_istdp_het`, `trip_istdp_het_ih` all had
+             `15/15` `rate_ok` and `15/15` `sep_ok` (`0` runaways/takeovers), but passed only `1/5` pooled (`0/2` s0, `1/3` s1,
+             `ok = False`) because `istdp_eta = 0.01` over-braked `w_ie = 7.0` (`rate_ratio = 0.80–1.05`, `keep_ok = False`).
+      2. **`m2_r152` (ALSO passed full dual-seed unlock before budget cap):**
+         - *Cards (`0` unread, `core_ok = True` and `reply_ok = True` on all three):* `seed = 0` `12/19` (`5/6`, `wires = 0.75`,
+           `rest_ratio = 3.049`, `small/large/trend = 0.055/0.183/+0.128`, `single = 0.150`), unseen `seed = 1` **`13/19` (`6/6`,
+           `wires = 0.50`, `rest_ratio = 3.020`, `single = 0.144`)**, pooled `12/19` (`5/6`, `wires = 0.625`).
+         - *Active 10-min plasticity (`off_elig = 2/4` s0, `2/4` s1, `4/8` pooled):* **`mult_istdp_g` PASS `4/4` (`100%`: `2/2`
+           s0, `2/2` s1)** with `rate_ratio = 0.955–1.215`, `cross <= 0.050`, `ee_gt10 = 16.2%` (`15.3%` s0, `17.1%` s1),
+           `ie_ratio = 1.115` (`ie_p99 <= 6.11×`, `ie_cap <= 0.09%`), `0` runaways, `0` takeovers. Remaining `m2_r152` plasticity
+           rules were skipped cleanly by the `3.5 GPU-h` budget cap.
+    - **Honest remaining gaps carried into Stage 2:**
+      1. *Card rows still outside on both arms:* `same_fast / same_slow` remain `0.16–0.21 / 0.34–0.44` (`3–5×` below real
+         `1.03–2.90`, though `other <= 0.024`, `wires = 0.50–1.00`, and `rest_ratio = 2.13–3.05` all pass); `burst_hz` sits
+         at `25.6–30.1 Hz` (vs real floor `33.9`), `rise_ms` at `10–15 ms` (vs `17.5`), and `single` at `0.119–0.150`
+         (clears the `<= 0.15` invariant on every seed, just above the strict `0.107` card bound).
+      2. *Plasticity scaling, duration, and learning:* unlock required pre-registered `w_ie`-scaled `istdp_eta = 0.0025`
+         (`unchanged_plast_arms = []`); `ie_ratio` is still gently rising at minute 10 (`+0.006–0.011/min`, `+7.5–13.7%`
+         total), so **60-minute endurance** (Tier 1 / le Feber), **TU Munich / fresh seeds**, and **directed learning** (Tier 2
+         Eytan SSA / DishBrain coaching) are the exact next tests in Stage 2.
 - **Stage 2** (~12-24 GPU-hours): a bounded multi-parameter search on the full card with biophysical priors, then fresh
   seeds and TU Munich. **Then** Tier 1: F4 open-loop stability and le Feber et al. 2010's T1 (no runaway or takeover
   over 10-60 minutes); Tier 2: Eytan's stimulus-specific adaptation and the cart-pole / DishBrain coaching beating
