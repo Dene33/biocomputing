@@ -903,6 +903,38 @@ the data on disk (fs369, fs437, TU Munich) and the literature.
           w_ie = 7.0`, `bm = 1.5–2.2/min`, `w_ee * stp_ee_u ≈ 0.56–0.58`, `soma_p r = 78–86 µm` or `noterm40 r = 15–18 µm`),
           add the opt-in terminal-free / `soma_p` stimulation mode to `MEAConfig` (default bit-exact untouched), verify
           dual-seed (`seed = 0, 1`) card + 10-min plasticity, then pre-register and run Stage 1.9.
+- **Stage 1.9 (Mg²⁺/GABA-B gated IB + terminal-free MEA axon recruitment, dual-seed validation, pre-registered 16 December
+  before launch; `scripts/stage19_v2.py`, hard cap 3.5 GPU-hours, `--workers 1`):**
+  - *Engine baseline:* committed `OrganoidV2` Mg²⁺/GABA-B IB plateau gating (`3e0ad59`) + committed opt-in terminal-free MEA
+    axon recruitment (`49df656`, `axon_term_um = 40.0`, `inh_reach_scale = 1.0`, `178 passed`, defaults bit-exact untouched).
+  - *Pre-registered arms (2 fixed points, zero search, zero per-seed retuning):*
+    1. `m2_r152`: `w_ee = 1.45, w_ei = 3.9, w_ie = 7.0, stp_ee = (0.40, 200), stp_ie = (0.16, 180), nmda_ratio = 0.22,
+       gaba_b_ratio = 0.006, tau_adapt_ms = 440, adapt_exc_ns = 1.18, tonic_exc = 0.422, tonic_spread = 0.16,
+       conduction_um_per_ms = 100, delay_buckets = 18, ib_frac = 0.26, ib_plat_pa = 460, ib_tau_d_ms = 500,
+       ib_tau_dur_ms = 850, ib_tau_s_ms = 16000, ib_sahp_pa = 90, ib_mg_gate = True, ib_gb_shunt = 40, ib_self_kick = 0,
+       ib_gn_thr = 0.045, axon_term_um = 40.0, axon_reach_um = 15.2, inh_reach_scale = 1.0` (verified in off-repo scratch
+       at `6/6` invariants on both `seed = 0` and unseen `seed = 1`, `4/4` `off_elig` and `4/4` pass under `istdp_eta = 0.0025`
+       on `seed = 1` with `ee_gt10 = 16.8%`, `ie_ratio = 1.128`, `ie_p99 = 5.76`).
+    2. `m1_r155`: same base with `tau_adapt_ms = 380, adapt_exc_ns = 1.22, tonic_exc = 0.418, ib_frac = 0.25,
+       ib_plat_pa = 450, ib_tau_dur_ms = 800, ib_gb_shunt = 38, ib_gn_thr = 0.044, axon_reach_um = 15.5`.
+  - *Protocol (exact unchanged Stage 1B scoring across BOTH `seed = 0` and unseen `seed = 1`, `wells = 4` per seed = `8`
+    organoids/arm):*
+    1. Exact unchanged 19-row `PROTO_1B_CARD` (`600 s` quiet, `200` sweep pulses at `10 s` gap, `80` rested single `400 pC`
+       pulses at `10 s` gap so `rest_ratio` is read, full `1502`-pulse `fs369` replay, `native = True`), scored per-seed
+       (`seed0`, `seed1`) and pooled (`8` organoids).
+    2. Exact unchanged 10-minute `PROTO_1B_PLAST` (`30 s` warm, `180 s` rest, `38×8` map at `200 ms`, `600 s` alternating
+       `500 ms` slot task at `400 pC`), logging per-minute `ee_ratio`, `ee_gt10`, `ie_ratio`, `ie_p99`, and `ie_cap` in every
+       job file. After the `off`-first gate across both seeds (`pooled off_elig >= 2`), evaluate pre-registered `w_ie`-scaled
+       iSTDP rules (`mult_istdp_g`: `pair, mult=True, stdp_scale=0.05, istdp_eta=0.0025, het_beta=1e-3`; `rev_istdp_g`:
+       `reversed, stdp_scale=0.50, istdp_eta=0.0025, het_beta=1e-3`, scaled inversely with `w_ie = 7.0` vs Stage 1.8's `4.18`)
+       followed by unchanged `S1.PLAST_ARMS` (`mult_istdp_het`, `rev_istdp_het`, `trip_istdp_het_ih` at `istdp_eta = 0.01`)
+       within the `3.5 GPU-h` cap, writing `outputs/stage19_v2/stage19.json` (must repeat byte for byte under `--score-only`).
+  - *Pass / stop rule (strictly stronger than Stages 1.5–1.8 by requiring unseen `seed = 1` + real E→E turnover):* Unlocks
+    Stage 2 if at least 1 arm clears `core_ok = True` and `reply_ok = True` on `seed = 0`, unseen `seed = 1`, AND pooled `8`
+    organoids, AND at least 1 active plasticity rule passes `score_plast` (`ok = True`: `>= 2` eligible and `>= 50%` passing,
+    `0` runaways, `0` takeovers) on BOTH pooled `8` organoids AND unseen `seed = 1` with `ee_gt10 >= 0.05` and
+    `ie_ratio <= 2.0` (reporting unchanged `S1.PLAST_ARMS` separately from `w_ie`-scaled `istdp_eta = 0.0025` arms). Stop on
+    completion or at the `3.5 GPU-h` cap.
 - **Stage 2** (~12-24 GPU-hours): a bounded multi-parameter search on the full card with biophysical priors, then fresh
   seeds and TU Munich. **Then** Tier 1: F4 open-loop stability and le Feber et al. 2010's T1 (no runaway or takeover
   over 10-60 minutes); Tier 2: Eytan's stimulus-specific adaptation and the cart-pole / DishBrain coaching beating

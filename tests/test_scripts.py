@@ -2289,6 +2289,22 @@ def test_stage18_v2_space_anchors_configs_and_ib_calibration():
         assert 16.5 <= mcfg.axon_reach_um <= 16.8 and mcfg.amp_min_uv == 10.0
 
 
+def test_stage19_v2_arms_configs_and_unlock_gate():
+    S19 = load("stage19_v2")
+    arms = S19.arms_19()
+    assert [a["name"] for a in arms] == ["m2_r152", "m1_r155"]
+    for a in arms:
+        ccfg, mcfg = S19.configs_of(a["params"], wells=4, seed=1)
+        assert ccfg.clusters == 3 and ccfg.bridge == 0.004 and ccfg.ib_mg_gate is True and ccfg.ib_gb_shunt >= 38.0
+        assert ccfg.ib_self_kick == 0.0 and ccfg.ib_tau_d_ms == 500.0 and ccfg.ib_tau_s_ms == 16000.0
+        assert ccfg.w_ei_ns == 3.9 and ccfg.w_ie_ns == 7.0 and ccfg.gaba_b_ratio == 0.006
+        assert mcfg.axon_term_um == 40.0 and mcfg.inh_reach_scale == 1.0 and mcfg.amp_min_uv == 10.0
+    assert S19.plast_unlock_ok({"ok": True, "weights": {"ee_gt10": 0.12, "ie_ratio": 1.15}}, {"ok": True})
+    assert not S19.plast_unlock_ok({"ok": True, "weights": {"ee_gt10": 0.01, "ie_ratio": 1.15}}, {"ok": True})
+    assert not S19.plast_unlock_ok({"ok": True, "weights": {"ee_gt10": 0.12, "ie_ratio": 2.5}}, {"ok": True})
+    assert not S19.plast_unlock_ok({"ok": True, "weights": {"ee_gt10": 0.12, "ie_ratio": 1.15}}, {"ok": False})
+
+
 def test_burst_starts_tell_a_local_start_from_one_everywhere():
     BS = load("burst_starts")
     g = np.random.default_rng(0)
