@@ -229,6 +229,8 @@ uv run python scripts/stage19_v2.py --workers 1                                 
 uv run python scripts/stage19_v2.py --score-only                                      # Stage 1.9 byte-exact rescore
 uv run python scripts/tier1_v2.py --workers 1                                         # Tier 1: 60-min endurance + le Feber T1 on m1_r155 (<= 10 GPU-h)
 uv run python scripts/tier1_v2.py --score-only                                        # Tier 1 byte-exact rescore
+uv run python scripts/tier2_v2.py --workers 1                                         # Tier 2: Eytan SSA, paired conditioning, closed-loop reversal (<= 7 GPU-h)
+uv run python scripts/tier2_v2.py --score-only                                        # Tier 2 byte-exact rescore
 ```
 
 Tasks (`src/biocompute/train/tasks.py`):
@@ -501,8 +503,14 @@ blocks (`0.85–1.28×`), and true I→E plateauing (`rev_istdp_g` `5/5` `weight
 quiet bursts preserved `3.90 -> 3.75/min`), while failing `kept >= 0.5× off` (`2/6`) and `T1` due to local wire depression
 under continuous `1 Hz` stimulation (`rev`: causal depression to `42–79%` with `12/12` wires alive `>= 0.178` and `3/4`
 `t1_full_persist` checks passing; `mult`: uncapped `30 nS` Vogels iSTDP `ie_p99=12.75×` choking 3 individual wires to
-`0.022–0.144`). Tighter I→E caps / lower `rev` `stdp_scale` (or `0.2–0.33 Hz` le Feber cadence), Stage 2 card polish, and
-Tier 2 directed learning (Eytan SSA / DishBrain coaching) are next.
+`0.022–0.144`). In Tier 2 directed learning (`V-tier2`, `outputs/tier2_v2/tier2.json`, `5.898 GPU-h`, `78/78` jobs, `0`
+runaways, byte-exact under `--score-only`), all three strict gates failed (`ssa/pair/cl = []`) while proving pathway-specific
+depression (`rev` 2B `-0.31 to -0.43`, `p=0.010`), organoid-wide online SSA (`rev` 2A `+0.185` vs `+0.074`, `p=0.017`),
+Hebbian spike-timing separation (`mult` 2B `+0.196` in `6/8`, `p=0.070`) cancelled by symmetric `20 ms` Vogels iSTDP
+(`ltp=-0.229` vs `unpaired=+0.069`), and mild online error-driven shift under `rev shahaf` (`0.550` vs `none 0.490`,
+`p=0.0085`, washing out on `30 s` retention; `coached` `0.465–0.485`; `dishbrain` scalar feedback at chance `0.495–0.508`).
+Next steps: cap/replace symmetric Vogels iSTDP, lift evoked reply amplitude (`3–5×` toward real `fs369`), and test
+three-factor `RewardSTDP` (dopamine eligibility) for closed-loop credit assignment.
 
 ## Limits of the simulation
 

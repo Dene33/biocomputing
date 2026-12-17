@@ -2394,6 +2394,36 @@ EXPERIMENTS = (
                           "signed=-0.100, site=1.143, fr=2.444 vs unstim 1.5%), t1_evoked signed=-0.319 site=3.11",
                           stdp_scale=0.50, reversed=True, istdp_eta=0.0025, w_max_inh=30.0)},
         ("V-stage1.9",)),
+    Exp("V-tier2", "2026-12-17", "V",
+        "Does Stage 1.9 winner m1_r155 pass Eytan SSA (2A), pathway-specific paired conditioning (2B), and closed-loop reversal learning (2C)?",
+        "fail",
+        "all 78 jobs completed with 0 runaways and clean chance/zero controls (off 2A post=-0.034, 2B=+0.023, 2C frozen=0.475-0.533), "
+        "FAILing all 3 strict gates (ssa_pass=[], pair_pass=[], cl_pass=[]) while revealing 3 clear mechanistic findings: "
+        "(1) 2A Eytan SSA: rev_istdp_g significantly beat off online across the organoid (online_all7=+0.185 vs +0.074, p=0.017; "
+        "online_dec=+0.149, 7/8 pos) and stayed positive in 6/8 organoids after 30 s frozen washout (post_all7=+0.081 vs +0.016), "
+        "missing strict single-decoder post_dec p<0.05 (+0.027, p=0.194); mult_istdp_g went negative (-0.056, 7/8 neg, Hebbian LTP); "
+        "(2) 2B Paired Conditioning: mult_istdp_g showed exact Hebbian timing separation (ltp-ltd=+0.196, 6/8 pos, p=0.070; ltd_below_off "
+        "p=0.038; unpaired 500 ms apart stayed +0.069 in 7/8), YET both ltp_pair (-0.229) and ltd_pair (-0.425) were pulled negative "
+        "because 10 ms pairing fires E+I synchronously inside Vogels iSTDP's symmetric 20 ms window, overwhelming E->E LTP; rev_istdp_g "
+        "achieved clean pathway-specific depression across all 3 protocols (-0.313/-0.288/-0.427, ltd_below_off p=0.010, no timing flip); "
+        "(3) 2C Closed-Loop 2-Block Reversal (50 trials/block + 30 s frozen retention): rev_istdp_g shahaf beat none online (0.550 vs "
+        "0.490, p=0.0085, 7/8 orgs; vs random 0.493 p=0.063; vs frozen_shahaf 0.533 p=0.067) but washed out to 0.494 retention; coached "
+        "failed (rev 0.485/0.500; mult 0.465 online from iSTDP interference, 0.538 ret p=0.080 vs frozen); dishbrain scalar feedback on "
+        "fb electrodes stayed dead at chance (0.495/0.508) without reward-modulated eligibility traces",
+        "c239170", ("outputs/tier2_v2/tier2.json",),
+        "run, 5.898 GPU-hours solo (--workers 1; pre-registered at c239170 before launch; all 78 jobs completed; tier2.json repeats "
+        "byte for byte under --score-only): tier2_v2.py on exact m1_r155 (seeds 0, 1 = 8 organoids, 8/8 quads): 2A Eytan 5:1 oddball "
+        "(300 pulses @ 1 Hz + 30 s washout + 40 frozen probes), 2B paired conditioning (200 pairings @ 1 Hz on wire 0 vs 1 + 30 s washout), "
+        "2C 2-block reversal (target 0 -> 30 s washout + 20 frozen retention -> target 1 -> 30 s washout + 20 frozen retention)",
+        {"rev_istdp_g": A("FAIL: 0 runaway; 2A online_all7=+0.185 (p=0.017 vs off), post_dec=+0.027 (6/8 pos, p=0.19); 2B pathway-specific "
+                          "depression ltp/ltd/unp=-0.313/-0.288/-0.427 (ltd p=0.010 vs off, diff=-0.025); 2C shahaf online=0.550 (p=0.0085 "
+                          "vs none 0.490, vs rand 0.493 p=0.063, vs frozen 0.533 p=0.067) ret=0.494; coached 0.485/0.500; dishbrain 0.495/0.481",
+                          stdp_scale=0.50, reversed=True, istdp_eta=0.0025, w_max_inh=30.0),
+         "mult_istdp_g": A("FAIL: 0 runaway; 2A post_dec=-0.056 (7/8 neg); 2B Hebbian timing diff=+0.196 (6/8 pos, p=0.070), unpaired=+0.069 "
+                           "(7/8 pos), ltp=-0.229 / ltd=-0.425 (p=0.038 vs off; symmetric iSTDP cancels 10 ms LTP); 2C coached 0.465 online "
+                           "(ret 0.538 p=0.080 vs frozen), shahaf 0.473/0.466, dishbrain 0.508/0.509",
+                           stdp_scale=0.05, multiplicative=True, istdp_eta=0.0025, w_max_inh=30.0)},
+        ("V-stage1.9", "V-tier1")),
 )
 
 FINDINGS = (
@@ -2649,9 +2679,14 @@ FINDINGS = (
             "weights_ok=True, ee_gt10=26.7%, ie_ratio=1.190 |die|=0.012, quiet bursts preserved 3.90->3.75/min), but failed "
             "kept>=0.5x off (2/6) and le Feber T1 due to local wire depression under 1 Hz stim (rev: uniform causal depression to "
             "42-79% with 12/12 wires alive>=0.178 and 3/4 t1_full checks passing; mult: local ie_p99=12.75x / 30 nS cap choking 3 "
-            "wires to 0.022-0.144)",
+            "wires to 0.022-0.144); in Tier 2 directed learning (V-tier2, c239170, 5.898 GPU-h, 78/78 jobs, 0 runaways) all 3 "
+            "strict gates failed (ssa/pair/cl=[]) while proving clean pathway-specific depression in 2B (rev -0.31 to -0.43, "
+            "p=0.010 vs off), significant organoid-wide online SSA in 2A (rev +0.185 vs +0.074, p=0.017), Hebbian timing sign in 2B "
+            "(mult ltp-ltd=+0.196 in 6/8, p=0.070) cancelled by symmetric 20 ms Vogels iSTDP (ltp=-0.229 vs unpaired=+0.069), and "
+            "mild online error-driven shift under rev shahaf in 2C (0.550 vs none 0.490 p=0.0085, washing out to 0.494 retention; "
+            "coached 0.465-0.485; dishbrain scalar feedback dead at chance 0.495-0.508 without reward-gated STDP)",
             ("V-engine", "V-stage1", "V-stage1.5", "V-stage1.6", "V-stage1.7", "V-stage1.7-nudge", "V-audit-plast",
-             "V-stage1.8", "V-stage1.8-nudge", "V-audit-bright-burst", "V-audit-gated-ib", "V-stage1.9", "V-tier1")),
+             "V-stage1.8", "V-stage1.8-nudge", "V-audit-bright-burst", "V-audit-gated-ib", "V-stage1.9", "V-tier1", "V-tier2")),
     Finding("real-structure", ("n_neurons", "radius_um", "thickness_um", "dome_um", "density_shells", "data"), "open",
             "FinalSpark's organoid covers all 8 of its electrodes: its photo shows 1.2-1.35 mm of tissue over them through a "
             "membrane hole of about 0.9 mm, one organoid per 8 electrodes (the user's reading), roughly centred, and the real "

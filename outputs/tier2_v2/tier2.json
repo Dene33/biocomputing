@@ -1,0 +1,753 @@
+{
+ "rule": {
+  "model": "m1_r155 (exact Stage 1.9 dual-seed winner, zero retuning) across seeds 0 and 1 (8 organoids, 8/8 quads)",
+  "rules": "rev_istdp_g (Verhoog reversed stdp_scale=0.50 istdp_eta=0.0025 het_beta=1e-3), mult_istdp_g (pair mult=True stdp_scale=0.05 istdp_eta=0.0025 het_beta=1e-3), plus matched off/frozen, unpaired, random, and none controls",
+  "tests": "2A: Eytan et al. 2003 counterbalanced 5:1 oddball SSA (300 pulses @ 1 Hz + 30 s washout + 40 frozen post-probes); 2B: pathway-specific paired conditioning (200 pairings @ 1 Hz on wire 0 vs wire 1: ltp_pair, ltd_pair, unpaired, off + 30 s washout + frozen pre/post probes); 2C: closed-loop 2-block reversal learning (target 0 -> 30 s washout + 20 frozen retention -> target 1 -> 30 s washout + 20 frozen retention) comparing coached, shahaf (error-only stimulus removal), and dishbrain (predictable vs unpredictable Feedback) against matched frozen, random, and none controls",
+  "gates": "2A ssa_pass: SI_online>0.05 & >off (p<0.05) AND persistent SI_post>0.05 & >off (p<0.05, >=6/8 orgs positive), 0 runaways; 2B pair_pass: timing diff Delta_sel(ltp)-Delta_sel(ltd)>0.05 (p<0.05, >=6/8 same sign) AND >=1 timing beats both off & unpaired (p<0.05), 0 runaways; 2C cl_pass: mean online reversal acc (last 25 trials/block)>=0.60 & >=+0.10 over frozen/random/none (p<0.05, >=6/8 wins) AND persistent 30 s frozen retention>=0.58 & >frozen/random (p<0.05), 0 runaways",
+  "cap_h": 7.0
+ },
+ "arm": "m1_r155",
+ "seeds": [
+  0,
+  1
+ ],
+ "rules": [
+  "rev_istdp_g",
+  "mult_istdp_g"
+ ],
+ "proto": {
+  "map": {
+   "warm_s": 30.0,
+   "rest_s": 600.0,
+   "map_stims": 38,
+   "map_isi_ms": 200.0,
+   "pulse_gap_ms": 10.0,
+   "charge_pc": 400.0,
+   "chunk_ms": 1000.0
+  },
+  "2a": {
+   "warm_s": 30.0,
+   "n_oddball": 300,
+   "isi_ms": 1000.0,
+   "ratio": 6,
+   "wash_s": 30.0,
+   "post_n": 20,
+   "post_isi_ms": 2000.0,
+   "pulse_gap_ms": 10.0,
+   "charge_pc": 400.0,
+   "chunk_ms": 1000.0
+  },
+  "2b": {
+   "warm_s": 30.0,
+   "probe_n": 30,
+   "probe_isi_ms": 1000.0,
+   "n_pair": 200,
+   "pair_isi_ms": 1000.0,
+   "unpaired_ms": 500.0,
+   "wash_s": 30.0,
+   "pulse_gap_ms": 10.0,
+   "charge_pc": 400.0,
+   "chunk_ms": 1000.0
+  },
+  "2c": {
+   "warm_s": 30.0,
+   "cal_n": 20,
+   "cal_isi_ms": 2000.0,
+   "block_trials": 50,
+   "probe_reps": 3,
+   "probe_isi_ms": 200.0,
+   "fb_s": 2.0,
+   "recover_s": 2.4,
+   "fb_reps": 10,
+   "fb_isi_ms": 200.0,
+   "wash_s": 30.0,
+   "ret_n": 20,
+   "ret_isi_ms": 2000.0,
+   "pulse_gap_ms": 10.0,
+   "charge_pc": 400.0,
+   "chunk_ms": 1000.0
+  }
+ },
+ "gpu_h": 5.898,
+ "used_h": 5.898,
+ "quads": {
+  "0": 4,
+  "1": 4
+ },
+ "test_2a_ssa": {
+  "off": {
+   "online_dec": 0.0769,
+   "post_dec": -0.0336,
+   "online_all7": 0.0736,
+   "post_all7": 0.0163,
+   "per_org_post": [
+    0.1148,
+    -0.2836,
+    -0.0741,
+    -0.0112,
+    -0.125,
+    -0.0345,
+    0.0476,
+    0.0971
+   ]
+  },
+  "rev_istdp_g": {
+   "tested": true,
+   "pass": false,
+   "runaways": 0,
+   "online_dec": {
+    "mean": 0.1488,
+    "vs_off": 0.0719,
+    "p_vs_off": 0.11779,
+    "per_org": [
+     0.2356,
+     0.0169,
+     0.2185,
+     0.1221,
+     -0.2,
+     0.2,
+     0.3548,
+     0.242
+    ]
+   },
+   "post_dec": {
+    "mean": 0.027,
+    "vs_off": 0.0607,
+    "p_vs_off": 0.19435,
+    "p_gt0": 0.27821,
+    "pos_orgs": 6,
+    "n_orgs": 8,
+    "per_org": [
+     0.1429,
+     0.0741,
+     0.0698,
+     -0.125,
+     0.0833,
+     0.0345,
+     -0.2,
+     0.1368
+    ]
+   },
+   "online_all7": {
+    "mean": 0.1851,
+    "vs_off": 0.1116,
+    "p_vs_off": 0.01665
+   },
+   "post_all7": {
+    "mean": 0.0809,
+    "vs_off": 0.0646,
+    "p_vs_off": 0.17342
+   },
+   "weights": {
+    "ee_gt10": 0.0577,
+    "ie_ratio": 1.0475
+   }
+  },
+  "mult_istdp_g": {
+   "tested": true,
+   "pass": false,
+   "runaways": 0,
+   "online_dec": {
+    "mean": 0.0732,
+    "vs_off": -0.0037,
+    "p_vs_off": 0.5378,
+    "per_org": [
+     0.1634,
+     -0.0385,
+     0.0164,
+     0.1111,
+     -0.0667,
+     0.1787,
+     0.1455,
+     0.0756
+    ]
+   },
+   "post_dec": {
+    "mean": -0.0555,
+    "vs_off": -0.0219,
+    "p_vs_off": 0.66244,
+    "p_gt0": 0.85273,
+    "pos_orgs": 1,
+    "n_orgs": 8,
+    "per_org": [
+     -0.0357,
+     -0.1111,
+     -0.2063,
+     -0.0794,
+     -0.0857,
+     -0.1667,
+     0.248,
+     -0.0073
+    ]
+   },
+   "online_all7": {
+    "mean": 0.1254,
+    "vs_off": 0.0518,
+    "p_vs_off": 0.13232
+   },
+   "post_all7": {
+    "mean": 0.0468,
+    "vs_off": 0.0305,
+    "p_vs_off": 0.25929
+   },
+   "weights": {
+    "ee_gt10": 0.0839,
+    "ie_ratio": 1.0465
+   }
+  }
+ },
+ "test_2b_pair": {
+  "off": {
+   "mean": 0.0229,
+   "per_org": [
+    -0.0667,
+    0.2167,
+    0.2167,
+    -0.0834,
+    0.0166,
+    -0.0667,
+    0.1667,
+    -0.2166
+   ]
+  },
+  "rev_istdp_g": {
+   "tested": true,
+   "pass": false,
+   "runaways": 0,
+   "ltp_mean": -0.3125,
+   "ltd_mean": -0.2875,
+   "unpaired_mean": -0.4271,
+   "timing_diff": -0.025,
+   "p_timing_diff": 0.56246,
+   "same_sign_orgs": 5,
+   "n_orgs": 8,
+   "timing_diff_all7": -0.1583,
+   "p_timing_diff_all7": 0.68163,
+   "ltp_vs_off": [
+    -0.3354,
+    0.97178
+   ],
+   "ltp_vs_unpaired": [
+    0.1146,
+    0.36901
+   ],
+   "ltd_below_off": [
+    0.3104,
+    0.01006
+   ],
+   "ltd_below_unpaired": [
+    -0.1396,
+    0.66673
+   ],
+   "per_org": {
+    "ltp": [
+     -0.3,
+     0.0,
+     0.0167,
+     -0.1167,
+     -0.0001,
+     -0.0667,
+     -0.8334,
+     -1.2
+    ],
+    "ltd": [
+     -0.2666,
+     -0.0166,
+     -0.2833,
+     -0.4499,
+     -0.1667,
+     -0.2,
+     -0.75,
+     -0.1667
+    ],
+    "unpaired": [
+     0.1666,
+     0.1167,
+     -0.1667,
+     -0.1833,
+     -0.15,
+     0.0167,
+     -3.0333,
+     -0.1834
+    ]
+   }
+  },
+  "mult_istdp_g": {
+   "tested": true,
+   "pass": false,
+   "runaways": 0,
+   "ltp_mean": -0.2292,
+   "ltd_mean": -0.425,
+   "unpaired_mean": 0.0687,
+   "timing_diff": 0.1958,
+   "p_timing_diff": 0.07,
+   "same_sign_orgs": 6,
+   "n_orgs": 8,
+   "timing_diff_all7": 0.2333,
+   "p_timing_diff_all7": 0.19946,
+   "ltp_vs_off": [
+    -0.2521,
+    0.95652
+   ],
+   "ltp_vs_unpaired": [
+    -0.2979,
+    0.91499
+   ],
+   "ltd_below_off": [
+    0.4479,
+    0.03823
+   ],
+   "ltd_below_unpaired": [
+    0.4937,
+    0.06789
+   ],
+   "per_org": {
+    "ltp": [
+     -0.2,
+     0.0833,
+     0.2667,
+     -0.45,
+     0.1166,
+     -0.05,
+     -0.7167,
+     -0.8833
+    ],
+    "ltd": [
+     -0.5001,
+     0.0833,
+     -0.0167,
+     -0.5666,
+     -0.0667,
+     0.1833,
+     -1.6166,
+     -0.9
+    ],
+    "unpaired": [
+     0.0499,
+     0.2333,
+     0.15,
+     0.3,
+     0.0499,
+     0.0166,
+     0.75,
+     -1.0
+    ]
+   }
+  }
+ },
+ "test_2c_closed_loop": {
+  "frozen": {
+   "frozen_coached_rev": {
+    "online": 0.475,
+    "retention": 0.5312,
+    "b0": 0.45,
+    "b1": 0.5,
+    "score_shift": -0.19,
+    "ret_score_shift": 0.7812,
+    "runaways": 0
+   },
+   "frozen_coached_mult": {
+    "online": 0.5,
+    "retention": 0.475,
+    "b0": 0.475,
+    "b1": 0.525,
+    "score_shift": -0.445,
+    "ret_score_shift": -0.3,
+    "runaways": 0
+   },
+   "frozen_shahaf": {
+    "online": 0.5325,
+    "retention": 0.4781,
+    "b0": 0.505,
+    "b1": 0.56,
+    "score_shift": 0.32,
+    "ret_score_shift": 0.2312,
+    "runaways": 0
+   },
+   "frozen_dishbrain": {
+    "online": 0.4825,
+    "retention": 0.4813,
+    "b0": 0.48,
+    "b1": 0.485,
+    "score_shift": -0.015,
+    "ret_score_shift": -0.1625,
+    "runaways": 0
+   }
+  },
+  "rev_istdp_g": {
+   "none": {
+    "online": 0.49,
+    "retention": 0.4844,
+    "b0": 0.475,
+    "b1": 0.505,
+    "score_shift": -0.205,
+    "ret_score_shift": -0.075,
+    "runaways": 0
+   },
+   "coached": {
+    "tested": true,
+    "pass": false,
+    "runaways": 0,
+    "online_ok": false,
+    "retention_ok": false,
+    "online": 0.485,
+    "b0_online": 0.45,
+    "b1_online": 0.52,
+    "retention": 0.5,
+    "score_shift": -0.135,
+    "ret_score_shift": -0.1562,
+    "random_online": 0.455,
+    "random_retention": 0.5344,
+    "vs_frozen": [
+     0.01,
+     0.39476,
+     4
+    ],
+    "vs_random": [
+     0.03,
+     0.2688,
+     4
+    ],
+    "vs_none": [
+     -0.005,
+     0.5468,
+     5
+    ],
+    "ret_vs_frozen": [
+     -0.0312,
+     0.74395
+    ],
+    "ret_vs_random": [
+     -0.0344,
+     0.80344
+    ],
+    "per_org_online": [
+     0.62,
+     0.5,
+     0.42,
+     0.42,
+     0.54,
+     0.46,
+     0.5,
+     0.42
+    ],
+    "per_org_ret": [
+     0.5,
+     0.475,
+     0.35,
+     0.6,
+     0.525,
+     0.55,
+     0.425,
+     0.575
+    ]
+   },
+   "shahaf": {
+    "tested": true,
+    "pass": false,
+    "runaways": 0,
+    "online_ok": false,
+    "retention_ok": false,
+    "online": 0.55,
+    "b0_online": 0.47,
+    "b1_online": 0.63,
+    "retention": 0.4938,
+    "score_shift": 0.115,
+    "ret_score_shift": 0.075,
+    "random_online": 0.4925,
+    "random_retention": 0.5312,
+    "vs_frozen": [
+     0.0175,
+     0.06668,
+     6
+    ],
+    "vs_random": [
+     0.0575,
+     0.0627,
+     5
+    ],
+    "vs_none": [
+     0.06,
+     0.0085,
+     7
+    ],
+    "ret_vs_frozen": [
+     0.0156,
+     0.34104
+    ],
+    "ret_vs_random": [
+     -0.0375,
+     0.83209
+    ],
+    "per_org_online": [
+     0.56,
+     0.58,
+     0.44,
+     0.6,
+     0.48,
+     0.5,
+     0.56,
+     0.68
+    ],
+    "per_org_ret": [
+     0.675,
+     0.425,
+     0.475,
+     0.55,
+     0.5,
+     0.425,
+     0.375,
+     0.525
+    ]
+   },
+   "dishbrain": {
+    "tested": true,
+    "pass": false,
+    "runaways": 0,
+    "online_ok": false,
+    "retention_ok": false,
+    "online": 0.495,
+    "b0_online": 0.415,
+    "b1_online": 0.575,
+    "retention": 0.4813,
+    "score_shift": 0.02,
+    "ret_score_shift": -0.1313,
+    "random_online": 0.4925,
+    "random_retention": 0.5062,
+    "vs_frozen": [
+     0.0125,
+     0.3316,
+     5
+    ],
+    "vs_random": [
+     0.0025,
+     0.47215,
+     4
+    ],
+    "vs_none": [
+     0.005,
+     0.44992,
+     4
+    ],
+    "ret_vs_frozen": [
+     -0.0,
+     0.5
+    ],
+    "ret_vs_random": [
+     -0.025,
+     0.78208
+    ],
+    "per_org_online": [
+     0.48,
+     0.48,
+     0.5,
+     0.66,
+     0.44,
+     0.48,
+     0.48,
+     0.44
+    ],
+    "per_org_ret": [
+     0.55,
+     0.45,
+     0.475,
+     0.5,
+     0.45,
+     0.5,
+     0.4,
+     0.525
+    ]
+   }
+  },
+  "mult_istdp_g": {
+   "none": {
+    "online": 0.515,
+    "retention": 0.4938,
+    "b0": 0.48,
+    "b1": 0.55,
+    "score_shift": -0.025,
+    "ret_score_shift": 0.3875,
+    "runaways": 0
+   },
+   "coached": {
+    "tested": true,
+    "pass": false,
+    "runaways": 0,
+    "online_ok": false,
+    "retention_ok": false,
+    "online": 0.465,
+    "b0_online": 0.455,
+    "b1_online": 0.475,
+    "retention": 0.5375,
+    "score_shift": -0.325,
+    "ret_score_shift": 0.25,
+    "random_online": 0.5275,
+    "random_retention": 0.475,
+    "vs_frozen": [
+     -0.035,
+     0.80765,
+     4
+    ],
+    "vs_random": [
+     -0.0625,
+     0.90157,
+     1
+    ],
+    "vs_none": [
+     -0.05,
+     0.92107,
+     1
+    ],
+    "ret_vs_frozen": [
+     0.0625,
+     0.08021
+    ],
+    "ret_vs_random": [
+     0.0625,
+     0.13045
+    ],
+    "per_org_online": [
+     0.54,
+     0.44,
+     0.46,
+     0.42,
+     0.6,
+     0.4,
+     0.44,
+     0.42
+    ],
+    "per_org_ret": [
+     0.525,
+     0.6,
+     0.525,
+     0.5,
+     0.625,
+     0.5,
+     0.425,
+     0.6
+    ]
+   },
+   "shahaf": {
+    "tested": true,
+    "pass": false,
+    "runaways": 0,
+    "online_ok": false,
+    "retention_ok": false,
+    "online": 0.4725,
+    "b0_online": 0.435,
+    "b1_online": 0.51,
+    "retention": 0.4656,
+    "score_shift": -0.125,
+    "ret_score_shift": -0.475,
+    "random_online": 0.49,
+    "random_retention": 0.5125,
+    "vs_frozen": [
+     -0.06,
+     0.9922,
+     1
+    ],
+    "vs_random": [
+     -0.0175,
+     0.72141,
+     3
+    ],
+    "vs_none": [
+     -0.0425,
+     0.94761,
+     3
+    ],
+    "ret_vs_frozen": [
+     -0.0125,
+     0.59015
+    ],
+    "ret_vs_random": [
+     -0.0469,
+     0.8202
+    ],
+    "per_org_online": [
+     0.46,
+     0.48,
+     0.54,
+     0.44,
+     0.42,
+     0.38,
+     0.5,
+     0.56
+    ],
+    "per_org_ret": [
+     0.55,
+     0.375,
+     0.425,
+     0.6,
+     0.35,
+     0.625,
+     0.25,
+     0.55
+    ]
+   },
+   "dishbrain": {
+    "tested": true,
+    "pass": false,
+    "runaways": 0,
+    "online_ok": false,
+    "retention_ok": false,
+    "online": 0.5075,
+    "b0_online": 0.485,
+    "b1_online": 0.53,
+    "retention": 0.5094,
+    "score_shift": -0.08,
+    "ret_score_shift": 0.1,
+    "random_online": 0.535,
+    "random_retention": 0.4875,
+    "vs_frozen": [
+     0.025,
+     0.22241,
+     5
+    ],
+    "vs_random": [
+     -0.0275,
+     0.86489,
+     2
+    ],
+    "vs_none": [
+     -0.0075,
+     0.61209,
+     4
+    ],
+    "ret_vs_frozen": [
+     0.0281,
+     0.08676
+    ],
+    "ret_vs_random": [
+     0.0219,
+     0.22481
+    ],
+    "per_org_online": [
+     0.56,
+     0.56,
+     0.52,
+     0.44,
+     0.48,
+     0.52,
+     0.48,
+     0.5
+    ],
+    "per_org_ret": [
+     0.475,
+     0.575,
+     0.575,
+     0.475,
+     0.475,
+     0.475,
+     0.5,
+     0.525
+    ]
+   }
+  }
+ },
+ "verdict": {
+  "ssa_pass": [],
+  "pair_pass": [],
+  "cl_pass": []
+ }
+}

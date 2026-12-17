@@ -1092,6 +1092,47 @@ the data on disk (fs369, fs437, TU Munich) and the literature.
          *Pass:* `0` runaways, mean online reversal accuracy (last `25` trials/block) `>= 0.60` & `>= +0.10` above matched
          `frozen`, `random`, and `none` controls (`p < 0.05`, winning in `>= 6/8` organoids), AND persistent `30 s` frozen
          retention `>= 0.58` beating `frozen` and `random` (`p < 0.05`). Stop on completion or at the `7.0 GPU-h` cap.
+    - **Tier 2 directed learning result (17 December, `V-tier2` in the ledger; `5.898 GPU-h` solo `--workers 1`, all `78/78`
+      jobs finished across `8` organoids with `0` runaways; `outputs/tier2_v2/tier2.json` repeats byte for byte under
+      `--score-only` — FAIL on all three strict gates, isolating the exact two mechanisms blocking closed-loop learning):**
+      - *Clean leak-free controls:* all `off` / `frozen` controls sat squarely at zero / `50%` chance (`2A off post_dec =
+        -0.034`; `2B off = +0.023`; `2C frozen online = 0.475–0.533`, `retention = 0.475–0.531`, `0` runaways, `ee_gt10 =
+        9.4–11.6%`, `ie_ratio = 1.037–1.067`).
+      - **Test 2A — Eytan Oddball SSA (`ssa_pass = []`):**
+        - `rev_istdp_g` significantly beat `off` online across the organoid (**`online_all7 = +0.185` vs `+0.074`, `+0.112`,
+          `p = 0.017`**; `online_dec = +0.149`, `7/8` positive, `p = 0.118`) and trended positive after `30 s` frozen washout
+          (`6/8` organoids positive, `post_all7 = +0.081` vs `+0.016`), missing the strict single-decoder `post_dec` gate
+          (`+0.027`, `p = 0.194`).
+        - `mult_istdp_g` went the opposite direction (`post_dec = -0.056`, `7/8` negative — slight Hebbian strengthening of
+          the frequent standard).
+      - **Test 2B — Pathway-Specific Paired Conditioning (`pair_pass = []`, key mechanistic discovery):**
+        - `mult_istdp_g` showed the exact Hebbian spike-timing direction (**`ltp - ltd = +0.196` spikes/probe, `6/8`
+          organoids positive, `p = 0.070`**; `ltd_below_off = +0.448, p = 0.038`), and `unpaired` (`500 ms` apart, outside
+          iSTDP's `20 ms` window) stayed slightly positive (`+0.069`, `7/8` positive) — **yet BOTH `ltp_pair` (`-0.229`) and
+          `ltd_pair` (`-0.425`) were pulled negative** because `10 ms` pairing fires E and I cells synchronously inside Vogels
+          iSTDP's symmetric `20 ms` window, so local inhibitory potentiation overwhelms E→E LTP!
+        - `rev_istdp_g` cleanly achieved **pathway-specific depression** across all three protocols (`ltp = -0.313`, `ltd =
+          -0.288`, `unpaired = -0.427`; `ltd_below_off = +0.310, p = 0.010`), proving `m1_r155` breaks v1's whole-network
+          coupling (`R-coaching`), with no timing flip (`timing_diff = -0.025, p = 0.56`).
+      - **Test 2C — Closed-Loop 2-Block Reversal Learning (`cl_pass = []`):**
+        - **`rev_istdp_g shahaf`** (error-only stimulation on the wrong choice's encoder) was the sole arm to beat `none`
+          significantly online (**`0.550` vs `0.490`, `+0.060`, `p = 0.0085`, `7/8` organoids**; `b0 = 0.470`, `b1 = 0.630`;
+          vs `random_shahaf = 0.493`, `+0.058`, `p = 0.063`; vs `frozen_shahaf = 0.533`, `+0.018`, `p = 0.067`, `6/8`
+          organoids; lowest error count `22.1` vs `24.2–25.9`/block), but washed back to `0.494` after `30 s` frozen washout
+          (because `~22` error trials × `10` pulses only shifts `0.3–1.0` spike/probe replies modestly against single-trial
+          noise, and `frozen_shahaf`'s `0.533` reflects transient `16 s` IB-sAHP fatigue).
+        - **`coached`** failed on both rules (`rev`: `0.485` online / `0.500` ret; `mult`: `0.465` online [`1/8` vs `random`
+          & `none`, directly confirming iSTDP's anti-coaching interference from 2B], bouncing slightly to `0.538` on retention
+          `+0.063` over `frozen`/`random`, `p = 0.080`).
+        - **`dishbrain`** (predictable vs unpredictable scalar feedback on the 4 remaining electrodes `fb`, zero reward-gated
+          eligibility trace) stayed dead at chance on both rules (`rev`: `0.495` / `0.481`; `mult`: `0.508` / `0.509`).
+      - *Direct scientific takeaway:* `m1_r155` solves v1's whole-network non-specificity (clean pathway-specific depression
+        in 2B, significant online SSA across the organoid in 2A, and `p = 0.0085` online error-driven shift under `rev shahaf`
+        in 2C), while pinpointing **three concrete prerequisites for strong closed-loop learning**: (1) **replacing or capping
+        symmetric Vogels iSTDP** (which actively cancels `10 ms` LTP coaching and caused Tier 1's wire choking), (2) **lifting
+        evoked reply SNR** (`same_fast/slow = 0.20/0.38` is still `3–5×` below real `fs369`'s `1.82`, drowning per-trial choice
+        readouts in Poisson noise), and (3) **three-factor reward-modulated STDP (`RewardSTDP` / dopamine eligibility)** if
+        scalar DishBrain-style feedback without target identity is to assign credit across clusters.
 
 ### Order
 
