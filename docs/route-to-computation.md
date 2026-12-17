@@ -1016,6 +1016,49 @@ the data on disk (fs369, fs437, TU Munich) and the literature.
          pre-registered whole-window 20-min `t1_full_persist` fallback if strict `8/8`-block persistence yields `< 5` pairs;
          direct `map_before` vs `map_after` evoked `T1`, `T3`, and before/after quiet bursting reported alongside). Stop on
          completion or at the `10.0 GPU-h` cap.
+    - **Tier 1 endurance result (17 December, `V-tier1` in the ledger; `9.216 GPU-h` solo `--workers 1`, all 12 jobs
+      completed; `outputs/tier1_v2/tier1.json` repeats byte for byte under `--score-only` — FAIL on `kept >= 0.5×` &
+      `T1`, with full 60-minute rate/takeover/plateau stability proven):**
+      - *Baseline (`map` + `off_long`, `seeds = 0, 1`):* **`8/8 (100%)` clean quads** (`rest_hz = 1.81–2.61 Hz`), **`6/8`
+        eligible** over the full 60-minute `off_long` (`0:0`, `0:1`, `0:2`, `1:0`, `1:1`, `1:3`; `0:3` and `1:2` stayed calm
+        at `1.67–1.79×` above `1.5`), and zero baseline drift (`quiet_before -> after`: `rate_hz 2.26 -> 2.27`, `bursts/min
+        4.00 -> 3.88`, `local_share 0.823 -> 0.830`; `off` `cfp_full_frac = 4.2%`, `evoked_frac = 5.6%`).
+      - **What HELD for a full 100 minutes (`20 min pre + 60 min stim + 20 min post`) across BOTH rules:**
+        - **`0/12` runaways, `0/12` pathway takeovers (`12/12` `separate = True`, `cross_end = -0.050 to +0.078`), and
+          `72/72 (100%)` ten-minute blocks calm in `[0.846, 1.281]× rest`** (`rev_istdp_g`: every single 10-min block in
+          `1.019–1.224×`!).
+        - **I→E inhibitory brakes truly plateaued over 60 minutes (no runaway choking):**
+          - **`rev_istdp_g` PASSED ALL `5/5` `weights_ok` checks (`weights_ok = True`)**: `ee_gt10 = 26.7%` (`p90 = 32.9%`),
+            `ee_ratio = 1.047`, **`ie_ratio = 1.190`** (plateaued at `1.179 -> 1.186 -> 1.191`, late 20-min `|Δie| = 0.0118 <=
+            0.05`), `ie_p99 = 7.86×`, `ie_cap = 0.46% < 1.0%`, relaxing `1.190 -> 1.166` in `spont_after`. Post-hour spontaneous
+            bursting stayed intact (`rate_hz 2.36 -> 2.29`, `bursts/min 3.90 -> 3.75`, `burst_ms 833 -> 711`, `local_share
+            0.845 -> 0.875`).
+          - **`mult_istdp_g` also plateaued (`|Δie(60-80m)| = 0.0033`!)**: `ee_gt10 = 26.9%` (`p90 = 34.4%`), `ee_ratio =
+            1.016`, `ie_ratio = 1.270` (peaked at min 50 `1.278 -> 1.274`), missing `weights_ok` narrowly ONLY on `ie_cap =
+            1.34% > 1.0%` (`ie_p99 = 12.75×`).
+      - **Why `pass = False` (two distinct, cleanly diagnosed mechanisms):**
+        1. **`rev_istdp_g` (`hour_f4 = 2/6`, `hour_core = 2/6`, `12/12` wires alive `>= 0.178`, `T3 = 1.656×`):** causal
+           `pre-before-post` depression under reversed STDP (`stdp_scale = 0.50`) + local Vogels iSTDP weakened stimulated
+           wires uniformly in minutes 1–20 and then held a flat plateau through minute 60 (`own / off = 0.42–0.79` on 5/6
+           organoids, `0.18` on `1:3`), placing 4/6 organoids just below `kept >= 0.50× off` (`0:0 0.42`, `0:1 0.44`, `0:2
+           0.42`, `1:3 0.18`; `1:0` and `1:1` passed at `0.51–0.74`). On whole-window CFP (`t1_strict` had `0` organoids with
+           `>= 5` `8/8`-block persisting pairs as predicted), `t1_full_persist` cleared **3/4 le Feber checks**
+           (`abs_ratio = 1.231 <= 1.5`, `signed_change = -0.100`, `site_ratio = 1.143 <= 2.0`, `long_full_frac = 12.2%`),
+           missing only `frac_ratio = 2.444 > 2.0` because `unstim_full_frac` was `1.5%` (hitting the `0.05` floor vs real
+           `16%`), while direct evoked maps showed local depression (`t1_evoked`: `signed = -0.319`, `site_ratio = 3.11`,
+           `stim -35%` vs `unstim -2% to -19%`).
+        2. **`mult_istdp_g` (`hour_f4 = 1/6`, `hour_core = 2/6`, `T3 = 1.200×`):** Hebbian LTP strengthened wires in minutes
+           1–20 (`0:0 0.91 -> 1.04`, `0:2 0.84 -> 1.10`, `1:1 0.52 -> 0.73`), but uncapped additive Vogels iSTDP against quiet
+           rest targets drove local I→E weights to `ie_p99 = 12.75×` (`1.34%` at `30 nS` cap), choking 3 individual wires by
+           minutes 40–60 (`0:1 w0 -> 0.022`, `1:0 w1 -> 0.084`, `1:3 w0 -> 0.144`), dropping post-hour bursts `3.68 -> 2.18/min`,
+           and failing `t1_full_persist` (`frac_ratio = 4.96`, `abs_ratio = 1.662`, `site_ratio = 2.068`, `long 24.8%` vs
+           `unstim 0.0%`) and `t1_evoked` (`frac_ratio = 4.20`, `site_ratio = 3.78`, `signed = -0.317`).
+      - *Direct scientific takeaway:* 60-minute rate/takeover stability and I→E plateauing are solved on `m1_r155`. The sole
+        remaining 60-min plasticity failure is **local wire depression from uncapped Vogels iSTDP (`W_MAX_INH = 30 nS`) + high
+        `1 Hz` stimulation (`3,600` pulses/h vs le Feber's `0.2–0.33 Hz`) + strong `rev_istdp_g` `stdp_scale = 0.50`**. Capping
+        I→E more tightly (`w_max_inh ~ 12–15 nS`, ~`2× w_ie0`), lowering `rev` `stdp_scale` (`0.15–0.25`) or testing at
+        le Feber's `0.2–0.33 Hz`, and/or moving directly to **Tier 2 directed learning** (Eytan SSA — which `rev_istdp_g`'s
+        `T3 = 1.656×` already previews — and closed-loop DishBrain coaching) are the immediate next tests.
 
 ### Order
 

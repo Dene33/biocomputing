@@ -2362,6 +2362,38 @@ EXPERIMENTS = (
                       stp_ie=(0.16, 180.0, 20.0), nmda_ratio=0.22, gaba_b_ratio=0.006, tau_adapt_ms=440.0, adapt_exc_ns=1.18,
                       tonic_exc=0.422, tonic_spread=0.16, conduction_um_per_ms=100.0, istdp_eta=0.0025)},
         ("V-audit-gated-ib",)),
+    Exp("V-tier1", "2026-12-17", "V",
+        "Does Stage 1.9 winner m1_r155 hold calm rates, separate live wires, plateaued brakes, and le Feber T1 over 60 minutes?",
+        "fail",
+        "60-min rate stability, zero takeovers, and I->E plateauing PASSED cleanly across both rules (0/12 runaways, 12/12 "
+        "separate cross<=0.078, 72/72 ten-min blocks calm in 0.846-1.281x rest; rev_istdp_g 5/5 weights_ok=True with ee_gt10=26.7%, "
+        "ie_ratio=1.190 plateaued |die|=0.0118, quiet bursts preserved 3.90->3.75/min; mult_istdp_g plateaued ie_ratio=1.270 "
+        "|die|=0.0033, ee_gt10=26.9%, missing weights_ok only on ie_cap=1.34%>1%), BUT overall Tier 1 FAILED on kept>=0.5x off "
+        "and le Feber T1: (1) rev_istdp_g (hour_f4 2/6, hour_core 2/6, 12/12 wires alive>=0.178, T3=1.656x) uniformly depressed "
+        "stimulated causal pathways to 42-79% of off in min 1-20 then held a flat plateau (0:0 0.42, 0:1 0.44, 0:2 0.42, 1:3 0.18; "
+        "1:0 & 1:1 passed), cleared 3/4 le Feber checks on t1_full_persist (abs=1.231, signed=-0.100, site=1.143, long_frac=12.2%) "
+        "missing frac_ratio=2.444 only because unstim_frac=1.5% hit the 0.05 floor (t1_evoked signed=-0.319, site=3.11); "
+        "(2) mult_istdp_g (hour_f4 1/6, hour_core 2/6, T3=1.200x) strengthened wires in min 1-20 then uncapped additive Vogels "
+        "iSTDP (ie_p99=12.75x, 1.34% at 30 nS cap) choked 3 individual wires by min 40-60 (0:1 w0->0.022, 1:0 w1->0.084, 1:3 "
+        "w0->0.144), dropped post-hour bursts 3.68->2.18/min, and failed t1_full_persist (frac=4.96, abs=1.662, site=2.068) and "
+        "t1_evoked (frac=4.20, site=3.78, signed=-0.317); t1_strict had 0/6 organoids with >=5 8/8-block persisting pairs as predicted",
+        "e99adfb", ("outputs/tier1_v2/tier1.json",),
+        "run, 9.216 GPU-hours solo (--workers 1; pre-registered at e99adfb before launch; all 12 jobs finished; tier1.json repeats "
+        "byte for byte under --score-only): tier1_v2.py on exact m1_r155 (seeds 0, 1 = 8 organoids; map 600 s rest -> 8/8 quads, "
+        "off_long -> 6/8 eligible; 20 min spont_before + 60 min 500 ms alternating 400 pC task or quiet unstim + 20 min spont_after "
+        "+ frozen 38x8 map_after)",
+        {"off_long": A("8/8 quads, 6/8 eligible (0:0, 0:1, 0:2, 1:0, 1:1, 1:3; 0:3 & 1:2 at 1.67-1.79x), quiet 2.26->2.27 Hz / "
+                       "4.00->3.88 bm, cfp_full_frac=4.2%, evoked_frac=5.6%"),
+         "mult_istdp_g": A("FAIL: 0 runaway, 6/6 in_band (0.85-1.28x), 6/6 sep (cross<=0.055), hour_f4 1/6, hour_core 2/6 (3 wires "
+                           "choked to 0.022-0.144 by ie_p99=12.75x / ie_cap=1.34%), ee_gt10=26.9%, ie=1.270 (|die|=0.0033), "
+                           "quiet bm 3.68->2.18, t1_full fail (fr=4.96, ar=1.662, site=2.068), t1_evoked fail (fr=4.20, site=3.78)",
+                           stdp_scale=0.05, multiplicative=True, istdp_eta=0.0025, w_max_inh=30.0),
+         "rev_istdp_g": A("FAIL (closest, 5/5 weights_ok=True): 0 runaway, 6/6 in_band (1.02-1.22x), 6/6 sep (cross<=0.078), "
+                          "12/12 wires alive>=0.178, hour_f4 2/6, hour_core 2/6 (4/6 at 0.18-0.44x off), ee_gt10=26.7%, ie=1.190 "
+                          "(|die|=0.0118, ie_cap=0.46%), quiet preserved 3.90->3.75 bm, T3=1.656x, t1_full 3/4 (ar=1.231, "
+                          "signed=-0.100, site=1.143, fr=2.444 vs unstim 1.5%), t1_evoked signed=-0.319 site=3.11",
+                          stdp_scale=0.50, reversed=True, istdp_eta=0.0025, w_max_inh=30.0)},
+        ("V-stage1.9",)),
 )
 
 FINDINGS = (
@@ -2611,10 +2643,15 @@ FINDINGS = (
             "m1_r155 5/5 + m2_r152 4/4, ee_gt10=16.0-16.2%, ie_ratio=1.115-1.118, ie_p99<=6.22x, ie_cap<=0.11%, 0 runaways, "
             "0 takeovers; rev_istdp_g: 4/5 = 80% on m1_r155, ee_gt10=9.9%, ie_ratio=1.079); remaining Stage 2 gaps: unchanged "
             "istdp_eta=0.01 rules over-brake w_ie=7.0 (1/5 keep_ok, 0 runaways/takeovers), replay reply size remains 3-5x below "
-            "real (0.19-0.20 / 0.35-0.38 vs 1.03-2.90), burst_hz 28.5-28.8<33.9, rise_ms 10-12.5<17.5, and 60-min plasticity "
-            "endurance (Tier 1 le Feber) + directed learning (Tier 2 Eytan SSA / DishBrain coaching) are next",
+            "real (0.19-0.20 / 0.35-0.38 vs 1.03-2.90), burst_hz 28.5-28.8<33.9, rise_ms 10-12.5<17.5; in 60-min Tier 1 endurance "
+            "(V-tier1, e99adfb, 9.216 GPU-h, 6/8 eligible on m1_r155) BOTH mult_istdp_g and rev_istdp_g achieved 0/12 runaways, "
+            "12/12 separate (cross<=0.078), 72/72 calm 10-min blocks (0.85-1.28x), and true I->E plateauing (rev_istdp_g 5/5 "
+            "weights_ok=True, ee_gt10=26.7%, ie_ratio=1.190 |die|=0.012, quiet bursts preserved 3.90->3.75/min), but failed "
+            "kept>=0.5x off (2/6) and le Feber T1 due to local wire depression under 1 Hz stim (rev: uniform causal depression to "
+            "42-79% with 12/12 wires alive>=0.178 and 3/4 t1_full checks passing; mult: local ie_p99=12.75x / 30 nS cap choking 3 "
+            "wires to 0.022-0.144)",
             ("V-engine", "V-stage1", "V-stage1.5", "V-stage1.6", "V-stage1.7", "V-stage1.7-nudge", "V-audit-plast",
-             "V-stage1.8", "V-stage1.8-nudge", "V-audit-bright-burst", "V-audit-gated-ib", "V-stage1.9")),
+             "V-stage1.8", "V-stage1.8-nudge", "V-audit-bright-burst", "V-audit-gated-ib", "V-stage1.9", "V-tier1")),
     Finding("real-structure", ("n_neurons", "radius_um", "thickness_um", "dome_um", "density_shells", "data"), "open",
             "FinalSpark's organoid covers all 8 of its electrodes: its photo shows 1.2-1.35 mm of tissue over them through a "
             "membrane hole of about 0.9 mm, one organoid per 8 electrodes (the user's reading), roughly centred, and the real "

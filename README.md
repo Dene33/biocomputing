@@ -227,6 +227,8 @@ uv run scripts/launch.py --unit bio-v2-s18n --log outputs/stage18_v2/stage18_nud
 uv run python scripts/stage18_v2.py --phase all --score-only                          # Stage 1.8 byte-exact rescore (also --phase nudge --score-only)
 uv run python scripts/stage19_v2.py --workers 1                                       # Stage 1.9: dual-seed (0, 1) unlock run (<= 3.5 GPU-h)
 uv run python scripts/stage19_v2.py --score-only                                      # Stage 1.9 byte-exact rescore
+uv run python scripts/tier1_v2.py --workers 1                                         # Tier 1: 60-min endurance + le Feber T1 on m1_r155 (<= 10 GPU-h)
+uv run python scripts/tier1_v2.py --score-only                                        # Tier 1 byte-exact rescore
 ```
 
 Tasks (`src/biocompute/train/tasks.py`):
@@ -492,8 +494,15 @@ passed 10-minute active fused plasticity with real E→E turnover and bounded in
 `ie_p99<=6.22×`, `ie_cap<=0.11%`, `0` runaways, `0` takeovers; `rev_istdp_g`: `4/5 = 80%` on `m1_r155`, `ee_gt10=9.9%`,
 `ie_ratio=1.079`). Open items carried into Stage 2: unchanged `istdp_eta=0.01` rules over-brake `w_ie=7.0` (`1/5` `keep_ok`,
 `0` runaways/takeovers), replay reply size remains `3–5×` below real (`0.19–0.20 / 0.35–0.38` vs `1.03–2.90`), `burst_hz`
-(`28.5–28.8 < 33.9`) and `rise_ms` (`10–12.5 < 17.5`) remain just below band floors, and 60-minute endurance (Tier 1 le Feber)
-+ directed learning (Tier 2 Eytan SSA / DishBrain coaching) are next.
+(`28.5–28.8 < 33.9`) and `rise_ms` (`10–12.5 < 17.5`) remain just below band floors, and the first 60-minute Tier 1
+endurance + le Feber `T1` run on `m1_r155` (`V-tier1`, `outputs/tier1_v2/tier1.json`, `9.216 GPU-h`, byte-exact under
+`--score-only`, `6/8` eligible) confirmed `0/12` runaways, `12/12` separate (`cross <= 0.078`), `72/72` calm 10-min
+blocks (`0.85–1.28×`), and true I→E plateauing (`rev_istdp_g` `5/5` `weights_ok=True`, `ee_gt10=26.7%`, `ie_ratio=1.190`,
+quiet bursts preserved `3.90 -> 3.75/min`), while failing `kept >= 0.5× off` (`2/6`) and `T1` due to local wire depression
+under continuous `1 Hz` stimulation (`rev`: causal depression to `42–79%` with `12/12` wires alive `>= 0.178` and `3/4`
+`t1_full_persist` checks passing; `mult`: uncapped `30 nS` Vogels iSTDP `ie_p99=12.75×` choking 3 individual wires to
+`0.022–0.144`). Tighter I→E caps / lower `rev` `stdp_scale` (or `0.2–0.33 Hz` le Feber cadence), Stage 2 card polish, and
+Tier 2 directed learning (Eytan SSA / DishBrain coaching) are next.
 
 ## Limits of the simulation
 
