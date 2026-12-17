@@ -2950,4 +2950,40 @@ def test_tier2_v2_scoring_and_keys():
     assert not s2c["mult_istdp_g"]["shahaf"]["pass"]
 
 
+def test_tier2b_is_v2_rules_and_scoring():
+    IS = load("tier2b_is_v2")
+    assert set(IS.ARMS_IS) == {"mult_is3", "mult_is1", "rev_is3"}
+    assert IS.pair_spec_is("mult_is3", "ltp_pair", 1, 2, 0.5, 500.0) == ([1, 2], [0.0, 10.0], [0.5, 0.5])
+    assert IS.pair_spec_is("rev_is3", "ltp_pair", 1, 2, 0.5, 500.0) == ([2, 1], [0.0, 12.0], [0.5, 0.5])
+    assert IS.pair_spec_is("rev_is3", "ltd_pair", 1, 2, 0.5, 500.0) == ([1, 2], [0.0, 12.0], [0.5, 0.5])
+    assert IS.stem_stab("mult_is3", IS.PLAST_IS["mult_is3"], 0, IS.PROTO_STAB, {}) != IS.stem_stab(
+        "mult_is1", IS.PLAST_IS["mult_is1"], 0, IS.PROTO_STAB, {})
+
+    def mk2b(d_tgt, d_oth=0.0):
+        w = {"ee_gt10": 0.08, "ie_ratio": 1.04, "ie_p99": 1.3}
+        out = {}
+        for s in (0, 1):
+            out[(0, s)] = {"runaway": False, "weights": w, "pre_dec": [[1.0, 1.0]] * 4,
+                           "post_dec": [[1.0 + d_tgt, 1.0 + d_oth]] * 4,
+                           "pre_all7": [[1.0, 1.0]] * 4, "post_all7": [[1.0 + d_tgt, 1.0 + d_oth]] * 4}
+            out[(1, s)] = {"runaway": False, "weights": w, "pre_dec": [[1.0, 1.0]] * 4,
+                           "post_dec": [[1.0 + d_oth, 1.0 + d_tgt]] * 4,
+                           "pre_all7": [[1.0, 1.0]] * 4, "post_all7": [[1.0 + d_oth, 1.0 + d_tgt]] * 4}
+        return out
+
+    rows = {
+        "off": {("ltp_pair", t, s): v for (t, s), v in mk2b(0.0).items()},
+        "mult_is3": ({("ltp_pair", t, s): v for (t, s), v in mk2b(0.30).items()}
+                     | {("ltd_pair", t, s): v for (t, s), v in mk2b(-0.20).items()}
+                     | {("unpaired", t, s): v for (t, s), v in mk2b(0.02).items()}),
+        "mult_is1": ({("ltp_pair", t, s): v for (t, s), v in mk2b(-0.10).items()}
+                     | {("ltd_pair", t, s): v for (t, s), v in mk2b(-0.30).items()}
+                     | {("unpaired", t, s): v for (t, s), v in mk2b(0.0).items()}),
+        "rev_is3": {},
+    }
+    sc = IS.score_2b_is(rows, (0, 1))
+    assert sc["mult_is3"]["pass"] and not sc["mult_is1"]["pass"] and not sc["rev_is3"]["tested"]
+
+
+
 

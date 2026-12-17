@@ -1133,6 +1133,27 @@ the data on disk (fs369, fs437, TU Munich) and the literature.
         evoked reply SNR** (`same_fast/slow = 0.20/0.38` is still `3–5×` below real `fs369`'s `1.82`, drowning per-trial choice
         readouts in Poisson noise), and (3) **three-factor reward-modulated STDP (`RewardSTDP` / dopamine eligibility)** if
         scalar DishBrain-style feedback without target identity is to assign credit across clusters.
+  - **Tier 2B — Rate-Based Inhibitory Homeostasis (`InhibitoryScaling`) Proof Test (pre-registered 17 December before launch
+    by user decision; `scripts/tier2b_is_v2.py`, hard cap 4.5 GPU-hours, `--workers 1`):**
+    - *Mechanism:* opt-in `InhibitoryScaling` in `src/biocompute/culture/plasticity.py` (bit-exact Triton == PyTorch GPU,
+      spike-exact resume, v1/v2 defaults untouched): replaces spike-pair Vogels iSTDP (`istdp_eta = 0.0025`, which jumped
+      `ie_p99` to `3.35–3.41×` during `10 ms` pairing vs `1.48×` `unpaired` with `ie_cap = 0.00000`) with slow rate-based
+      multiplicative scaling of incoming I→E synapses onto each excitatory neuron (`tau_rate_ms = 20 s`, `every_ms = 200 ms`,
+      `w_max_inh = 14.0 nS`) driven solely by `rate_j - target_j`, eliminating `10 ms` spike-pair interference and single-synapse
+      inhibitory landmines while keeping `Heterosynaptic(beta = 1e-3)` and unchanged `STDP`.
+    - *Baseline & arms:* exact `m1_r155`, `wells = 4` × `seeds = (0, 1)` = `8` organoids (`8/8` quads):
+      1. `mult_is3`: `pair, mult=True, stdp_scale=0.05, het_beta=1e-3, istdp_eta=0` + `InhibitoryScaling(eta=3e-6, tau=20s, cap=14)`
+      2. `mult_is1`: same with `InhibitoryScaling(eta=1e-6, tau=20s, cap=14)`
+      3. `rev_is3`: `reversed, stdp_scale=0.50, het_beta=1e-3, istdp_eta=0` + `InhibitoryScaling(eta=3e-6, tau=20s, cap=14)`
+    - *Three proof tests (in priority order within the `4.5 GPU-h` cap, writing byte-exact `outputs/tier2b_is_v2/tier2b_is.json`):*
+      1. **10-min Open-Loop Stability (`PROTO_1B_PLAST`):** `0` runaways, `0` takeovers, `score_plast` `ok = True` on pooled
+         and `seed = 1`, `ee_gt10 >= 0.05`, `ie_ratio <= 2.0`, `ie_p99 <= 3.0`.
+      2. **Test 2B Paired Pathway Conditioning (`ltp_pair`, `ltd_pair`, `unpaired`, `off`):** `0` runaways, timing separation
+         `Δ_sel(ltp) - Δ_sel(ltd) > 0.05` (`p < 0.05`, `>= 6/8` same sign) AND **`ltp_pair > 0`** beating BOTH `off` and
+         `unpaired` (`p < 0.05`).
+      3. **Test 2C Closed-Loop `coached` Reversal Learning (`coached`, `random_coached`, `none`, `frozen_coached`):** `0`
+         runaways, online reversal accuracy `>= 0.60` & `>= +0.10` above `frozen`/`random`/`none` (`p < 0.05`, `>= 6/8` wins)
+         AND `30 s` frozen retention `>= 0.58` beating `frozen` and `random` (`p < 0.05`). Stop on completion or cap.
 
 ### Order
 

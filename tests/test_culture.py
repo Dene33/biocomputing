@@ -1227,3 +1227,57 @@ def test_mea_axon_term_um_removes_terminal_pinhole_and_soma_p_uses_soma_distance
     assert float(h.sum()) > 1.0
 
 
+def test_inhibitory_scaling_scales_ie_by_rate_and_matches_fused_and_resume():
+    from biocompute.culture.plasticity import STDP, Chain, Heterosynaptic, InhibitoryScaling
+
+    c = _v2(device="cpu", seed=7, n_neurons=300)
+    rule = InhibitoryScaling(eta=5e-5, tau_rate_ms=500.0, every_ms=20.0, target_hz=2.0, w_max_inh=12.0)
+    ee_m = c.syn_exc & c.excitatory[c.post]
+    ie_m = (~c.syn_exc) & c.excitatory[c.post]
+    ii_m = (~c.syn_exc) & (~c.excitatory[c.post])
+    w_ee0, w_ie0, w_ii0 = c.w[ee_m].clone(), c.w[ie_m].clone(), c.w[ii_m].clone()
+    c.plasticity = rule
+    hot = torch.zeros(c.n, dtype=torch.bool)
+    hot[c.excitatory.nonzero(as_tuple=True)[0][:40]] = True
+    for _ in range(120):
+        rule.on_substep(c, hot)
+    assert torch.equal(c.w[ee_m], w_ee0) and torch.equal(c.w[ii_m], w_ii0)
+    hot_ie = ie_m & hot[c.post]
+    cold_ie = ie_m & (~hot[c.post])
+    assert float(c.w[hot_ie].mean()) > float(w_ie0[hot[c.post[ie_m]]].mean())
+    assert float(c.w[hot_ie].max()) <= 12.0 + 1e-6
+    assert float(c.w[cold_ie].mean()) < float(w_ie0[~hot[c.post[ie_m]]].mean())
+
+    def mk_chain(dev_str, fused):
+        cu = _v2(device=dev_str, seed=5, wells=2, n_neurons=600)
+        cu.fused = fused
+        ch = Chain(STDP(a_plus=0.005, a_minus=0.006, multiplicative=True), Heterosynaptic(beta=1e-3),
+                   InhibitoryScaling(eta=2e-5, tau_rate_ms=1000.0, every_ms=50.0, target_hz=0.5, w_max_inh=14.0))
+        cu.plasticity = ch
+        return cu, ch
+
+    a, _ = mk_chain("cpu", False)
+    b, ch_b = mk_chain("cpu", False)
+    for _ in range(200):
+        a.substep()
+    for _ in range(100):
+        b.substep()
+    st_c, st_p = b.state(), ch_b.state()
+    b2, ch_b2 = mk_chain("cpu", False)
+    b2.load_state(st_c)
+    ch_b2.load_state(b2, st_p)
+    for _ in range(100):
+        b2.substep()
+    assert torch.equal(a.w, b2.w) and torch.equal(a.v, b2.v)
+
+    if torch.cuda.is_available():
+        g_t, _ = mk_chain("cuda", False)
+        g_f, _ = mk_chain("cuda", True)
+        for _ in range(200):
+            s_t = g_t.substep()
+            s_f = g_f.substep()
+            assert torch.equal(s_t, s_f)
+        assert torch.equal(g_t.w, g_f.w) and torch.equal(g_t.v, g_f.v)
+
+
+
