@@ -1059,6 +1059,39 @@ the data on disk (fs369, fs437, TU Munich) and the literature.
         I→E more tightly (`w_max_inh ~ 12–15 nS`, ~`2× w_ie0`), lowering `rev` `stdp_scale` (`0.15–0.25`) or testing at
         le Feber's `0.2–0.33 Hz`, and/or moving directly to **Tier 2 directed learning** (Eytan SSA — which `rev_istdp_g`'s
         `T3 = 1.656×` already previews — and closed-loop DishBrain coaching) are the immediate next tests.
+  - **Tier 2 directed learning (Eytan SSA + pathway-specific paired conditioning + closed-loop reversal learning,
+    pre-registered 17 December before launch by user decision; `scripts/tier2_v2.py`, hard cap 7.0 GPU-hours, `--workers 1`):**
+    - *Baseline:* exact Stage 1.9 dual-seed winner **`m1_r155`** (`OrganoidV2` `3e0ad59` + `fs8_v2` `49df656`, zero retuning),
+      `wells = 4` × `seeds = (0, 1)` = `8` organoids (`8/8` clean quads from self-contained `600 s`-rest `map` jobs).
+    - *Plasticity rules:* `rev_istdp_g` (`reversed, stdp_scale=0.50, istdp_eta=0.0025, het_beta=1e-3`) and `mult_istdp_g`
+      (`pair, mult=True, stdp_scale=0.05, istdp_eta=0.0025, het_beta=1e-3`), each tested against matched `off`/`frozen`,
+      `unpaired`/`random`, and `none` controls, with a **`30 s` quiet washout + frozen-plasticity retention readout** in every
+      benchmark (so transient STP/adaptation/IB-sAHP fatigue cannot fake synaptic learning). Summary written to
+      `outputs/tier2_v2/tier2.json` (must repeat byte for byte under `--score-only`).
+    - *Three benchmarks (run in order within the `7.0 GPU-h` cap):*
+      1. **Test 2A — Eytan et al. 2003 Stimulus-Specific Adaptation (SSA):** counterbalanced `5:1` oddball sequences (`300`
+         `400 pC` pulse pairs at `1 Hz`, `A` standard vs `B` standard) -> `30 s` quiet washout -> `40` frozen balanced post-probes
+         (`20 A, 20 B` at `2 s` ISI). Scored by the counterbalanced SSA index `SI` on `dec[k]` (and reported on `all7`).
+         *Pass:* `0` runaways, `SI_online > 0.05` & beats `off` (`Δ > 0.05, p < 0.05`), AND persistent `SI_post > 0.05` &
+         beats `off` (`p < 0.05`, positive in `>= 6/8` organoids).
+      2. **Test 2B — Pathway-Specific Paired Conditioning (`coach_probe --dose` / Bi & Poo / Verhoog):** frozen `30`-probe
+         baseline -> `200` single-pulse `400 pC` pairings at `1 Hz` targeting `wire 0` vs `wire 1` (`ltp_pair`: `enc→dec +10 ms`
+         for `mult`, `dec→enc +12 ms` for `rev`; `ltd_pair`: opposite timing; `unpaired`: `500 ms` apart; `off`: plasticity off)
+         -> `30 s` washout -> frozen `30`-probe post-readout. Scored by counterbalanced double-difference selectivity `Δ_sel`.
+         *Pass:* `0` runaways, timing difference `Δ_sel(ltp) - Δ_sel(ltd) > 0.05` (`p < 0.05`, same sign in `>= 6/8` organoids),
+         AND at least one timing direction significantly separates from BOTH `off` and `unpaired` (`p < 0.05`).
+      3. **Test 2C — Closed-Loop 2-Block Reversal Learning:** calibrate median `a - b` bias over `20` dual-encoder probes
+         (`3` repeats at `200 ms` ISI per trial), then run **Block 1 (`target = 0`, `50` trials × `5 s`)** -> `30 s` washout ->
+         `20` frozen retention probes -> **Block 2 (Reversal, `target = 1`, `50` trials × `5 s`)** -> `30 s` washout -> `20`
+         frozen retention probes. Compares three closed-loop paradigms against matched non-contingent `random_*`, `none`, and
+         `frozen_*` controls:
+         - `coached` (Route-1 `coach_probe.py`: `10` LTP pairings on `target` after errors, quiet after hits);
+         - `shahaf` (Shahaf & Marom 2001: `10` pulse pairs on the error-causing encoder `enc[choice]` after errors, quiet after hits);
+         - `dishbrain` (Kagan et al. 2022 `Feedback` on the 4 remaining electrodes `fb`: `100 ms` regular `100 Hz` after hits vs
+           `2 s` random `5 Hz` after errors).
+         *Pass:* `0` runaways, mean online reversal accuracy (last `25` trials/block) `>= 0.60` & `>= +0.10` above matched
+         `frozen`, `random`, and `none` controls (`p < 0.05`, winning in `>= 6/8` organoids), AND persistent `30 s` frozen
+         retention `>= 0.58` beating `frozen` and `random` (`p < 0.05`). Stop on completion or at the `7.0 GPU-h` cap.
 
 ### Order
 

@@ -2878,3 +2878,76 @@ def test_tier1_v2_scoring_and_keys():
     assert not T1.score_weights({0: wrow(ee_gt10=0.01), 1: wrow(ee_gt10=0.01)})["ok"]
 
 
+def test_tier2_v2_scoring_and_keys():
+    T2 = load("tier2_v2")
+    assert T2.ARM_NAME == "m1_r155" and T2.SEEDS == (0, 1) and set(T2.RULES) == {"rev_istdp_g", "mult_istdp_g"}
+    assert T2.stem_2a("rev_istdp_g", T2.PLAST_CFGS["rev_istdp_g"], 0, 0, T2.PROTO_2A, {}) != T2.stem_2a(
+        "rev_istdp_g", T2.PLAST_CFGS["rev_istdp_g"], 1, 0, T2.PROTO_2A, {})
+    assert T2.stem_2b("mult_istdp_g", T2.PLAST_CFGS["mult_istdp_g"], "ltp_pair", 0, 0, T2.PROTO_2B, {}) != T2.stem_2b(
+        "mult_istdp_g", T2.PLAST_CFGS["mult_istdp_g"], "ltd_pair", 0, 0, T2.PROTO_2B, {})
+    assert T2.stem_2c("rev_istdp_g", T2.PLAST_CFGS["rev_istdp_g"], "shahaf", 0, T2.PROTO_2C, {}) != T2.stem_2c(
+        "rev_istdp_g", T2.PLAST_CFGS["rev_istdp_g"], "random_shahaf", 0, T2.PROTO_2C, {})
+
+    assert T2.pair_stim_spec("mult_istdp_g", "ltp_pair", 1, 2, 0.5, 500.0) == ([1, 2], [0.0, 10.0], [0.5, 0.5])
+    assert T2.pair_stim_spec("rev_istdp_g", "ltp_pair", 1, 2, 0.5, 500.0) == ([2, 1], [0.0, 12.0], [0.5, 0.5])
+    assert T2.pair_stim_spec("rev_istdp_g", "ltd_pair", 1, 2, 0.5, 500.0) == ([1, 2], [0.0, 12.0], [0.5, 0.5])
+    assert T2.pair_stim_spec("rev_istdp_g", "unpaired", 1, 2, 0.5, 500.0) == ([1, 2], [0.0, 500.0], [0.5, 0.5])
+
+    seq = T2.oddball_seq(300, 6, 0, 0)
+    assert len(seq) == 300 and int((seq == 0).sum()) == 250 and int((seq == 1).sum()) == 50
+    assert abs(T2.ssa_index([0.5, 1.0], [1.0, 0.5]) - (1.0 / 3.0)) < 1e-9
+    assert abs(T2.ssa_index([1.0, 0.5], [1.0, 0.5])) < 1e-9
+
+    def mk2a(on_std, on_dev, po_std, po_dev):
+        r0 = {"runaway": False, "weights": {"ee_gt10": 0.1, "ie_ratio": 1.05},
+              "online_dec": [[on_std, on_dev]] * 4, "post_dec": [[po_std, po_dev]] * 4,
+              "online_all7": [[on_std, on_dev]] * 4, "post_all7": [[po_std, po_dev]] * 4}
+        r1 = {"runaway": False, "weights": {"ee_gt10": 0.1, "ie_ratio": 1.05},
+              "online_dec": [[on_dev, on_std]] * 4, "post_dec": [[po_dev, po_std]] * 4,
+              "online_all7": [[on_dev, on_std]] * 4, "post_all7": [[po_dev, po_std]] * 4}
+        return {(0, 0): r0, (1, 0): r1, (0, 1): r0, (1, 1): r1}
+
+    s2a = T2.score_2a({"off": mk2a(0.8, 0.82, 0.8, 0.8), "rev_istdp_g": mk2a(0.4, 0.9, 0.5, 0.85),
+                       "mult_istdp_g": mk2a(0.8, 0.8, 0.8, 0.8)}, (0, 1))
+    assert s2a["rev_istdp_g"]["pass"] and not s2a["mult_istdp_g"]["pass"]
+
+    def mk2b(d_tgt, d_oth=0.0):
+        out = {}
+        for s in (0, 1):
+            out[(0, s)] = {"runaway": False, "pre_dec": [[1.0, 1.0]] * 4, "post_dec": [[1.0 + d_tgt, 1.0 + d_oth]] * 4,
+                           "pre_all7": [[1.0, 1.0]] * 4, "post_all7": [[1.0 + d_tgt, 1.0 + d_oth]] * 4}
+            out[(1, s)] = {"runaway": False, "pre_dec": [[1.0, 1.0]] * 4, "post_dec": [[1.0 + d_oth, 1.0 + d_tgt]] * 4,
+                           "pre_all7": [[1.0, 1.0]] * 4, "post_all7": [[1.0 + d_oth, 1.0 + d_tgt]] * 4}
+        return out
+
+    b_rows = {
+        "off": {("ltp_pair", t, s): v for (t, s), v in mk2b(0.0).items()},
+        "rev_istdp_g": ({("ltp_pair", t, s): v for (t, s), v in mk2b(0.25).items()}
+                        | {("ltd_pair", t, s): v for (t, s), v in mk2b(-0.20).items()}
+                        | {("unpaired", t, s): v for (t, s), v in mk2b(-0.02).items()}),
+        "mult_istdp_g": ({("ltp_pair", t, s): v for (t, s), v in mk2b(0.0).items()}
+                         | {("ltd_pair", t, s): v for (t, s), v in mk2b(0.0).items()}
+                         | {("unpaired", t, s): v for (t, s), v in mk2b(0.0).items()}),
+    }
+    s2b = T2.score_2b(b_rows, (0, 1))
+    assert s2b["rev_istdp_g"]["pass"] and not s2b["mult_istdp_g"]["pass"]
+
+    def mk2c(b0, b1, r0, r1):
+        return {"runaway": False, "blocks": [
+            {"acc_late": [b0] * 4, "ret_acc": [r0] * 4, "score_late": [b0 - 0.5] * 4, "ret_score": [r0 - 0.5] * 4},
+            {"acc_late": [b1] * 4, "ret_acc": [r1] * 4, "score_late": [0.5 - b1] * 4, "ret_score": [0.5 - r1] * 4},
+        ]}
+
+    c_rows = {
+        "off": {(m, s): mk2c(0.5, 0.5, 0.5, 0.5) for m in T2.CL_MODES_FROZEN for s in (0, 1)},
+        "rev_istdp_g": ({(m, s): mk2c(0.5, 0.5, 0.5, 0.5) for m in T2.CL_MODES_ACTIVE for s in (0, 1)}
+                        | {("shahaf", s): mk2c(0.75, 0.70, 0.68, 0.65) for s in (0, 1)}),
+        "mult_istdp_g": {(m, s): mk2c(0.9, 0.1, 0.9, 0.1) for m in T2.CL_MODES_ACTIVE for s in (0, 1)},
+    }
+    s2c = T2.score_2c(c_rows, (0, 1))
+    assert s2c["rev_istdp_g"]["shahaf"]["pass"]
+    assert not s2c["rev_istdp_g"]["coached"]["pass"]
+    assert not s2c["mult_istdp_g"]["shahaf"]["pass"]
+
+
+
