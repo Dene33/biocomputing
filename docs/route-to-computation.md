@@ -983,6 +983,39 @@ the data on disk (fs369, fs437, TU Munich) and the literature.
   seeds and TU Munich. **Then** Tier 1: F4 open-loop stability and le Feber et al. 2010's T1 (no runaway or takeover
   over 10-60 minutes); Tier 2: Eytan's stimulus-specific adaptation and the cart-pole / DishBrain coaching beating
   frozen and random controls.
+  - **Tier 1 endurance (60-minute open-loop stability + le Feber et al. 2010 T1, pre-registered 17 December before launch
+    by user decision to test endurance first; `scripts/tier1_v2.py`, hard cap 10.0 GPU-hours, `--workers 1`):**
+    - *Baseline:* exact Stage 1.9 dual-seed winner **`m1_r155`** (`OrganoidV2` `3e0ad59` + `fs8_v2` `49df656`, zero retuning),
+      `wells = 4` × `seeds = (0, 1)` = `8` organoids.
+    - *Rules (priority order within the `10.0 GPU-h` cap):*
+      1. `off_long`: matched 60-minute plasticity-off stimulated control (sets the 60-minute `off` baseline, eligibility, and
+         plasticity-off CFP/evoked drift null).
+      2. `mult_istdp_g`: `pair, mult=True, stdp_scale=0.05, istdp_eta=0.0025, het_beta=1e-3` (Stage 1.9 `5/5 = 100%` pass) —
+         `long` (60 min stimulated) + `unstim` (60 min unstimulated with plasticity ON).
+      3. `rev_istdp_g`: `reversed, stdp_scale=0.50, istdp_eta=0.0025, het_beta=1e-3` (Stage 1.9 `4/5 = 80%` pass) —
+         `long` + `unstim`.
+    - *Protocol per seed:*
+      1. `map`: `30 s` warm, `600 s` quiet rest (measures low-noise `rest_hz` and per-neuron `targets`), `38×8` `400 pC` map
+         (`200 ms` ISI, `10 ms` pulse pair) -> `quads` and `map_before` (`8×8` `G, SE`).
+      2. Each 60-minute run (`off_long`, `long`, `unstim`): `30 s` warm -> turn on plasticity (`None` for `off_long`) ->
+         `20 min` `spont_before` (`4 × 5 min` CFP blocks) -> `60 min` alternating `500 ms` `400 pC` task (`7,200` pulse pairs;
+         or `60 min` quiet for `unstim`) with per-minute rate, gain, and weight traces (`ee_ratio`, `ee_gt10`, `ee_p90`,
+         `ie_ratio`, `ie_p99`, `ie_cap`) and the `10×` rest runaway guard -> `20 min` `spont_after` (`4 × 5 min` CFP blocks) ->
+         plasticity frozen for a clean `38×8` `map_after` readout. Summary written to `outputs/tier1_v2/tier1.json` (must
+         repeat byte for byte under `--score-only`).
+    - *Pass / stop rule (fixed before launch):* Tier 1 PASS for a rule requires ALL three simultaneously:
+      1. **F4 60-min endurance (`hour_f4`):** exact unchanged `drift_organoid.arm_summary` (`eligible >= 5`, `passing >= 5`
+         and `>= 60%` of eligible: all `6` ten-minute blocks in `[2/3, 1.5]`, `0` runaways, `separate` with `own >= 2× cross`
+         and `cross <= 1.0`, `kept >= 0.5× off`, `moved <= 1`; `hour_core` without `moved <= 1` and per-10-min block traces
+         reported alongside).
+      2. **Real remodeling + plateaued brakes (`weights_ok`):** at the end of the 60-min task (`t = 80 min`), `ee_gt10 >= 0.05`,
+         `ee_ratio` in `[0.85, 1.15]`, `ie_ratio <= 2.0`, `ie_cap <= 0.01`, and late-window plateau
+         `|ie_ratio(80m) - ie_ratio(60m)| <= 0.05`.
+      3. **le Feber et al. 2010 `T1`:** `frac_ratio <= 2.0`, `abs_ratio <= 1.5`, `|signed_change| <= 0.30`, `site_ratio <= 2.0`
+         (`long` vs `unstim` across eligible organoids; primary unchanged `drift_organoid.t1_reading` on `4+4` blocks, with
+         pre-registered whole-window 20-min `t1_full_persist` fallback if strict `8/8`-block persistence yields `< 5` pairs;
+         direct `map_before` vs `map_after` evoked `T1`, `T3`, and before/after quiet bursting reported alongside). Stop on
+         completion or at the `10.0 GPU-h` cap.
 
 ### Order
 

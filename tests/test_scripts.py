@@ -2827,3 +2827,54 @@ def test_spikehub_fetch_openapi_audit_verify_and_api_budget(tmp_path):
                      start="2026-09-17T00:00:00Z", stop="2026-09-17T00:10:00Z", max_calls=1)
     assert e_cap.value.code == "call_budget_reached"
 
+
+def test_tier1_v2_scoring_and_keys():
+    T1 = load("tier1_v2")
+    D = load("drift_organoid")
+    assert T1.ARM_NAME == "m1_r155" and T1.SEEDS == (0, 1) and set(T1.RULES) == {"mult_istdp_g", "rev_istdp_g"}
+    mk0 = T1.map_stem(T1.ARM_NAME, T1.ARM_PARAMS, 0, T1.PROTO, {})
+    assert mk0 != T1.map_stem(T1.ARM_NAME, T1.ARM_PARAMS, 1, T1.PROTO, {})
+    rk0 = T1.run_stem("long", T1.ARM_NAME, T1.ARM_PARAMS, "mult_istdp_g", T1.PLAST_CFGS["mult_istdp_g"], 0, T1.PROTO, {})
+    assert rk0 != T1.run_stem("unstim", T1.ARM_NAME, T1.ARM_PARAMS, "mult_istdp_g", T1.PLAST_CFGS["mult_istdp_g"], 0, T1.PROTO, {})
+    assert rk0 != T1.run_stem("long", T1.ARM_NAME, T1.ARM_PARAMS, "rev_istdp_g", T1.PLAST_CFGS["rev_istdp_g"], 0, T1.PROTO, {})
+
+    rng = np.random.default_rng(7)
+    M = rng.uniform(0.02, 0.05, (8, 56))
+    M[4:, :6] *= 1.5
+    P = np.zeros((8, 56), bool)
+    P[:, :12] = True
+    site = np.zeros(56, bool)
+    site[:4] = True
+    assert T1.connectivity_with_mask(M, P.all(0), site) == D.connectivity_change(M, P, site)
+
+    G0 = np.zeros((8, 8))
+    SE0 = np.full((8, 8), 0.02)
+    G0[0, 1], G0[2, 3], G0[4, 5] = 0.5, 0.6, 0.4
+    G1 = G0.copy()
+    G1[0, 1] = 0.8
+    ev = T1.evoked_change(G0, SE0, G1, SE0, [0, 2])
+    assert ev["persisting"] == 3 and abs(ev["frac_changed"] - 1 / 3) < 1e-6 and ev["frac_site"] == 0.5
+
+    def org_60(rate=1.0, own=(0.8, 0.7), cross=(0.02, 0.02)):
+        g = np.tile(np.array([[own[0], cross[0]], [cross[1], own[1]]]), (60, 1, 1))
+        return {"well": 0, "quad": {"enc": [0, 1], "dec": [2, 3]}, "rate_ratio_60s": [rate] * 60, "gain_60s": g.tolist()}
+
+    maps = {0: {"quads": [{"enc": [0, 1], "dec": [2, 3]}] * 4}, 1: {"quads": [{"enc": [0, 1], "dec": [2, 3]}] * 4}}
+    offs = {s: {"runaway": False, "organoids": [org_60(1.0) for _ in range(4)]} for s in (0, 1)}
+    good = {s: {"runaway": False, "organoids": [org_60(1.1, (0.9, 0.8), (0.03, 0.02)) for _ in range(4)]} for s in (0, 1)}
+    bad = {s: {"runaway": False, "organoids": [org_60(1.1, (0.2, 0.8), (0.03, 0.02)) for _ in range(4)]} for s in (0, 1)}
+    hc_good = T1.score_hour_core(good, offs, maps)
+    hc_bad = T1.score_hour_core(bad, offs, maps)
+    assert hc_good["pass"] and hc_good["passing"] == 8 and hc_good["all_blocks_passing"] == 8
+    assert not hc_bad["pass"] and hc_bad["passing"] == 0
+
+    def wrow(ee_gt10=0.15, ie_end=1.18, ie_mid=1.16):
+        tr = [{"min": m + 1, "ie_ratio": ie_mid if m < 40 else ie_end, "ee_gt10": ee_gt10} for m in range(60)]
+        snap = {"ee_ratio": 1.01, "ee_gt10": ee_gt10, "ee_p90": 0.14, "ie_ratio": ie_end, "ie_p99": 5.0, "ie_cap": 0.001}
+        return {"weights": {"after_pre": snap, "after_task": snap, "final": snap}, "task_trace": tr}
+
+    assert T1.score_weights({0: wrow(), 1: wrow()})["ok"]
+    assert not T1.score_weights({0: wrow(ie_mid=1.10, ie_end=1.25), 1: wrow()})["ok"]
+    assert not T1.score_weights({0: wrow(ee_gt10=0.01), 1: wrow(ee_gt10=0.01)})["ok"]
+
+
