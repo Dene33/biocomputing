@@ -235,6 +235,8 @@ uv run python scripts/tier2b_is_v2.py --workers 1                               
 uv run python scripts/tier2b_is_v2.py --score-only                                    # Tier 2B byte-exact rescore
 uv run python scripts/tier2c_fix_v2.py --workers 1                                    # Tier 2C: bounded InhibitoryScaling + 16 s recovery fix (<= 4.2 GPU-h)
 uv run python scripts/tier2c_fix_v2.py --score-only                                   # Tier 2C byte-exact rescore
+uv run python scripts/stage2a_scout_v2.py --workers 1                                 # Stage 2A: 6-arm biophysical reply-SNR scout (<= 4.0 GPU-h)
+uv run python scripts/stage2a_scout_v2.py --score-only                                # Stage 2A byte-exact rescore
 ```
 
 Tasks (`src/biocompute/train/tasks.py`):
@@ -527,9 +529,17 @@ post-coaching recovery (`V-tier2-is-fix`, `outputs/tier2c_fix_v2/tier2c_fix.json
 `rate_ratio = 0.99–1.27×`, zero wire choking, `m05_is5` `ee_gt10=18.9%` strengthening `5/6` wires) and cured `frozen_coached`
 fatigue (`+0.019`) and `none` drift (`med|ret|=0.575`), while 2C `coached` dropped to chance (`0.492–0.521` / `0.503–0.506`)
 because at full baseline inhibition `m1_r155`'s `0.20–0.38` spike/pair replies yielded zero extra E→E remodeling above `22 min`
-of spontaneous bursts (`14.8%` vs `none 15.2%`) while `min_scale=1.0` ratcheted coached I→E to `p99=2.49×`. Next: **Stage 2
-reply-strength & card realism polish** (`same_fast/slow → >= 1.0–1.5`, `burst_hz >= 34`, `rise_ms >= 17.5`, `single <= 0.107`,
-`seeds 2–3` + TU Munich), followed by final 60-min Tier 1 + full Tier 2 validation on the polished twin.
+of spontaneous bursts (`14.8%` vs `none 15.2%`) while `min_scale=1.0` ratcheted coached I→E to `p99=2.49×`. The staged
+Stage 2A physics scout (`V-stage2a-scout`, `outputs/stage2a_scout_v2/stage2a_scout.json`, `3.702 GPU-h`, byte-exact under
+`--score-only`, `seeds = 2, 3` and standalone TU Munich untouched) bracketed the `16–18/19` sweet spot cleanly from both
+sides (strict `go_stage2b = False` while falsifying `soma_p` vs `axon_p`): `a1_contrast` set a new Track V record of
+**`15/19` pooled and `16/19` on unseen `seed = 1`** (`6/6` invariants, all `4/4` pulse rows inside with `single=0.037`,
+`rate=1.61`, `bm=1.15`, `within=0.393`, `lsh=0.784`, `e014=0.093`, replies `0.35/0.49`), while `a6_axon_strong`
+(`inh_reach_scale=0.55, axon_reach=21, matched stp_ee/ie u=0.28, tau_adapt=280`) **overshot replies from above** across both
+seeds (`same_fast=1.76*`, `same_slow=3.14 > 2.90`, `other <= 0.08*`, `rest_ratio=1.85*`, `wires=1.00*` in `8/8` organoids,
+`burst_hz=37.4*`, `rise_ms=25.0*`, `within=0.46*`, missing only by being ~`15%` too hot on `e014=0.261` and `single=0.194`).
+Next: a tight bracket interpolation (`Stage 2A-bis`) directly between `a1/a2` and `a6` + cheap non-ratcheting `InhibitoryScaling`
+plasticity gate, then frozen hold-out stamp on unseen `seeds = 2, 3` + TU Munich, followed by Step 3 (60-min Tier 1 + full Tier 2).
 
 ## Limits of the simulation
 

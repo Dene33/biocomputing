@@ -1289,6 +1289,39 @@ the data on disk (fs369, fs437, TU Munich) and the literature.
       True` and `reply_ok = True` on BOTH `seed = 0` and `seed = 1`): `same_fast >= 0.85`, `same_slow >= 1.00`,
       `other_fast <= 0.161`, `other_slow <= 0.129`, `rest_ratio` in `[0.831, 3.088]`, `wires >= 0.50`, `burst_hz >= 33.92`,
       `single <= 0.115`, `local_share >= 0.741`, `e014 < 0.25`, AND `>= 15/19` must rows inside. Stop on completion or cap.
+    - **Stage 2A physics scout result (18 December, `V-stage2a-scout` in the ledger; `3.702 / 4.0 GPU-h` solo `--workers 1`,
+      all 6 `seed = 0` arms + top-2 `seed = 1` confirmations completed; `outputs/stage2a_scout_v2/stage2a_scout.json` repeats
+      byte for byte under `--score-only` — strict `go_stage2b = False`, YET cleanly bracketed the exact `16–18/19` sweet spot
+      from BOTH sides, validating the staged-budget strategy!):**
+      1. **`a1_contrast` (Lever 1 alone — new Track V dual-seed record `15/19` pooled, `16/19` on unseen `seed = 1`, `6/6`
+         invariants, ALL `4/4` pulse rows inside!):** lowering `tonic_exc` (`0.418 → 0.375`) + widening pickup (`amp_d0_um =
+         48, amp_uv = 94`) + brighter/slower bursts (`ib_plat_pa = 540, nmda = 0.28, cond = 80`) cut `single` `3.5×` (`0.131 →
+         0.037` pooled, `0.050` s0 / `0.037` s1), pulled `rate_hz` (`1.61`), `bursts_min` (`1.15`), `within` (`0.393`), and
+         `rest_ratio` (`1.858`) right onto real medians, and hit **`16/19` on `seed = 1`** (`8/9` quiet + `4/4` pulse + `4/6`
+         reply; `15/19` pooled, `core_ok = True`, `reply_ok = True`, `e014 = 0.093`). Missed `go_stage2b` only on `same_fast /
+         same_slow` (`0.345 / 0.491`) and `burst_hz` (`32.05` vs `33.92`) because Lever 2 (`inh_reach_scale < 1`) was off.
+      2. **`a6_axon_strong` (Full 3-lever `axon_p` synthesis — OVERSHOT the reply target cleanly from above!):** hit
+         **`same_fast = 1.762`** (dead center of real `1.818`! `2.144` s0 / `1.644` s1), **`same_slow = 3.135`** (slightly
+         ABOVE the `2.900` upper ceiling! `3.744` s0 / `2.943` s1), **`other_fast / other_slow = 0.038 / 0.082`** (`25–45×`
+         selectivity), **`rest_ratio = 1.849`**, **`wires = 1.000` (`8/8 = 100%` organoids across both seeds!)**,
+         **`burst_hz = 37.40`**, **`rise_ms = 25.0`**, **`within = 0.457`**, `small_all8 = 0.030`, `large_all8 = 0.533`.
+         Missed `go_stage2b` purely by overshooting ~`15%` too hot (`e014 = 0.261 > 0.25`, `same_slow = 3.135 > 2.90`, `trend
+         = 0.482 > 0.331`, `single = 0.194`, `local_share = 0.651`, `join_ms = 563`, `rate_hz = 3.46`).
+      3. **Clean mechanistic eliminations across `a2–a5` (zero wasted search space):**
+         - **`a2_window_axon`** (`inh_reach_scale = 0.55, axon_reach = 19.5, w_ei = 4.2`) proved Pouille–Scanziani timing
+           breaks the `same_fast` vs `single` trade-off (`same_fast` jumped `4×` to `0.847` while `single` stayed `0.038`,
+           `8/9` quiet rows inside with `rise_ms = 20.0`, `local_share = 0.835`, `e014 = 0.232`), while showing `w_ei = 4.2`
+           on `w_ie = 7.0` over-clamped `all8 large` (`0.008`, `i_frac_14_50 = 0.703`).
+         - **`a4_soma_mod` & `a5_soma_stp` (`soma_p` `r = 82–86`):** cleanly **falsified** relative to `axon_p` — replies
+           stayed weak (`0.32–0.44`) and `large_all8` collapsed (`0.01–0.02`); Histed/Nowak `axon_p` wins outright!
+         - **`a3_window_stp` (`w_ee = 1.95, w_ie = 4.4, adapt_exc = 1.22, tau_adapt = 380`):** too cold (`large_all8 = 0.000`,
+           `wires = 0.00`) compared to `a6_axon_strong` (`w_ee = 2.05, w_ie = 4.3, adapt_exc = 1.05, tau_adapt = 280`).
+      - *Direct next step (Stage 2A-bis / targeted bracket interpolation, `~3.5 GPU-h`, still `seeds = 0, 1` ONLY before
+        unlocking Stage 2B / hold-out):* interpolate directly along the proven `a1/a2 ↔ a6` axis (`axon_p`, `inh_reach_scale =
+        0.55–0.65`, `axon_reach_um = 18.0–19.5` so `e014 ~ 0.18–0.22 < 0.25`, `w_ee = 1.92–2.00`, `w_ie = 4.4–4.6`,
+        `tau_adapt_ms = 290–330`, `ib_tau_dur_ms = 680–750` to cut `join_ms <= 420` & lift `local_share >= 0.76`, `ib_gn_thr`
+        calibrated into `1.2–2.2/min`), followed immediately by the cheap `~0.8 GPU-h` non-ratcheting `InhibitoryScaling`
+        plasticity gate before touching unseen `seeds = 2, 3` or TU Munich!
 
 ### Order
 

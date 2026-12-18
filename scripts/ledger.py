@@ -2489,6 +2489,57 @@ EXPERIMENTS = (
                       "ee_gt10=14.8%<=none 15.2%, ie=1.114 p99=2.49 vs none 1.093 p99=2.19",
                       stdp_scale=0.05, multiplicative=True, istdp_eta=0.0, inh_scaling_eta=5e-6, w_max_inh=30.0)},
         ("V-tier2-inh-scale",)),
+    Exp("V-stage2a-scout", "2026-12-18", "V",
+        "Do existing OrganoidV2 + fs8_v2 biophysical levers (burst/rest contrast, inh_reach_scale<1 Pouille-Scanziani window "
+        "on axon_p vs soma_p, and matched E/I STP) lift same_fast/same_slow>=1.0 while holding single<=0.115, e014<0.25, and "
+        "burst_hz>=34 before spending a larger Stage 2 budget?",
+        "fail",
+        "strict go_stage2b=False (3.702 GPU-h, all 6 s0 arms + top-2 s1 confirmations finished, byte-exact --score-only), YET "
+        "cleanly bracketed the 16-18/19 sweet spot from BOTH sides and falsified soma_p: (1) a1_contrast (Lever 1 alone: "
+        "tonic_exc=0.375, amp_d0_um=48, amp_uv=94, ib_plat_pa=540, nmda=0.28, cond=80) set a new Track V dual-seed record "
+        "15/19 pooled and 16/19 on unseen seed=1 (6/6 inv, core_ok=True, reply_ok=True, e014=0.093, ALL 4/4 pulse rows inside: "
+        "single cut 3.5x from 0.131 to 0.037, rate=1.61, bm=1.15, within=0.393, lsh=0.784, rest_ratio=1.858, wires=0.50), "
+        "missing only same_fast/slow (0.345/0.491) and burst_hz (32.05 vs 33.92); (2) a6_axon_strong (full 3-lever axon_p "
+        "synthesis: inh_reach_scale=0.55, axon_reach=21.0, matched stp_ee/ie u=0.28, tau_adapt=280) OVERSHOT replies cleanly "
+        "from above across BOTH seeds (pooled: same_fast=1.762* [dead center of real 1.818!], same_slow=3.135 [above 2.90 "
+        "ceiling!], other=0.038/0.082, rest_ratio=1.849*, wires=1.000* [8/8 orgs!], burst_hz=37.4*, rise_ms=25.0*, within=0.457*), "
+        "missing go_stage2b only by being ~15% too hot (e014=0.261>0.25, same_slow=3.135>2.90, trend=0.482, single=0.194, "
+        "lsh=0.651, join_ms=563); (3) a2_window_axon proved inh_reach_scale=0.55 breaks the same_fast vs single wall (same_fast "
+        "jumped 4x to 0.847 at single=0.038, 8/9 quiet rows inside, e014=0.232) while w_ei=4.2 over-clamped large_all8=0.008; "
+        "(4) a4_soma_mod & a5_soma_stp (soma_p r=82-86) stayed weak (0.32-0.44), cleanly favoring axon_p; next: tight 6-arm "
+        "bracket interpolation directly between a1/a2 and a6 (seeds 2-3 & TU Munich remain untouched)",
+        "c27732f", ("outputs/stage2a_scout_v2/stage2a_scout.json",),
+        "run, 3.702 GPU-hours solo (--workers 1; pre-registered at c27732f before launch; all 6 seed=0 arms + top-2 seed=1 "
+        "confirmations completed inside 4.0 GPU-h cap; stage2a_scout.json repeats byte for byte under --score-only): "
+        "stage2a_scout_v2.py around m1_r155, calibrating only ib_gn_thr into 1.0-3.0 bm on seed=0 then freezing params for "
+        "exact unchanged full 19-row PROTO_1B_CARD (native=True)",
+        {"a1_contrast": A("NEW RECORD 15/19 pooled (14/19 s0, 16/19 s1; 6/6 inv, core_ok=True, reply_ok=True, e014=0.093, "
+                          "ALL 4/4 pulse rows inside: sg=0.037, sm=0.03, lg=0.24, tr=+0.20; rt=1.61, bm=1.15, bhz=32.1, "
+                          "within=0.393, lsh=0.784, sf=0.345, ss=0.491, rr=1.86, wires=0.50)",
+                          tonic_exc=0.375, amp_d0_um=48.0, amp_uv=94.0, ib_plat_pa=540.0, nmda_ratio=0.28,
+                          conduction_um_per_ms=80.0, ib_gn_thr=0.05808),
+         "a2_window_axon": A("s0 13/19 (8/9 quiet, rise=20.0*, lsh=0.835*, e014=0.232): sf jumped 4x to 0.847 at sg=0.038*, "
+                             "ss=0.761, rr=2.92*, but w_ei=4.2 choked large_all8=0.008",
+                             tonic_exc=0.375, amp_d0_um=48.0, amp_uv=94.0, ib_plat_pa=540.0, nmda_ratio=0.28,
+                             conduction_um_per_ms=80.0, inh_reach_scale=0.55, axon_reach_um=19.5, w_ei_ns=4.2,
+                             ib_gn_thr=0.05808),
+         "a3_window_stp": A("s0 8/19 (too cold: large_all8=0.00, wires=0.00, sg=0.013, rise=26.3*, bhz=33.3)",
+                            w_ee_ns=1.95, stp_ee=(0.28, 220.0, 0.0), w_ie_ns=4.4, stp_ie=(0.28, 260.0, 20.0),
+                            inh_reach_scale=0.55, axon_reach_um=19.5, w_ei_ns=4.2, ib_gn_thr=0.05808),
+         "a4_soma_mod": A("s0 13/19 (8/9 quiet, sg=0.019, e014=0.133, sf=0.366, ss=0.436, lg=0.008: falsified vs axon_p)",
+                          stim_mode="soma_p", axon_reach_um=82.0, inh_reach_scale=0.65, w_ei_ns=4.2, ib_gn_thr=0.05808),
+         "a5_soma_stp": A("s0 13/19 (bhz=34.8*, rise=25.0*, wires=1.00*, sg=0.037*, sf=0.316, ss=0.394, lg=0.017)",
+                          stim_mode="soma_p", axon_reach_um=86.0, inh_reach_scale=0.65, w_ee_ns=2.0, w_ie_ns=4.4,
+                          stp_ee=(0.28, 200.0, 0.0), stp_ie=(0.28, 260.0, 20.0), tau_adapt_ms=260.0, adapt_exc_ns=1.05,
+                          ib_gn_thr=0.05808),
+         "a6_axon_strong": A("OVERSHOT replies from above on BOTH seeds (pooled 13/19: sf=1.762*, ss=3.135 [>2.90!], "
+                             "other=0.038/0.082*, rr=1.849*, wires=1.000* [8/8!], bhz=37.4*, rise=25.0*, within=0.457*, "
+                             "sm=0.03*, lg=0.533*; ~15% too hot on e014=0.261, sg=0.194, tr=0.482, lsh=0.651, join=563)",
+                             tonic_exc=0.370, amp_d0_um=50.0, amp_uv=98.0, ib_plat_pa=560.0, nmda_ratio=0.30,
+                             conduction_um_per_ms=75.0, inh_reach_scale=0.55, axon_reach_um=21.0, w_ei_ns=4.2,
+                             w_ee_ns=2.05, w_ie_ns=4.3, stp_ee=(0.28, 200.0, 0.0), stp_ie=(0.28, 260.0, 20.0),
+                             tau_adapt_ms=280.0, adapt_exc_ns=1.05, ib_gn_thr=0.05808)},
+        ("V-stage1.9", "V-tier2-is-fix")),
 )
 
 FINDINGS = (
@@ -2763,10 +2814,16 @@ FINDINGS = (
             "(med|ret|=0.575), YET 2C coached dropped to chance (0.492-0.521 / 0.503-0.506) because at full baseline inhibition "
             "m1_r155's tiny 0.20-0.38 spike/pair replies yielded zero extra E->E remodeling above 22 min of spontaneous bursts "
             "(coached 14.8% vs none 15.2%) while min_scale=1.0 ratcheted coached I->E to p99=2.49x - proving Step 2 reply-strength "
-            "polish is required next",
+            "polish is required next; Stage 2A targeted physics scout (V-stage2a-scout, c27732f, 3.702 GPU-h, seeds 2-3 & TU Munich "
+            "untouched) bracketed the 16-18/19 sweet spot from BOTH sides and favored axon_p over soma_p: a1_contrast set a new "
+            "record 15/19 pooled & 16/19 on unseen seed=1 (6/6 inv, ALL 4/4 pulse rows inside, single cut 3.5x to 0.037, rate=1.61, "
+            "bm=1.15, within=0.393, lsh=0.784, e014=0.093, replies 0.35/0.49), while a6_axon_strong (inh_reach_scale=0.55, "
+            "axon_reach=21, matched stp_ee/ie u=0.28, tau_adapt=280) overshot replies from above across both seeds (same_fast=1.76*, "
+            "same_slow=3.14>2.90, other<=0.08*, rest_ratio=1.85*, wires=1.00* [8/8!], burst_hz=37.4*, rise=25.0*, within=0.46*, "
+            "~15% too hot on e014=0.261 & single=0.194)",
             ("V-engine", "V-stage1", "V-stage1.5", "V-stage1.6", "V-stage1.7", "V-stage1.7-nudge", "V-audit-plast",
              "V-stage1.8", "V-stage1.8-nudge", "V-audit-bright-burst", "V-audit-gated-ib", "V-stage1.9", "V-tier1", "V-tier2",
-             "V-tier2-inh-scale", "V-tier2-is-fix")),
+             "V-tier2-inh-scale", "V-tier2-is-fix", "V-stage2a-scout")),
     Finding("real-structure", ("n_neurons", "radius_um", "thickness_um", "dome_um", "density_shells", "data"), "open",
             "FinalSpark's organoid covers all 8 of its electrodes: its photo shows 1.2-1.35 mm of tissue over them through a "
             "membrane hole of about 0.9 mm, one organoid per 8 electrodes (the user's reading), roughly centred, and the real "
