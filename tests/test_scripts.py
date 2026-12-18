@@ -3044,5 +3044,27 @@ def test_stage2a_scout_arms_ranking_and_go_gate():
     assert not S2A.go_gate_check(good, good, mk_card(17, 0.5, 1.5, 52.0, 0.06))["pass"]
 
 
+def test_stage2ab_bracket_arms_and_gate():
+    S2AB = load("stage2ab_bracket_v2")
+    assert len(S2AB.ARMS_2AB) == 6
+    for _, p in S2AB.ARMS_2AB:
+        assert p["stim_mode"] == "axon_p" and 18.0 <= p["axon_reach_um"] <= 19.5 and p["inh_reach_scale"] < 0.65
+    assert S2AB.PROTO_CAL_2AB["bm_hi"] == 2.4 and S2AB.PROTO_CAL_2AB["rate_hi"] == 2.7
+
+    def mk(inside, sf, ss, sg=0.06):
+        vals = {"same_fast": sf, "same_slow": ss, "other_fast": 0.02, "other_slow": 0.03, "rest_ratio": 1.85,
+                "wires": 0.75, "burst_hz": 40.0, "rise_ms": 22.0, "within": 0.45, "single": sg,
+                "small_all8": 0.04, "large_all8": 0.30, "local_share": 0.78}
+        return {"score": {k: {"value": v, "in": True} for k, v in vals.items()},
+                "verdict": {"inside": inside, "of": 19, "missed": {}, "unread": []},
+                "invariants": {"core_ok": True, "passed": 6, "checks": {}},
+                "reply_ok": True, "neuron_reply": {"all8": {"large": {"e_frac_0_14": 0.19}}}}
+
+    ok = mk(17, 1.3, 1.9, 0.06)
+    over = mk(17, 1.8, 3.1, 0.06)
+    assert S2AB.go_gate_2ab(ok, ok, ok)["pass"] and S2AB.go_gate_2ab(ok, ok, ok)["strict_16_pass"]
+    assert not S2AB.go_gate_2ab(over, over, over)["pass"]
+
+
 
 

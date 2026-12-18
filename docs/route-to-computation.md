@@ -1322,6 +1322,33 @@ the data on disk (fs369, fs437, TU Munich) and the literature.
         `tau_adapt_ms = 290–330`, `ib_tau_dur_ms = 680–750` to cut `join_ms <= 420` & lift `local_share >= 0.76`, `ib_gn_thr`
         calibrated into `1.2–2.2/min`), followed immediately by the cheap `~0.8 GPU-h` non-ratcheting `InhibitoryScaling`
         plasticity gate before touching unseen `seeds = 2, 3` or TU Munich!
+  - **Stage 2A-bis — Tight `a1/a2 ↔ a6` Bracket Interpolation (`V-stage2a-bis`, pre-registered 18 December before launch by
+    user decision; `scripts/stage2ab_bracket_v2.py`, hard cap `4.2 GPU-h`, `--workers 1`, zero engine edits):**
+    - *Key calibration fix from Stage 2A:* `a6_axon_strong` had stopped its `ib_gn_thr` calibration right on the upper cliff
+      (`bm = 3.0, rate = 3.21` at `0.05808`), so Stage 2A-bis tightens `PROTO_CAL_2AB` to `bm` in `[1.0, 2.4]/min` and
+      `rate_hz <= 2.7` (`max_probes = 5`) on `seed = 0`, then freezes parameters for full 19-row `PROTO_1B_CARD` (`native =
+      True`) on `seed = 0` and top-2 confirmation on `seed = 1` with zero retuning (`seeds = 2, 3` and standalone TU Munich
+      remain strictly untouched).
+    - *Six surgical `axon_p` bracket arms (`E_rec = 52–60` → predicted `e014 ~ 0.18–0.21 < 0.25`, `heard_med = 32.5–36.0`):*
+      1. **`b1_a6_calm`:** exact `a6_axon_strong` cooled via `ib_gn_thr` (init `0.068`), `axon_reach_um = 19.0`,
+         `conduction = 90`, `ib_tau_dur_ms = 700`.
+      2. **`b2_a6_mid`:** midpoint E/I (`w_ee = 2.00, w_ie = 4.45, w_ei = 4.0`, `nmda = 0.28`, `tau_adapt = 300, adapt = 1.08`,
+         `axon_reach = 19.2, inh = 0.55`, `conduction = 90, ib_tau_dur = 700`).
+      3. **`b3_a6_r182`:** tighter reach (`axon_reach = 18.2, inh = 0.58`), `w_ee = 2.02, w_ie = 4.35, w_ei = 3.9`, faster
+         crisp spread (`conduction = 95, ib_tau_dur = 680, ib_plat_pa = 580`).
+      4. **`b4_a6_bright`:** stronger burst/rest contrast (`tonic_exc = 0.358, amp_d0 = 51, amp_uv = 100, ib_plat_pa = 620`,
+         `axon_reach = 18.5, inh = 0.58`, `w_ee = 2.00, w_ie = 4.45, w_ei = 3.9`).
+      5. **`b5_a6_mild_stp`:** intermediate STP bridge (`stp_ee_u = 0.32, w_ee = 1.82`, `stp_ie_u = 0.24, w_ie = 5.0, w_ei = 3.9`,
+         `axon_reach = 19.0, inh = 0.55`, `tau_adapt = 310, adapt = 1.10`).
+      6. **`b6_a2_clean`:** original `a1/a2` STP branch (`stp_ee_u = 0.40`) with `w_ei = 3.6, w_ie = 6.2` (removing `a2`'s
+         `w_ei = 4.2` `all8` over-clamp), `amp = 50/98`, `axon_reach = 18.8, inh = 0.55`, `tau_adapt = 320, adapt = 1.12`.
+    - *Pass / Go gate (writing byte-exact `outputs/stage2ab_bracket_v2/stage2ab_bracket.json`):* at least 1 top-2 arm clears
+      on pooled `seeds = 0, 1` (with `core_ok = True` and `reply_ok = True` on BOTH `seed = 0` and `seed = 1`): `same_fast`
+      in `[0.85, 3.134]`, `same_slow` in `[1.00, 2.900]`, `other_fast <= 0.161`, `other_slow <= 0.129`, `rest_ratio` in
+      `[0.831, 3.088]`, `wires >= 0.50`, `burst_hz >= 33.92`, `single <= 0.115`, `local_share >= 0.741`, `e014 < 0.25`, AND
+      `>= 15/19` must rows inside (strict `16+/19` with `single <= 0.107` and `same_fast/slow >= 1.031/1.195` tracked
+      alongside). Passing unlocks the cheap `~0.8 GPU-h` non-ratcheting `InhibitoryScaling` plasticity gate and frozen
+      hold-out stamp on unseen `seeds = 2, 3` + standalone TU Munich! Stop on completion or cap.
 
 ### Order
 
