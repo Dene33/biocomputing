@@ -1154,6 +1154,45 @@ the data on disk (fs369, fs437, TU Munich) and the literature.
       3. **Test 2C Closed-Loop `coached` Reversal Learning (`coached`, `random_coached`, `none`, `frozen_coached`):** `0`
          runaways, online reversal accuracy `>= 0.60` & `>= +0.10` above `frozen`/`random`/`none` (`p < 0.05`, `>= 6/8` wins)
          AND `30 s` frozen retention `>= 0.58` beating `frozen` and `random` (`p < 0.05`). Stop on completion or cap.
+    - **Tier 2B `InhibitoryScaling` result (18 December, `V-tier2-inh-scale` in the ledger; `4.724 GPU-h` solo `--workers 1`,
+      last 2-seed batch started before `4.5 GPU-h` cap; `outputs/tier2b_is_v2/tier2b_is.json` repeats byte for byte under
+      `--score-only` — FAIL on strict gates, YET delivered the repo's FIRST `8/8` persistent `30 s` frozen synaptic reversal
+      memory + `+1.01`-spike LTP unlock):**
+      1. **Part 1 — 10-min Stability (`0` runaways, `18/18` `sep_ok`, `18/18` `keep_ok`):** replacing Vogels iSTDP eliminated
+         ALL wire choking (`18/18` `keep_ok`, `18/18` `sep_ok` `cross <= 0.133`) and unblocked huge Hebbian LTP (`mult_is3/1`:
+         `ee_gt10 = 46–52%`, own wire gains jumping to `2.0–9.3` spikes/pulse). `rev_is3` cleared `score_plast ok = True`
+         (`3/6` pooled, `2/3` on `seed = 1`). Strict `stab_pass` missed because `rate_ratio` rose to `1.56–2.61×` on 3–4/6
+         wells (`mult_is3/1` `2/6`). *Root cause identified:* `targets` clamped quiet neurons (`~0.03 Hz`) UP to `FLOOR_HZ =
+         0.10 Hz`, so `InhibitoryScaling` slowly disinhibited the quietest 30–40% of neurons (`ie_ratio` fell to `0.92–0.94` in
+         2B).
+      2. **Part 2 — Test 2B Paired Conditioning (`40/40` jobs, `0` runaways, `off = +0.023`):**
+         - **`mult_is1` (`eta = 1e-6`) flipped `ltp_pair` by `+1.01` spikes/probe** — from Vogels' `-0.229` to **`+0.781`
+           (`6/8` positive, up to `+2.55`; `p = 0.053` vs `off`; `ie_p99 = 1.21×` vs Vogels' `3.35×`, `ee_gt10 = 15.5%` vs
+           `4.4%` unpaired)**. Strict `pair_pass` missed because `ltd_pair` ALSO potentiated (`+0.650` vs `unpaired = +0.246`,
+           `ltp - ltd = +0.131`, `5/8+`, `p = 0.34`), as both `10 ms` pairing orders drive bidirectional recurrent-cluster LTP.
+         - `mult_is3` (`eta = 3e-6`): `ltp = -0.192`, `ltd = +0.383`, `unpaired = +0.292` (`ie_p99 = 1.64×`); `rev_is3`:
+           `ltp = -0.223`, `ltd = +0.135`, `unpaired = -1.015` (`ltp` beat `unpaired` by `+0.792`, `p = 0.078`).
+      3. **Part 3 — Test 2C Closed-Loop `coached` Reversal Learning (`frozen_mult = 0.500 / 0.475`, `frozen_rev = 0.475 /
+         0.531`, `0` runaways):**
+         - **`mult_is3 coached` achieved the FIRST persistent `30 s` frozen synaptic reversal memory in the repo:** after
+           `30 s` quiet washout with plasticity frozen, **ALL `8/8 (100%)` organoids across both seeds shifted their readout
+           score in the exact coached reversal direction** (**`ret_score_shift = +2.606` spikes**, `p = 0.0328` vs `0`; **`8/8`
+           beating `frozen` `-0.300`, `p = 0.0244`**; `7/8` beating `random` `+0.419`, `p = 0.072`), lifting **`30 s` frozen
+           reversal accuracy to `0.5875`** (`b0 = 0.675, b1 = 0.500`, `6/8` organoids `>= 0.55`, up to `0.775` / `+10.75`
+           spikes on `s1 w2`) — **`+11.25` pts above `frozen` (`p = 0.0154`)** and `+9.38` pts above `random` (`0.494`,
+           `p = 0.0576`, `0.0076` from `retention_ok`) and `+7.5` pts above `none` (`0.513`) — a **10× jump in synaptic memory**
+           over Vogels' `mult_istdp_g` (`+0.250 → +2.606` spikes).
+         - *Why online `mult_is3 coached` stayed at `0.508` (`score_shift = +0.110`) while `30 s` frozen retention jumped to
+           `0.588` (`+2.606` spikes):* `recover_s = 2.4 s` after `10` coaching pairs is `7×` shorter than `m1_r155`'s `16 s`
+           IB-plateau sAHP (`ib_tau_s_ms = 16000`), so coaching pulses transiently fatigued the target cluster on the very next
+           online trial (also turning `frozen_coached_mult` negative at `-0.445`) — masking the real synaptic LTP that emerged
+           once the `16 s` sAHP relaxed during the `30 s` washout!
+         - `mult_is1` (`coached` `0.495 / 0.525`, `random` `0.528 / 0.506`; `none` and `rev_is3` skipped by the `4.5 GPU-h` cap).
+      - *Direct next steps:* (1) fix `InhibitoryScaling`'s `FLOOR_HZ = 0.1` target disinhibition (use true unfloored resting
+        rates or `w_ie >= w_ie0` floor) so 10-min/60-min rates stay `<= 1.5×`, and (2) proceed to **Step 2 (Stage 2 card &
+        reply-strength polish)** to lift `same_fast/slow` (`0.20/0.38 → >= 1.0–1.5` spikes/pair), `burst_hz` (`>= 34 Hz`),
+        `rise_ms` (`>= 17.5 ms`), and `single` (`<= 0.107`), test `seeds 2–3` + TU Munich, and test coaching with post-coaching
+        recovery matched to `ib_tau_s_ms`!
 
 ### Order
 

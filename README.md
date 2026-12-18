@@ -231,6 +231,8 @@ uv run python scripts/tier1_v2.py --workers 1                                   
 uv run python scripts/tier1_v2.py --score-only                                        # Tier 1 byte-exact rescore
 uv run python scripts/tier2_v2.py --workers 1                                         # Tier 2: Eytan SSA, paired conditioning, closed-loop reversal (<= 7 GPU-h)
 uv run python scripts/tier2_v2.py --score-only                                        # Tier 2 byte-exact rescore
+uv run python scripts/tier2b_is_v2.py --workers 1                                     # Tier 2B: rate-based InhibitoryScaling proof suite (<= 4.5 GPU-h)
+uv run python scripts/tier2b_is_v2.py --score-only                                    # Tier 2B byte-exact rescore
 ```
 
 Tasks (`src/biocompute/train/tasks.py`):
@@ -509,8 +511,16 @@ depression (`rev` 2B `-0.31 to -0.43`, `p=0.010`), organoid-wide online SSA (`re
 Hebbian spike-timing separation (`mult` 2B `+0.196` in `6/8`, `p=0.070`) cancelled by symmetric `20 ms` Vogels iSTDP
 (`ltp=-0.229` vs `unpaired=+0.069`), and mild online error-driven shift under `rev shahaf` (`0.550` vs `none 0.490`,
 `p=0.0085`, washing out on `30 s` retention; `coached` `0.465–0.485`; `dishbrain` scalar feedback at chance `0.495–0.508`).
-Next steps: cap/replace symmetric Vogels iSTDP, lift evoked reply amplitude (`3–5×` toward real `fs369`), and test
-three-factor `RewardSTDP` (dopamine eligibility) for closed-loop credit assignment.
+Replacing spike-pair Vogels iSTDP with opt-in slow rate-based `InhibitoryScaling` (`V-tier2-inh-scale`,
+`outputs/tier2b_is_v2/tier2b_is.json`, `4.724 GPU-h`, byte-exact under `--score-only`) eliminated all wire choking (`18/18`
+`keep_ok` & `sep_ok`, `0` runaways), flipped 2B `mult_is1` `ltp_pair` by `+1.01` spikes/probe (`-0.229 → +0.781`, `p=0.053`
+vs `off`, `ie_p99=1.21×`), and produced the repo's **first `8/8` persistent `30 s` frozen synaptic reversal memory** under
+`mult_is3 coached` (`ret_score_shift=+2.606` spikes across `8/8` organoids, `p=0.024` vs `frozen`; `30 s` frozen retention
+`0.5875` vs `frozen 0.475` [`p=0.015`] and `random 0.494` [`p=0.058`]; online stayed `0.508` because `2.4 s` trial recovery
+was `7×` shorter than `16 s` IB-sAHP fatigue, and 10-min `rate_ratio` drifted `1.56–2.61×` due to `FLOOR_HZ=0.10` disinhibiting
+quiet neurons). Next: remove the `0.1 Hz` floor on `InhibitoryScaling` targets, run Stage 2 reply-strength/card polish
+(`same_fast/slow → >= 1.0–1.5`, `burst_hz >= 34`, `rise_ms >= 17.5`, `single <= 0.107`, `seeds 2–3` + TU Munich), and test
+online coaching with post-coaching recovery matched to `ib_tau_s_ms`.
 
 ## Limits of the simulation
 

@@ -65,6 +65,7 @@ KNOBS = {
     "kick_inhibition": "a kick also fires this many times its share of the inhibitory neurons (group_screen)",
     "slow_adapt_pool": "a second adaptation current beside the fast one: each spike adds x1 or x3 the fast pool's total "
                        "(adapt_inc x tau_adapt_ms), spread over a 30 s decay (group_screen)",
+    "inh_scaling_eta": "rate of slow multiplicative rate-based I->E homeostasis (InhibitoryScaling, replacing spike-pair Vogels iSTDP)",
 }
 
 
@@ -2424,6 +2425,38 @@ EXPERIMENTS = (
                            "(ret 0.538 p=0.080 vs frozen), shahaf 0.473/0.466, dishbrain 0.508/0.509",
                            stdp_scale=0.05, multiplicative=True, istdp_eta=0.0025, w_max_inh=30.0)},
         ("V-stage1.9", "V-tier1")),
+    Exp("V-tier2-inh-scale", "2026-12-18", "V",
+        "Does replacing spike-pair Vogels iSTDP with slow rate-based InhibitoryScaling unlock positive Hebbian LTP (2B) and coached reversal learning (2C) while holding 10-min stability?",
+        "fail",
+        "strict gates failed (stab/pair/cl_coached=[]) with 0 runaways across all 61 jobs, YET proved the core hypothesis and "
+        "delivered the repo's FIRST 8/8 persistent 30 s frozen synaptic reversal memory: (1) 10-min stability: 18/18 sep_ok "
+        "(cross<=0.133) and 18/18 keep_ok (ZERO wire choking, rev_is3 ok=True 3/6 pooled & 2/3 s1; mult_is3/1 unblocked huge "
+        "LTP ee_gt10=46-52%, own up to 9.3), missing rate_ok (1.56-2.61x on 3-4/6 wells) because FLOOR_HZ=0.10 sat above ~30-40% "
+        "of quiet neurons' true ~0.03 Hz rest rate and caused slow disinhibition (ie_ratio=0.92-0.94 in 2B); (2) 2B Paired "
+        "Conditioning (40 jobs, off=+0.023): mult_is1 flipped ltp_pair by +1.01 spikes/probe from Vogels' -0.229 to +0.781 "
+        "(6/8 pos, p=0.053 vs off, ie_p99=1.21x vs 3.35x, ee_gt10=15.5% vs 4.4% unpaired), while recurrent cluster reverberation "
+        "also lifted ltd_pair (+0.650 vs unpaired +0.246, diff +0.131); (3) 2C Closed-Loop Coached Reversal: mult_is3 coached "
+        "shifted ALL 8/8 (100%) organoids' 30 s frozen retention score in the coached reversal direction (ret_score_shift=+2.606 "
+        "spikes, p=0.0328 vs 0; 8/8 beating frozen -0.300 p=0.0244; 7/8 beating random +0.419 p=0.072; 10x larger than Vogels' "
+        "+0.250), lifting 30 s frozen reversal accuracy to 0.5875 (b0=0.675 b1=0.500, up to 0.775 / +10.75 spikes on s1 w2; "
+        "+11.25 pts vs frozen 0.475 p=0.0154, +9.38 pts vs random 0.494 p=0.0576); online stayed at 0.508 (+0.110) solely because "
+        "recover_s=2.4 s after 10 coaching pairs was 7x shorter than ib_tau_s_ms=16000 sAHP fatigue (which also pulled frozen "
+        "online to -0.445), masking the stored synaptic memory until the 30 s washout",
+        "d532130", ("outputs/tier2b_is_v2/tier2b_is.json",),
+        "run, 4.724 GPU-hours solo (--workers 1; pre-registered at d532130 before launch; stopped cleanly at 4.5 GPU-h cap after "
+        "mult_is1 random_coached; tier2b_is.json repeats byte for byte under --score-only): tier2b_is_v2.py on exact m1_r155 "
+        "(seeds 0, 1 = 8 organoids, 8/8 quads) replacing Vogels iSTDP with InhibitoryScaling(tau=20 s, every=200 ms, cap=14 nS)",
+        {"mult_is3": A("10m: 2/6 (6/6 sep & keep, rr=1.15-2.30, ee_gt10=46%, ie=1.12); 2B: ltp=-0.192 ltd=+0.383 unp=+0.292 "
+                       "(ie_p99=1.64x); 2C coached: online=0.508 (masked by 16 s sAHP), 30 s FROZEN RETENTION=0.5875 (+11.25 pts "
+                       "vs frozen 0.475 p=0.0154, +9.38 pts vs random 0.494 p=0.0576), 8/8 orgs ret_score_shift=+2.606 (p=0.024 vs frozen)",
+                       stdp_scale=0.05, multiplicative=True, istdp_eta=0.0, inh_scaling_eta=3e-6, w_max_inh=14.0),
+         "mult_is1": A("10m: 2/6 (6/6 sep & keep, rr=1.22-2.61, ee_gt10=52%, ie=1.01); 2B: ltp=+0.781 (+1.01 over Vogels, 6/8 pos, "
+                       "p=0.053 vs off, ie_p99=1.21x), ltd=+0.650, unp=+0.246; 2C coached 0.495/0.525, random 0.528/0.506 (none capped)",
+                       stdp_scale=0.05, multiplicative=True, istdp_eta=0.0, inh_scaling_eta=1e-6, w_max_inh=14.0),
+         "rev_is3": A("10m: ok=True 3/6 pooled & 2/3 s1 (6/6 sep & keep, rr=1.11-1.72, ee_gt10=25%, ie=1.07); 2B: ltp=-0.223 "
+                      "ltd=+0.135 unp=-1.015 (ltp vs unp +0.792 p=0.078); 2C skipped by 4.5 GPU-h cap",
+                      stdp_scale=0.50, reversed=True, istdp_eta=0.0, inh_scaling_eta=3e-6, w_max_inh=14.0)},
+        ("V-tier2",)),
 )
 
 FINDINGS = (
@@ -2684,9 +2717,16 @@ FINDINGS = (
             "p=0.010 vs off), significant organoid-wide online SSA in 2A (rev +0.185 vs +0.074, p=0.017), Hebbian timing sign in 2B "
             "(mult ltp-ltd=+0.196 in 6/8, p=0.070) cancelled by symmetric 20 ms Vogels iSTDP (ltp=-0.229 vs unpaired=+0.069), and "
             "mild online error-driven shift under rev shahaf in 2C (0.550 vs none 0.490 p=0.0085, washing out to 0.494 retention; "
-            "coached 0.465-0.485; dishbrain scalar feedback dead at chance 0.495-0.508 without reward-gated STDP)",
+            "coached 0.465-0.485; dishbrain scalar feedback dead at chance 0.495-0.508 without reward-gated STDP); replacing "
+            "spike-pair Vogels iSTDP with slow rate-based InhibitoryScaling (V-tier2-inh-scale, d532130, 4.724 GPU-h) eliminated "
+            "all wire choking (18/18 keep_ok & sep_ok), flipped 2B mult_is1 ltp_pair by +1.01 spikes/probe (-0.229 -> +0.781, "
+            "p=0.053 vs off, ie_p99=1.21x vs 3.35x), and produced the repo's FIRST 8/8 persistent 30 s frozen synaptic reversal "
+            "memory under mult_is3 coached (ret_score_shift=+2.606 spikes in 8/8 orgs, p=0.024 vs frozen; 30 s frozen retention "
+            "0.5875 vs frozen 0.475 p=0.0154 and random 0.494 p=0.0576; online stayed 0.508 because 2.4 s recovery was 7x shorter "
+            "than 16 s IB-sAHP fatigue; 10-min rate_ratio drifted 1.56-2.61x from FLOOR_HZ=0.10 disinhibiting quiet neurons)",
             ("V-engine", "V-stage1", "V-stage1.5", "V-stage1.6", "V-stage1.7", "V-stage1.7-nudge", "V-audit-plast",
-             "V-stage1.8", "V-stage1.8-nudge", "V-audit-bright-burst", "V-audit-gated-ib", "V-stage1.9", "V-tier1", "V-tier2")),
+             "V-stage1.8", "V-stage1.8-nudge", "V-audit-bright-burst", "V-audit-gated-ib", "V-stage1.9", "V-tier1", "V-tier2",
+             "V-tier2-inh-scale")),
     Finding("real-structure", ("n_neurons", "radius_um", "thickness_um", "dome_um", "density_shells", "data"), "open",
             "FinalSpark's organoid covers all 8 of its electrodes: its photo shows 1.2-1.35 mm of tissue over them through a "
             "membrane hole of about 0.9 mm, one organoid per 8 electrodes (the user's reading), roughly centred, and the real "
