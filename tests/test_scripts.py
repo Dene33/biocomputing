@@ -2985,5 +2985,37 @@ def test_tier2b_is_v2_rules_and_scoring():
     assert sc["mult_is3"]["pass"] and not sc["mult_is1"]["pass"] and not sc["rev_is3"]["tested"]
 
 
+def test_tier2c_fix_v2_rules_and_scoring():
+    CF = load("tier2c_fix_v2")
+    assert CF.ARMS_FIX == ("m03_is5", "m05_is5")
+    for an in CF.ARMS_FIX:
+        p = CF.PLAST_FIX[an]
+        assert p["w_max_inh"] == 30.0 and p["min_scale"] == 1.0 and p["max_scale"] == 2.5
+    assert CF.PROTO_2C_FIX["recover_s"] == 16.0
+    assert CF.stem_stab("m03_is5", CF.PLAST_FIX["m03_is5"], 0, CF.TIS.PROTO_STAB, {}) != CF.stem_stab(
+        "m05_is5", CF.PLAST_FIX["m05_is5"], 0, CF.TIS.PROTO_STAB, {})
+
+    def mk2c(b0, b1, r0, r1, rs0=None, rs1=None):
+        rs0 = (b0 - 0.5) * 4.0 if rs0 is None else rs0
+        rs1 = (0.5 - b1) * 4.0 if rs1 is None else rs1
+        return {"runaway": False, "weights": {"ee_gt10": 0.18, "ie_ratio": 1.08, "ie_p99": 1.8}, "blocks": [
+            {"acc_late": [b0] * 4, "ret_acc": [r0] * 4, "score_late": [rs0] * 4, "ret_score": [rs0] * 4},
+            {"acc_late": [b1] * 4, "ret_acc": [r1] * 4, "score_late": [rs1] * 4, "ret_score": [rs1] * 4},
+        ]}
+
+    rows = {
+        "off": {("frozen_coached", s): mk2c(0.5, 0.5, 0.5, 0.5, 0.0, 0.0) for s in (0, 1)},
+        "m03_is5": ({("coached", s): mk2c(0.68, 0.62, 0.66, 0.60, 1.2, -1.0) for s in (0, 1)}
+                    | {("random_coached", s): mk2c(0.5, 0.5, 0.5, 0.5, 0.1, -0.1) for s in (0, 1)}
+                    | {("none", s): mk2c(0.5, 0.5, 0.5, 0.5, 0.2, 0.1) for s in (0, 1)}),
+        "m05_is5": ({("coached", s): mk2c(0.75, 0.45, 0.72, 0.48, 2.0, 0.2) for s in (0, 1)}
+                    | {("random_coached", s): mk2c(0.5, 0.5, 0.5, 0.5, 0.0, 0.0) for s in (0, 1)}
+                    | {("none", s): mk2c(0.5, 0.5, 0.5, 0.5, 5.0, -4.0) for s in (0, 1)}),
+    }
+    sc = CF.score_2c_fix(rows, (0, 1))
+    assert sc["m03_is5"]["pass"] and sc["m03_is5"]["none_calm"]
+    assert not sc["m05_is5"]["pass"] and not sc["m05_is5"]["none_calm"] and not sc["m05_is5"]["online_ok"]
+
+
 
 

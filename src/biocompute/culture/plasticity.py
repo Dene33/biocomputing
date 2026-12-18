@@ -292,23 +292,29 @@ class SynapticScaling:
 
 class InhibitoryScaling(SynapticScaling):
     def __init__(self, eta: float = 1e-5, tau_rate_ms: float = 20000.0, every_ms: float = 200.0,
-                 target_hz: float = 5.0, w_max_inh: float | None = 14.0):
+                 target_hz: float = 5.0, w_max_inh: float | None = 14.0,
+                 min_scale: float = 0.0, max_scale: float | None = None):
         super().__init__(eta=eta, tau_rate_ms=tau_rate_ms, every_ms=every_ms, target_hz=target_hz)
         self.w_max_inh = w_max_inh
+        self.min_scale = min_scale
+        self.max_scale = max_scale
 
     def _setup(self, culture) -> None:
         super()._setup(culture)
         self.ie = (~culture.syn_exc & culture.excitatory[culture.post]).nonzero(as_tuple=True)[0]
         self.ie_post = culture.post[self.ie]
+        cap = float(culture.cfg.w_max if self.w_max_inh is None else self.w_max_inh)
+        w0 = culture.w0[self.ie]
+        self.w_hi = torch.full_like(w0, cap) if self.max_scale is None else (w0 * self.max_scale).clamp(max=cap)
+        self.w_lo = torch.minimum(w0 * self.min_scale, self.w_hi)
 
     def factor(self, culture) -> torch.Tensor:
         f = torch.exp((self.eta * self.step_ms * (self.rate - self._targets)).clamp(-2.0, 2.0))
         return torch.where(culture.alive, f, torch.ones_like(f))
 
     def _apply(self, culture) -> None:
-        cap = culture.cfg.w_max if self.w_max_inh is None else self.w_max_inh
         w = culture.w[self.ie] * self.factor(culture)[self.ie_post]
-        culture.write_weights(self.ie, w.clamp(0.0, cap))
+        culture.write_weights(self.ie, torch.minimum(torch.maximum(w, self.w_lo), self.w_hi))
 
 
 class IntrinsicHomeostasis(SynapticScaling):

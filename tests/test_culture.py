@@ -1248,6 +1248,17 @@ def test_inhibitory_scaling_scales_ie_by_rate_and_matches_fused_and_resume():
     assert float(c.w[hot_ie].max()) <= 12.0 + 1e-6
     assert float(c.w[cold_ie].mean()) < float(w_ie0[~hot[c.post[ie_m]]].mean())
 
+    c_rel = _v2(device="cpu", seed=7, n_neurons=300)
+    r_rel = InhibitoryScaling(eta=5e-5, tau_rate_ms=500.0, every_ms=20.0, target_hz=2.0,
+                              w_max_inh=30.0, min_scale=1.0, max_scale=2.5)
+    w_ie0_rel = c_rel.w[ie_m].clone()
+    c_rel.plasticity = r_rel
+    for _ in range(120):
+        r_rel.on_substep(c_rel, hot)
+    assert bool((c_rel.w[ie_m] >= w_ie0_rel - 1e-6).all())
+    assert bool((c_rel.w[ie_m] <= (w_ie0_rel * 2.5).clamp(max=30.0) + 1e-6).all())
+    assert torch.equal(c_rel.w[cold_ie], w_ie0_rel[~hot[c_rel.post[ie_m]]])
+
     def mk_chain(dev_str, fused):
         cu = _v2(device=dev_str, seed=5, wells=2, n_neurons=600)
         cu.fused = fused

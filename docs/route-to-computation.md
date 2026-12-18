@@ -1193,6 +1193,34 @@ the data on disk (fs369, fs437, TU Munich) and the literature.
         reply-strength polish)** to lift `same_fast/slow` (`0.20/0.38 → >= 1.0–1.5` spikes/pair), `burst_hz` (`>= 34 Hz`),
         `rise_ms` (`>= 17.5 ms`), and `single` (`<= 0.107`), test `seeds 2–3` + TU Munich, and test coaching with post-coaching
         recovery matched to `ib_tau_s_ms`!
+  - **Tier 2C — `InhibitoryScaling` Bug-Fix + `16 s` Coaching-Recovery Verification (pre-registered 18 December before launch
+    by user decision; `scripts/tier2c_fix_v2.py`, hard cap `4.2 GPU-h`, `--workers 1`, `V-tier2-is-fix`):**
+    - *Two bugs fixed (verified before launch):*
+      1. **Eliminate `-8.6%` baseline I→E amputation and quiet-neuron disinhibition:** in `m1_r155`, `w_ie0` is log-normal
+         with `mean = 6.04 nS`, `max = 20.0 nS`, and `11.76%` of synapses starting `> 14.0 nS`, so `tier2b_is_v2`'s
+         `w_max_inh = 14.0` instantly amputated `8.6%` of baseline inhibition at `t = 0.2 s` (`ie_ratio: 1.000 → 0.914`) while
+         `FLOOR_HZ = 0.10 Hz` disinhibited quiet neurons (`~0.03 Hz`). Fixed by opt-in per-synapse relative bounds
+         `min_scale = 1.0, max_scale = 2.5` with `w_max_inh = 30.0 > max(w0)` on `InhibitoryScaling` (`eta = 5e-6`,
+         `tau_rate_ms = 20 s`, `every_ms = 200 ms`, bit-exact Triton == PyTorch & spike-exact resume) plus unfloored true
+         resting targets (`counts / 600 s`, `.clamp_min(0.0)`), guaranteeing `ie_ratio >= 1.000` from `t = 0.2 s` and
+         bounding `ie_p99 <= 2.5×`.
+      2. **Match post-coaching recovery to `ib_tau_s_ms = 16 s`:** replace `recover_s = 2.4 s` (which left `86%` of `90 pA`
+         IB-plateau sAHP active on the next online trial, driving `frozen_coached` negative at `-0.445` and masking `mult_is3`'s
+         `8/8` synaptic LTP) with `recover_s = 16.0 s` (`block_trials = 30`, `eval_last = 15`, `fb_reps = 8`, `fb_s = 1.8 s`,
+         `30 s` quiet washout + `20` frozen retention probes per block; identical trial timing across `coached`,
+         `random_coached`, `none`, and `frozen_coached`).
+    - *Baseline & arms:* exact `m1_r155`, `wells = 4` × `seeds = (0, 1)` = `8` organoids (`8/8` quads):
+      1. `m03_is5`: gentler `pair, mult=True, stdp_scale=0.03, het_beta=1e-3, istdp_eta=0` + `InhibitoryScaling(eta=5e-6,
+         tau=20 s, w_max_inh=30, min_scale=1.0, max_scale=2.5)`.
+      2. `m05_is5`: same at `stdp_scale=0.05` (directly isolates the two bug fixes against `tier2b_is_v2`'s `mult_is3`).
+    - *Pass / stop rule (fixed before launch, writing byte-exact `outputs/tier2c_fix_v2/tier2c_fix.json`):* PASS for an arm
+      requires BOTH:
+      1. **10-min stability (`stab_ok`):** `0` runaways, `100%` `sep_ok` & `keep_ok`, `score_plast ok = True` on pooled and
+         `seed = 1` (`rate_ratio <= 1.5×`), `ee_gt10` in `[0.05, 0.35]`, `ie_ratio` in `[1.00, 1.50]`, `ie_p99 <= 2.55×`.
+      2. **Closed-loop `coached` reversal (`cl_ok`):** `0` runaways, small `none` baseline drift (`|none ret_score_shift| <=
+         1.5` and `median |none ret_score| <= 2.0`), `coached` online `>= 0.58` & `30 s` frozen retention `>= 0.58` beating
+         `frozen`, `random`, and `none` on BOTH online and retention (`p < 0.05`), AND BOTH Block 1 (`target = 0`) and Block 2
+         (Reversal, `target = 1`) accuracy `> 0.50` online and on retention. Stop on completion or cap (`4.2 GPU-h`).
 
 ### Order
 
