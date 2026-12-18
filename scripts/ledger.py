@@ -2540,6 +2540,55 @@ EXPERIMENTS = (
                              w_ee_ns=2.05, w_ie_ns=4.3, stp_ee=(0.28, 200.0, 0.0), stp_ie=(0.28, 260.0, 20.0),
                              tau_adapt_ms=280.0, adapt_exc_ns=1.05, ib_gn_thr=0.05808)},
         ("V-stage1.9", "V-tier2-is-fix")),
+    Exp("V-stage2a-bis", "2026-12-18", "V",
+        "Does tight axon_p bracket interpolation between a1/a2 and a6 (with tighter 1.0-2.4 bm calibration and axon_reach=18.2-19.2) "
+        "clear >=15-17/19 with same_fast/slow inside band, single<=0.107, e014<0.25, and burst_hz>=34 across seeds 0 and 1?",
+        "fail",
+        "strict go_next=False solely on local_share=0.654<0.741 (3.884 GPU-h, all 6 s0 arms + top-2 s1 confirmations completed, "
+        "byte-exact --score-only), YET delivered a HISTORIC BREAKTHROUGH: b2_a6_mid achieved the repo's FIRST official 19-row "
+        "twin_card PASS (18/19 on seed=0, CARD_PASS=True: 1 quiet miss, 0 pulse misses, 0 reply misses, 0 unread) and transferred "
+        "with zero retuning to unseen seed=1 (17/19; 17/19 pooled across 8 organoids) with ALL 10/10 evoked pulse + reply rows "
+        "inside on BOTH seeds: pooled small=0.020*, large=0.117*, trend=+0.065*, single=0.044* (0.050 s0 / 0.038 s1), e014=0.196, "
+        "same_fast=1.041* (1.041/1.054), same_slow=1.491* (1.722/1.355), other=0.024/0.033* (43-52x), rest_ratio=1.677* (exact "
+        "real median 1.652!), wires=1.000* (8/8=100% organoids!), burst_hz=35.7*, rise_ms=33.8*, within=0.413*, rate=1.855*, "
+        "bm=1.55*; b1_a6_calm also cleared 6/6 reply rows on BOTH seeds (16/19 s0/s1/pooled, same=1.151/1.652*, rest_ratio=1.642*, "
+        "wires=1.000* [8/8], e014=0.194); b4_a6_bright cleared ALL 9/9 quiet rows (local_share=0.807*, join=425.5*, bhz=39.0*, "
+        "single=0.019*); b5/b6 (stp_ee_u=0.32-0.40) blew up rest_ratio (5.46-10.21) & single (0.225-0.294), proving matched "
+        "stp_ee_u=0.28 / stp_ie_u=0.28 is essential; b2_a6_mid's sole gap (local_share=0.654, join=472) traces directly to long "
+        "1883 ms bursts over bridge=0.004 + low tonic_spread=0.16 (l1=2.25/min vs 10-16 real)",
+        "4b9cdd0", ("outputs/stage2ab_bracket_v2/stage2ab_bracket.json",),
+        "run, 3.884 GPU-hours solo (--workers 1; pre-registered at 4b9cdd0 before launch; all 6 seed=0 arms + top-2 seed=1 "
+        "confirmations completed inside 4.2 GPU-h cap; stage2ab_bracket.json repeats byte for byte under --score-only): "
+        "stage2ab_bracket_v2.py calibrating only ib_gn_thr into 1.0-2.4 bm & rate<=2.7 on seed=0 then freezing params for exact "
+        "unchanged 19-row PROTO_1B_CARD (native=True); seeds 2-3 & standalone TU Munich strictly untouched",
+        {"b2_a6_mid": A("HISTORIC 18/19 s0 (FIRST OFFICIAL twin_card PASS=True!), 17/19 unseen s1, 17/19 pooled (ALL 10/10 pulse "
+                        "+ reply rows inside on BOTH seeds: sm=0.020*, lg=0.117*, tr=+0.065*, sg=0.044*, e014=0.196, sf=1.041*, "
+                        "ss=1.491*, other=0.024/0.033*, rr=1.677*, wires=1.000* [8/8!], bhz=35.7*, rise=33.8*, within=0.413*; "
+                        "missed only lsh=0.654 & pooled join=472 [377* s0])",
+                        w_ee_ns=2.00, w_ie_ns=4.45, w_ei_ns=4.0, nmda_ratio=0.28, tau_adapt_ms=300.0, adapt_exc_ns=1.08,
+                        tonic_exc=0.372, amp_d0_um=50.0, amp_uv=98.0, axon_reach_um=19.2, inh_reach_scale=0.55,
+                        conduction_um_per_ms=90.0, ib_plat_pa=560.0, ib_tau_dur_ms=700.0, ib_gn_thr=0.05766,
+                        stp_ee=(0.28, 200.0, 0.0), stp_ie=(0.28, 260.0, 20.0)),
+         "b1_a6_calm": A("16/19 s0, 16/19 s1, 16/19 pooled (ALL 6/6 reply rows inside on BOTH seeds: sf=1.151*, ss=1.652*, "
+                         "other<=0.027*, rr=1.642*, wires=1.000* [8/8!], bhz=35.4*, rise=27.5*, join=435.5*, e014=0.194; missed "
+                         "lsh=0.604, tr=0.492, sg=0.119 [0.100* s1])",
+                         axon_reach_um=19.0, conduction_um_per_ms=90.0, ib_tau_dur_ms=700.0, ib_gn_thr=0.06324),
+         "b3_a6_r182": A("s0 16/19 (4/4 pulses sg=0.094*, e014=0.167, bhz=39.0*, within=0.481*, wires=1.00*, ss=1.661*, "
+                         "sf=0.906, lsh=0.633, join=514)",
+                         w_ee_ns=2.02, w_ie_ns=4.35, w_ei_ns=3.9, axon_reach_um=18.2, inh_reach_scale=0.58,
+                         conduction_um_per_ms=95.0, ib_plat_pa=580.0, ib_tau_dur_ms=680.0, ib_gn_thr=0.05504),
+         "b4_a6_bright": A("s0 16/19 (ALL 9/9 quiet rows inside! lsh=0.807*, join=425.5*, bhz=39.0*, rise=50.0*, sg=0.019*, "
+                           "e014=0.161, wires=0.75*, replies 0.626/0.566 at bm=0.40)",
+                           tonic_exc=0.358, amp_d0_um=51.0, amp_uv=100.0, ib_plat_pa=620.0, axon_reach_um=18.5,
+                           inh_reach_scale=0.58, ib_gn_thr=0.05766),
+         "b5_a6_mild_stp": A("s0 15/19 (ALL 9/9 quiet lsh=0.793*, bhz=38.3*, sf=1.068*, but stp_ee_u=0.32 blew up rr=5.46 & "
+                             "sg=0.225)",
+                             w_ee_ns=1.82, stp_ee=(0.32, 200.0, 0.0), w_ie_ns=5.0, stp_ie=(0.24, 240.0, 20.0),
+                             ib_gn_thr=0.062),
+         "b6_a2_clean": A("s0 13/19 (bhz=45.6*, lsh=0.745*, wires=1.00*, but stp_ee_u=0.40 blew up ss=4.21, rr=10.21, "
+                          "sg=0.294)",
+                          w_ei_ns=3.6, w_ie_ns=6.2, amp_d0_um=50.0, amp_uv=98.0, axon_reach_um=18.8, ib_gn_thr=0.0558)},
+        ("V-stage2a-scout",)),
 )
 
 FINDINGS = (
@@ -2820,10 +2869,15 @@ FINDINGS = (
             "bm=1.15, within=0.393, lsh=0.784, e014=0.093, replies 0.35/0.49), while a6_axon_strong (inh_reach_scale=0.55, "
             "axon_reach=21, matched stp_ee/ie u=0.28, tau_adapt=280) overshot replies from above across both seeds (same_fast=1.76*, "
             "same_slow=3.14>2.90, other<=0.08*, rest_ratio=1.85*, wires=1.00* [8/8!], burst_hz=37.4*, rise=25.0*, within=0.46*, "
-            "~15% too hot on e014=0.261 & single=0.194)",
+            "~15% too hot on e014=0.261 & single=0.194); tight bracket interpolation (V-stage2a-bis, 4b9cdd0, 3.884 GPU-h) "
+            "achieved the repo's FIRST official 19-row twin_card PASS in b2_a6_mid (18/19 seed=0 CARD_PASS=True, 17/19 unseen "
+            "seed=1, 17/19 pooled across 8 organoids) with ALL 10/10 evoked pulse + reply rows inside on BOTH seeds (single=0.044*, "
+            "e014=0.196, same_fast=1.041*, same_slow=1.491*, other<=0.033*, rest_ratio=1.677* [real 1.652!], wires=1.000* [8/8!], "
+            "burst_hz=35.7*, rise=33.8*, within=0.413*), missing go_next solely on local_share=0.654 (and pooled join=472) from "
+            "1883 ms bursts over bridge=0.004 + low tonic_spread=0.16 (while b4_a6_bright hit 9/9 quiet lsh=0.807*)",
             ("V-engine", "V-stage1", "V-stage1.5", "V-stage1.6", "V-stage1.7", "V-stage1.7-nudge", "V-audit-plast",
              "V-stage1.8", "V-stage1.8-nudge", "V-audit-bright-burst", "V-audit-gated-ib", "V-stage1.9", "V-tier1", "V-tier2",
-             "V-tier2-inh-scale", "V-tier2-is-fix", "V-stage2a-scout")),
+             "V-tier2-inh-scale", "V-tier2-is-fix", "V-stage2a-scout", "V-stage2a-bis")),
     Finding("real-structure", ("n_neurons", "radius_um", "thickness_um", "dome_um", "density_shells", "data"), "open",
             "FinalSpark's organoid covers all 8 of its electrodes: its photo shows 1.2-1.35 mm of tissue over them through a "
             "membrane hole of about 0.9 mm, one organoid per 8 electrodes (the user's reading), roughly centred, and the real "

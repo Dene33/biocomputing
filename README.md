@@ -237,6 +237,8 @@ uv run python scripts/tier2c_fix_v2.py --workers 1                              
 uv run python scripts/tier2c_fix_v2.py --score-only                                   # Tier 2C byte-exact rescore
 uv run python scripts/stage2a_scout_v2.py --workers 1                                 # Stage 2A: 6-arm biophysical reply-SNR scout (<= 4.0 GPU-h)
 uv run python scripts/stage2a_scout_v2.py --score-only                                # Stage 2A byte-exact rescore
+uv run python scripts/stage2ab_bracket_v2.py --workers 1                              # Stage 2A-bis: 6-arm a1/a2-to-a6 axon_p bracket (<= 4.2 GPU-h)
+uv run python scripts/stage2ab_bracket_v2.py --score-only                             # Stage 2A-bis byte-exact rescore
 ```
 
 Tasks (`src/biocompute/train/tasks.py`):
@@ -538,8 +540,16 @@ sides (strict `go_stage2b = False` while falsifying `soma_p` vs `axon_p`): `a1_c
 (`inh_reach_scale=0.55, axon_reach=21, matched stp_ee/ie u=0.28, tau_adapt=280`) **overshot replies from above** across both
 seeds (`same_fast=1.76*`, `same_slow=3.14 > 2.90`, `other <= 0.08*`, `rest_ratio=1.85*`, `wires=1.00*` in `8/8` organoids,
 `burst_hz=37.4*`, `rise_ms=25.0*`, `within=0.46*`, missing only by being ~`15%` too hot on `e014=0.261` and `single=0.194`).
-Next: a tight bracket interpolation (`Stage 2A-bis`) directly between `a1/a2` and `a6` + cheap non-ratcheting `InhibitoryScaling`
-plasticity gate, then frozen hold-out stamp on unseen `seeds = 2, 3` + TU Munich, followed by Step 3 (60-min Tier 1 + full Tier 2).
+Tight bracket interpolation (`V-stage2a-bis`, `outputs/stage2ab_bracket_v2/stage2ab_bracket.json`, `3.884 GPU-h`, byte-exact
+under `--score-only`) delivered the **first official 19-row `twin_card` PASS in the repo** with **`b2_a6_mid`**: **`18/19` on
+`seed = 0`** (`twin_card` `pass = True`: `8/9` quiet, `4/4` pulse, `6/6` reply, `0` unread), **`17/19` on unseen `seed = 1`**
+(zero retuning), and **`17/19` pooled across 8 organoids** with **all `10/10` evoked pulse + reply rows inside on both seeds**
+(`single=0.044*`, `e014=0.196`, `same_fast=1.041*`, `same_slow=1.491*`, `other <= 0.033*`, `rest_ratio=1.677*` [real `1.652`],
+`wires=1.000*` [`8/8` organoids!], `burst_hz=35.7*`, `rise_ms=33.8*`, `within=0.413*`), missing our strict `go_next` gate
+solely on `local_share=0.654` (and pooled `join_ms=472`) due to `1,883 ms` bursts over `bridge=0.004` + low `tonic_spread=0.16`.
+Next: micro 3-arm polish on `b2_a6_mid` (`ib_tau_dur_ms`, `bridge`, `tonic_spread`) to lift `local_share >= 0.76` & `join_ms <= 380`
+into `18–19/19`, cheap non-ratcheting `InhibitoryScaling` plasticity gate (`~0.8 GPU-h`), frozen hold-out stamp on unseen
+`seeds = 2, 3` + standalone TU Munich, then Step 3 (60-min Tier 1 + full Tier 2).
 
 ## Limits of the simulation
 

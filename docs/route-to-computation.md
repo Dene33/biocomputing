@@ -1349,6 +1349,43 @@ the data on disk (fs369, fs437, TU Munich) and the literature.
       `>= 15/19` must rows inside (strict `16+/19` with `single <= 0.107` and `same_fast/slow >= 1.031/1.195` tracked
       alongside). Passing unlocks the cheap `~0.8 GPU-h` non-ratcheting `InhibitoryScaling` plasticity gate and frozen
       hold-out stamp on unseen `seeds = 2, 3` + standalone TU Munich! Stop on completion or cap.
+    - **Stage 2A-bis bracket result (18 December, `V-stage2a-bis` in the ledger; `3.884 / 4.2 GPU-h` solo `--workers 1`, all
+      6 `seed = 0` arms + top-2 `seed = 1` confirmations completed; `outputs/stage2ab_bracket_v2/stage2ab_bracket.json`
+      repeats byte for byte under `--score-only` — HISTORIC BREAKTHROUGH: FIRST official 19-row `twin_card` PASS (`18/19` on
+      `seed = 0`) and `17/19` pooled across 8 organoids with ALL `10/10` evoked pulse + reply rows inside on BOTH seeds,
+      missing our strict `go_next` gate solely on `local_share = 0.654 < 0.741`!):**
+      1. **`b2_a6_mid` (THE BREAKTHROUGH WINNER — `18/19` `seed = 0` [`twin_card` PASS = True!], `17/19` unseen `seed = 1`,
+         `17/19` pooled across 8 organoids, ZERO retuning on `seed = 1`):**
+         - **ALL `10/10` evoked rows (`4/4` pulse + `6/6` reply) INSIDE on BOTH `seed = 0` AND unseen `seed = 1`:**
+           - Pulses (`pooled`, `s0 / s1`): `small_all8 = 0.020*` (`0.020 / 0.025`), `large_all8 = 0.117*` (`0.100 / 0.175`),
+             `trend = +0.065*` (`+0.065 / +0.135`), **`single = 0.044*` (`0.050 / 0.038` — `2.4×` below `0.107` ceiling!)**,
+             **`e014 = 0.196 < 0.25`** (`0.196 / 0.195`).
+           - Replies (`pooled`, `s0 / s1`): **`same_fast = 1.041*`** (`1.041 / 1.054`), **`same_slow = 1.491*`** (`1.722 /
+             1.355`), `other_fast = 0.024*`, `other_slow = 0.033*` (`43–52×` selectivity), **`rest_ratio = 1.677*`** (`1.677
+             / 1.612` vs exact real median `1.652`!), **`wires = 1.000*` (`8/8 = 100%` organoids across BOTH seeds!)**.
+         - **Quiet (`8/9` on `seed = 0`, `7/9` on `seed = 1` and pooled):** `rate_hz = 1.855*`, `bursts_min = 1.55*`,
+           `burst_ms = 1,883*`, **`rise_ms = 33.75*`** (`50.0 / 31.25`), **`burst_hz = 35.70*`** (`38.55 / 35.15`),
+           **`within = 0.413*`** (`0.433 / 0.411`), `between = 0.069*`.
+         - **Sole reason `go_next = False`:** `local_share = 0.654` (`0.662` s0 / `0.638` s1 vs `0.70` invariant / `0.741` card,
+           plus `join_ms = 544.9` on s1 / `471.9` pooled vs `442.1`). Exact cause identified from the saved counts:
+           `b2_a6_mid`'s long `1,883 ms` bursts over `bridge = 0.004` + low `tonic_spread = 0.16` yielded only `l1 = 2.25/min`
+           single-electrode events (vs `m1_r155`'s `15.0/min` and real `10–16/min`), so `3.00 / (3.00 + 1.55) = 0.659`.
+      2. **`b1_a6_calm` (`16/19` on `seed = 0`, `16/19` on unseen `seed = 1`, `16/19` pooled; ALL `6/6` reply rows inside on
+         BOTH seeds!):** `same_fast = 1.151*`, `same_slow = 1.652*`, `other <= 0.027*`, `rest_ratio = 1.642*`, `wires = 1.000*`
+         (`8/8`!), `burst_hz = 35.35*`, `rise_ms = 27.5*`, `join_ms = 435.5*`, `e014 = 0.194`, missing only `local_share`
+         (`0.604`), `trend` (`0.492` from `large = 0.633`), and `single` (`0.119`, `0.100*` on s1).
+      3. **Other arms confirmed the exact levers (`b3–b6`):** `b4_a6_bright` cleared **ALL `9/9` quiet rows** (`local_share =
+         0.807*`, `join_ms = 425.5*`, `burst_hz = 39.0*`, `rise_ms = 50.0*`, `single = 0.019*`), proving slightly calmer bursts
+         immediately restore `local_share >= 0.80`; `b3_a6_r182` hit `16/19` (`4/4` pulses, `burst_hz = 39.0*`, `within =
+         0.481*`, `wires = 1.00*`, `e014 = 0.167`, `same_fast = 0.906`); `b5_a6_mild_stp` (`stp_ee_u = 0.32`) and `b6_a2_clean`
+         (`stp_ee_u = 0.40`) both blew up `rest_ratio` (`5.46` and `10.21`) and `single` (`0.225` and `0.294`), proving
+         **matched `stp_ee_u = 0.28 / stp_ie_u = 0.28` is essential** for real `rest_ratio = 1.65` and `single <= 0.05`!
+      - *Direct next step (tiny targeted polish on `b2_a6_mid` + cheap plasticity gate -> frozen hold-out on `seeds = 2, 3` &
+        TU Munich):* run a micro 3-arm polish (`~2.2 GPU-h` on `seeds = 0, 1`) fixing ONLY `b2_a6_mid`'s `local_share` (`0.65 →
+        >= 0.76`) and `join_ms` (`472 → <= 380`) via shorter `ib_tau_dur_ms` (`450–520 ms`, cutting `burst_ms` `1,883 → ~1,000`),
+        tighter `bridge` (`0.0020–0.0025`), and slightly wider `tonic_spread` (`0.22–0.26` to raise `l1` single-electrode local
+        events without touching `b2_a6_mid`'s `10/10` evoked rows!), gate the winner with the cheap `~0.8 GPU-h` non-ratcheting
+        `InhibitoryScaling` stability + `2B` LTP check, and stamp once on unseen `seeds = 2, 3` + standalone TU Munich!
 
 ### Order
 
