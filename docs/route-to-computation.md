@@ -1262,6 +1262,33 @@ the data on disk (fs369, fs437, TU Munich) and the literature.
         17.5`, `single <= 0.107`, fresh seeds `2–3` + TU Munich)** directly fixes both card realism and coaching SNR together
         (pairing later with non-ratcheting `InhibitoryScaling`, e.g. `min_scale = 0.85–0.90, eta = 1–2e-6`, and denser
         inter-episode coaching).
+  - **Stage 2A — Targeted Physics Scout (`V-stage2a-scout`, pre-registered 18 December before launch by user decision;
+    `scripts/stage2a_scout_v2.py`, hard cap `4.0 GPU-h`, `--workers 1`, zero engine edits):**
+    - *Staged budget discipline:* before spending `10–20 GPU-h` on a Stage 2 polish sweep, test whether existing `OrganoidV2`
+      + `fs8_v2` biophysical knobs cleanly cross `same_fast / same_slow >= 1.0` while holding `single <= 0.115` (`<= 0.107`),
+      `small_all8 <= 0.45`, `rest_ratio <= 3.09`, `e014 < 0.25`, and `burst_hz >= 34 Hz`. `seeds = 2, 3` and standalone TU
+      Munich remain strictly untouched during Stage 2A–2B search.
+    - *Three biophysical hypotheses tested across 6 structured arms around `m1_r155` (calibrating only `ib_gn_thr` on `seed=0`
+      in `<= 4` short `120 s` quiet probes into `1.0–3.0 bursts/min`, `rate_hz <= 3.5`, then evaluating exact unchanged full
+      19-row `PROTO_1B_CARD` on `seed = 0` and confirming the top `2` frozen arms on `seed = 1` with zero retuning):*
+      1. **`a1_contrast` (Lever 1 — burst/rest contrast):** lower resting `tonic_exc` (`0.418 → 0.375`) paired with wider
+         pickup (`amp_d0_um = 48, amp_uv = 94`, `heard ≈ 26` vs `12`), brighter/slower bursts (`ib_plat_pa = 540, nmda_ratio =
+         0.28, conduction = 80 µm/ms`), raising `burst_hz / rate_hz` from `12.9×` toward real `42.8×`.
+      2. **`a2_window_axon` (Lever 1 + Lever 2 on `axon_p`):** adds Pouille–Scanziani disynaptic feedforward timing
+         (`inh_reach_scale = 0.55`, `axon_reach_um = 19.5`, `w_ei_ns = 4.2`) to stop `t = 0` monosynaptic I-axon cancellation.
+      3. **`a3_window_stp` (Lever 1 + 2 + 3 on `axon_p`):** adds matched E→E / PV→E short-term depression (`stp_ee_u = 0.28,
+         w_ee_ns = 1.95`, `stp_ie_u = 0.28, stp_ie_rec_ms = 260, w_ie_ns = 4.4`) to flatten `150–300 ms` vs `700–1500 ms` replies.
+      4. **`a4_soma_mod` (Lever 1 + Lever 2 on `soma_p`):** compares local patch stimulation (`stim_mode = "soma_p",
+         axon_reach_um = 82, inh_reach_scale = 0.65, w_ei_ns = 4.2`, `CV = 0.11`) directly against `a2_window_axon`.
+      5. **`a5_soma_stp` (Full 3-lever synthesis on `soma_p`):** `soma_p r = 86, inh = 0.65` + matched STP (`w_ee = 2.00,
+         w_ie = 4.4`) + faster adaptation (`tau_adapt_ms = 260, adapt_exc_ns = 1.05`).
+      6. **`a6_axon_strong` (Full 3-lever synthesis on `axon_p`):** `tonic_exc = 0.370, amp_d0_um = 50, amp_uv = 98` (`heard ≈
+         33`), `ib_plat_pa = 560, nmda_ratio = 0.30, conduction = 75`, `axon_p r = 21, inh = 0.55` + matched STP + faster adapt.
+    - *Stage 2A Go/No-Go gate (unlocking Stage 2B polish + cheap plasticity gate, writing byte-exact
+      `outputs/stage2a_scout_v2/stage2a_scout.json`):* at least 1 top-2 arm clears on pooled `seeds = 0, 1` (with `core_ok =
+      True` and `reply_ok = True` on BOTH `seed = 0` and `seed = 1`): `same_fast >= 0.85`, `same_slow >= 1.00`,
+      `other_fast <= 0.161`, `other_slow <= 0.129`, `rest_ratio` in `[0.831, 3.088]`, `wires >= 0.50`, `burst_hz >= 33.92`,
+      `single <= 0.115`, `local_share >= 0.741`, `e014 < 0.25`, AND `>= 15/19` must rows inside. Stop on completion or cap.
 
 ### Order
 

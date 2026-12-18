@@ -3017,5 +3017,32 @@ def test_tier2c_fix_v2_rules_and_scoring():
     assert not sc["m05_is5"]["pass"] and not sc["m05_is5"]["none_calm"] and not sc["m05_is5"]["online_ok"]
 
 
+def test_stage2a_scout_arms_ranking_and_go_gate():
+    S2A = load("stage2a_scout_v2")
+    assert len(S2A.ARMS_2A) == 6
+    names = [nm for nm, _ in S2A.ARMS_2A]
+    assert names == ["a1_contrast", "a2_window_axon", "a3_window_stp", "a4_soma_mod", "a5_soma_stp", "a6_axon_strong"]
+    for nm, p in S2A.ARMS_2A:
+        assert p["stim_mode"] in ("axon_p", "soma_p") and p["amp_d0_um"] >= 48.0
+    assert S2A.cal_stem("a1_contrast", S2A.ARMS_2A[0][1], S2A.PROTO_CAL, {}) != S2A.cal_stem(
+        "a2_window_axon", S2A.ARMS_2A[1][1], S2A.PROTO_CAL, {})
+
+    def mk_card(inside, sf, ss, bhz, sg, core=True, rep=True, e014=0.14):
+        vals = {"same_fast": sf, "same_slow": ss, "other_fast": 0.02, "other_slow": 0.02, "rest_ratio": 1.8,
+                "wires": 0.75, "burst_hz": bhz, "rise_ms": 30.0, "within": 0.55, "single": sg,
+                "small_all8": 0.12, "large_all8": 0.35, "local_share": 0.85}
+        return {"score": {k: {"value": v, "in": True} for k, v in vals.items()},
+                "verdict": {"inside": inside, "of": 19, "missed": {}, "unread": []},
+                "invariants": {"core_ok": core, "passed": 6 if core else 4, "checks": {}},
+                "reply_ok": rep, "neuron_reply": {"all8": {"large": {"e_frac_0_14": e014}}}}
+
+    good = mk_card(17, 1.2, 1.5, 52.0, 0.06)
+    weak = mk_card(13, 0.25, 0.42, 28.0, 0.13)
+    assert S2A.rank_s0(good) > S2A.rank_s0(weak)
+    assert S2A.go_gate_check(good, good, good)["pass"]
+    assert not S2A.go_gate_check(good, weak, weak)["pass"]
+    assert not S2A.go_gate_check(good, good, mk_card(17, 0.5, 1.5, 52.0, 0.06))["pass"]
+
+
 
 
