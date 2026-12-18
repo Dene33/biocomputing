@@ -1,0 +1,849 @@
+{
+ "rule": {
+  "model": "m1_r155 (exact Stage 1.9 winner, zero retuning) across seeds 0 and 1 (8 organoids, 8/8 quads)",
+  "fixes": "1) eliminate -8.6% baseline I->E amputation (w_max_inh=30.0 > max(w0)=20.0) and quiet-neuron FLOOR_HZ=0.10 disinhibition via unfloored true resting targets + per-synapse relative InhibitoryScaling bounds (min_scale=1.0, max_scale=2.5, eta=5e-6, tau=20 s); 2) test gentler stdp_scale=0.03 (m03_is5) alongside 0.05 (m05_is5); 3) match post-coaching trial recovery to ib_tau_s_ms=16 s (recover_s=16.0 s, block_trials=30, fb_reps=8)",
+  "gates": "stab_ok: 0 runaways, 100% sep_ok & keep_ok, score_plast ok=True on pooled & seed=1 (rate<=1.5x), ee_gt10 in [0.05, 0.35], ie_ratio in [1.00, 1.50], ie_p99<=2.55; cl_ok: 0 runaways, none drift small (|none ret_score_shift|<=1.5 & med|ret_score|<=2.0), coached online>=0.58 & retention>=0.58 beating frozen, random, and none on BOTH online and 30 s frozen retention (p<0.05), AND both Block 1 and Block 2 (reversal) accuracy > 0.50 online and on retention",
+  "cap_h": 4.2
+ },
+ "arm": "m1_r155",
+ "seeds": [
+  0,
+  1
+ ],
+ "arms": [
+  "m03_is5",
+  "m05_is5"
+ ],
+ "plast": {
+  "off": {
+   "rule": "off"
+  },
+  "m03_is5": {
+   "rule": "pair",
+   "stdp_scale": 0.03,
+   "multiplicative": true,
+   "het_beta": 0.001,
+   "inh_scaling_eta": 5e-06,
+   "inh_tau_ms": 20000.0,
+   "w_max_inh": 30.0,
+   "min_scale": 1.0,
+   "max_scale": 2.5
+  },
+  "m05_is5": {
+   "rule": "pair",
+   "stdp_scale": 0.05,
+   "multiplicative": true,
+   "het_beta": 0.001,
+   "inh_scaling_eta": 5e-06,
+   "inh_tau_ms": 20000.0,
+   "w_max_inh": 30.0,
+   "min_scale": 1.0,
+   "max_scale": 2.5
+  }
+ },
+ "proto": {
+  "map": {
+   "warm_s": 30.0,
+   "rest_s": 600.0,
+   "map_stims": 38,
+   "map_isi_ms": 200.0,
+   "pulse_gap_ms": 10.0,
+   "charge_pc": 400.0,
+   "chunk_ms": 1000.0
+  },
+  "stab": {
+   "warm_s": 30.0,
+   "task_s": 600.0,
+   "minute_s": 60.0,
+   "slot_ms": 500.0,
+   "pulse_gap_ms": 10.0,
+   "charge_pc": 400.0,
+   "chunk_ms": 1000.0
+  },
+  "2c": {
+   "warm_s": 30.0,
+   "cal_n": 20,
+   "cal_isi_ms": 2000.0,
+   "block_trials": 30,
+   "eval_last": 15,
+   "probe_reps": 3,
+   "probe_isi_ms": 200.0,
+   "fb_s": 1.8,
+   "recover_s": 16.0,
+   "fb_reps": 8,
+   "fb_isi_ms": 200.0,
+   "wash_s": 30.0,
+   "ret_n": 20,
+   "ret_isi_ms": 2000.0,
+   "pulse_gap_ms": 10.0,
+   "charge_pc": 400.0,
+   "chunk_ms": 1000.0
+  }
+ },
+ "gpu_h": 3.438,
+ "used_h": 3.438,
+ "quads": {
+  "0": 4,
+  "1": 4
+ },
+ "stability_10m": {
+  "off_eligible": 6,
+  "off_by_seed": {
+   "0": 3,
+   "1": 3
+  },
+  "m03_is5": {
+   "tested": true,
+   "pass": true,
+   "all_sep": true,
+   "all_keep": true,
+   "pooled": {
+    "eligible": 6,
+    "passed": 6,
+    "ok": true,
+    "wells": [
+     {
+      "well": 0,
+      "pass": true,
+      "rate_ok": true,
+      "sep_ok": true,
+      "keep_ok": true,
+      "rate_ratio": 1.221,
+      "own": [
+       0.65,
+       0.533
+      ],
+      "cross": [
+       0.033,
+       0.05
+      ]
+     },
+     {
+      "well": 1,
+      "pass": true,
+      "rate_ok": true,
+      "sep_ok": true,
+      "keep_ok": true,
+      "rate_ratio": 1.142,
+      "own": [
+       0.406,
+       0.522
+      ],
+      "cross": [
+       0.011,
+       0.006
+      ]
+     },
+     {
+      "well": 2,
+      "pass": true,
+      "rate_ok": true,
+      "sep_ok": true,
+      "keep_ok": true,
+      "rate_ratio": 1.053,
+      "own": [
+       0.417,
+       0.333
+      ],
+      "cross": [
+       0.011,
+       0.017
+      ]
+     },
+     {
+      "well": 0,
+      "pass": true,
+      "rate_ok": true,
+      "sep_ok": true,
+      "keep_ok": true,
+      "rate_ratio": 0.989,
+      "own": [
+       0.428,
+       0.267
+      ],
+      "cross": [
+       0.017,
+       0.039
+      ]
+     },
+     {
+      "well": 1,
+      "pass": true,
+      "rate_ok": true,
+      "sep_ok": true,
+      "keep_ok": true,
+      "rate_ratio": 1.044,
+      "own": [
+       0.522,
+       0.311
+      ],
+      "cross": [
+       0.022,
+       0.028
+      ]
+     },
+     {
+      "well": 3,
+      "pass": true,
+      "rate_ok": true,
+      "sep_ok": true,
+      "keep_ok": true,
+      "rate_ratio": 1.184,
+      "own": [
+       0.756,
+       1.478
+      ],
+      "cross": [
+       0.0,
+       0.028
+      ]
+     }
+    ],
+    "weights": {
+     "ee_ratio": 1.0025,
+     "ee_gt10": 0.0991,
+     "ie_ratio": 1.1852,
+     "ie_p99_max": 2.5,
+     "ie_cap_max": 0.01356
+    }
+   },
+   "seed0": {
+    "eligible": 3,
+    "passed": 3,
+    "ok": true,
+    "wells": [
+     {
+      "well": 0,
+      "pass": true,
+      "rate_ok": true,
+      "sep_ok": true,
+      "keep_ok": true,
+      "rate_ratio": 1.221,
+      "own": [
+       0.65,
+       0.533
+      ],
+      "cross": [
+       0.033,
+       0.05
+      ]
+     },
+     {
+      "well": 1,
+      "pass": true,
+      "rate_ok": true,
+      "sep_ok": true,
+      "keep_ok": true,
+      "rate_ratio": 1.142,
+      "own": [
+       0.406,
+       0.522
+      ],
+      "cross": [
+       0.011,
+       0.006
+      ]
+     },
+     {
+      "well": 2,
+      "pass": true,
+      "rate_ok": true,
+      "sep_ok": true,
+      "keep_ok": true,
+      "rate_ratio": 1.053,
+      "own": [
+       0.417,
+       0.333
+      ],
+      "cross": [
+       0.011,
+       0.017
+      ]
+     }
+    ],
+    "weights": {
+     "ee_ratio": 1.0024,
+     "ee_gt10": 0.0919,
+     "ee_p90": 0.0913,
+     "ie_ratio": 1.1879,
+     "ie_p99": 2.5,
+     "ie_cap": 0.01304
+    },
+    "ie_trace": [
+     1.0286,
+     1.0613,
+     1.0881,
+     1.1095,
+     1.1275,
+     1.1425,
+     1.1553,
+     1.1675,
+     1.1785,
+     1.1879
+    ]
+   },
+   "seed1": {
+    "eligible": 3,
+    "passed": 3,
+    "ok": true,
+    "wells": [
+     {
+      "well": 0,
+      "pass": true,
+      "rate_ok": true,
+      "sep_ok": true,
+      "keep_ok": true,
+      "rate_ratio": 0.989,
+      "own": [
+       0.428,
+       0.267
+      ],
+      "cross": [
+       0.017,
+       0.039
+      ]
+     },
+     {
+      "well": 1,
+      "pass": true,
+      "rate_ok": true,
+      "sep_ok": true,
+      "keep_ok": true,
+      "rate_ratio": 1.044,
+      "own": [
+       0.522,
+       0.311
+      ],
+      "cross": [
+       0.022,
+       0.028
+      ]
+     },
+     {
+      "well": 3,
+      "pass": true,
+      "rate_ok": true,
+      "sep_ok": true,
+      "keep_ok": true,
+      "rate_ratio": 1.184,
+      "own": [
+       0.756,
+       1.478
+      ],
+      "cross": [
+       0.0,
+       0.028
+      ]
+     }
+    ],
+    "weights": {
+     "ee_ratio": 1.0026,
+     "ee_gt10": 0.1063,
+     "ee_p90": 0.1075,
+     "ie_ratio": 1.1825,
+     "ie_p99": 2.5,
+     "ie_cap": 0.01356
+    },
+    "ie_trace": [
+     1.0339,
+     1.0678,
+     1.0938,
+     1.1124,
+     1.1283,
+     1.1431,
+     1.1544,
+     1.1651,
+     1.1745,
+     1.1825
+    ]
+   }
+  },
+  "m05_is5": {
+   "tested": true,
+   "pass": true,
+   "all_sep": true,
+   "all_keep": true,
+   "pooled": {
+    "eligible": 6,
+    "passed": 6,
+    "ok": true,
+    "wells": [
+     {
+      "well": 0,
+      "pass": true,
+      "rate_ok": true,
+      "sep_ok": true,
+      "keep_ok": true,
+      "rate_ratio": 1.263,
+      "own": [
+       0.922,
+       0.717
+      ],
+      "cross": [
+       0.017,
+       0.028
+      ]
+     },
+     {
+      "well": 1,
+      "pass": true,
+      "rate_ok": true,
+      "sep_ok": true,
+      "keep_ok": true,
+      "rate_ratio": 1.216,
+      "own": [
+       0.383,
+       0.911
+      ],
+      "cross": [
+       0.006,
+       0.006
+      ]
+     },
+     {
+      "well": 2,
+      "pass": true,
+      "rate_ok": true,
+      "sep_ok": true,
+      "keep_ok": true,
+      "rate_ratio": 1.093,
+      "own": [
+       0.706,
+       0.389
+      ],
+      "cross": [
+       0.006,
+       0.011
+      ]
+     },
+     {
+      "well": 0,
+      "pass": true,
+      "rate_ok": true,
+      "sep_ok": true,
+      "keep_ok": true,
+      "rate_ratio": 0.991,
+      "own": [
+       0.461,
+       0.322
+      ],
+      "cross": [
+       0.039,
+       0.006
+      ]
+     },
+     {
+      "well": 1,
+      "pass": true,
+      "rate_ok": true,
+      "sep_ok": true,
+      "keep_ok": true,
+      "rate_ratio": 1.067,
+      "own": [
+       0.567,
+       0.356
+      ],
+      "cross": [
+       0.017,
+       0.011
+      ]
+     },
+     {
+      "well": 3,
+      "pass": true,
+      "rate_ok": true,
+      "sep_ok": true,
+      "keep_ok": true,
+      "rate_ratio": 1.274,
+      "own": [
+       1.278,
+       1.689
+      ],
+      "cross": [
+       0.017,
+       0.044
+      ]
+     }
+    ],
+    "weights": {
+     "ee_ratio": 1.0069,
+     "ee_gt10": 0.189,
+     "ie_ratio": 1.2231,
+     "ie_p99_max": 2.5,
+     "ie_cap_max": 0.01975
+    }
+   },
+   "seed0": {
+    "eligible": 3,
+    "passed": 3,
+    "ok": true,
+    "wells": [
+     {
+      "well": 0,
+      "pass": true,
+      "rate_ok": true,
+      "sep_ok": true,
+      "keep_ok": true,
+      "rate_ratio": 1.263,
+      "own": [
+       0.922,
+       0.717
+      ],
+      "cross": [
+       0.017,
+       0.028
+      ]
+     },
+     {
+      "well": 1,
+      "pass": true,
+      "rate_ok": true,
+      "sep_ok": true,
+      "keep_ok": true,
+      "rate_ratio": 1.216,
+      "own": [
+       0.383,
+       0.911
+      ],
+      "cross": [
+       0.006,
+       0.006
+      ]
+     },
+     {
+      "well": 2,
+      "pass": true,
+      "rate_ok": true,
+      "sep_ok": true,
+      "keep_ok": true,
+      "rate_ratio": 1.093,
+      "own": [
+       0.706,
+       0.389
+      ],
+      "cross": [
+       0.006,
+       0.011
+      ]
+     }
+    ],
+    "weights": {
+     "ee_ratio": 1.0054,
+     "ee_gt10": 0.1677,
+     "ee_p90": 0.1859,
+     "ie_ratio": 1.215,
+     "ie_p99": 2.5,
+     "ie_cap": 0.01555
+    },
+    "ie_trace": [
+     1.0308,
+     1.0663,
+     1.0936,
+     1.1173,
+     1.1393,
+     1.1574,
+     1.1733,
+     1.1881,
+     1.2026,
+     1.215
+    ]
+   },
+   "seed1": {
+    "eligible": 3,
+    "passed": 3,
+    "ok": true,
+    "wells": [
+     {
+      "well": 0,
+      "pass": true,
+      "rate_ok": true,
+      "sep_ok": true,
+      "keep_ok": true,
+      "rate_ratio": 0.991,
+      "own": [
+       0.461,
+       0.322
+      ],
+      "cross": [
+       0.039,
+       0.006
+      ]
+     },
+     {
+      "well": 1,
+      "pass": true,
+      "rate_ok": true,
+      "sep_ok": true,
+      "keep_ok": true,
+      "rate_ratio": 1.067,
+      "own": [
+       0.567,
+       0.356
+      ],
+      "cross": [
+       0.017,
+       0.011
+      ]
+     },
+     {
+      "well": 3,
+      "pass": true,
+      "rate_ok": true,
+      "sep_ok": true,
+      "keep_ok": true,
+      "rate_ratio": 1.274,
+      "own": [
+       1.278,
+       1.689
+      ],
+      "cross": [
+       0.017,
+       0.044
+      ]
+     }
+    ],
+    "weights": {
+     "ee_ratio": 1.0083,
+     "ee_gt10": 0.2104,
+     "ee_p90": 0.2828,
+     "ie_ratio": 1.2313,
+     "ie_p99": 2.5,
+     "ie_cap": 0.01975
+    },
+    "ie_trace": [
+     1.0354,
+     1.0777,
+     1.1064,
+     1.1295,
+     1.1473,
+     1.1671,
+     1.184,
+     1.2002,
+     1.2155,
+     1.2313
+    ]
+   }
+  }
+ },
+ "test_2c_coached": {
+  "frozen": {
+   "online": 0.5125,
+   "retention": 0.4938,
+   "b0": 0.6,
+   "b1": 0.425,
+   "ret_b0": 0.4875,
+   "ret_b1": 0.5,
+   "score_shift": 0.4083,
+   "ret_score_shift": 0.0187,
+   "runaways": 0
+  },
+  "m03_is5": {
+   "tested": true,
+   "pass": false,
+   "runaways": 0,
+   "none_calm": true,
+   "online_ok": false,
+   "retention_ok": false,
+   "online": 0.5208,
+   "b0_online": 0.575,
+   "b1_online": 0.4667,
+   "retention": 0.5031,
+   "ret_b0": 0.5,
+   "ret_b1": 0.5063,
+   "score_shift": -0.175,
+   "ret_score_shift": 0.0625,
+   "random_online": 0.5042,
+   "random_retention": 0.4875,
+   "none_online": 0.5083,
+   "none_retention": 0.5156,
+   "none_ret_score_shift": 0.5563,
+   "none_med_abs_ret_score": 0.575,
+   "none_max_abs_ret_score": 5.45,
+   "vs_frozen": [
+    0.0083,
+    0.42767,
+    3
+   ],
+   "vs_random": [
+    0.0167,
+    0.39185,
+    4
+   ],
+   "vs_none": [
+    0.0125,
+    0.41786,
+    4
+   ],
+   "ret_vs_frozen": [
+    0.0094,
+    0.36156
+   ],
+   "ret_vs_random": [
+    0.0156,
+    0.22403
+   ],
+   "ret_vs_none": [
+    -0.0125,
+    0.60151
+   ],
+   "rsc_vs_frozen": [
+    0.0438,
+    0.35479,
+    4
+   ],
+   "rsc_vs_random": [
+    0.1188,
+    0.36152,
+    4
+   ],
+   "rsc_vs_none": [
+    -0.4938,
+    0.74789,
+    4
+   ],
+   "weights": {
+    "ee_gt10": 0.0868,
+    "ie_ratio": 1.1067,
+    "ie_p99": 2.49
+   },
+   "per_org_online": [
+    0.4,
+    0.4,
+    0.5666,
+    0.7333,
+    0.5,
+    0.4,
+    0.5666,
+    0.6
+   ],
+   "per_org_ret": [
+    0.425,
+    0.45,
+    0.475,
+    0.525,
+    0.575,
+    0.525,
+    0.55,
+    0.5
+   ],
+   "per_org_rsc": [
+    -0.65,
+    -0.5,
+    0.2,
+    0.0,
+    -0.35,
+    0.1,
+    1.35,
+    0.35
+   ]
+  },
+  "m05_is5": {
+   "tested": true,
+   "pass": false,
+   "runaways": 0,
+   "none_calm": true,
+   "online_ok": false,
+   "retention_ok": false,
+   "online": 0.4917,
+   "b0_online": 0.55,
+   "b1_online": 0.4333,
+   "retention": 0.5062,
+   "ret_b0": 0.5062,
+   "ret_b1": 0.5062,
+   "score_shift": -0.3167,
+   "ret_score_shift": -0.1062,
+   "random_online": 0.4708,
+   "random_retention": 0.5,
+   "none_online": 0.4917,
+   "none_retention": 0.4844,
+   "none_ret_score_shift": -0.1562,
+   "none_med_abs_ret_score": 0.575,
+   "none_max_abs_ret_score": 5.35,
+   "vs_frozen": [
+    -0.0208,
+    0.63805,
+    3
+   ],
+   "vs_random": [
+    0.0208,
+    0.24664,
+    4
+   ],
+   "vs_none": [
+    -0.0,
+    0.50005,
+    5
+   ],
+   "ret_vs_frozen": [
+    0.0125,
+    0.3866
+   ],
+   "ret_vs_random": [
+    0.0062,
+    0.44356
+   ],
+   "ret_vs_none": [
+    0.0219,
+    0.30639
+   ],
+   "rsc_vs_frozen": [
+    -0.125,
+    0.64,
+    4
+   ],
+   "rsc_vs_random": [
+    -0.0938,
+    0.63772,
+    3
+   ],
+   "rsc_vs_none": [
+    0.05,
+    0.43697,
+    4
+   ],
+   "weights": {
+    "ee_gt10": 0.1476,
+    "ie_ratio": 1.1138,
+    "ie_p99": 2.49
+   },
+   "per_org_online": [
+    0.5333,
+    0.5,
+    0.4667,
+    0.4334,
+    0.4,
+    0.5,
+    0.4667,
+    0.6333
+   ],
+   "per_org_ret": [
+    0.375,
+    0.625,
+    0.4,
+    0.5,
+    0.475,
+    0.55,
+    0.575,
+    0.55
+   ],
+   "per_org_rsc": [
+    -0.9,
+    0.5,
+    -0.6,
+    -0.1,
+    0.3,
+    -0.2,
+    -0.5,
+    0.65
+   ]
+  }
+ },
+ "verdict": {
+  "stab_pass": [
+   "m03_is5",
+   "m05_is5"
+  ],
+  "cl_pass": [],
+  "pass": false
+ }
+}

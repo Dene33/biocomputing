@@ -233,6 +233,8 @@ uv run python scripts/tier2_v2.py --workers 1                                   
 uv run python scripts/tier2_v2.py --score-only                                        # Tier 2 byte-exact rescore
 uv run python scripts/tier2b_is_v2.py --workers 1                                     # Tier 2B: rate-based InhibitoryScaling proof suite (<= 4.5 GPU-h)
 uv run python scripts/tier2b_is_v2.py --score-only                                    # Tier 2B byte-exact rescore
+uv run python scripts/tier2c_fix_v2.py --workers 1                                    # Tier 2C: bounded InhibitoryScaling + 16 s recovery fix (<= 4.2 GPU-h)
+uv run python scripts/tier2c_fix_v2.py --score-only                                   # Tier 2C byte-exact rescore
 ```
 
 Tasks (`src/biocompute/train/tasks.py`):
@@ -518,9 +520,16 @@ vs `off`, `ie_p99=1.21×`), and produced the repo's **first `8/8` persistent `30
 `mult_is3 coached` (`ret_score_shift=+2.606` spikes across `8/8` organoids, `p=0.024` vs `frozen`; `30 s` frozen retention
 `0.5875` vs `frozen 0.475` [`p=0.015`] and `random 0.494` [`p=0.058`]; online stayed `0.508` because `2.4 s` trial recovery
 was `7×` shorter than `16 s` IB-sAHP fatigue, and 10-min `rate_ratio` drifted `1.56–2.61×` due to `FLOOR_HZ=0.10` disinhibiting
-quiet neurons). Next: remove the `0.1 Hz` floor on `InhibitoryScaling` targets, run Stage 2 reply-strength/card polish
-(`same_fast/slow → >= 1.0–1.5`, `burst_hz >= 34`, `rise_ms >= 17.5`, `single <= 0.107`, `seeds 2–3` + TU Munich), and test
-online coaching with post-coaching recovery matched to `ib_tau_s_ms`.
+quiet neurons and `w_max_inh=14.0` amputating `-8.6%` of log-normal baseline I→E). Fixing both via per-synapse relative
+`InhibitoryScaling` bounds (`min_scale=1.0, max_scale=2.5, w_max_inh=30.0, eta=5e-6`), unfloored rest targets, and `16 s`
+post-coaching recovery (`V-tier2-is-fix`, `outputs/tier2c_fix_v2/tier2c_fix.json`, `3.438 GPU-h`, byte-exact under
+`--score-only`) **passed 10-min stability at `100%` on both arms** (`m03_is5` & `m05_is5`: `6/6` each across seeds `0` & `1`,
+`rate_ratio = 0.99–1.27×`, zero wire choking, `m05_is5` `ee_gt10=18.9%` strengthening `5/6` wires) and cured `frozen_coached`
+fatigue (`+0.019`) and `none` drift (`med|ret|=0.575`), while 2C `coached` dropped to chance (`0.492–0.521` / `0.503–0.506`)
+because at full baseline inhibition `m1_r155`'s `0.20–0.38` spike/pair replies yielded zero extra E→E remodeling above `22 min`
+of spontaneous bursts (`14.8%` vs `none 15.2%`) while `min_scale=1.0` ratcheted coached I→E to `p99=2.49×`. Next: **Stage 2
+reply-strength & card realism polish** (`same_fast/slow → >= 1.0–1.5`, `burst_hz >= 34`, `rise_ms >= 17.5`, `single <= 0.107`,
+`seeds 2–3` + TU Munich), followed by final 60-min Tier 1 + full Tier 2 validation on the polished twin.
 
 ## Limits of the simulation
 

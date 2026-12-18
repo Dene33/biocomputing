@@ -2457,6 +2457,38 @@ EXPERIMENTS = (
                       "ltd=+0.135 unp=-1.015 (ltp vs unp +0.792 p=0.078); 2C skipped by 4.5 GPU-h cap",
                       stdp_scale=0.50, reversed=True, istdp_eta=0.0, inh_scaling_eta=3e-6, w_max_inh=14.0)},
         ("V-tier2",)),
+    Exp("V-tier2-is-fix", "2026-12-18", "V",
+        "Does eliminating w_max_inh=14.0 baseline I->E amputation + FLOOR_HZ=0.10 disinhibition and matching coaching recovery to "
+        "ib_tau_s_ms=16 s pass BOTH 10-min stability and closed-loop coached reversal on m1_r155?",
+        "fail",
+        "mixed split verdict (stab_pass=['m03_is5','m05_is5'] 100% PASS, cl_pass=[] FAIL, overall pass=False; 3.438 GPU-h, all 22 "
+        "jobs finished, 0 runaways, byte-exact --score-only): (1) 10-min stability PASSED 100% on BOTH arms (12/12 eligible across "
+        "seeds 0 & 1; all 8/8 organoids calm<=1.48x): m03_is5 6/6 (rr=0.989-1.221x, cross<=0.050, ee_gt10=9.9%, ie=1.185, p99=2.50), "
+        "m05_is5 6/6 (rr=0.991-1.274x, cross<=0.044, ee_gt10=18.9%, ie=1.223, p99=2.50, strengthening 5/6 eligible wires vs off "
+        "with zero choking); (2) 2C controls were cleanly cured: frozen_coached with 16 s recovery sat at chance (0.5125/0.4938, "
+        "ret_score_shift=+0.019 vs -0.445/-0.300 at 2.4 s) and none baseline drift dropped to calm (none_calm=True on both arms, "
+        "med|ret_score|=0.575 vs +-10 spikes in V-tier2-inh-scale); (3) YET 2C coached fell to chance on BOTH arms (m03_is5 online "
+        "0.5208 [b0=0.575, b1=0.467] / ret 0.5031 [+0.063], m05_is5 online 0.4917 [b0=0.550, b1=0.433] / ret 0.5062 [-0.106], all "
+        "p>0.22 vs frozen/random/none) for three exact quantitative reasons visible in saved weights: (a) restoring full baseline "
+        "inhibition returned m1_r155's replies to 0.20-0.38 spikes/pair (5x below real 1.82), so ~112 coaching pairs over 9.2 min "
+        "drove zero extra E->E remodeling above 22 min of spontaneous bursting (m05_is5 coached ee_gt10=14.8% vs none 15.2%; "
+        "m03_is5 8.7% vs 8.7%); (b) 16 s recovery + 30x8 trials diluted coaching density 5x relative to spontaneous bursts; "
+        "(c) min_scale=1.0 at eta=5e-6 acted as a one-way ratchet during bursts (none ie=1.093 p99=2.19, coached ie=1.114 p99=2.49, "
+        "pulling online score_shift negative to -0.175/-0.317); directly confirms Step 2 Stage 2 reply-strength polish is needed next",
+        "cfaea7a", ("outputs/tier2c_fix_v2/tier2c_fix.json",),
+        "run, 3.438 GPU-hours solo (--workers 1; pre-registered at cfaea7a before launch; all 22 jobs completed inside 4.2 GPU-h "
+        "cap; tier2c_fix.json repeats byte for byte under --score-only): tier2c_fix_v2.py on exact m1_r155 (seeds 0, 1 = 8 "
+        "organoids, 8/8 quads) with unfloored 600 s rest targets + InhibitoryScaling(eta=5e-6, tau=20 s, w_max_inh=30.0, "
+        "min_scale=1.0, max_scale=2.5) on 10-min stability + 2C coached reversal (recover_s=16.0 s, block_trials=30, fb_reps=8)",
+        {"m03_is5": A("10m PASS 6/6 (3/3 s0, 3/3 s1, rr=0.99-1.22x, ee_gt10=9.9%, ie=1.185, p99=2.50); 2C FAIL: none_calm=True "
+                      "(med|ret|=0.575), coached 0.5208 online (b0=0.575 b1=0.467) / 0.5031 ret (+0.063), ee_gt10=8.7%==none 8.7%, "
+                      "ie=1.107 p99=2.49 vs none 1.088 p99=2.20",
+                      stdp_scale=0.03, multiplicative=True, istdp_eta=0.0, inh_scaling_eta=5e-6, w_max_inh=30.0),
+         "m05_is5": A("10m PASS 6/6 (3/3 s0, 3/3 s1, rr=0.99-1.27x, ee_gt10=18.9%, ie=1.223, p99=2.50, strengthened 5/6 wires); "
+                      "2C FAIL: none_calm=True (med|ret|=0.575), coached 0.4917 online (b0=0.550 b1=0.433) / 0.5062 ret (-0.106), "
+                      "ee_gt10=14.8%<=none 15.2%, ie=1.114 p99=2.49 vs none 1.093 p99=2.19",
+                      stdp_scale=0.05, multiplicative=True, istdp_eta=0.0, inh_scaling_eta=5e-6, w_max_inh=30.0)},
+        ("V-tier2-inh-scale",)),
 )
 
 FINDINGS = (
@@ -2723,10 +2755,18 @@ FINDINGS = (
             "p=0.053 vs off, ie_p99=1.21x vs 3.35x), and produced the repo's FIRST 8/8 persistent 30 s frozen synaptic reversal "
             "memory under mult_is3 coached (ret_score_shift=+2.606 spikes in 8/8 orgs, p=0.024 vs frozen; 30 s frozen retention "
             "0.5875 vs frozen 0.475 p=0.0154 and random 0.494 p=0.0576; online stayed 0.508 because 2.4 s recovery was 7x shorter "
-            "than 16 s IB-sAHP fatigue; 10-min rate_ratio drifted 1.56-2.61x from FLOOR_HZ=0.10 disinhibiting quiet neurons)",
+            "than 16 s IB-sAHP fatigue; 10-min rate_ratio drifted 1.56-2.61x from FLOOR_HZ=0.10 disinhibiting quiet neurons and "
+            "w_max_inh=14.0 instantly amputating -8.6% of log-normal w_ie0); fixing both bugs via relative InhibitoryScaling bounds "
+            "(min_scale=1.0, max_scale=2.5, w_max_inh=30.0, eta=5e-6) + unfloored targets + 16 s coaching recovery (V-tier2-is-fix, "
+            "cfaea7a, 3.438 GPU-h) PASSED 10-min stability at 100% on BOTH arms (m03_is5 & m05_is5 6/6 each, rr=0.99-1.27x, zero "
+            "choking, m05_is5 ee_gt10=18.9% strengthening 5/6 wires) and cured frozen_coached fatigue (+0.019) & none drift "
+            "(med|ret|=0.575), YET 2C coached dropped to chance (0.492-0.521 / 0.503-0.506) because at full baseline inhibition "
+            "m1_r155's tiny 0.20-0.38 spike/pair replies yielded zero extra E->E remodeling above 22 min of spontaneous bursts "
+            "(coached 14.8% vs none 15.2%) while min_scale=1.0 ratcheted coached I->E to p99=2.49x - proving Step 2 reply-strength "
+            "polish is required next",
             ("V-engine", "V-stage1", "V-stage1.5", "V-stage1.6", "V-stage1.7", "V-stage1.7-nudge", "V-audit-plast",
              "V-stage1.8", "V-stage1.8-nudge", "V-audit-bright-burst", "V-audit-gated-ib", "V-stage1.9", "V-tier1", "V-tier2",
-             "V-tier2-inh-scale")),
+             "V-tier2-inh-scale", "V-tier2-is-fix")),
     Finding("real-structure", ("n_neurons", "radius_um", "thickness_um", "dome_um", "density_shells", "data"), "open",
             "FinalSpark's organoid covers all 8 of its electrodes: its photo shows 1.2-1.35 mm of tissue over them through a "
             "membrane hole of about 0.9 mm, one organoid per 8 electrodes (the user's reading), roughly centred, and the real "

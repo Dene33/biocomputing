@@ -1221,6 +1221,47 @@ the data on disk (fs369, fs437, TU Munich) and the literature.
          1.5` and `median |none ret_score| <= 2.0`), `coached` online `>= 0.58` & `30 s` frozen retention `>= 0.58` beating
          `frozen`, `random`, and `none` on BOTH online and retention (`p < 0.05`), AND BOTH Block 1 (`target = 0`) and Block 2
          (Reversal, `target = 1`) accuracy `> 0.50` online and on retention. Stop on completion or cap (`4.2 GPU-h`).
+    - **Tier 2C `InhibitoryScaling` bug-fix result (18 December, `V-tier2-is-fix` in the ledger; `3.438 / 4.2 GPU-h` solo
+      `--workers 1`, all 22 jobs finished; `outputs/tier2c_fix_v2/tier2c_fix.json` repeats byte for byte under `--score-only`
+      — `stab_pass = ["m03_is5", "m05_is5"]` PASS `100%`, `cl_pass = []` FAIL, overall `pass = False`):**
+      1. **10-min open-loop stability (`stab_ok = True` on BOTH arms, `12/12 = 100%` PASS across both seeds!):** fixing the
+         `-8.6%` baseline amputation (`w_max_inh = 30.0`, `min_scale = 1.0`, `max_scale = 2.5`) and removing `FLOOR_HZ = 0.10`
+         completely solved `InhibitoryScaling` stability:
+         - **`m03_is5` (`stdp_scale = 0.03`): `6/6 (100%)` PASS (`3/3` s0, `3/3` s1)** — `rate_ratio = 0.989–1.221×` across
+           all 6 eligible wells (all `8/8` wells `<= 1.233×`), `6/6` `sep_ok` (`cross <= 0.050`), `6/6` `keep_ok`, `ee_gt10 =
+           9.9%`, `ie_ratio = 1.185` (`1.029 → 1.188`, `ie_p99 = 2.50×`, `0` landmines).
+         - **`m05_is5` (`stdp_scale = 0.05`): `6/6 (100%)` PASS (`3/3` s0, `3/3` s1)** — `rate_ratio = 0.991–1.274×` across
+           all 6 eligible wells (all `8/8` wells `<= 1.481×`, even stabilizing `off`'s `1.71–1.77×` wells!), `6/6` `sep_ok`
+           (`cross <= 0.044`), `6/6` `keep_ok`, `ee_gt10 = 18.9%` (dead center of `15–25%`), `ie_ratio = 1.223` (`ie_p99 =
+           2.50×`), while strengthening stimulated wires vs `off` on 5/6 eligible organoids with zero wire choking.
+      2. **Closed-loop `coached` reversal (`none_calm = True` on both arms; `cl_ok = False` — pure chance!):**
+         - `frozen_coached` with `recover_s = 16.0 s` sat cleanly at chance (`online = 0.5125`, `retention = 0.4938`,
+           `ret_score_shift = +0.0187` vs `-0.445 / -0.300` at `2.4 s`), confirming `16 s` removed the sAHP fatigue bias.
+         - `none` baseline drift was cured (`none_calm = True` on both arms: `none_med_abs_ret_score = 0.575`,
+           `none_ret_score_shift = +0.556 / -0.156` vs `±10` spikes in `tier2b_is_v2`).
+         - **Yet `coached` dropped to chance on BOTH arms:** `m03_is5` `online = 0.5208` (`b0 = 0.575, b1 = 0.467`),
+           `retention = 0.5031` (`ret_b0 = 0.500, ret_b1 = 0.506`, `ret_score_shift = +0.0625`, `score_shift = -0.175`);
+           `m05_is5` `online = 0.4917` (`b0 = 0.550, b1 = 0.433`), `retention = 0.5062` (`ret_b0 = 0.506, ret_b1 = 0.506`,
+           `ret_score_shift = -0.1062`, `score_shift = -0.3167`, all `p > 0.22` vs `frozen`/`random`/`none`).
+      3. **Exact mechanistic root cause (three compounding effects proven in the saved weights):**
+         - **Weak baseline reply SNR (`0.20–0.38` spikes/pair vs real `1.82`):** restoring `m1_r155`'s full baseline inhibition
+           (`ie_ratio >= 1.0`) returned replies to `0.20–0.38` spikes/pair (whereas `tier2b_is_v2`'s `-8.6%` inhibition drop
+           had boosted replies into `1.5–4.0` spikes/pair). At `0.20–0.38` spikes/pair, `~14` error trials × `8` pairs
+           (`~112` pairs over `9.2 min`) produced **zero extra E→E remodeling above `22 min` of spontaneous bursting**
+           (`m05_is5 coached ee_gt10 = 14.8%` vs `none 15.2%`; `m03_is5 8.7%` vs `none 8.7%`).
+         - **5× diluted coaching-to-background ratio:** lengthening `recover_s` from `2.4 → 16.0 s` and cutting `50×10 → 30×8`
+           cut coaching density from `~1` pair/s (`250` pairs / `4.2 min`) to `~0.2` pairs/s (`112` pairs / `9.2 min`), burying
+           coaching under `22 min` of spontaneous bursts.
+         - **One-way `min_scale = 1.0` ratchet at `eta = 5e-6`:** preventing `w_ie` from ever relaxing below `w_ie0` made even
+           spontaneous bursts in `none` ratchet `ie_ratio` to `1.093` (`ie_p99 = 2.19×`), while coaching bursts ratcheted the
+           coached cluster straight to `ie_p99 = 2.49×` (`ie_ratio = 1.114`), slightly braking the coached pathway
+           (`score_shift = -0.175 / -0.317`).
+      - *Clear implication:* Open-loop rate/wire stability with bounded `InhibitoryScaling` is now **100% solved (`12/12`
+        pass)**, and chasing plasticity further on `m1_r155` while its evoked replies remain `5×` too weak is the wrong
+        lever. **Step 2 (Stage 2 card realism polish: lifting `same_fast/slow → >= 1.0–1.5`, `burst_hz >= 34`, `rise_ms >=
+        17.5`, `single <= 0.107`, fresh seeds `2–3` + TU Munich)** directly fixes both card realism and coaching SNR together
+        (pairing later with non-ratcheting `InhibitoryScaling`, e.g. `min_scale = 0.85–0.90, eta = 1–2e-6`, and denser
+        inter-episode coaching).
 
 ### Order
 
