@@ -1535,6 +1535,33 @@ the data on disk (fs369, fs437, TU Munich) and the literature.
         and now `8/8` timing-specific Hebbian LTP PASS!) for the clean one-shot **Stage 2C hold-out stamp on unseen `seeds = 2, 3`
         + standalone TU Munich** (`~1.0 GPU-h`, optionally stamping `z2_dur550_b25_r195` alongside for `+0.9 GPU-h`), then run
         Step 3 (60-min single-pulse `0.25–0.5 Hz` Tier 1 + full Tier 2 including `2C` coaching on `b2_a6_mid` + `is_s3`).
+    - **Stage 2C — Frozen one-shot unseen hold-out stamp (`seeds = 2, 3` + standalone TU Munich) + relative stability check
+      on `b2_a6_mid` (19 December, `scripts/stage2c_holdout_v2.py`, cap `2.6 GPU-h`, solo `--workers 1`, zero engine edits,
+      zero retuning on `b2_a6_mid`; `--smoke` + `--score-only` verified byte-exact before launch):**
+      1. **Part 1 — Genuine one-shot unseen hold-out stamp on frozen `b2_a6_mid` (`ib_gn_thr = 0.05766`, `~0.9 GPU-h`):**
+         - Full 19-row `twin_card` on **never-touched `seeds = 2, 3`** (`8` brand-new virtual organoids: `seed2`, `seed3`,
+           and `pooled_unseen`).
+         - **Standalone TU Munich validation** directly against `outputs/public_data/tum_targets.json` (`n = 44` independent
+           FinalSpark organoids, scoring all `5` F3-gated spontaneous metrics and all `9` TU Munich metrics in both `p5–p95`
+           and `IQR`).
+      2. **Part 2 — Pre-registered relative stability check on `b2_a6_mid` (`seeds = 0, 1`, `~1.0 GPU-h`):**
+         - Because a `seed = 0` pre-check showed even single `400 pC` pulses at `0.25–0.5 Hz` entrain spontaneous IB bursts
+           (`1.5 → 6/min`), lifting even plasticity-off `rate_ratio` to `1.45–1.99×` rest (`single 0.5 Hz`: `1.75–1.87×`,
+           `own = 0.27–1.17`; `doublet 0.25 Hz`: `1.49–1.99×`, `own = 1.53–6.15`), Part 2 tests BOTH:
+           - **`single_05hz`** (`1 × 400 pC`, `slot_ms = 2000 ms`, `off` vs `is_s3` `eta = 3e-7` & `is_s5` `eta = 5e-7`,
+             `min_scale = 0.88`, `max_scale = 2.5`, `w_max_inh = 30.0`, `stdp_scale = 0.05`, `het_beta = 1e-3`), AND
+           - **`doublet_025hz`** (`2 × 400 pC` `10 ms` pair, `slot_ms = 4000 ms`, `off` vs `is_s3`).
+         - **Relative stability gate (`pass`):** alongside transparently reporting legacy `task_hz / rest_hz`, active rules
+           must clear `0` runaways, `>= 50%` `off_sep`-eligible organoids (`>= 4/8`), `100%` of eligible organoids passing
+           `active_task_hz / off_task_hz` in `[0.667, 1.50]`, `sep_ok`, `keep_ok` (`>= 0.5× off` and `>= 0.1`), AND **no
+           hot-wire explosion (`max(own / off_own) <= 2.0`)**, plus `ee_gt10` in `[0.05, 0.35]`, `ie_ratio` in `[0.95, 1.35]`,
+           `ie_p99 <= 2.55`, and flat late 3-min `|Δie| <= 0.04`.
+    - *Stage 2C gate (writing byte-exact `outputs/stage2c_holdout_v2/stage2c_holdout.json`):* `stage2c_pass = True` when
+      unseen pooled `seeds = 2, 3` clear `>= 15/19` with `0` unread, `reply_ok = True` on both `seed = 2` & `seed = 3`,
+      `single <= 0.115`, `e014 < 0.25`, `wires >= 0.50`, `same_fast >= 0.85`, `same_slow >= 1.00`, `other <= 0.161 / 0.129`,
+      `rest_ratio` in `[0.831, 3.088]`, standalone TU Munich clears `>= 4/5` gated metrics inside `p5–p95`, AND `>= 1` active
+      rule clears Part 2 relative stability — unlocking Step 3 (final 60-min Tier 1 + full Tier 2 including `2C` coaching on
+      `b2_a6_mid`). Stop on completion or cap.
 
 ### Order
 
