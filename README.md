@@ -243,6 +243,8 @@ uv run python scripts/stage2b_polish_v2.py --workers 1                          
 uv run python scripts/stage2b_polish_v2.py --score-only                               # Stage 2B byte-exact rescore
 uv run python scripts/stage2b2_v2.py --workers 1                                      # Stage 2B-bis Option A: zero-tonic polish + 0.5 Hz stab & dual-seed 2B LTP (<= 4.0 GPU-h)
 uv run python scripts/stage2b2_v2.py --score-only                                     # Stage 2B-bis byte-exact rescore
+uv run python scripts/stage2c_holdout_v2.py --workers 1                               # Stage 2C: frozen b2_a6_mid unseen seeds 2-3 + TU Munich hold-out & 0.25 Hz stab (<= 2.6 GPU-h)
+uv run python scripts/stage2c_holdout_v2.py --score-only                              # Stage 2C byte-exact rescore
 ```
 
 Tasks (`src/biocompute/train/tasks.py`):
@@ -572,6 +574,16 @@ Part 1 zero-tonic polish confirmed `z2_dur550_b25_r195` (`17/19` pooled, `10/10`
 exposing that `800 pC` 10-ms doublets still push even plasticity-off `rate_ratio` to `1.60–2.43×` (and potentiate `2/16`
 already-hot doublet wires). Next: freeze `b2_a6_mid` for the one-shot Stage 2C hold-out stamp (`seeds = 2, 3` + standalone
 TU Munich), then run Step 3 (60-min single-pulse `0.25–0.5 Hz` Tier 1 + full Tier 2 including `2C` coaching on `b2_a6_mid` + `is_s3`).
+Stage 2C unseen hold-out + relative stability (`V-stage2c-holdout`, `outputs/stage2c_holdout_v2/stage2c_holdout.json`,
+`1.984 GPU-h`, byte-exact under `--score-only`, zero retuning on frozen `b2_a6_mid`) **PASSED `stage2c_pass = True`**:
+standalone TU Munich (`44` independent FinalSpark organoids) hit **`5/5` (`100%`) gated and `9/9` (`100%`) ALL targets
+inside `p5–p95`** (`5/9` inside tight `IQR`, incl. `ibi_s = 12.58` vs `11.90 s`), unseen `seeds = 2, 3` cleared **`16/19`
+pooled** (`seed 2` `17/19` with all `10/10` evoked rows, `seed 3` `15/19`, `0` unread, `wires = 0.875*` [`15/16 = 94%` across
+seeds `0–3`], `single = 0.050*`, `e014 = 0.180`, `rest_ratio = 1.704*`, `burst_hz = 38.0*`), AND `doublet_025hz` (`2 × 400 pC`
+@ le Feber's `0.25 Hz`) + `is_s3` (`eta = 3e-7`) **passed `8/8 = 100%` relative stability** (`rate_vs_off = [0.922, 1.043]`,
+`16/16` separated & alive with zero hot-wire creep `wire_gain = [0.892, 1.769] <= 2.0`, `ee_gt10 = 7.02%`, `ie_ratio = 1.0086`,
+`max_late_die_3m = 0.0023`), **unlocking Step 3** (final 60-min `0.25 Hz` Tier 1 endurance / le Feber + full Tier 2 including
+`2C` closed-loop reversal coaching on `b2_a6_mid` + `is_s3`).
 
 ## Limits of the simulation
 

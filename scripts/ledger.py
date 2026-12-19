@@ -2670,6 +2670,38 @@ EXPERIMENTS = (
                        "ee_ratio=0.9996, ee_gt10=10.5%, ie=1.020, p99=1.14, ie_cap=0%, late_die=0.0057",
                        stdp_scale=0.05, inh_scaling_eta=5e-7, w_max_inh=30.0)},
         ("V-stage2b-polish",)),
+    Exp("V-stage2c-holdout", "2026-12-19", "V",
+        "Does frozen b2_a6_mid generalize to unseen hold-out seeds 2-3 and standalone TU Munich (44 organoids), and does slow InhibitoryScaling (is_s3) pass 10-min relative stability without hot-wire creep?",
+        "pass",
+        "FULL PRE-REGISTERED stage2c_pass=True (1.984 GPU-h, byte-exact --score-only, zero retuning on frozen b2_a6_mid): "
+        "(1) Standalone TU Munich hold-out (44 independent FinalSpark organoids) hit 5/5=100% F3-gated AND 9/9=100% of ALL "
+        "targets inside p5-p95 (5/9 inside tight IQR, incl. ibi_s=12.58 vs 11.90 s, ibi_cv=1.174 vs 1.049, bursts_min=1.75, "
+        "n_active=8.0, rate_mean=2.15); (2) Unseen seeds 2-3 19-row twin_card cleared holdout_pass=True (11/11 checks, 0 "
+        "unread): seed2 17/19 (ALL 10/10 evoked rows inside: sf=1.032*, ss=1.445*, rr=1.699*, wires=1.00*, sg=0.050*), seed3 "
+        "15/19 (4/4 pulse, wires=0.75*, reply_ok=True), pooled unseen 16/19 (sf=0.879, ss=1.218*, other<=0.021*, rr=1.704*, "
+        "wires=0.875* [7/8 unseen; 15/16=94% across seeds 0-3], sg=0.050*, e014=0.180, bhz=38.0*, within=0.441*, same 2 quiet "
+        "misses join=467 & lsh=0.604 -> zero overfitting); (3) Part 2 doublet_025hz (2x400 pC FinalSpark pair @ le Feber 0.25 "
+        "Hz) + is_s3 (eta=3e-7) PASSED 8/8=100% relative stability (0 runaways, rate_vs_off=[0.922, 1.043], 16/16 sep, 16/16 "
+        "alive with ZERO choking and ZERO hot-wire creep wire_gain=[0.892, 1.769]<=2.0, ee_gt10=7.02%, ee_ratio=0.9990, "
+        "ie_ratio=1.0086, ie_p99=1.06x, ie_cap=0%, max_late_die_3m=0.0023), while single_05hz had weak own=0.24-1.38 & "
+        "ee_gt10=2.3% (6/7 rel_pass) - unlocking Step 3 (60-min Tier 1 + full Tier 2) on b2_a6_mid + is_s3",
+        "b1f16cd", ("outputs/stage2c_holdout_v2/stage2c_holdout.json",),
+        "run, 1.984 GPU-hours solo (--workers 1; pre-registered at b1f16cd before launch; stage2c_holdout.json repeats byte for "
+        "byte under --score-only): stage2c_holdout_v2.py Part 1 (frozen b2_a6_mid unseen seeds 2-3 cards + standalone TU Munich "
+        "44-organoid hold-out) + Part 2 (seeds 0-1 relative 10-min stability on single_05hz off/is_s3/is_s5 and doublet_025hz off/is_s3)",
+        {"holdout_s23_tum": A("16/19 pooled unseen (s2 17/19 10/10 evoked, s3 15/19, 0 unread, wires=0.875* [7/8], sf=0.879, "
+                              "ss=1.218*, rr=1.704*, sg=0.050*, e014=0.180, bhz=38.0*); standalone TU Munich 5/5 gated & 9/9 ALL "
+                              "inside p5-p95 (5/9 IQR)",
+                              ib_gn_thr=0.05766, axon_reach_um=19.2, inh_reach_scale=0.55, tonic_exc=0.372, tonic_spread=0.16),
+         "doublet_025hz_is_s3": A("PASS 8/8=100% (0 runaways, vs_off=[0.922,1.043], 16/16 sep & keep, no_hot_wire "
+                                  "wgain=[0.892,1.769], ee_gt10=7.02%, ee_ratio=0.999, ie=1.0086, p99=1.06, late_die=0.0023)",
+                                  stdp_scale=0.05, inh_scaling_eta=3e-7, w_max_inh=30.0),
+         "single_05hz_is_s3": A("6/7 rel_pass (vs_off=[0.908,0.982], wgain=[0.667,1.428], ee_gt10=2.29%<5%, ie=1.0084, "
+                                "late_die=0.0023; 1 weak own=0.244 wire noisy cross=0.222)",
+                                stdp_scale=0.05, inh_scaling_eta=3e-7, w_max_inh=30.0),
+         "single_05hz_is_s5": A("6/7 rel_pass (vs_off=[0.899,1.045], ee_gt10=2.31%<5%, ie=1.0143, late_die=0.0040; 1 weak wire dropped)",
+                                stdp_scale=0.05, inh_scaling_eta=5e-7, w_max_inh=30.0)},
+        ("V-stage2b-opt-a",)),
 )
 
 FINDINGS = (
@@ -2968,10 +3000,17 @@ FINDINGS = (
             "specificity 4.9% vs 1.0%, ee_ratio=1.000, ie=1.006, p99=1.10x), while Part 1 zero-tonic polish confirmed z2 (17/19 "
             "pooled, 10/10 evoked, sf=1.11*, wires=1.00*, single=0.062*, lsh=0.693, join=642 from weaker bridge=0.0025) leaves "
             "b2_a6_mid as the 18/19 CARD_PASS winner, and Part 2A 0.5 Hz stability exposed that 800 pC 10-ms doublets still push "
-            "off rr=1.60-2.43x while is_s3/is_s5 held 0.91-1.11x off with ultra-flat ie_ratio=1.012-1.020 (late_die=0.004-0.006)",
+            "off rr=1.60-2.43x while is_s3/is_s5 held 0.91-1.11x off with ultra-flat ie_ratio=1.012-1.020 (late_die=0.004-0.006); "
+            "Stage 2C unseen hold-out stamp (V-stage2c-holdout, b1f16cd, 1.984 GPU-h, zero retuning on frozen b2_a6_mid) PASSED "
+            "stage2c_pass=True across the board: standalone TU Munich (44 FinalSpark organoids) hit 5/5=100% gated & 9/9=100% ALL "
+            "targets inside p5-p95 (5/9 IQR, ibi_s=12.58 vs 11.90 s), unseen seeds 2-3 scored 16/19 pooled (s2 17/19 10/10 evoked, "
+            "s3 15/19, 0 unread, wires=0.875* [15/16 across seeds 0-3], single=0.050*, e014=0.180, rr=1.704*, bhz=38.0*), AND "
+            "doublet_025hz (2x400 pC @ le Feber 0.25 Hz) + is_s3 PASSED 8/8=100% relative stability (vs_off=[0.922,1.043], "
+            "wire_gain=[0.892,1.769]<=2.0 zero choking & zero hot-wire creep, ee_gt10=7.02%, ie=1.0086, late_die=0.0023), unlocking Step 3",
             ("V-engine", "V-stage1", "V-stage1.5", "V-stage1.6", "V-stage1.7", "V-stage1.7-nudge", "V-audit-plast",
              "V-stage1.8", "V-stage1.8-nudge", "V-audit-bright-burst", "V-audit-gated-ib", "V-stage1.9", "V-tier1", "V-tier2",
-             "V-tier2-inh-scale", "V-tier2-is-fix", "V-stage2a-scout", "V-stage2a-bis", "V-stage2b-polish", "V-stage2b-opt-a")),
+             "V-tier2-inh-scale", "V-tier2-is-fix", "V-stage2a-scout", "V-stage2a-bis", "V-stage2b-polish", "V-stage2b-opt-a",
+             "V-stage2c-holdout")),
     Finding("real-structure", ("n_neurons", "radius_um", "thickness_um", "dome_um", "density_shells", "data"), "open",
             "FinalSpark's organoid covers all 8 of its electrodes: its photo shows 1.2-1.35 mm of tissue over them through a "
             "membrane hole of about 0.9 mm, one organoid per 8 electrodes (the user's reading), roughly centred, and the real "

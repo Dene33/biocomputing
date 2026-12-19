@@ -1562,6 +1562,45 @@ the data on disk (fs369, fs437, TU Munich) and the literature.
       `rest_ratio` in `[0.831, 3.088]`, standalone TU Munich clears `>= 4/5` gated metrics inside `p5–p95`, AND `>= 1` active
       rule clears Part 2 relative stability — unlocking Step 3 (final 60-min Tier 1 + full Tier 2 including `2C` coaching on
       `b2_a6_mid`). Stop on completion or cap.
+    - **Stage 2C hold-out & stability result (19 December, `V-stage2c-holdout` in the ledger; `1.984 / 2.6 GPU-h` solo
+      `--workers 1`, all Part 1 + Part 2 jobs finished; `outputs/stage2c_holdout_v2/stage2c_holdout.json` repeats byte for
+      byte under `--score-only` — FULL PRE-REGISTERED `stage2c_pass = True`!):**
+      1. **Part 1 — Genuine one-shot unseen hold-out (`b2_a6_mid` frozen, zero retuning) — `holdout_pass = True` (`11/11` checks!):**
+         - **Standalone TU Munich (`n = 44` independent FinalSpark organoids):** **`5/5` (`100%`) F3-gated spontaneous metrics
+           inside `p5–p95` AND `9/9` (`100%`) of ALL TU Munich targets inside `p5–p95`** (`5/9` inside tight `IQR`! Model
+           unseen medians vs TU Munich medians: `rate_hz = 2.13` vs `1.33`, `bursts_min = 1.75` vs `0.90` [IQR],
+           `burst_ms = 1,853` vs `789`, `ibi_cv = 1.174` vs `1.049` [IQR], `spikes_in_bursts = 0.494` vs `0.269`,
+           `n_active = 8.0` vs `8.0` [IQR], `rate_hz_mean = 2.15` vs `1.69` [IQR], `ibi_s_median = 12.58 s` vs `11.90 s` [IQR],
+           `recruitment = 0.375` vs `0.50`).
+         - **Unseen `seeds = 2, 3` 19-row `twin_card` (`8` brand-new virtual organoids, `0` unread):**
+           - **`seed = 2`:** **`17/19`** with **all `10/10` evoked pulse + reply rows inside** (`single = 0.050*`,
+             `same_fast = 1.032*`, `same_slow = 1.445*`, `other <= 0.021*`, `rest_ratio = 1.699*`, `wires = 1.000*` [`4/4`],
+             `burst_hz = 37.0*`, `within = 0.458*`).
+           - **`seed = 3`:** **`15/19`** (`reply_ok = True`, all `4/4` pulse rows inside: `single = 0.069*`, `wires = 0.750*`
+             [`3/4`], `rest_ratio = 1.735*`, `other <= 0.021*`; `same_fast = 0.810`, `same_slow = 1.078`).
+           - **Pooled unseen `seeds = 2, 3`:** **`16/19`**, `0` unread, `e014 = 0.1803 < 0.25`, `single = 0.050*`,
+             `small = 0.030*`, `large = 0.175*`, `trend = +0.140*`, `same_fast = 0.879` (clears `>= 0.85` gate; slightly below
+             `1.031` strict 2-org floor), `same_slow = 1.218*`, `other <= 0.021*`, `rest_ratio = 1.704*` (real `1.652`),
+             **`wires = 0.875*` (`7/8` unseen; `15/16 = 94%` across all 4 seeds `0–3`!)**, `burst_hz = 38.0*`, `within = 0.441*`,
+             missing only the exact same two quiet rows (`join_ms = 467`, `local_share = 0.604`) — confirming zero overfitting
+             to `seeds = 0, 1`.
+      2. **Part 2 — Relative 10-min stability (`b2_a6_mid`, `seeds = 0, 1`, `8/8` quads, `0` runaways):**
+         - **`doublet_025hz` (`2 × 400 pC` FinalSpark pair @ le Feber's `0.25 Hz`) + `is_s3` (`eta = 3e-7`): FULL `8/8 = 100%`
+           PASS (`pass = True`!):**
+           - **`8/8` organoids eligible (`off_sep_elig = 8`) and `8/8` PASSED every check**: `rate_vs_off = [0.922, 1.043]`
+             (within ±8% of plasticity-off!), **`16/16` separated (`all_sep = True`)**, **`16/16` alive with ZERO choking AND
+             ZERO hot-wire explosion (`wire_gain_range = [0.892, 1.769]`, `all_keep = True`, `no_hot_wire = True`!)**,
+             real E→E remodeling (`ee_gt10 = 7.02%` inside `[5%, 35%]`, `ee_ratio = 0.9990`), rock-steady flat inhibition
+             (`ie_ratio = 1.0086`, `ie_p99 = 1.06×`, `ie_cap = 0.0%`, **`max_late_die_3m = 0.0023 << 0.04`**). Halving cadence
+             from `0.5 → 0.25 Hz` completely cured the `2/16` hot-wire creep seen in Stage 2B-bis!
+         - **`single_05hz` (`1 × 400 pC` @ `0.5 Hz`, honest contrast):** `pass = False` (`is_s3`: `6/7` rel_pass, `ee_gt10 = 2.29%
+           < 5%`, `vs_off = [0.908, 0.982]`, `wgain = [0.667, 1.428]`, 1 weak `own = 0.244` wire noisy on `cross = 0.222`;
+           `is_s5`: `6/7`, `1` weak wire dropped), confirming `doublet_025hz` + `is_s3` is the exact optimal protocol for Step 3.
+      - *Step 3 UNLOCKED:* `b2_a6_mid` + `is_s3` (`eta = 3e-7`, `min_scale = 0.88`, `max_scale = 2.5`, `w_max_inh = 30.0`,
+        `stdp_scale = 0.05`, `het_beta = 1e-3`) is now frozen, hold-out stamped (`16–18/19`, `9/9` TU Munich, `15/16` wires across
+        seeds `0–3`), `8/8` timing-specific Hebbian LTP verified, and `8/8` `0.25 Hz` stability verified — ready for the final
+        **Step 3** stamp: 60-min Tier 1 endurance / le Feber (`0.25 Hz`) + full Tier 2 (`2A` Eytan SSA, `2B` LTP/LTD, and `2C`
+        closed-loop reversal coaching with `16 s` recovery)!
 
 ### Order
 
