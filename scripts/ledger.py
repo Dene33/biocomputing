@@ -2628,6 +2628,48 @@ EXPERIMENTS = (
                                  ib_tau_dur_ms=450.0, bridge=0.0020, tonic_spread=0.24, tonic_exc=0.386, ib_plat_pa=610.0,
                                  conduction_um_per_ms=95.0, axon_reach_um=19.7, ib_gn_thr=0.07192)},
         ("V-stage2a-bis",)),
+    Exp("V-stage2b-opt-a", "2026-12-19", "V",
+        "Does zero-tonic-change polish around b2_a6_mid plus slower non-ratcheting InhibitoryScaling (eta=3-5e-7) at 0.5 Hz clear stability and dual-seed 2B Hebbian LTP?",
+        "mixed",
+        "HISTORIC BREAKTHROUGH in Part 2B while ready_for_holdout=False: (1) Part 2B on calm b2_a6_mid + is_s3 (eta=3e-7, "
+        "min_scale=0.88, stdp_scale=0.05, n=8 organoids across seeds 0-1) achieved the repo's FIRST official pre-registered "
+        "dual-seed timing-specific Hebbian LTP PASS (ltp_ok=True, 0 runaways): 8/8=100% positive organoids (+0.32 to +1.85), "
+        "ltp_mean=+0.8917 vs off=+0.0083 (p=0.00108) and vs unpaired=+0.3042 (+0.5875, p=0.01007; all-7 +1.2208, p=0.00386), "
+        "with 4.8x E->E specificity (ee_gt10=4.90% vs 1.03% unpaired), ee_ratio=1.0000, ie_ratio=1.006, ie_p99=1.10x; "
+        "(2) Part 1 zero-tonic-change polish (locking tonic_exc=0.372, tonic_spread=0.16) cured Stage 2B's chatter regression "
+        "(both arms 0 unread, wires=1.000* [8/8!], single=0.044-0.062*): z2_dur550_b25_r195 hit 17/19 pooled (17/19 s0 "
+        "core_ok=True inv=6/6, 10/10 evoked rows on both seeds, healthier same_fast=1.107* [1.27 s0] with e014=0.202, "
+        "local_share=0.693) while cutting bridge 0.004->0.0025 unexpectedly lengthened join_ms (472->582-642 ms) and burst_ms "
+        "(1883->2148 ms), leaving b2_a6_mid (18/19 s0 CARD_PASS) as the clean Part 2 fallback; (3) Part 2A 0.5 Hz 10-min "
+        "stability on b2_a6_mid (8/8 quads, 0 runaways): off still had 0/8 eligible under <=1.5x (off rr=1.60-2.43, "
+        "own=1.67-8.42) because eval_stab_p delivers 800 pC 10-ms doublets rather than le Feber single 400 pC pulses; relative "
+        "to off, is_s3 & is_s5 held rates flat (0.955-1.109x and 0.910-1.085x off), 16/16 wires alive (keep=0.80-2.65x), "
+        "8/8 separated on is_s3 (cross<=0.222), ultra-flat weights (ee_ratio=0.9995, ee_gt10=10.5-11.3%, ie_ratio=1.012-1.020, "
+        "ie_p99=1.08-1.14x, ie_cap=0%, max_late_die_3m=0.0039-0.0057), with an honest caveat that 2/16 already-hot doublet "
+        "wires (off own=5.4-8.4) potentiated to 12.8-22.4 spikes",
+        "eca8ebd", ("outputs/stage2b2_v2/stage2b2.json",),
+        "run, 3.192 GPU-hours solo (--workers 1; pre-registered at eca8ebd before launch; all Part 1 + Part 2 jobs completed "
+        "inside 4.0 GPU-h cap; stage2b2.json repeats byte for byte under --score-only): stage2b2_v2.py Part 1 (2 zero-tonic "
+        "arms dual-seed s0-s1) + Part 2 (b2_a6_mid fallback: 0.5 Hz 10-min stab off/is_s3/is_s5 on s0-s1 + dual-seed n=8 2B "
+        "paired LTP); seeds 2-3 & standalone TU Munich remain strictly untouched",
+        {"z1_dur580_b25": A("16/19 pooled (17/19 s0, 16/19 s1, 0 unread, wires=1.00*, single=0.044*, e014=0.190, sf=0.957 "
+                            "[1.11 s0], ss=1.31*, rr=1.80*, bhz=36.7*, rate=2.38, lsh=0.619, join=582)",
+                            ib_tau_dur_ms=580.0, bridge=0.0025, ib_plat_pa=560.0, axon_reach_um=19.2,
+                            tonic_exc=0.372, tonic_spread=0.16, ib_gn_thr=0.052805),
+         "z2_dur550_b25_r195": A("17/19 pooled (17/19 s0 core_ok=True inv=6/6, 16/19 s1, 0 unread, ALL 10/10 evoked on both "
+                                 "seeds: sf=1.107* [1.27 s0], ss=1.535*, rr=1.828*, wires=1.00*, single=0.062*, e014=0.202, "
+                                 "rate=1.78, bhz=34.5*, lsh=0.693, join=642)",
+                                 ib_tau_dur_ms=550.0, bridge=0.0025, ib_plat_pa=575.0, axon_reach_um=19.5,
+                                 tonic_exc=0.372, tonic_spread=0.16, ib_gn_thr=0.05487),
+         "b2_is_s3": A("Part 2 fallback on b2_a6_mid: 2B LTP PASSED 8/8=100% (+0.892 vs off +0.008 p=0.0011, vs unp +0.304 "
+                       "p=0.0101; all-7 +1.22 p=0.0039; ee_gt10=4.9% vs 1.0% unp, ee_ratio=1.000, ie=1.006, p99=1.10); "
+                       "0.5 Hz stab: off 0/8<=1.5x from 800 pC doublets (rr=1.60-2.43), is_s3 0.955-1.109x off, 8/8 sep, "
+                       "16/16 live, ee_gt10=11.3%, ie=1.012, late_die=0.0039 (2/16 hot doublet wires 5.4-8.4->12.8-22.4)",
+                       stdp_scale=0.05, inh_scaling_eta=3e-7, w_max_inh=30.0),
+         "b2_is_s5": A("0.5 Hz stab on b2_a6_mid: 0.910-1.085x off (rr=1.485-2.529), 7/8 sep (matching off), 16/16 live, "
+                       "ee_ratio=0.9996, ee_gt10=10.5%, ie=1.020, p99=1.14, ie_cap=0%, late_die=0.0057",
+                       stdp_scale=0.05, inh_scaling_eta=5e-7, w_max_inh=30.0)},
+        ("V-stage2b-polish",)),
 )
 
 FINDINGS = (
@@ -2919,10 +2961,17 @@ FINDINGS = (
             "tonic_exc/tonic_spread regressed rate/within/wires (confirming b2_a6_mid's calm 0.372/0.16 tonic must stay untouched), "
             "and Part 2 proved non-ratcheting is_nr2/is_nr3 (min_scale=0.88) tamed 8/8 organoids below off with 16/16 live wires, "
             "0 takeovers, and decelerating ie_trace (late_die=0.041) while 10 ms ltp_pair drove 14x stronger E->E plasticity than "
-            "unpaired (8.4% vs 0.6%), showing eta=2e-6 is still 5-10x too fast for 3-min pairing readout",
+            "unpaired (8.4% vs 0.6%), showing eta=2e-6 is still 5-10x too fast for 3-min pairing readout; Stage 2B-bis Option A "
+            "(V-stage2b-opt-a, eca8ebd, 3.192 GPU-h, seeds 2-3 & TU Munich untouched) unlocked the repo's FIRST official dual-seed "
+            "(n=8 organoids) timing-specific Hebbian LTP PASS on calm b2_a6_mid + is_s3 (eta=3e-7, min_scale=0.88, stdp_scale=0.05): "
+            "8/8=100% positive (+0.892 vs off +0.008 p=0.0011, vs unpaired +0.304 p=0.0101; all-7 +1.22 p=0.0039; 4.8x E->E "
+            "specificity 4.9% vs 1.0%, ee_ratio=1.000, ie=1.006, p99=1.10x), while Part 1 zero-tonic polish confirmed z2 (17/19 "
+            "pooled, 10/10 evoked, sf=1.11*, wires=1.00*, single=0.062*, lsh=0.693, join=642 from weaker bridge=0.0025) leaves "
+            "b2_a6_mid as the 18/19 CARD_PASS winner, and Part 2A 0.5 Hz stability exposed that 800 pC 10-ms doublets still push "
+            "off rr=1.60-2.43x while is_s3/is_s5 held 0.91-1.11x off with ultra-flat ie_ratio=1.012-1.020 (late_die=0.004-0.006)",
             ("V-engine", "V-stage1", "V-stage1.5", "V-stage1.6", "V-stage1.7", "V-stage1.7-nudge", "V-audit-plast",
              "V-stage1.8", "V-stage1.8-nudge", "V-audit-bright-burst", "V-audit-gated-ib", "V-stage1.9", "V-tier1", "V-tier2",
-             "V-tier2-inh-scale", "V-tier2-is-fix", "V-stage2a-scout", "V-stage2a-bis", "V-stage2b-polish")),
+             "V-tier2-inh-scale", "V-tier2-is-fix", "V-stage2a-scout", "V-stage2a-bis", "V-stage2b-polish", "V-stage2b-opt-a")),
     Finding("real-structure", ("n_neurons", "radius_um", "thickness_um", "dome_um", "density_shells", "data"), "open",
             "FinalSpark's organoid covers all 8 of its electrodes: its photo shows 1.2-1.35 mm of tissue over them through a "
             "membrane hole of about 0.9 mm, one organoid per 8 electrodes (the user's reading), roughly centred, and the real "

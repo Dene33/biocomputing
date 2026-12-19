@@ -1491,6 +1491,50 @@ the data on disk (fs369, fs437, TU Munich) and the literature.
       stability gate (`stab_pass` non-empty) AND the dual-seed `2B` paired LTP gate (`ltp_ok = True`), unlocking the clean
       one-shot hold-out stamp on unseen `seeds = 2, 3` + standalone TU Munich and subsequent 60-min Tier 1 + full Tier 2.
       Stop on completion or cap.
+    - **Stage 2B-bis Option A result (19 December, `V-stage2b-opt-a` in the ledger; `3.192 / 4.0 GPU-h` solo `--workers 1`,
+      all Part 1 + Part 2 jobs finished; `outputs/stage2b2_v2/stage2b2.json` repeats byte for byte under `--score-only` —
+      **HISTORIC BREAKTHROUGH: FIRST official dual-seed (`n = 8` organoids) timing-specific Hebbian LTP PASS (`ltp_ok = True`,
+      `8/8 = 100%` positive, `p = 0.0011` vs `off`, `p = 0.010` vs `unpaired`) on `b2_a6_mid` + `is_s3`**, while overall
+      `ready_for_holdout = False` because `800 pC` 10-ms doublets in `eval_stab_p` kept `off_rate_ratios = 1.60–2.43× > 1.50×`!):**
+      1. **Part 1 — Zero-tonic-change polish (`z1_dur580_b25`, `z2_dur550_b25_r195` vs `b2_a6_mid`):**
+         - Keeping `tonic_exc = 0.372, tonic_spread = 0.16` strictly unchanged completely cured Stage 2B's chatter regression:
+           **both arms preserved `0` unread rows, `wires = 1.000*` (`8/8` organoids!), and `single = 0.044–0.062*`**.
+         - **`z2_dur550_b25_r195`** (`ib_gn_thr = 0.05487`, `bm = 1.25`, `rate = 1.78 Hz`) matched `b2_a6_mid`'s `17/19` pooled
+           score (`17/19` `s0` with `core_ok = True, inv = 6/6`, `16/19` `s1`) with **all `10/10` pulse + reply rows inside on
+           both seeds** and healthier `same_fast = 1.271 (s0) / 1.107 (s1)` (`e014 = 0.2024 < 0.25`, `same_slow = 1.535*`,
+           `other <= 0.030*`, `rest_ratio = 1.828*`, `wires = 1.00*`), lifting `local_share` halfway (`0.654 → 0.693`, `s0 = 0.702`),
+           yet cutting `bridge` from `0.004 → 0.0025` actually **lengthened** `join_ms` (`472 → 642 ms`, `z1 = 582 ms`) and
+           `burst_ms` (`1,883 → 2,148 ms`) by slowing cross-cluster propagation when bursts do spread (`z1`: `16/19` pooled,
+           `same_fast = 0.957` on `s1`). Because neither cleared `go_gate_2ab` (`local_share < 0.741`), Part 2 cleanly fell back
+           to our `18/19 s0 CARD_PASS` record holder **`b2_a6_mid`**.
+      2. **Part 2B — Dual-seed `2B` paired LTP (`b2_a6_mid` + `is_s3` `eta = 3e-7`, `n = 8` organoids across `seeds = 0, 1`):**
+         - **FIRST official pre-registered timing-specific Hebbian LTP PASS in the repo (`ltp_ok = True`, `0` runaways):**
+           - **`8/8 = 100%` positive organoids:** `[+1.30, +0.47, +0.77, +1.43, +0.32, +0.48, +1.85, +0.52]` spikes/probe!
+           - **`ltp_mean = +0.8917`** vs **`off_mean = +0.0083`** (`+0.8834`, **`p = 0.00108`**) and vs
+             **`unpaired_mean = +0.3042`** (`+0.5875`, **`p = 0.01007`**; all-7 electrodes `+1.2208`, **`p = 0.00386`**)!
+           - **Clean, bounded synaptic weights:** `ltp_pair` drove `4.8×` more E→E remodeling than `unpaired` (`ee_gt10 = 4.90%`
+             vs `1.03%`), zero net excitatory drift (`ee_ratio = 1.0000`), and minimal non-choking I→E braking (`ie_ratio = 1.006`,
+             `ie_p99 = 1.10×` vs `1.05×` unpaired — matching the closed-form ODE prediction `1.06–1.10×`!).
+      3. **Part 2A — `0.5 Hz` 10-min stability (`b2_a6_mid`, `8/8` quads, `0` runaways) — isolated a protocol artifact AND a real
+         hot-wire potentiation caveat:**
+         - `off` STILL had `0/8` eligible under `<= 1.50×` (`off_rate_ratios = 1.603–2.434`, `off_own = 1.67–8.42` spikes/pulse!)
+           because `eval_stab_p` delivers **`10 ms` `800 pC` DOUBLETS (`2 × 400 pC`)** per slot — a v1 relic from when replies
+           were `0.2` spikes, whereas real le Feber (`0.25 Hz`) uses **single `400 pC` pulses** (`b2_a6_mid` single-pulse
+           `same_slow = 1.49`, `single = 0.044`, vs doublet `own` up to `8.42`!).
+         - Relative to `off`, both `is_s3` (`eta = 3e-7`) and `is_s5` (`eta = 5e-7`) kept **whole-organoid firing rates flat**
+           (`task_hz / off_task_hz = 0.955–1.109×` on `is_s3`, `0.910–1.085×` on `is_s5`), **16/16 wires alive** (`keep = 0.80–2.65×`),
+           **`8/8` separated on `is_s3`** (`cross <= 0.222`; `7/8` on `is_s5` where `s0 w1` matched `off`'s pre-existing `0.267`
+           cross), rock-steady weights (`ee_ratio = 0.9995`, `ee_gt10 = 10.5–11.3%`, `ie_ratio = 1.012–1.020`, `ie_p99 = 1.08–1.14×`,
+           `ie_cap = 0.0%`), and **ultra-flat late 3-min I→E drift (`max_late_die_3m = 0.0039–0.0057 << 0.04`)**.
+         - **Honest caveat to watch in 60-min Tier 1:** on the 2/16 wires where `off` doublets ALREADY triggered burst-like
+           `own = 5.4–8.4` spikes (`s0 w3` & `s1 w2`), repeated doublet LTP potentiated `own` to `12.8–22.4` spikes (`keep = 2.36–2.81×`)
+           while `task_hz` rose `+8.5–10.9%` above `off`. Testing **single `400 pC` pulses** (matching le Feber & `b2_a6_mid`'s
+           single-pulse calibration) + checking 60-min boundedness on `is_s3/is_s5` settles whether that hot-wire creep is solely
+           an `800 pC` doublet artifact or needs slightly stronger `het_beta` / `eta ~ 5e-7–1e-6` over 60 min.
+      - *Direct next step:* Freeze **`b2_a6_mid`** (`18/19 s0 CARD_PASS`, `17/19 s1 & pooled`, `10/10` evoked, `8/8` wires,
+        and now `8/8` timing-specific Hebbian LTP PASS!) for the clean one-shot **Stage 2C hold-out stamp on unseen `seeds = 2, 3`
+        + standalone TU Munich** (`~1.0 GPU-h`, optionally stamping `z2_dur550_b25_r195` alongside for `+0.9 GPU-h`), then run
+        Step 3 (60-min single-pulse `0.25–0.5 Hz` Tier 1 + full Tier 2 including `2C` coaching on `b2_a6_mid` + `is_s3`).
 
 ### Order
 

@@ -241,6 +241,8 @@ uv run python scripts/stage2ab_bracket_v2.py --workers 1                        
 uv run python scripts/stage2ab_bracket_v2.py --score-only                             # Stage 2A-bis byte-exact rescore
 uv run python scripts/stage2b_polish_v2.py --workers 1                                # Stage 2B: 3-arm locality polish + non-ratcheting plasticity gate (<= 4.2 GPU-h)
 uv run python scripts/stage2b_polish_v2.py --score-only                               # Stage 2B byte-exact rescore
+uv run python scripts/stage2b2_v2.py --workers 1                                      # Stage 2B-bis Option A: zero-tonic polish + 0.5 Hz stab & dual-seed 2B LTP (<= 4.0 GPU-h)
+uv run python scripts/stage2b2_v2.py --score-only                                     # Stage 2B-bis byte-exact rescore
 ```
 
 Tasks (`src/biocompute/train/tasks.py`):
@@ -558,6 +560,18 @@ and Part 2 proved non-ratcheting `InhibitoryScaling` (`min_scale=0.88`, `eta=2�
 `ltp_pair` vs `unpaired` (`8.4%` vs `0.6%`), while revealing `eta=2e-6` still brakes 3-min `1 Hz` pairing readout too fast.
 Next: keep `b2_a6_mid`'s calm `tonic_exc/spread` unchanged (`ib_tau_dur_ms` + `bridge` only) or freeze `b2_a6_mid` for the
 unseen `seeds = 2, 3` + standalone TU Munich hold-out stamp, and pair Step 3 with slower homeostatic `eta ~ 3–5e-7`.
+Stage 2B-bis Option A (`V-stage2b-opt-a`, `outputs/stage2b2_v2/stage2b2.json`, `3.192 GPU-h`, byte-exact under `--score-only`,
+`seeds = 2, 3` & standalone TU Munich still untouched) achieved the **first official dual-seed (`n = 8` organoids) timing-specific
+Hebbian LTP PASS in the repo** on calm `b2_a6_mid` + `is_s3` (`eta = 3e-7, min_scale = 0.88, stdp_scale = 0.05`): **`8/8 = 100%`
+positive organoids** (`ltp_mean = +0.892` vs `off = +0.008`, `p = 0.0011`; vs `unpaired = +0.304`, `+0.588`, `p = 0.0101`;
+all-7 `+1.221`, `p = 0.0039`; `4.8×` E→E specificity `4.90%` vs `1.03%`, `ee_ratio = 1.000`, `ie_ratio = 1.006`, `p99 = 1.10×`).
+Part 1 zero-tonic polish confirmed `z2_dur550_b25_r195` (`17/19` pooled, `10/10` evoked on both seeds, `same_fast = 1.11*`,
+`wires = 1.00*`, `single = 0.062*`, `local_share = 0.693`, `join_ms = 642` from weaker `bridge = 0.0025`) leaves `b2_a6_mid`
+(`18/19 s0 CARD_PASS`) as the top overall twin, while Part 2A `0.5 Hz` stability showed `is_s3`/`is_s5` held rates at
+`0.91–1.11×` of `off` with `16/16` live wires and ultra-flat `ie_ratio = 1.012–1.020` (`late_die = 0.004–0.006`) while
+exposing that `800 pC` 10-ms doublets still push even plasticity-off `rate_ratio` to `1.60–2.43×` (and potentiate `2/16`
+already-hot doublet wires). Next: freeze `b2_a6_mid` for the one-shot Stage 2C hold-out stamp (`seeds = 2, 3` + standalone
+TU Munich), then run Step 3 (60-min single-pulse `0.25–0.5 Hz` Tier 1 + full Tier 2 including `2C` coaching on `b2_a6_mid` + `is_s3`).
 
 ## Limits of the simulation
 
