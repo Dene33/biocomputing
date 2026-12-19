@@ -1386,6 +1386,34 @@ the data on disk (fs369, fs437, TU Munich) and the literature.
         tighter `bridge` (`0.0020–0.0025`), and slightly wider `tonic_spread` (`0.22–0.26` to raise `l1` single-electrode local
         events without touching `b2_a6_mid`'s `10/10` evoked rows!), gate the winner with the cheap `~0.8 GPU-h` non-ratcheting
         `InhibitoryScaling` stability + `2B` LTP check, and stamp once on unseen `seeds = 2, 3` + standalone TU Munich!
+  - **Stage 2B — Option 1 Micro-Polish on `b2_a6_mid` + Cheap Non-Ratcheting `InhibitoryScaling` Plasticity Gate
+    (`V-stage2b-polish`, pre-registered 19 December before launch by user decision; `scripts/stage2b_polish_v2.py`, hard cap
+    `4.2 GPU-h`, `--workers 1`, zero engine edits):**
+    - *Design (incorporating both pre-launch safeguards on `b2_a6_mid`, where `exc_median = 0.035 Hz` and `same_fast = 1.041`
+      had slim margins while `e014 = 0.196 < 0.25` had wide headroom):*
+      1. **Part 1 — 3 surgical quiet-locality arms around `b2_a6_mid` (`seeds = 0, 1`, calibrating only `ib_gn_thr` on `seed=0`
+         into `1.0–2.2 bm` & `rate <= 2.7`, freezing params for `seed = 0` and top-2 `seed = 1` with zero retuning; `seeds = 2, 3`
+         and standalone TU Munich remain strictly untouched):**
+         - **`p1_dur500_b22`:** `ib_tau_dur_ms = 500`, `bridge = 0.0022`, `tonic_spread = 0.20`, `tonic_exc = 0.382`,
+           `ib_plat_pa = 590`, `axon_reach_um = 19.2` (`E_rec = 59.2`, pred `e014 ~ 0.195`).
+         - **`p2_dur480_r196`:** `ib_tau_dur_ms = 480`, `bridge = 0.0022`, `tonic_spread = 0.22`, `tonic_exc = 0.384`,
+           `ib_plat_pa = 600`, `axon_reach_um = 19.6` (`E_rec = 62.3`, pred `e014 ~ 0.205`, protecting `same_fast >= 1.15`).
+         - **`p3_dur450_b20_r197`:** `ib_tau_dur_ms = 450`, `bridge = 0.0020`, `tonic_spread = 0.24`, `tonic_exc = 0.386`,
+           `ib_plat_pa = 610`, `conduction = 95`, `axon_reach_um = 19.7` (`E_rec = 63.1`, pred `e014 ~ 0.208`).
+      2. **Part 2 — Built-in cheap plasticity gate on the `#1` finalist (`~1.0 GPU-h`):**
+         - 10-min open-loop stability on `seeds = 0, 1` (`off` vs non-ratcheting `InhibitoryScaling`: `is_nr2` `eta = 2e-6`
+           and `is_nr3` `eta = 3e-6`, `min_scale = 0.88`, `max_scale = 2.5`, `w_max_inh = 30.0`, `stdp_scale = 0.04`,
+           `het_beta = 1e-3`, unfloored true resting targets), verifying `0` runaways, `100%` `sep_ok` & `keep_ok`,
+           `score_plast ok = True` on pooled & `seed = 1`, `ee_gt10` in `[0.05, 0.35]`, `ie_ratio` in `[0.95, 1.45]`,
+           `ie_p99 <= 2.55`, and late 3-min `|Δie| <= 0.06`.
+         - 1-seed (`seed = 0`, 4 organoids) `2B` paired LTP sanity check (`ltp_pair` vs `unpaired` vs `off`, `200` pairings
+           @ `1 Hz` + `30 s` frozen washout) on the best passing stability rule, testing whether `5×` stronger evoked replies
+           drive positive, pathway-specific Hebbian LTP under healthy baseline inhibition.
+    - *Hold-out readiness gate (writing byte-exact `outputs/stage2b_polish_v2/stage2b_polish.json`):* `ready_for_holdout =
+      True` if the finalist clears Stage 2A-bis's pooled dual-seed card gate (including `local_share >= 0.741`, `same_fast`
+      in `[0.85, 3.134]`, `same_slow` in `[1.00, 2.900]`, `burst_hz >= 33.92`, `single <= 0.115`, `e014 < 0.25`, `>= 15/19`)
+      AND `>= 1` non-ratcheting `InhibitoryScaling` rule passes 10-min stability on pooled & `seed = 1`. Passing unlocks the
+      clean one-shot hold-out stamp on unseen `seeds = 2, 3` + standalone TU Munich. Stop on completion or cap.
 
 ### Order
 

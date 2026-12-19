@@ -3066,5 +3066,26 @@ def test_stage2ab_bracket_arms_and_gate():
     assert not S2AB.go_gate_2ab(over, over, over)["pass"]
 
 
+def test_stage2b_polish_arms_and_plasticity_gate():
+    S2B = load("stage2b_polish_v2")
+    assert len(S2B.ARMS_2B) == 3
+    for _, p in S2B.ARMS_2B:
+        assert 450.0 <= p["ib_tau_dur_ms"] <= 500.0 and 0.0020 <= p["bridge"] <= 0.0022
+        assert 0.20 <= p["tonic_spread"] <= 0.24 and p["tonic_exc"] >= 0.380
+        assert 19.2 <= p["axon_reach_um"] <= 19.7
+    for pn in S2B.NR_ARMS:
+        cfg = S2B.PLAST_NR[pn]
+        assert cfg["min_scale"] == 0.88 and cfg["max_scale"] == 2.5 and cfg["w_max_inh"] == 30.0
+    mk2b = lambda dt: {"runaway": False, "weights": {"ee_gt10": 0.12, "ie_ratio": 1.04, "ie_p99": 1.5},  # noqa: E731
+                       "pre_dec": [[1.0, 1.0]] * 4, "post_dec": [[1.0 + dt, 1.0]] * 4}
+    mk2b1 = lambda dt: {"runaway": False, "weights": {"ee_gt10": 0.12, "ie_ratio": 1.04, "ie_p99": 1.5},  # noqa: E731
+                        "pre_dec": [[1.0, 1.0]] * 4, "post_dec": [[1.0, 1.0 + dt]] * 4}
+    rows = {("off", "ltp_pair", 0): mk2b(0.0), ("off", "ltp_pair", 1): mk2b1(0.0),
+            ("is_nr2", "ltp_pair", 0): mk2b(0.6), ("is_nr2", "ltp_pair", 1): mk2b1(0.6),
+            ("is_nr2", "unpaired", 0): mk2b(0.05), ("is_nr2", "unpaired", 1): mk2b1(0.05)}
+    sc = S2B.score_2b_sanity(rows, "is_nr2")
+    assert sc["tested"] and sc["ltp_ok"] and sc["ltp_mean"] == 0.6 and sc["ltp_pos_orgs"] == 4
+
+
 
 
