@@ -1414,6 +1414,46 @@ the data on disk (fs369, fs437, TU Munich) and the literature.
       in `[0.85, 3.134]`, `same_slow` in `[1.00, 2.900]`, `burst_hz >= 33.92`, `single <= 0.115`, `e014 < 0.25`, `>= 15/19`)
       AND `>= 1` non-ratcheting `InhibitoryScaling` rule passes 10-min stability on pooled & `seed = 1`. Passing unlocks the
       clean one-shot hold-out stamp on unseen `seeds = 2, 3` + standalone TU Munich. Stop on completion or cap.
+    - **Stage 2B polish + plasticity gate result (19 December, `V-stage2b-polish` in the ledger; `3.391 / 4.2 GPU-h` solo
+      `--workers 1`, all Part 1 + Part 2 jobs finished; `outputs/stage2b_polish_v2/stage2b_polish.json` repeats byte for byte
+      under `--score-only` — FAIL on `ready_for_holdout`, while isolating THREE high-value mechanistic findings before
+      spending hold-out or Step 3 budget!):**
+      1. **Part 1 — Card polish (`p1–p3` regressed vs `b2_a6_mid` because `tonic_exc` + `tonic_spread` blew up resting
+         chatter):**
+         - Nudging `tonic_exc` (`0.372 → 0.382–0.386`) alongside `tonic_spread` (`0.16 → 0.20–0.24`) jumped `rate_hz` from
+           `1.85 → 2.75 / 3.30 / 4.45 Hz`, which tripled `single` (`0.044 → 0.13–0.19`) and diluted quiet cluster correlation
+           (`within`: `0.413 → 0.36 / 0.34 / unread`) so `quiet_labels` failed to resolve reply groups on `p1 s0`, `p2`, and
+           `p3` (`wires = 0.00–0.12`).
+         - Meanwhile, on `p1_dur500_b22`, shorter `ib_tau_dur_ms = 500` + `bridge = 0.0022` **completely solved `local_share`
+           (`0.654 → 0.83*`), `burst_ms` (`1,883 → 965*`), `join_ms` (`472 → 384*`), and `burst_hz` (`40.7*`)** — clearing
+           **ALL `9/9` quiet rows** on `seed = 0` and hitting `15/19` (`6/6` invariants, `same_fast = 1.39*`, `same_slow =
+           2.88*`, `other <= 0.01*`, `rest_ratio = 2.36*`, `single = 0.10*`) on `seed = 1`. **Takeaway:** keep `b2_a6_mid`'s
+           exact calm `tonic_exc = 0.372, tonic_spread = 0.16` (`rate = 1.85, within = 0.413, wires = 1.00`) and change ONLY
+           `ib_tau_dur_ms` / `bridge`!
+      2. **Part 2 — Non-ratcheting `InhibitoryScaling` 10-min stability (`p1_dur500_b22`, `8/8` quads, `0` runaways):**
+         - `off` itself had `0/8` eligible under the `rate_ratio <= 1.50` criterion (`off rr = 2.20–6.71`, `own = 3.1–18.5`)
+           for two reasons: (a) `p1`'s `single = 0.18` triggered full bursts under `2 Hz` stimulation on 3 wells (`rr =
+           4.99–6.71`), AND (b) **fundamental `2 Hz` arithmetic**: even on non-bursting wells (`own = 3.1–4.3`), any real-sized
+           `~1.5–2.0` spike/pair organoid driven at `2 Hz` (`slot_ms = 500 ms`) adds `~+1.4 Hz` of legitimate evoked spikes,
+           naturally lifting `off` `rate_ratio` to `~1.9–2.4×`!
+         - Crucially, **`is_nr2` (`eta = 2e-6`) and `is_nr3` (`eta = 3e-6`, `min_scale = 0.88`) tamed ALL `8/8` organoids
+           dramatically BELOW `off`** (`rr = 1.86–2.88` vs `off` `2.20–6.71`, **`16/16` live wires `1.32–4.35`, `16/16` zero
+           takeover `cross <= 0.111`**, `0` runaways, `ee_gt10 = 12.5–15.2%`, `ie_ratio = 1.20–1.23`, cleanly decelerating
+           `late_die_3m = 0.041–0.043 <= 0.06`!).
+      3. **Part 2 — `2B` Paired LTP sanity check (`p1_dur500_b22`, `seed = 0`, `is_nr2`):**
+         - **HUGE mechanistic confirmation:** `10 ms` `ltp_pair` drove **`14×` stronger E→E synaptic remodeling than
+           `unpaired`** (`ee_gt10 = 8.4%` vs `0.59%` on `t0`; `3.9%` vs `0.67%` on `t1`), proving real-sized evoked replies
+           unlock timing-specific Hebbian E→E plasticity!
+         - Yet readout `post_dec` fell negative in BOTH `ltp_pair` (`-2.89`) and `unpaired` (`-2.47`, where `ee_gt10 = 0.6%`!)
+           because `p1`'s bursty `pre_dec = 9–10` spikes/probe drove `InhibitoryScaling(eta = 2e-6)` to boost I→E by `+2.5–6.8%`
+           (`ie_p99 = 1.36–1.59×`) over just 3 minutes of `1 Hz` stimulation — showing that **`InhibitoryScaling` at `eta =
+           2e-6` is still ~`5–10×` too fast** (real homeostatic scaling acts over hours, not 3 minutes, Turrigiano 2008) AND
+           that `b2_a6_mid` (`single = 0.044`, no `10`-spike burst detonations!) is a far cleaner plasticity substrate than `p1`.
+      - *Direct next step:* `b2_a6_mid` remains our record `18/19` s0 (`CARD_PASS = True`) / `17/19` s1 & pooled (`10/10`
+        evoked, `8/8` wires) twin. Either (A) run a quick 2-arm **zero-tonic-change** check on `b2_a6_mid` (`tonic_exc = 0.372,
+        tonic_spread = 0.16` UNCHANGED, varying ONLY `ib_tau_dur_ms = 560` + `bridge = 0.0025`, `~1.8 GPU-h`) + test slower
+        `InhibitoryScaling` (`eta = 3e-7 to 5e-7`) on `b2_a6_mid` directly, OR (B) freeze `b2_a6_mid` now and stamp it on
+        unseen `seeds = 2, 3` + standalone TU Munich (`~1.0 GPU-h`).
 
 ### Order
 

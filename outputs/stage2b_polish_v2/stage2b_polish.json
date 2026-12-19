@@ -1,0 +1,1576 @@
+{
+ "rule": {
+  "base": "b2_a6_mid (Stage 2A-bis breakthrough: 18/19 s0 FIRST official twin_card PASS, 17/19 unseen s1 & pooled, 10/10 pulse+reply rows inside on both seeds; missed only local_share=0.654 & pooled join_ms=472)",
+  "part1": "3 surgical quiet-locality polish arms around b2_a6_mid (ib_tau_dur_ms=450-500, bridge=0.0020-0.0022, modest tonic_spread=0.20-0.24 with tonic_exc=0.382-0.386 protecting exc_median>0.030, ib_plat_pa=590-610 protecting burst_hz, and axon_reach_um=19.2/19.6/19.7 protecting same_fast>=1.15 with e014~0.20<0.25); calibrate only ib_gn_thr on seed=0 into 1.0-2.2 bm & rate<=2.7, freeze for seed=0 & top-2 seed=1 confirmation (seeds 2-3 & standalone TU Munich strictly untouched)",
+  "part2": "cheap plasticity gate on the #1 finalist: 10-min open-loop stability on seeds 0-1 with non-ratcheting InhibitoryScaling (min_scale=0.88, max_scale=2.5, w_max_inh=30.0, eta=2e-6 & 3e-6, stdp_scale=0.04, unfloored targets) + 1-seed (seed=0) 2B paired LTP sanity check (ltp_pair vs unpaired vs off, 200 pairings + 30 s washout)",
+  "gate": "ready_for_holdout: finalist clears Stage 2A-bis pooled card gate (core_ok & reply_ok both seeds, >=15/19, local_share>=0.741, same_fast in [0.85,3.134], same_slow in [1.00,2.900], burst_hz>=33.92, single<=0.115, e014<0.25) AND >=1 non-ratcheting InhibitoryScaling rule passes 10-min stability on pooled & seed=1 (0 runaway, 100% sep & keep, rate<=1.5x, ee_gt10 in [0.05,0.35], ie_ratio in [0.95,1.45], ie_p99<=2.55, late |die|<=0.06)",
+  "cap_h": 4.2
+ },
+ "arms": [
+  "p1_dur500_b22",
+  "p2_dur480_r196",
+  "p3_dur450_b20_r197"
+ ],
+ "top_seed1": [
+  "p1_dur500_b22",
+  "p2_dur480_r196"
+ ],
+ "proto": {
+  "cal": {
+   "warm_s": 20.0,
+   "quiet_s": 120.0,
+   "chunk_ms": 1000.0,
+   "max_probes": 5,
+   "bm_lo": 1.0,
+   "bm_hi": 2.2,
+   "rate_hi": 2.7
+  },
+  "card": {
+   "warm_s": 30.0,
+   "quiet_s": 600.0,
+   "pause_s": 30.0,
+   "gap_ms": 10000.0,
+   "pulse_gap_ms": 10.0,
+   "per_charge": 20,
+   "single_pc": 400,
+   "single_n": 80,
+   "replay_pause_s": 10.0,
+   "replay_tail_ms": 1000.0,
+   "chunk_ms": 1000.0
+  },
+  "map": {
+   "warm_s": 30.0,
+   "rest_s": 600.0,
+   "map_stims": 38,
+   "map_isi_ms": 200.0,
+   "pulse_gap_ms": 10.0,
+   "charge_pc": 400.0,
+   "chunk_ms": 1000.0
+  },
+  "stab": {
+   "warm_s": 30.0,
+   "task_s": 600.0,
+   "minute_s": 60.0,
+   "slot_ms": 500.0,
+   "pulse_gap_ms": 10.0,
+   "charge_pc": 400.0,
+   "chunk_ms": 1000.0
+  },
+  "2b": {
+   "warm_s": 30.0,
+   "probe_n": 30,
+   "probe_isi_ms": 1000.0,
+   "n_pair": 200,
+   "pair_isi_ms": 1000.0,
+   "unpaired_ms": 500.0,
+   "wash_s": 30.0,
+   "pulse_gap_ms": 10.0,
+   "charge_pc": 400.0,
+   "chunk_ms": 1000.0
+  }
+ },
+ "plast_nr": {
+  "off": {
+   "rule": "off"
+  },
+  "is_nr2": {
+   "rule": "pair",
+   "stdp_scale": 0.04,
+   "multiplicative": true,
+   "het_beta": 0.001,
+   "inh_scaling_eta": 2e-06,
+   "inh_tau_ms": 20000.0,
+   "w_max_inh": 30.0,
+   "min_scale": 0.88,
+   "max_scale": 2.5
+  },
+  "is_nr3": {
+   "rule": "pair",
+   "stdp_scale": 0.04,
+   "multiplicative": true,
+   "het_beta": 0.001,
+   "inh_scaling_eta": 3e-06,
+   "inh_tau_ms": 20000.0,
+   "w_max_inh": 30.0,
+   "min_scale": 0.88,
+   "max_scale": 2.5
+  }
+ },
+ "gpu_h": 3.391,
+ "used_h": 3.391,
+ "calibrations": {
+  "p1_dur500_b22": {
+   "ib_gn_thr": 0.06496,
+   "best": {
+    "ib_gn_thr": 0.06496,
+    "bm_med": 1.25,
+    "bm_wells": [
+     1.5,
+     1.0,
+     1.0,
+     1.5
+    ],
+    "rate_med": 2.648,
+    "exc_med": 0.0333
+   },
+   "n_probes": 5,
+   "wall_s": 280.8
+  },
+  "p2_dur480_r196": {
+   "ib_gn_thr": 0.0696,
+   "best": {
+    "ib_gn_thr": 0.0696,
+    "bm_med": 1.75,
+    "bm_wells": [
+     2.0,
+     2.5,
+     1.5,
+     1.0
+    ],
+    "rate_med": 3.535,
+    "exc_med": 0.0417
+   },
+   "n_probes": 5,
+   "wall_s": 274.1
+  },
+  "p3_dur450_b20_r197": {
+   "ib_gn_thr": 0.07192,
+   "best": {
+    "ib_gn_thr": 0.07192,
+    "bm_med": 0.75,
+    "bm_wells": [
+     0.5,
+     1.0,
+     1.0,
+     0.0
+    ],
+    "rate_med": 4.216,
+    "exc_med": 0.0417
+   },
+   "n_probes": 5,
+   "wall_s": 292.7
+  }
+ },
+ "cards": {
+  "p1_dur500_b22": {
+   "params": {
+    "clusters": 3,
+    "bridge": 0.0022,
+    "synapses_per_neuron": 150.0,
+    "long_exc_frac": 0.52,
+    "long_exc_um": 260.0,
+    "length_um": 60.0,
+    "length_inh_um": 90.0,
+    "conduction_um_per_ms": 90.0,
+    "delay_buckets": 18,
+    "tau_ampa_ms": 3.55,
+    "w_ee_ns": 2.0,
+    "w_ei_ns": 4.0,
+    "w_ie_ns": 4.45,
+    "w_ii_ns": 3.0,
+    "w_spread": 1.05,
+    "stp_ee_u": 0.28,
+    "stp_ee_rec_ms": 200.0,
+    "stp_ei_u": 0.14,
+    "stp_ei_fac_ms": 80.0,
+    "stp_ie_u": 0.28,
+    "stp_ie_rec_ms": 260.0,
+    "nmda_ratio": 0.28,
+    "gaba_b_ratio": 0.006,
+    "tau_gaba_b_rise_ms": 20.0,
+    "tau_gaba_b_ms": 138.0,
+    "adapt_exc_ns": 1.08,
+    "adapt_inh_ns": 1.2,
+    "tau_adapt_ms": 300.0,
+    "refractory_exc_ms": 6.5,
+    "refractory_inh_ms": 4.2,
+    "v_reset_exc_mv": -62.0,
+    "tonic_exc": 0.382,
+    "tonic_inh": 0.28,
+    "tonic_spread": 0.2,
+    "noise_mv": 3.1,
+    "amp_d0_um": 50.0,
+    "amp_uv": 98.0,
+    "axon_reach_um": 19.2,
+    "axon_term_um": 40.0,
+    "inh_reach_scale": 0.55,
+    "ib_frac": 0.25,
+    "ib_gn_thr": 0.06496,
+    "ib_plat_pa": 590.0,
+    "ib_sahp_pa": 90.0,
+    "ib_tau_d_ms": 500.0,
+    "ib_tau_dur_ms": 500.0,
+    "ib_tau_s_ms": 16000.0,
+    "ib_mg_gate": true,
+    "ib_gb_shunt": 38.0,
+    "ib_self_kick": 0.0,
+    "stim_mode": "axon_p"
+   },
+   "seed0": {
+    "inside": 12,
+    "of": 19,
+    "missed": {
+     "quiet": [],
+     "pulse": [
+      "single"
+     ],
+     "reply": [
+      "wires"
+     ]
+    },
+    "unread": [
+     "same_fast",
+     "same_slow",
+     "other_fast",
+     "other_slow",
+     "rest_ratio"
+    ],
+    "core_ok": false,
+    "inv_passed": 5,
+    "inv_checks": {
+     "tonic_e": true,
+     "quiet_rate": true,
+     "local": true,
+     "burst_shape": true,
+     "pulses": false,
+     "groups": true
+    },
+    "reply_ok": false,
+    "vals": {
+     "rate_hz": 2.784,
+     "bursts_min": 1.35,
+     "burst_ms": 996.5,
+     "ibi_cv": 0.984,
+     "in_bursts": 0.136,
+     "rise_ms": 20.0,
+     "join_ms": 383.875,
+     "burst_hz": 40.65,
+     "within": 0.369,
+     "between": 0.031,
+     "short_gaps": 0.106,
+     "local_share": 0.843,
+     "local1_min": 6.95,
+     "local2_min": 1.2,
+     "small_all8": 0.03,
+     "large_all8": 0.35,
+     "trend": 0.303,
+     "single": 0.181,
+     "wires": 0.0
+    },
+    "in_band": {
+     "rate_hz": true,
+     "bursts_min": true,
+     "burst_ms": true,
+     "ibi_cv": true,
+     "in_bursts": true,
+     "rise_ms": true,
+     "join_ms": true,
+     "burst_hz": true,
+     "within": true,
+     "between": true,
+     "short_gaps": true,
+     "local_share": true,
+     "local1_min": true,
+     "local2_min": true,
+     "small_all8": true,
+     "large_all8": true,
+     "trend": true,
+     "single": false,
+     "wires": false
+    },
+    "quantiles": {
+     "exc": {
+      "p10": 0.0033,
+      "median": 0.0417,
+      "p90": 0.25,
+      "mean": 0.1057,
+      "silent": 0.031
+     },
+     "inh": {
+      "p10": 0.0017,
+      "median": 0.01,
+      "p90": 0.0533,
+      "mean": 0.0245,
+      "silent": 0.0831
+     }
+    },
+    "neuron_reply": {
+     "all8": {
+      "small": {
+       "e_frac_0_14": 0.0373,
+       "i_frac_0_14": 0.0157,
+       "e_frac_14_50": 0.0214,
+       "i_frac_14_50": 0.0363,
+       "e_frac_50_300": 0.0284,
+       "i_frac_50_300": 0.0085
+      },
+      "large": {
+       "e_frac_0_14": 0.2152,
+       "i_frac_0_14": 0.3084,
+       "e_frac_14_50": 0.3622,
+       "i_frac_14_50": 0.6264,
+       "e_frac_50_300": 0.1025,
+       "i_frac_50_300": 0.0982
+      },
+      "all": {
+       "e_frac_0_14": 0.1003,
+       "i_frac_0_14": 0.1148,
+       "e_frac_14_50": 0.1387,
+       "i_frac_14_50": 0.2461,
+       "e_frac_50_300": 0.0611,
+       "i_frac_50_300": 0.0496
+      }
+     },
+     "single": {
+      "large": {
+       "e_frac_0_14": 0.025,
+       "i_frac_0_14": 0.0204,
+       "e_frac_14_50": 0.0261,
+       "i_frac_14_50": 0.0498,
+       "e_frac_50_300": 0.0395,
+       "i_frac_50_300": 0.0272
+      },
+      "all": {
+       "e_frac_0_14": 0.025,
+       "i_frac_0_14": 0.0204,
+       "e_frac_14_50": 0.0261,
+       "i_frac_14_50": 0.0498,
+       "e_frac_50_300": 0.0395,
+       "i_frac_50_300": 0.0272
+      }
+     }
+    }
+   },
+   "seed1": {
+    "inside": 15,
+    "of": 19,
+    "missed": {
+     "quiet": [
+      "rise_ms",
+      "within"
+     ],
+     "pulse": [
+      "small_all8"
+     ],
+     "reply": [
+      "wires"
+     ]
+    },
+    "unread": [],
+    "core_ok": true,
+    "inv_passed": 6,
+    "inv_checks": {
+     "tonic_e": true,
+     "quiet_rate": true,
+     "local": true,
+     "burst_shape": true,
+     "pulses": true,
+     "groups": true
+    },
+    "reply_ok": true,
+    "vals": {
+     "rate_hz": 2.688,
+     "bursts_min": 1.6,
+     "burst_ms": 965.25,
+     "ibi_cv": 0.964,
+     "in_bursts": 0.148,
+     "rise_ms": 16.25,
+     "join_ms": 387.625,
+     "burst_hz": 36.6,
+     "within": 0.351,
+     "between": 0.043,
+     "short_gaps": 0.218,
+     "local_share": 0.829,
+     "local1_min": 6.45,
+     "local2_min": 1.6,
+     "small_all8": 0.015,
+     "large_all8": 0.3,
+     "trend": 0.265,
+     "single": 0.1,
+     "same_fast": 1.388,
+     "same_slow": 2.885,
+     "other_fast": 0.014,
+     "other_slow": -0.017,
+     "rest_ratio": 2.36,
+     "wires": 0.25
+    },
+    "in_band": {
+     "rate_hz": true,
+     "bursts_min": true,
+     "burst_ms": true,
+     "ibi_cv": true,
+     "in_bursts": true,
+     "rise_ms": false,
+     "join_ms": true,
+     "burst_hz": true,
+     "within": false,
+     "between": true,
+     "short_gaps": true,
+     "local_share": true,
+     "local1_min": true,
+     "local2_min": true,
+     "small_all8": false,
+     "large_all8": true,
+     "trend": true,
+     "single": true,
+     "same_fast": true,
+     "same_slow": true,
+     "other_fast": true,
+     "other_slow": true,
+     "rest_ratio": true,
+     "wires": false
+    },
+    "quantiles": {
+     "exc": {
+      "p10": 0.0033,
+      "median": 0.0417,
+      "p90": 0.2567,
+      "mean": 0.1057,
+      "silent": 0.0298
+     },
+     "inh": {
+      "p10": 0.0017,
+      "median": 0.0117,
+      "p90": 0.0533,
+      "mean": 0.0236,
+      "silent": 0.0787
+     }
+    },
+    "neuron_reply": {
+     "all8": {
+      "small": {
+       "e_frac_0_14": 0.0393,
+       "i_frac_0_14": 0.0152,
+       "e_frac_14_50": 0.0207,
+       "i_frac_14_50": 0.0349,
+       "e_frac_50_300": 0.0273,
+       "i_frac_50_300": 0.0084
+      },
+      "large": {
+       "e_frac_0_14": 0.2115,
+       "i_frac_0_14": 0.3117,
+       "e_frac_14_50": 0.3274,
+       "i_frac_14_50": 0.6017,
+       "e_frac_50_300": 0.103,
+       "i_frac_50_300": 0.0859
+      },
+      "all": {
+       "e_frac_0_14": 0.1005,
+       "i_frac_0_14": 0.1152,
+       "e_frac_14_50": 0.1257,
+       "i_frac_14_50": 0.2355,
+       "e_frac_50_300": 0.0596,
+       "i_frac_50_300": 0.0433
+      }
+     },
+     "single": {
+      "large": {
+       "e_frac_0_14": 0.0257,
+       "i_frac_0_14": 0.0209,
+       "e_frac_14_50": 0.0303,
+       "i_frac_14_50": 0.0557,
+       "e_frac_50_300": 0.036,
+       "i_frac_50_300": 0.0229
+      },
+      "all": {
+       "e_frac_0_14": 0.0257,
+       "i_frac_0_14": 0.0209,
+       "e_frac_14_50": 0.0303,
+       "i_frac_14_50": 0.0557,
+       "e_frac_50_300": 0.036,
+       "i_frac_50_300": 0.0229
+      }
+     }
+    }
+   },
+   "pooled": {
+    "inside": 15,
+    "of": 19,
+    "missed": {
+     "quiet": [
+      "rise_ms",
+      "within"
+     ],
+     "pulse": [
+      "single"
+     ],
+     "reply": [
+      "wires"
+     ]
+    },
+    "unread": [],
+    "core_ok": true,
+    "inv_passed": 6,
+    "inv_checks": {
+     "tonic_e": true,
+     "quiet_rate": true,
+     "local": true,
+     "burst_shape": true,
+     "pulses": true,
+     "groups": true
+    },
+    "reply_ok": true,
+    "vals": {
+     "rate_hz": 2.748,
+     "bursts_min": 1.55,
+     "burst_ms": 965.25,
+     "ibi_cv": 0.984,
+     "in_bursts": 0.148,
+     "rise_ms": 16.25,
+     "join_ms": 383.875,
+     "burst_hz": 40.65,
+     "within": 0.364,
+     "between": 0.04,
+     "short_gaps": 0.198,
+     "local_share": 0.829,
+     "local1_min": 6.7,
+     "local2_min": 1.25,
+     "small_all8": 0.025,
+     "large_all8": 0.3,
+     "trend": 0.265,
+     "single": 0.131,
+     "same_fast": 1.388,
+     "same_slow": 2.885,
+     "other_fast": 0.014,
+     "other_slow": -0.017,
+     "rest_ratio": 2.36,
+     "wires": 0.125
+    },
+    "in_band": {
+     "rate_hz": true,
+     "bursts_min": true,
+     "burst_ms": true,
+     "ibi_cv": true,
+     "in_bursts": true,
+     "rise_ms": false,
+     "join_ms": true,
+     "burst_hz": true,
+     "within": false,
+     "between": true,
+     "short_gaps": true,
+     "local_share": true,
+     "local1_min": true,
+     "local2_min": true,
+     "small_all8": true,
+     "large_all8": true,
+     "trend": true,
+     "single": false,
+     "same_fast": true,
+     "same_slow": true,
+     "other_fast": true,
+     "other_slow": true,
+     "rest_ratio": true,
+     "wires": false
+    },
+    "quantiles": {
+     "exc": {
+      "p10": 0.0033,
+      "median": 0.0417,
+      "p90": 0.2533,
+      "mean": 0.1057,
+      "silent": 0.0304
+     },
+     "inh": {
+      "p10": 0.0017,
+      "median": 0.0109,
+      "p90": 0.0533,
+      "mean": 0.0241,
+      "silent": 0.0809
+     }
+    },
+    "neuron_reply": {
+     "all8": {
+      "small": {
+       "e_frac_0_14": 0.0383,
+       "i_frac_0_14": 0.0154,
+       "e_frac_14_50": 0.021,
+       "i_frac_14_50": 0.0356,
+       "e_frac_50_300": 0.0278,
+       "i_frac_50_300": 0.0084
+      },
+      "large": {
+       "e_frac_0_14": 0.2133,
+       "i_frac_0_14": 0.31,
+       "e_frac_14_50": 0.3448,
+       "i_frac_14_50": 0.614,
+       "e_frac_50_300": 0.1027,
+       "i_frac_50_300": 0.092
+      },
+      "all": {
+       "e_frac_0_14": 0.1004,
+       "i_frac_0_14": 0.115,
+       "e_frac_14_50": 0.1322,
+       "i_frac_14_50": 0.2408,
+       "e_frac_50_300": 0.0604,
+       "i_frac_50_300": 0.0464
+      }
+     },
+     "single": {
+      "large": {
+       "e_frac_0_14": 0.0254,
+       "i_frac_0_14": 0.0207,
+       "e_frac_14_50": 0.0282,
+       "i_frac_14_50": 0.0527,
+       "e_frac_50_300": 0.0377,
+       "i_frac_50_300": 0.025
+      },
+      "all": {
+       "e_frac_0_14": 0.0254,
+       "i_frac_0_14": 0.0207,
+       "e_frac_14_50": 0.0282,
+       "i_frac_14_50": 0.0527,
+       "e_frac_50_300": 0.0377,
+       "i_frac_50_300": 0.025
+      }
+     }
+    }
+   }
+  },
+  "p2_dur480_r196": {
+   "params": {
+    "clusters": 3,
+    "bridge": 0.0022,
+    "synapses_per_neuron": 150.0,
+    "long_exc_frac": 0.52,
+    "long_exc_um": 260.0,
+    "length_um": 60.0,
+    "length_inh_um": 90.0,
+    "conduction_um_per_ms": 90.0,
+    "delay_buckets": 18,
+    "tau_ampa_ms": 3.55,
+    "w_ee_ns": 2.0,
+    "w_ei_ns": 4.0,
+    "w_ie_ns": 4.45,
+    "w_ii_ns": 3.0,
+    "w_spread": 1.05,
+    "stp_ee_u": 0.28,
+    "stp_ee_rec_ms": 200.0,
+    "stp_ei_u": 0.14,
+    "stp_ei_fac_ms": 80.0,
+    "stp_ie_u": 0.28,
+    "stp_ie_rec_ms": 260.0,
+    "nmda_ratio": 0.28,
+    "gaba_b_ratio": 0.006,
+    "tau_gaba_b_rise_ms": 20.0,
+    "tau_gaba_b_ms": 138.0,
+    "adapt_exc_ns": 1.08,
+    "adapt_inh_ns": 1.2,
+    "tau_adapt_ms": 300.0,
+    "refractory_exc_ms": 6.5,
+    "refractory_inh_ms": 4.2,
+    "v_reset_exc_mv": -62.0,
+    "tonic_exc": 0.384,
+    "tonic_inh": 0.28,
+    "tonic_spread": 0.22,
+    "noise_mv": 3.1,
+    "amp_d0_um": 50.0,
+    "amp_uv": 98.0,
+    "axon_reach_um": 19.6,
+    "axon_term_um": 40.0,
+    "inh_reach_scale": 0.55,
+    "ib_frac": 0.25,
+    "ib_gn_thr": 0.0696,
+    "ib_plat_pa": 600.0,
+    "ib_sahp_pa": 90.0,
+    "ib_tau_d_ms": 500.0,
+    "ib_tau_dur_ms": 480.0,
+    "ib_tau_s_ms": 16000.0,
+    "ib_mg_gate": true,
+    "ib_gb_shunt": 38.0,
+    "ib_self_kick": 0.0,
+    "stim_mode": "axon_p"
+   },
+   "seed0": {
+    "inside": 10,
+    "of": 19,
+    "missed": {
+     "quiet": [
+      "rise_ms",
+      "within"
+     ],
+     "pulse": [
+      "single"
+     ],
+     "reply": [
+      "wires"
+     ]
+    },
+    "unread": [
+     "same_fast",
+     "same_slow",
+     "other_fast",
+     "other_slow",
+     "rest_ratio"
+    ],
+    "core_ok": false,
+    "inv_passed": 4,
+    "inv_checks": {
+     "tonic_e": true,
+     "quiet_rate": true,
+     "local": true,
+     "burst_shape": true,
+     "pulses": false,
+     "groups": false
+    },
+    "reply_ok": false,
+    "vals": {
+     "rate_hz": 3.486,
+     "bursts_min": 1.6,
+     "burst_ms": 883.15,
+     "ibi_cv": 1.038,
+     "in_bursts": 0.08,
+     "rise_ms": 15.0,
+     "join_ms": 313.125,
+     "burst_hz": 39.8,
+     "within": 0.344,
+     "between": 0.036,
+     "short_gaps": 0.153,
+     "local_share": 0.879,
+     "local1_min": 10.25,
+     "local2_min": 1.55,
+     "small_all8": 0.04,
+     "large_all8": 0.292,
+     "trend": 0.243,
+     "single": 0.175,
+     "wires": 0.0
+    },
+    "in_band": {
+     "rate_hz": true,
+     "bursts_min": true,
+     "burst_ms": true,
+     "ibi_cv": true,
+     "in_bursts": true,
+     "rise_ms": false,
+     "join_ms": true,
+     "burst_hz": true,
+     "within": false,
+     "between": true,
+     "short_gaps": true,
+     "local_share": true,
+     "local1_min": true,
+     "local2_min": true,
+     "small_all8": true,
+     "large_all8": true,
+     "trend": true,
+     "single": false,
+     "wires": false
+    },
+    "quantiles": {
+     "exc": {
+      "p10": 0.0033,
+      "median": 0.0433,
+      "p90": 0.3152,
+      "mean": 0.1301,
+      "silent": 0.0364
+     },
+     "inh": {
+      "p10": 0.0017,
+      "median": 0.01,
+      "p90": 0.0667,
+      "mean": 0.0311,
+      "silent": 0.095
+     }
+    },
+    "neuron_reply": {
+     "all8": {
+      "small": {
+       "e_frac_0_14": 0.0405,
+       "i_frac_0_14": 0.0186,
+       "e_frac_14_50": 0.0284,
+       "i_frac_14_50": 0.0473,
+       "e_frac_50_300": 0.0402,
+       "i_frac_50_300": 0.0167
+      },
+      "large": {
+       "e_frac_0_14": 0.2404,
+       "i_frac_0_14": 0.3508,
+       "e_frac_14_50": 0.4057,
+       "i_frac_14_50": 0.6871,
+       "e_frac_50_300": 0.0996,
+       "i_frac_50_300": 0.089
+      },
+      "all": {
+       "e_frac_0_14": 0.1112,
+       "i_frac_0_14": 0.1319,
+       "e_frac_14_50": 0.1614,
+       "i_frac_14_50": 0.2805,
+       "e_frac_50_300": 0.0728,
+       "i_frac_50_300": 0.0594
+      }
+     },
+     "single": {
+      "large": {
+       "e_frac_0_14": 0.0276,
+       "i_frac_0_14": 0.024,
+       "e_frac_14_50": 0.0345,
+       "i_frac_14_50": 0.0639,
+       "e_frac_50_300": 0.052,
+       "i_frac_50_300": 0.0377
+      },
+      "all": {
+       "e_frac_0_14": 0.0276,
+       "i_frac_0_14": 0.024,
+       "e_frac_14_50": 0.0345,
+       "i_frac_14_50": 0.0639,
+       "e_frac_50_300": 0.052,
+       "i_frac_50_300": 0.0377
+      }
+     }
+    }
+   },
+   "seed1": {
+    "inside": 10,
+    "of": 19,
+    "missed": {
+     "quiet": [],
+     "pulse": [
+      "small_all8",
+      "single"
+     ],
+     "reply": [
+      "wires"
+     ]
+    },
+    "unread": [
+     "within",
+     "same_fast",
+     "same_slow",
+     "other_fast",
+     "other_slow",
+     "rest_ratio"
+    ],
+    "core_ok": false,
+    "inv_passed": 4,
+    "inv_checks": {
+     "tonic_e": true,
+     "quiet_rate": true,
+     "local": true,
+     "burst_shape": true,
+     "pulses": false,
+     "groups": false
+    },
+    "reply_ok": false,
+    "vals": {
+     "rate_hz": 3.202,
+     "bursts_min": 0.95,
+     "burst_ms": 716.25,
+     "ibi_cv": 1.075,
+     "in_bursts": 0.065,
+     "rise_ms": 17.5,
+     "join_ms": 285.75,
+     "burst_hz": 43.05,
+     "between": 0.036,
+     "short_gaps": 0.125,
+     "local_share": 0.919,
+     "local1_min": 8.65,
+     "local2_min": 2.1,
+     "small_all8": 0.01,
+     "large_all8": 0.267,
+     "trend": 0.24,
+     "single": 0.175,
+     "wires": 0.0
+    },
+    "in_band": {
+     "rate_hz": true,
+     "bursts_min": true,
+     "burst_ms": true,
+     "ibi_cv": true,
+     "in_bursts": true,
+     "rise_ms": true,
+     "join_ms": true,
+     "burst_hz": true,
+     "between": true,
+     "short_gaps": true,
+     "local_share": true,
+     "local1_min": true,
+     "local2_min": true,
+     "small_all8": false,
+     "large_all8": true,
+     "trend": true,
+     "single": false,
+     "wires": false
+    },
+    "quantiles": {
+     "exc": {
+      "p10": 0.0033,
+      "median": 0.0433,
+      "p90": 0.305,
+      "mean": 0.1249,
+      "silent": 0.0373
+     },
+     "inh": {
+      "p10": 0.0017,
+      "median": 0.01,
+      "p90": 0.0617,
+      "mean": 0.0273,
+      "silent": 0.0983
+     }
+    },
+    "neuron_reply": {
+     "all8": {
+      "small": {
+       "e_frac_0_14": 0.0427,
+       "i_frac_0_14": 0.0183,
+       "e_frac_14_50": 0.0276,
+       "i_frac_14_50": 0.0459,
+       "e_frac_50_300": 0.0391,
+       "i_frac_50_300": 0.0162
+      },
+      "large": {
+       "e_frac_0_14": 0.2367,
+       "i_frac_0_14": 0.3577,
+       "e_frac_14_50": 0.3784,
+       "i_frac_14_50": 0.6674,
+       "e_frac_50_300": 0.1102,
+       "i_frac_50_300": 0.0822
+      },
+      "all": {
+       "e_frac_0_14": 0.1116,
+       "i_frac_0_14": 0.1334,
+       "e_frac_14_50": 0.1522,
+       "i_frac_14_50": 0.2739,
+       "e_frac_50_300": 0.0731,
+       "i_frac_50_300": 0.0527
+      }
+     },
+     "single": {
+      "large": {
+       "e_frac_0_14": 0.0286,
+       "i_frac_0_14": 0.0254,
+       "e_frac_14_50": 0.0415,
+       "i_frac_14_50": 0.0733,
+       "e_frac_50_300": 0.0491,
+       "i_frac_50_300": 0.033
+      },
+      "all": {
+       "e_frac_0_14": 0.0286,
+       "i_frac_0_14": 0.0254,
+       "e_frac_14_50": 0.0415,
+       "i_frac_14_50": 0.0733,
+       "e_frac_50_300": 0.0491,
+       "i_frac_50_300": 0.033
+      }
+     }
+    }
+   },
+   "pooled": {
+    "inside": 11,
+    "of": 19,
+    "missed": {
+     "quiet": [
+      "within"
+     ],
+     "pulse": [
+      "single"
+     ],
+     "reply": [
+      "wires"
+     ]
+    },
+    "unread": [
+     "same_fast",
+     "same_slow",
+     "other_fast",
+     "other_slow",
+     "rest_ratio"
+    ],
+    "core_ok": false,
+    "inv_passed": 4,
+    "inv_checks": {
+     "tonic_e": true,
+     "quiet_rate": true,
+     "local": true,
+     "burst_shape": true,
+     "pulses": false,
+     "groups": false
+    },
+    "reply_ok": false,
+    "vals": {
+     "rate_hz": 3.302,
+     "bursts_min": 1.15,
+     "burst_ms": 819.4,
+     "ibi_cv": 1.054,
+     "in_bursts": 0.068,
+     "rise_ms": 17.5,
+     "join_ms": 313.125,
+     "burst_hz": 41.0,
+     "within": 0.344,
+     "between": 0.036,
+     "short_gaps": 0.125,
+     "local_share": 0.915,
+     "local1_min": 9.25,
+     "local2_min": 1.7,
+     "small_all8": 0.03,
+     "large_all8": 0.292,
+     "trend": 0.24,
+     "single": 0.175,
+     "wires": 0.0
+    },
+    "in_band": {
+     "rate_hz": true,
+     "bursts_min": true,
+     "burst_ms": true,
+     "ibi_cv": true,
+     "in_bursts": true,
+     "rise_ms": true,
+     "join_ms": true,
+     "burst_hz": true,
+     "within": false,
+     "between": true,
+     "short_gaps": true,
+     "local_share": true,
+     "local1_min": true,
+     "local2_min": true,
+     "small_all8": true,
+     "large_all8": true,
+     "trend": true,
+     "single": false,
+     "wires": false
+    },
+    "quantiles": {
+     "exc": {
+      "p10": 0.0033,
+      "median": 0.0433,
+      "p90": 0.3101,
+      "mean": 0.1275,
+      "silent": 0.0369
+     },
+     "inh": {
+      "p10": 0.0017,
+      "median": 0.01,
+      "p90": 0.0642,
+      "mean": 0.0292,
+      "silent": 0.0966
+     }
+    },
+    "neuron_reply": {
+     "all8": {
+      "small": {
+       "e_frac_0_14": 0.0416,
+       "i_frac_0_14": 0.0185,
+       "e_frac_14_50": 0.028,
+       "i_frac_14_50": 0.0466,
+       "e_frac_50_300": 0.0397,
+       "i_frac_50_300": 0.0164
+      },
+      "large": {
+       "e_frac_0_14": 0.2385,
+       "i_frac_0_14": 0.3543,
+       "e_frac_14_50": 0.3921,
+       "i_frac_14_50": 0.6773,
+       "e_frac_50_300": 0.1049,
+       "i_frac_50_300": 0.0856
+      },
+      "all": {
+       "e_frac_0_14": 0.1114,
+       "i_frac_0_14": 0.1326,
+       "e_frac_14_50": 0.1568,
+       "i_frac_14_50": 0.2772,
+       "e_frac_50_300": 0.073,
+       "i_frac_50_300": 0.0561
+      }
+     },
+     "single": {
+      "large": {
+       "e_frac_0_14": 0.0281,
+       "i_frac_0_14": 0.0247,
+       "e_frac_14_50": 0.038,
+       "i_frac_14_50": 0.0686,
+       "e_frac_50_300": 0.0505,
+       "i_frac_50_300": 0.0353
+      },
+      "all": {
+       "e_frac_0_14": 0.0281,
+       "i_frac_0_14": 0.0247,
+       "e_frac_14_50": 0.038,
+       "i_frac_14_50": 0.0686,
+       "e_frac_50_300": 0.0505,
+       "i_frac_50_300": 0.0353
+      }
+     }
+    }
+   }
+  },
+  "p3_dur450_b20_r197": {
+   "params": {
+    "clusters": 3,
+    "bridge": 0.002,
+    "synapses_per_neuron": 150.0,
+    "long_exc_frac": 0.52,
+    "long_exc_um": 260.0,
+    "length_um": 60.0,
+    "length_inh_um": 90.0,
+    "conduction_um_per_ms": 95.0,
+    "delay_buckets": 18,
+    "tau_ampa_ms": 3.55,
+    "w_ee_ns": 2.0,
+    "w_ei_ns": 4.0,
+    "w_ie_ns": 4.45,
+    "w_ii_ns": 3.0,
+    "w_spread": 1.05,
+    "stp_ee_u": 0.28,
+    "stp_ee_rec_ms": 200.0,
+    "stp_ei_u": 0.14,
+    "stp_ei_fac_ms": 80.0,
+    "stp_ie_u": 0.28,
+    "stp_ie_rec_ms": 260.0,
+    "nmda_ratio": 0.28,
+    "gaba_b_ratio": 0.006,
+    "tau_gaba_b_rise_ms": 20.0,
+    "tau_gaba_b_ms": 138.0,
+    "adapt_exc_ns": 1.08,
+    "adapt_inh_ns": 1.2,
+    "tau_adapt_ms": 300.0,
+    "refractory_exc_ms": 6.5,
+    "refractory_inh_ms": 4.2,
+    "v_reset_exc_mv": -62.0,
+    "tonic_exc": 0.386,
+    "tonic_inh": 0.28,
+    "tonic_spread": 0.24,
+    "noise_mv": 3.1,
+    "amp_d0_um": 50.0,
+    "amp_uv": 98.0,
+    "axon_reach_um": 19.7,
+    "axon_term_um": 40.0,
+    "inh_reach_scale": 0.55,
+    "ib_frac": 0.25,
+    "ib_gn_thr": 0.07192,
+    "ib_plat_pa": 610.0,
+    "ib_sahp_pa": 90.0,
+    "ib_tau_d_ms": 500.0,
+    "ib_tau_dur_ms": 450.0,
+    "ib_tau_s_ms": 16000.0,
+    "ib_mg_gate": true,
+    "ib_gb_shunt": 38.0,
+    "ib_self_kick": 0.0,
+    "stim_mode": "axon_p"
+   },
+   "seed0": {
+    "inside": 10,
+    "of": 19,
+    "missed": {
+     "quiet": [
+      "rate_hz"
+     ],
+     "pulse": [
+      "single"
+     ],
+     "reply": [
+      "wires"
+     ]
+    },
+    "unread": [
+     "within",
+     "same_fast",
+     "same_slow",
+     "other_fast",
+     "other_slow",
+     "rest_ratio"
+    ],
+    "core_ok": false,
+    "inv_passed": 3,
+    "inv_checks": {
+     "tonic_e": true,
+     "quiet_rate": false,
+     "local": true,
+     "burst_shape": true,
+     "pulses": false,
+     "groups": false
+    },
+    "reply_ok": false,
+    "vals": {
+     "rate_hz": 4.449,
+     "bursts_min": 1.05,
+     "burst_ms": 665.85,
+     "ibi_cv": 0.957,
+     "in_bursts": 0.046,
+     "rise_ms": 17.5,
+     "join_ms": 277.25,
+     "burst_hz": 35.25,
+     "between": 0.032,
+     "short_gaps": 0.0,
+     "local_share": 0.929,
+     "local1_min": 12.15,
+     "local2_min": 1.8,
+     "small_all8": 0.08,
+     "large_all8": 0.242,
+     "trend": 0.142,
+     "single": 0.188,
+     "wires": 0.0
+    },
+    "in_band": {
+     "rate_hz": false,
+     "bursts_min": true,
+     "burst_ms": true,
+     "ibi_cv": true,
+     "in_bursts": true,
+     "rise_ms": true,
+     "join_ms": true,
+     "burst_hz": true,
+     "between": true,
+     "short_gaps": true,
+     "local_share": true,
+     "local1_min": true,
+     "local2_min": true,
+     "small_all8": true,
+     "large_all8": true,
+     "trend": true,
+     "single": false,
+     "wires": false
+    },
+    "quantiles": {
+     "exc": {
+      "p10": 0.0033,
+      "median": 0.0467,
+      "p90": 0.3967,
+      "mean": 0.1573,
+      "silent": 0.0433
+     },
+     "inh": {
+      "p10": 0.0,
+      "median": 0.01,
+      "p90": 0.0883,
+      "mean": 0.0401,
+      "silent": 0.1077
+     }
+    },
+    "neuron_reply": {
+     "all8": {
+      "small": {
+       "e_frac_0_14": 0.0423,
+       "i_frac_0_14": 0.0211,
+       "e_frac_14_50": 0.0344,
+       "i_frac_14_50": 0.0544,
+       "e_frac_50_300": 0.0546,
+       "i_frac_50_300": 0.028
+      },
+      "large": {
+       "e_frac_0_14": 0.255,
+       "i_frac_0_14": 0.3835,
+       "e_frac_14_50": 0.3973,
+       "i_frac_14_50": 0.6913,
+       "e_frac_50_300": 0.0968,
+       "i_frac_50_300": 0.0713
+      },
+      "all": {
+       "e_frac_0_14": 0.1175,
+       "i_frac_0_14": 0.1454,
+       "e_frac_14_50": 0.1645,
+       "i_frac_14_50": 0.2902,
+       "e_frac_50_300": 0.0804,
+       "i_frac_50_300": 0.059
+      }
+     },
+     "single": {
+      "large": {
+       "e_frac_0_14": 0.0291,
+       "i_frac_0_14": 0.027,
+       "e_frac_14_50": 0.0401,
+       "i_frac_14_50": 0.0728,
+       "e_frac_50_300": 0.0627,
+       "i_frac_50_300": 0.0441
+      },
+      "all": {
+       "e_frac_0_14": 0.0291,
+       "i_frac_0_14": 0.027,
+       "e_frac_14_50": 0.0401,
+       "i_frac_14_50": 0.0728,
+       "e_frac_50_300": 0.0627,
+       "i_frac_50_300": 0.0441
+      }
+     }
+    }
+   },
+   "seed1": null,
+   "pooled": null
+  }
+ },
+ "card_gate": {
+  "p1_dur500_b22": {
+   "tested": true,
+   "pass": false,
+   "checks": {
+    "core_both": false,
+    "reply_both": false,
+    "same_fast": true,
+    "same_slow": true,
+    "other": true,
+    "rest_ratio": true,
+    "wires": false,
+    "burst_hz": true,
+    "single": false,
+    "local_share": true,
+    "e014": true,
+    "inside_15": true
+   },
+   "pooled_key": {
+    "inside": 15,
+    "same_fast": 1.388,
+    "same_slow": 2.885,
+    "rest_ratio": 2.36,
+    "wires": 0.125,
+    "burst_hz": 40.65,
+    "rise_ms": 16.25,
+    "within": 0.364,
+    "single": 0.131,
+    "small_all8": 0.025,
+    "large_all8": 0.3,
+    "local_share": 0.829,
+    "e014": 0.2133,
+    "inv_pooled": 6
+   },
+   "strict_16_pass": false
+  },
+  "p2_dur480_r196": {
+   "tested": true,
+   "pass": false,
+   "checks": {
+    "core_both": false,
+    "reply_both": false,
+    "same_fast": false,
+    "same_slow": false,
+    "other": false,
+    "rest_ratio": false,
+    "wires": false,
+    "burst_hz": true,
+    "single": false,
+    "local_share": true,
+    "e014": true,
+    "inside_15": false
+   },
+   "pooled_key": {
+    "inside": 11,
+    "same_fast": -1.0,
+    "same_slow": -1.0,
+    "rest_ratio": 99.0,
+    "wires": 0.0,
+    "burst_hz": 41.0,
+    "rise_ms": 17.5,
+    "within": 0.344,
+    "single": 0.175,
+    "small_all8": 0.03,
+    "large_all8": 0.292,
+    "local_share": 0.915,
+    "e014": 0.2385,
+    "inv_pooled": 4
+   },
+   "strict_16_pass": false
+  },
+  "p3_dur450_b20_r197": {
+   "tested": false,
+   "pass": false
+  }
+ },
+ "plasticity_gate": {
+  "finalist": "p1_dur500_b22",
+  "quads": {
+   "0": 4,
+   "1": 4
+  },
+  "stability_10m": {
+   "off_eligible": 0,
+   "off_by_seed": {
+    "0": 0,
+    "1": 0
+   },
+   "is_nr2": {
+    "tested": true,
+    "pass": false,
+    "all_sep": true,
+    "all_keep": true,
+    "max_late_die_3m": 0.0429,
+    "pooled": {
+     "eligible": 0,
+     "passed": 0,
+     "ok": false,
+     "wells": [],
+     "weights": {
+      "ee_ratio": 1.004,
+      "ee_gt10": 0.1515,
+      "ie_ratio": 1.1982,
+      "ie_p99_max": 2.5,
+      "ie_cap_max": 0.00635
+     }
+    },
+    "seed0": {
+     "eligible": 0,
+     "passed": 0,
+     "ok": false,
+     "wells": [],
+     "weights": {
+      "ee_ratio": 1.0044,
+      "ee_gt10": 0.1561,
+      "ee_p90": 0.1829,
+      "ie_ratio": 1.2104,
+      "ie_p99": 2.5,
+      "ie_cap": 0.00635
+     },
+     "ie_trace": [
+      1.0241,
+      1.0562,
+      1.0827,
+      1.107,
+      1.1302,
+      1.15,
+      1.1675,
+      1.1833,
+      1.1978,
+      1.2104
+     ]
+    },
+    "seed1": {
+     "eligible": 0,
+     "passed": 0,
+     "ok": false,
+     "wells": [],
+     "weights": {
+      "ee_ratio": 1.0036,
+      "ee_gt10": 0.1468,
+      "ee_p90": 0.1748,
+      "ie_ratio": 1.186,
+      "ie_p99": 2.5,
+      "ie_cap": 0.00593
+     },
+     "ie_trace": [
+      1.0242,
+      1.0518,
+      1.074,
+      1.0947,
+      1.1142,
+      1.1312,
+      1.1465,
+      1.1611,
+      1.1745,
+      1.186
+     ]
+    }
+   },
+   "is_nr3": {
+    "tested": true,
+    "pass": false,
+    "all_sep": true,
+    "all_keep": true,
+    "max_late_die_3m": 0.0414,
+    "pooled": {
+     "eligible": 0,
+     "passed": 0,
+     "ok": false,
+     "wells": [],
+     "weights": {
+      "ee_ratio": 1.003,
+      "ee_gt10": 0.1253,
+      "ie_ratio": 1.2347,
+      "ie_p99_max": 2.5,
+      "ie_cap_max": 0.00858
+     }
+    },
+    "seed0": {
+     "eligible": 0,
+     "passed": 0,
+     "ok": false,
+     "wells": [],
+     "weights": {
+      "ee_ratio": 1.0033,
+      "ee_gt10": 0.1246,
+      "ee_p90": 0.1335,
+      "ie_ratio": 1.2482,
+      "ie_p99": 2.5,
+      "ie_cap": 0.00858
+     },
+     "ie_trace": [
+      1.0351,
+      1.0751,
+      1.1114,
+      1.1418,
+      1.1671,
+      1.1884,
+      1.2068,
+      1.2229,
+      1.2367,
+      1.2482
+     ]
+    },
+    "seed1": {
+     "eligible": 0,
+     "passed": 0,
+     "ok": false,
+     "wells": [],
+     "weights": {
+      "ee_ratio": 1.0027,
+      "ee_gt10": 0.126,
+      "ee_p90": 0.1389,
+      "ie_ratio": 1.2212,
+      "ie_p99": 2.5,
+      "ie_cap": 0.0081
+     },
+     "ie_trace": [
+      1.0359,
+      1.0706,
+      1.1007,
+      1.1272,
+      1.1485,
+      1.1671,
+      1.1832,
+      1.1975,
+      1.2107,
+      1.2212
+     ]
+    }
+   }
+  },
+  "sanity_2b_s0": {
+   "tested": true,
+   "plast": "is_nr2",
+   "runaways": 0,
+   "ltp_ok": false,
+   "off_mean": 0.2542,
+   "ltp_mean": -2.8875,
+   "unpaired_mean": -2.4667,
+   "ltp_pos_orgs": 0,
+   "ltp_vs_off": [
+    -3.1417,
+    0.92524
+   ],
+   "ltp_vs_unpaired": [
+    -0.4209,
+    0.82424
+   ],
+   "per_org_off": [
+    1.1167,
+    -0.4334,
+    0.3666,
+    -0.0333
+   ],
+   "per_org_ltp": [
+    -3.55,
+    -0.2667,
+    -0.7501,
+    -6.9834
+   ],
+   "per_org_unpaired": [
+    -2.65,
+    -0.6166,
+    -0.85,
+    -5.75
+   ],
+   "weights_ltp": {
+    "ee_gt10": 0.0616,
+    "ie_ratio": 1.0528,
+    "ie_p99": 1.59
+   },
+   "weights_unpaired": {
+    "ee_gt10": 0.0063,
+    "ie_ratio": 1.0232,
+    "ie_p99": 1.36
+   }
+  }
+ },
+ "verdict": {
+  "card_winners": [],
+  "strict_16_winners": [],
+  "finalist": "p1_dur500_b22",
+  "stab_pass": [],
+  "ltp_ok": false,
+  "ready_for_holdout": false
+ }
+}

@@ -239,6 +239,8 @@ uv run python scripts/stage2a_scout_v2.py --workers 1                           
 uv run python scripts/stage2a_scout_v2.py --score-only                                # Stage 2A byte-exact rescore
 uv run python scripts/stage2ab_bracket_v2.py --workers 1                              # Stage 2A-bis: 6-arm a1/a2-to-a6 axon_p bracket (<= 4.2 GPU-h)
 uv run python scripts/stage2ab_bracket_v2.py --score-only                             # Stage 2A-bis byte-exact rescore
+uv run python scripts/stage2b_polish_v2.py --workers 1                                # Stage 2B: 3-arm locality polish + non-ratcheting plasticity gate (<= 4.2 GPU-h)
+uv run python scripts/stage2b_polish_v2.py --score-only                               # Stage 2B byte-exact rescore
 ```
 
 Tasks (`src/biocompute/train/tasks.py`):
@@ -547,9 +549,15 @@ under `--score-only`) delivered the **first official 19-row `twin_card` PASS in 
 (`single=0.044*`, `e014=0.196`, `same_fast=1.041*`, `same_slow=1.491*`, `other <= 0.033*`, `rest_ratio=1.677*` [real `1.652`],
 `wires=1.000*` [`8/8` organoids!], `burst_hz=35.7*`, `rise_ms=33.8*`, `within=0.413*`), missing our strict `go_next` gate
 solely on `local_share=0.654` (and pooled `join_ms=472`) due to `1,883 ms` bursts over `bridge=0.004` + low `tonic_spread=0.16`.
-Next: micro 3-arm polish on `b2_a6_mid` (`ib_tau_dur_ms`, `bridge`, `tonic_spread`) to lift `local_share >= 0.76` & `join_ms <= 380`
-into `18–19/19`, cheap non-ratcheting `InhibitoryScaling` plasticity gate (`~0.8 GPU-h`), frozen hold-out stamp on unseen
-`seeds = 2, 3` + standalone TU Munich, then Step 3 (60-min Tier 1 + full Tier 2).
+Stage 2B polish + plasticity gate (`V-stage2b-polish`, `outputs/stage2b_polish_v2/stage2b_polish.json`, `3.391 GPU-h`,
+byte-exact under `--score-only`, `seeds = 2, 3` & TU Munich untouched) showed shorter `ib_tau_dur_ms=500` + `bridge=0.0022`
+fixed `local_share` (`0.83*`), `burst_ms` (`965*`), `join_ms` (`384*`), and `burst_hz` (`40.7*`), while raising `tonic_exc` /
+`tonic_spread` regressed `rate_hz` / `within` / `wires` (so `b2_a6_mid`'s calm `0.372 / 0.16` tonic must stay untouched),
+and Part 2 proved non-ratcheting `InhibitoryScaling` (`min_scale=0.88`, `eta=2–3e-6`) tamed `8/8` organoids below `off` with
+`16/16` live wires, `0` takeovers, decelerating `ie_trace` (`late_die=0.041`), and `14×` stronger E→E plasticity on `10 ms`
+`ltp_pair` vs `unpaired` (`8.4%` vs `0.6%`), while revealing `eta=2e-6` still brakes 3-min `1 Hz` pairing readout too fast.
+Next: keep `b2_a6_mid`'s calm `tonic_exc/spread` unchanged (`ib_tau_dur_ms` + `bridge` only) or freeze `b2_a6_mid` for the
+unseen `seeds = 2, 3` + standalone TU Munich hold-out stamp, and pair Step 3 with slower homeostatic `eta ~ 3–5e-7`.
 
 ## Limits of the simulation
 

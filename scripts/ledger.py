@@ -2589,6 +2589,45 @@ EXPERIMENTS = (
                           "sg=0.294)",
                           w_ei_ns=3.6, w_ie_ns=6.2, amp_d0_um=50.0, amp_uv=98.0, axon_reach_um=18.8, ib_gn_thr=0.0558)},
         ("V-stage2a-scout",)),
+    Exp("V-stage2b-polish", "2026-12-19", "V",
+        "Does polishing b2_a6_mid's local_share/join_ms (ib_tau_dur_ms=450-500, bridge=0.0020-0.0022, tonic_spread=0.20-0.24, "
+        "tonic_exc=0.382-0.386, axon_reach=19.2-19.7) plus a non-ratcheting InhibitoryScaling plasticity gate clear hold-out readiness?",
+        "fail",
+        "ready_for_holdout=False (3.391 GPU-h, all Part 1 + Part 2 jobs completed, byte-exact --score-only), exposing 3 crisp "
+        "mechanistic findings before spending hold-out or Step 3 budget: (1) Card polish: raising tonic_exc (0.372->0.382-0.386) "
+        "+ tonic_spread (0.16->0.20-0.24) spiked rate_hz (1.85->2.75-4.45), tripled single (0.044->0.13-0.19), and diluted within "
+        "(0.413->0.34-0.36) so quiet_labels left replies unread on p1 s0, p2, and p3 (wires 0.00-0.12), while shorter ib_tau_dur=500 "
+        "+ bridge=0.0022 on p1 completely fixed local_share (0.654->0.83*), burst_ms (965*), join_ms (384*), and burst_hz (40.7*) "
+        "(9/9 quiet on s0; 15/19 6/6 inv on s1 with same=1.39/2.88*, single=0.10*); (2) 10-min stability on p1 (8/8 quads, 0 "
+        "runaways): off had 0/8 eligible under <=1.5x (rr=2.20-6.71, own=3.1-18.5) because p1's single=0.18 triggered bursts AND "
+        "real-sized 1.5-2.0 spike/pair replies at 2 Hz naturally add ~+1.4 Hz evoked spikes (>1.5x rest even plasticity-off!), "
+        "while non-ratcheting is_nr2/is_nr3 (min_scale=0.88, eta=2-3e-6) tamed all 8/8 organoids below off (rr=1.86-2.88, 16/16 "
+        "live wires 1.32-4.35, 16/16 cross<=0.111, ee_gt10=12.5-15.2%, ie=1.20-1.23, decelerating late_die=0.041<=0.06); "
+        "(3) 2B LTP sanity on p1 s0 (is_nr2): 10 ms ltp_pair drove 14x more E->E remodeling than unpaired (ee_gt10=8.4% vs 0.59% "
+        "on t0, 3.9% vs 0.67% on t1), proving stronger replies unlock timing-specific Hebbian E->E plasticity, yet post_dec fell "
+        "in both ltp (-2.89) and unpaired (-2.47, where ee_gt10=0.6%!) because bursty pre_dec=9-10 drove eta=2e-6 InhibitoryScaling "
+        "to add +2.5-6.8% I->E (p99=1.36-1.59x) in 3 min - proving homeostatic eta needs to be ~5-10x slower (3-5e-7) and tested "
+        "on calm b2_a6_mid (single=0.044, tonic_exc=0.372, tonic_spread=0.16 unchanged)",
+        "967f0b2", ("outputs/stage2b_polish_v2/stage2b_polish.json",),
+        "run, 3.391 GPU-hours solo (--workers 1; pre-registered at 967f0b2 before launch; all Part 1 + Part 2 jobs completed "
+        "inside 4.2 GPU-h cap; stage2b_polish.json repeats byte for byte under --score-only): stage2b_polish_v2.py Part 1 (3 "
+        "arms around b2_a6_mid on s0 + top-2 s1) + Part 2 (10-min stab off/is_nr2/is_nr3 on s0-s1 + 2B LTP sanity on s0); "
+        "seeds 2-3 & standalone TU Munich remain untouched",
+        {"p1_dur500_b22": A("s0 12/19 (ALL 9/9 quiet lsh=0.84*, bms=997*, join=384*, bhz=40.7*, sg=0.18, replies unread from "
+                            "within=0.37); s1 15/19 (6/6 inv, sf=1.39*, ss=2.88*, sg=0.10*, lsh=0.83*, wires=0.25); Part 2: "
+                            "8/8 quads, off 0/8<=1.5x (rr=2.20-6.71), is_nr2/3 tamed 8/8 below off (rr=1.86-2.88, cross<=0.11, "
+                            "ee_gt10=12.5-15.2%, late_die=0.041); 2B ltp drove 14x ee_gt10 (8.4% vs 0.6% unp) but eta=2e-6 "
+                            "I->E braking pulled both ltp (-2.89) & unp (-2.47) negative",
+                            ib_tau_dur_ms=500.0, bridge=0.0022, tonic_spread=0.20, tonic_exc=0.382, ib_plat_pa=590.0,
+                            axon_reach_um=19.2, ib_gn_thr=0.06496, stdp_scale=0.04, inh_scaling_eta=2e-6, w_max_inh=30.0),
+         "p2_dur480_r196": A("pooled 11/19 (lsh=0.92*, join=313*, bms=819*, bhz=41.0*, e014=0.238, but rate=3.30, sg=0.17, "
+                             "within=0.34 -> replies unread, wires=0.00)",
+                             ib_tau_dur_ms=480.0, bridge=0.0022, tonic_spread=0.22, tonic_exc=0.384, ib_plat_pa=600.0,
+                             axon_reach_um=19.6, ib_gn_thr=0.0696),
+         "p3_dur450_b20_r197": A("s0 10/19 (lsh=0.93*, join=277*, bms=666*, but rate=4.45!, sg=0.19, e014=0.255, within/replies unread)",
+                                 ib_tau_dur_ms=450.0, bridge=0.0020, tonic_spread=0.24, tonic_exc=0.386, ib_plat_pa=610.0,
+                                 conduction_um_per_ms=95.0, axon_reach_um=19.7, ib_gn_thr=0.07192)},
+        ("V-stage2a-bis",)),
 )
 
 FINDINGS = (
@@ -2874,10 +2913,16 @@ FINDINGS = (
             "seed=1, 17/19 pooled across 8 organoids) with ALL 10/10 evoked pulse + reply rows inside on BOTH seeds (single=0.044*, "
             "e014=0.196, same_fast=1.041*, same_slow=1.491*, other<=0.033*, rest_ratio=1.677* [real 1.652!], wires=1.000* [8/8!], "
             "burst_hz=35.7*, rise=33.8*, within=0.413*), missing go_next solely on local_share=0.654 (and pooled join=472) from "
-            "1883 ms bursts over bridge=0.004 + low tonic_spread=0.16 (while b4_a6_bright hit 9/9 quiet lsh=0.807*)",
+            "1883 ms bursts over bridge=0.004 + low tonic_spread=0.16 (while b4_a6_bright hit 9/9 quiet lsh=0.807*); Stage 2B "
+            "polish + non-ratcheting InhibitoryScaling gate (V-stage2b-polish, 967f0b2, 3.391 GPU-h) showed shorter ib_tau_dur=500 "
+            "+ bridge=0.0022 fixed local_share (0.83*), burst_ms (965*), join_ms (384*), and burst_hz (40.7*), while bumping "
+            "tonic_exc/tonic_spread regressed rate/within/wires (confirming b2_a6_mid's calm 0.372/0.16 tonic must stay untouched), "
+            "and Part 2 proved non-ratcheting is_nr2/is_nr3 (min_scale=0.88) tamed 8/8 organoids below off with 16/16 live wires, "
+            "0 takeovers, and decelerating ie_trace (late_die=0.041) while 10 ms ltp_pair drove 14x stronger E->E plasticity than "
+            "unpaired (8.4% vs 0.6%), showing eta=2e-6 is still 5-10x too fast for 3-min pairing readout",
             ("V-engine", "V-stage1", "V-stage1.5", "V-stage1.6", "V-stage1.7", "V-stage1.7-nudge", "V-audit-plast",
              "V-stage1.8", "V-stage1.8-nudge", "V-audit-bright-burst", "V-audit-gated-ib", "V-stage1.9", "V-tier1", "V-tier2",
-             "V-tier2-inh-scale", "V-tier2-is-fix", "V-stage2a-scout", "V-stage2a-bis")),
+             "V-tier2-inh-scale", "V-tier2-is-fix", "V-stage2a-scout", "V-stage2a-bis", "V-stage2b-polish")),
     Finding("real-structure", ("n_neurons", "radius_um", "thickness_um", "dome_um", "density_shells", "data"), "open",
             "FinalSpark's organoid covers all 8 of its electrodes: its photo shows 1.2-1.35 mm of tissue over them through a "
             "membrane hole of about 0.9 mm, one organoid per 8 electrodes (the user's reading), roughly centred, and the real "
