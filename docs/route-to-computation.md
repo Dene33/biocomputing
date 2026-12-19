@@ -1454,6 +1454,43 @@ the data on disk (fs369, fs437, TU Munich) and the literature.
         tonic_spread = 0.16` UNCHANGED, varying ONLY `ib_tau_dur_ms = 560` + `bridge = 0.0025`, `~1.8 GPU-h`) + test slower
         `InhibitoryScaling` (`eta = 3e-7 to 5e-7`) on `b2_a6_mid` directly, OR (B) freeze `b2_a6_mid` now and stamp it on
         unseen `seeds = 2, 3` + standalone TU Munich (`~1.0 GPU-h`).
+    - **Stage 2B-bis — Option A zero-tonic-change polish + `0.5 Hz` slow `InhibitoryScaling` & dual-seed `2B` LTP gate
+      (19 December, `scripts/stage2b2_v2.py`, cap `4.0 GPU-h`, solo `--workers 1`, zero engine edits; `seeds = 2, 3` and
+      standalone TU Munich remain strictly untouched; `--smoke` + `--score-only` verified byte-exact before launch):**
+      1. **Part 1 — Two zero-tonic-change polish arms around `b2_a6_mid` (`~1.9 GPU-h`, dual-seed `seeds = 0, 1`):**
+         - Both arms lock `tonic_exc = 0.372` and `tonic_spread = 0.16` strictly unchanged to preserve `b2_a6_mid`'s calm
+           `rate_hz ~ 1.85`, `single ~ 0.044`, `within >= 0.41`, and `wires = 1.00`, calibrating only `ib_gn_thr` on `seed = 0`
+           into the real-median burst window `bm = [0.85, 1.50]`, `rate <= 2.3` (so `local_share = (l1 + l2)/(l1 + l2 + bm)`
+           clears `>= 0.741` without inflating background chatter), then freezing for full 19-row dual-seed (`seeds = 0, 1`) cards:
+           - **`z1_dur580_b25`:** `ib_tau_dur_ms = 580`, `bridge = 0.0025`, `ib_plat_pa = 560` (unchanged), `axon_reach_um = 19.2`
+             (unchanged).
+           - **`z2_dur550_b25_r195`:** `ib_tau_dur_ms = 550`, `bridge = 0.0025`, `ib_plat_pa = 575` (minimal `+15 pA` guardrail
+             for `burst_hz >= 34` without reheating `single`), `axon_reach_um = 19.5` (protects `same_fast >= 1.15` with
+             `e014 ~ 0.203 < 0.25`).
+         - **Finalist hand-off to Part 2:** a Part 1 polish arm enters Part 2 ONLY if it clears `go_gate_2ab` (`pass = True`)
+           with `>= 16/19` pooled, `wires >= 0.75`, and `0` unread; otherwise Part 2 automatically falls back to calm `b2_a6_mid`
+           directly.
+      2. **Part 2 — Pre-registered `2 Hz → 0.5 Hz` stability protocol update + dual-seed (`n = 8` organoids) `2B` LTP
+         verification (`~1.3 GPU-h`):**
+         - **Protocol cadence update (`PROTO_STAB_05HZ`):** updates the 10-min stability stimulation cadence from `2 Hz`
+           (`slot_ms = 500 ms`) to **`0.5 Hz` total / `0.25 Hz` per encoder (`slot_ms = 2000 ms`)**, matching le Feber et al.'s
+           `0.25–0.5 Hz` stimulation rate because real-strength `1.0–1.5` spike/pair replies add `~+1.4 Hz` of legitimate evoked
+           spikes at `2 Hz` (pushing even plasticity-off `rate_ratio` above `1.50×`), whereas `0.5 Hz` keeps evoked overhead
+           around `+0.25–0.35 Hz` (`off rate_ratio ~ 1.15–1.25×`).
+         - **10-min stability (`seeds = 0, 1`, `8` organoids):** `off` vs slower non-ratcheting `InhibitoryScaling`
+           (`is_s3`: `eta = 3e-7`, `is_s5`: `eta = 5e-7`; `min_scale = 0.88`, `max_scale = 2.5`, `w_max_inh = 30.0`,
+           `stdp_scale = 0.05`, `het_beta = 1e-3`, unfloored true resting targets). Pass requires `0` runaways,
+           `score_plast ok = True` on pooled & `seed = 1` (`rate_ratio` in `[0.5, 1.5]`), `100%` `all_sep` & `all_keep`,
+           `ee_gt10` in `[0.05, 0.35]`, `ie_ratio` in `[0.95, 1.35]`, `ie_p99 <= 2.55`, AND flat late 3-min `|Δie| <= 0.04`.
+         - **Dual-seed `2B` paired LTP (`seeds = 0, 1`, `8` organoids):** on the slowest passing stability rule (`is_s3` preferred),
+           `off (ltp_pair)` vs `active (ltp_pair)` vs `active (unpaired)` (`200` pairings @ `1 Hz` + `30 s` washout).
+           Pass (`ltp_ok = True`) requires `0` runaways, `ltp_mean > 0`, `ltp > off` (`p < 0.05`), `ltp > unpaired` (`p < 0.05`,
+           timing-specific!), and `>= 6/8` organoids positive.
+    - *Hold-out readiness gate (writing byte-exact `outputs/stage2b2_v2/stage2b2.json`):* `ready_for_holdout = True` when the
+      Part 2 finalist (either a `go_gate_2ab`-passing polish arm or `b2_a6_mid` fallback) clears BOTH the `0.5 Hz` 10-min
+      stability gate (`stab_pass` non-empty) AND the dual-seed `2B` paired LTP gate (`ltp_ok = True`), unlocking the clean
+      one-shot hold-out stamp on unseen `seeds = 2, 3` + standalone TU Munich and subsequent 60-min Tier 1 + full Tier 2.
+      Stop on completion or cap.
 
 ### Order
 
