@@ -1601,6 +1601,29 @@ the data on disk (fs369, fs437, TU Munich) and the literature.
         seeds `0–3`), `8/8` timing-specific Hebbian LTP verified, and `8/8` `0.25 Hz` stability verified — ready for the final
         **Step 3** stamp: 60-min Tier 1 endurance / le Feber (`0.25 Hz`) + full Tier 2 (`2A` Eytan SSA, `2B` LTP/LTD, and `2C`
         closed-loop reversal coaching with `16 s` recovery)!
+    - **Step 3A — Full Tier 2 directed learning suite on frozen `b2_a6_mid` + `is_s3` (20 December, `scripts/tier2_b2_v2.py`,
+      cap `4.2 GPU-h`, solo `--workers 1`, zero engine edits, zero retuning; `seeds = 0, 1` (`8` organoids, leaving `seeds = 2, 3`
+      clean); `--smoke` + `--score-only` verified byte-exact before launch):**
+      - Run Step 3A (fail-fast learning validation) BEFORE Step 3B (60-min Tier 1 endurance):
+      1. **Test 2C — Closed-loop 2-block reversal coaching (`block_trials = 30`, `eval_last = 15`, `fb_reps = 18` @ `5 Hz`
+         [`fb_isi_ms = 200 ms`, `fb_s = 3.8 s`], `recover_s = 18.0 s > 16 s` IB-sAHP, `wash_s = 30 s`, `ret_n = 20` frozen):**
+         - Matching the proven `2B` LTP dose (`~200–270` pairings per block vs `tier2c_fix_v2`'s too-sparse `~100` pairings)
+           with identical trial duration (`22.4 s`) across `coached`, `frozen_coached`, `random_coached`, and `none`.
+         - *Gate (`cl_pass`):* `0` runaways, `none` calm (`0.40 <= none_ret <= 0.60` & `|none_ret_score_shift| <= 3.0`),
+           `coached` online `>= 0.58` & `30 s` frozen retention `>= 0.58` beating `frozen`, `random`, and `none` (`p < 0.05`),
+           AND **both Block 1 and Block 2 (reversal) accuracy `> 0.50`** online and on `30 s` frozen retention.
+      2. **Test 2B — Full paired-conditioning timing curve (`200` pairings @ `1 Hz` + `30 s` washout + balanced pre/post probes):**
+         - `ltp_pair (+10 ms)`, `ltd_pair (-10 ms)`, `unpaired (+500 ms)`, and `off` across both target wires (`t0, t1`).
+         - *Gate (`pair_pass`):* `0` runaways, `timing_diff = Delta_sel(ltp) - Delta_sel(ltd) > 0.05` (`p < 0.05`, `>= 6/8`
+           same sign), AND at least one timing (`ltp` or `ltd`) beats BOTH `off` and `unpaired` (`p < 0.05`).
+      3. **Test 2A — Eytan (2003) 5:1 counterbalanced oddball SSA (`300` pulses @ `1 Hz` + `30 s` washout + `40` post-probes):**
+         - `is_s3` vs `off` (`std_k = 0, 1`), measuring both online STP/plasticity SSA and `30 s` post-washout SSA (testing
+           honestly whether Hebbian `is_s3` yields positive SSA or repetition facilitation).
+         - *Gate (`ssa_pass`):* `0` runaways, `SI_online > 0.05` & `> off` (`p < 0.05`), AND `SI_post > 0.05` & `> off`
+           (`p < 0.05`, `>= 6/8` positive).
+    - *Step 3A verdict (writing byte-exact `outputs/tier2_b2_v2/tier2_b2.json`):* `step3a_learning_pass = bool(pair_pass and
+      cl_pass)` (with `ssa_pass` scored and reported alongside), unlocking Step 3B (60-min `0.25 Hz` Tier 1 endurance + le Feber
+      T1) on the exact same frozen `b2_a6_mid` + `is_s3` twin. Stop on completion or cap.
 
 ### Order
 
