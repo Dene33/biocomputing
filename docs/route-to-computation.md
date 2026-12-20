@@ -1665,6 +1665,35 @@ the data on disk (fs369, fs437, TU Munich) and the literature.
         **Step 3B (60-min `0.25 Hz` Tier 1 endurance + le Feber T1)** on `b2_a6_mid` + `is_s3` to complete the frozen twin's
         60-min endurance stamp while honestly reporting its Hebbian-LTP-only learning profile, OR (B) test **two-way active
         LTD / stronger `a_minus` / Verhoog reversed-STDP or error-gated anti-pairing** in a targeted `2B + 2C` follow-up first.
+    - **Step 3A-bis Option 1 — Active-depression Tier 2 learning proof (`rev_mir_is3` full `2A + 2B + 2C` + `pair_ltd_is3`
+      `2B` head-to-head) on frozen `b2_a6_mid` (20 December, `scripts/tier2_opt1_v2.py`, cap `4.6 GPU-h`, solo `--workers 1`,
+      zero engine edits, zero retuning; `seeds = 0, 1` (`8` organoids, `seeds = 2, 3` clean); `--smoke` + `--score-only`
+      verified byte-exact before launch):**
+      - Pre-launch `seed = 0` fact-checks confirmed: (i) `multiplicative = False` is mandatory under `reversed = True`
+        (`dw = dep - pot` in `fused_v2.py`, so `multiplicative = True` scales potentiation by `w/w_ref`!); (ii) unbalanced
+        `D.BASE["reversed"]` (`tau_minus = 80 ms` vs `tau_plus = 33.7 ms`, `+2.94×` anti-causal integral) ran away on hot wire
+        `w3` (`ee_ratio = 1.052`, `SI = -0.542`), whereas integral-balanced mirror reversed STDP (`a_plus = 0.012, a_minus = 0.010,
+        tau = 20 / 20 ms, reversed = True, mult = False, stdp_scale = 0.05`) held `ee_ratio = 0.9975`, hit `4/4` positive `2A`
+        SSA (`+0.120` online, `+0.093` post-washout), and hit `4/4` causal `+10 ms` suppression (`-0.71` spikes/probe); and
+        (iii) `warm = 60 s, cal = 30, probe_reps = 1, fb_reps = 15 @ 2 Hz, recover = 16 s, wash = 60 s` (`e^{-60/16} = 2.3%`
+        IB-sAHP) eliminated `frozen_coached` fatigue (`ret = 0.48 / 0.54`).
+      1. **Arm A (`rev_mir_is3`):** `a_plus = 0.012, a_minus = 0.010, tau = 20/20 ms, reversed = True, multiplicative = False,
+         stdp_scale = 0.05, het_beta = 1e-3, InhibitoryScaling(eta = 3e-7, min_scale = 0.88, max_scale = 2.5, w_max_inh = 30.0)`:
+         - **Test 2A (Eytan 5:1 oddball SSA, `300` pulses @ `1 Hz` + `30 s` washout):** unchanged `ssa_pass` gate (`SI_online >
+           0.05 & > off` `p < 0.05`, `SI_post > 0.05 & > off` `p < 0.05`, `>= 6/8` positive, `0` runaways).
+         - **Test 2C (Closed-loop 2-block reversal, `warm = 60 s, cal = 30, probe_reps = 1, block_trials = 30, eval_last = 15,
+           fb_reps = 15 @ 2 Hz [500 ms, fb_s = 7.7 s], recover_s = 16.0 s, wash_s = 60.0 s, ret_n = 20`):** coaches by `+10 ms`
+           causal suppression on the **WRONG wire (`1 - target`)**, matched identically in `frozen_coached`. Unchanged `cl_pass`
+           gate (`0` runaways, `none` calm, `coached` online `>= 0.58` & `60 s` frozen retention `>= 0.58` beating `frozen`,
+           `random`, and `none` at `p < 0.05`, AND both Block 1 and Block 2 `> 0.50` online and on retention).
+         - **Test 2B (Full timing curve):** `ltp_pair (-10 ms)`, `ltd_pair (+10 ms)`, `unpaired (+500 ms)`, `off`.
+      2. **Arm B (`pair_ltd_is3`) on `2B` head-to-head:** `a_plus = 0.010, a_minus = 0.017, tau = 20/20 ms, reversed = False,
+         multiplicative = True, stdp_scale = 0.06, het_beta = 2e-3, InhibitoryScaling(eta = 3e-7, min_scale = 0.88)` — testing
+         whether LTD-biased Hebbian STDP clears the full `2B` `pair_pass` gate (`timing_diff > 0.05` `p < 0.05` `>= 6/8` AND
+         `ltp_sep` or `ltd_sep`).
+    - *Option 1 verdict (writing byte-exact `outputs/tier2_opt1_v2/tier2_opt1.json`):* tracks `rev_ssa_pass`, `rev_pair_pass`,
+      `rev_cl_pass`, and `pair_ltd_2b_pass`; any passing learning winner unlocks Step 3B (60-min `0.25 Hz` Tier 1 endurance +
+      le Feber T1) on that winner. Stop on completion or cap.
 
 ### Order
 
