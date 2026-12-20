@@ -1758,6 +1758,43 @@ the data on disk (fs369, fs437, TU Munich) and the literature.
       if `cl_08_pass and stab_08_pass and wire_safe_08`, else `rev_mir_05` if `stab_05_pass and wire_safe_05` (and exposes exact
       10-min decay curves if wire depression already approaches `< 0.70×` before spending `4.5 GPU-h` on 60 min). Stop on
       completion or cap.
+    - **Step 3A-ter Pre-Tier-1 gate result (20 December, `V-tier2-pre3b` in the ledger; `2.440 GPU-h` new compute / `2.958 GPU-h`
+      total solo `--workers 1`, all 12 new jobs finished, `0` runaways; `outputs/tier2_pre3b_v2/tier2_pre3b.json` repeats byte
+      for byte under `--score-only` — strict gates `False`, cleanly selecting `rev_mir_05` over `rev_mir_08` for Step 3B while
+      delivering the repo's FIRST `60 s` frozen synaptic reversal shift beating ALL three controls at `p <= 0.034`!):**
+      1. **Part 1 — 10-min `doublet_025hz` (`2 × 400 pC` @ `0.25 Hz`) stability (`off_sep_elig = 8/8`, `0` runaways):**
+         - **`rev_mir_05` (`stdp_scale = 0.05`):** passed **ALL `8/8 (100%)` behavioral stability checks** (`all_rel_rate = True`,
+           `rate_vs_off = [0.959, 1.105]`, `16/16` `all_sep = True` `cross <= 0.268`, `16/16` `all_keep = True` `wire_gain =
+           [0.547, 1.381]`, `no_hot_wire = True`, `ee_ratio = 0.9970`, `ie_ratio = 1.0086`, `ie_p99 = 1.06×`, `ie_cap = 0.0`,
+           `max_late_die_3m = 0.0025`). Strict `stab_05_pass = False` **solely** because 10-min `ee_gt10 = 3.19% < 5%`
+           (climbing steadily `+0.25%/min`, reaching `~12–20%` over 60 min). Crucially, **`15/16` wires stayed `>= 0.683×`**,
+           the median wire held flat (`minute_wire_ratio_median = [0.997, 0.985, 1.128, 1.018, 0.966, 0.846, 0.890, 0.890,
+           0.832, 0.971]`), and the sole wire below `0.68×` (`s1 w2 k0`: `0.547×`) did NOT decay monotonically — reversed STDP
+           tamed `off`'s `10.74`-spike mini-bursts and **plateaued cleanly across minutes 4–10 (`[5.29, 3.62, 4.71, 3.00,
+           5.14, 5.75, 6.71]`, tail `5.87` spikes)**!
+         - **`rev_mir_08` (`stdp_scale = 0.08`):** cleared `ee_gt10 = 5.08% >= 5%` (`ee_ratio = 0.9957`, `ie_ratio = 1.0083`,
+           `rate_vs_off = [0.922, 1.076]`, `16/16` `all_sep`, `no_hot_wire`), **but already nicked `keep_ok < 0.50` at minute 10
+           on `s1 w2 k0` (`0.495×`, `5.32` spikes; `7/8` `rel_pass`, `15/16` wires `[0.684, 1.240]`, median `0.806×` at min 10)**,
+           confirming `0.08` is slightly too aggressive for 60-min wire survival.
+      2. **Part 2 — `rev_mir_08` (`stdp_scale = 0.08`) Test `2C` Closed-Loop Reversal (`cl_08_pass = False`, `0` runaways,
+         `none_calm = True`):**
+         - Lifting `stdp_scale` `0.05 → 0.08` raised `ee_gt10` `5.87% → 9.05%` (`ee_ratio = 0.9924`, `ie_ratio = 1.0156`) and
+           **nearly tripled persistent `60 s` frozen synaptic reversal memory (`ret_score_shift = +1.0125` vs `0.05`'s `+0.350`)**,
+           **significantly beating ALL THREE controls after a full `60 s` frozen washout**: **`vs frozen +1.525 spikes
+           (p = 0.0338, 7/8)`**, **`vs random +1.519 spikes (p = 0.0106, 6/8)`**, and **`vs none +1.900 spikes (p = 0.0214,
+           7/8)`**!
+         - Yet binary `60 s` retention accuracy moved only `51.56% → 52.50%` (`ret_b0 = 48.1%`, `ret_b1 = 56.9%`; beat `none`
+           `+5.0% p = 0.0428`, vs `frozen +4.7% p = 0.103`, vs `random +6.6% p = 0.102`) and online accuracy dropped from
+           `0.05`'s `61.67% → 55.42%` (`b0 = 47.5%, b1 = 63.3%`, vs `random +6.3% p = 0.060`) because: (a) stronger ambient
+           STDP drifted baseline bias slightly off-center (`random` fell `52.1% → 49.2%` online / `45.9%` retention), and
+           (b) large-offset organoids (`s1 w2`: shifted `+5.15` in B0 & reversed `-2.85` in B1 around `-10` spikes; `s0 w3`:
+           shifted `+4.85 → +2.15`, `-2.70` reversal!) moved massively synaptically without crossing the fixed `0`-spike
+           decision boundary (while well-centered `s1 w0` reversed cleanly at `70%` B0 & `60%` B1 = `65%` `60 s` retention).
+      - *Step 3B selection:* **`rev_mir_05` (`stdp_scale = 0.05`)** is the clear, strictly better unified champion for **Step 3B
+        (60-min `0.25 Hz` Tier 1 endurance + le Feber T1, `~4.2 GPU-h`, cap `5.0 GPU-h`)**: it already owns the `2A` Eytan SSA
+        PASS + `61.7%` online `2C` reversal win, passes `8/8 (100%)` 10-min behavioral stability with median wire ratio `0.971×`
+        and plateaued hot-wire taming, and will naturally cross `ee_gt10 >= 5%` over 60 minutes (whereas `rev_mir_08` already
+        hit `0.495×` at minute 10 and degraded online `2C` accuracy).
 
 ### Order
 

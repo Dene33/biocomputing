@@ -1,0 +1,948 @@
+{
+ "rule": {
+  "model": "b2_a6_mid (frozen Stage 2C hold-out PASS winner, zero retuning) across seeds 0 and 1 (8 organoids)",
+  "purpose": "Pre-Tier-1 fail-fast gate before spending 4.5 GPU-h on 60-min Step 3B: (1) measure 10-min doublet_025hz (2x400 pC @ 0.25 Hz) stability AND minute-by-minute wire-strength trajectory on BOTH rev_mir_05 (stdp_scale=0.05) and rev_mir_08 (stdp_scale=0.08) to verify reversed-STDP causal depression does not over-depress wires toward <0.50x off over 60 min; (2) test rev_mir_08 on identical 2C closed-loop reversal (PROTO_2C_OPT1: wrong-wire 2 Hz coaching, probe_reps=1, warm=60 s, cal=30, wash=60 s) to check whether lifting ee_gt10 (5.9% -> ~9-10%) clears strict 60 s retention >=58% (rev_cl_pass=True) and selects the unified Step 3B champion",
+  "gates": "stab_pass: 0 runaways, 100% of off_sep-eligible organoids pass rate_vs_off in [0.667,1.50], sep_ok, keep_ok>=0.50x, no_hot_wire<=2.0x, ee_gt10 in [0.05,0.35], ie_ratio in [0.95,1.35], ie_p99<=2.55, late 3-min |die|<=0.04; tier1_wire_safe: min(own/off_own)>=0.70 at minute 10 (comfortable 60-min headroom); cl_pass: unchanged strict 2C reversal gate (online>=0.58 & 60 s retention>=0.58 beating frozen/random/none p<0.05, B0>0.50 & B1>0.50 online and on retention, none calm, 0 runaways)",
+  "cap_h": 3.6
+ },
+ "arm": "b2_a6_mid",
+ "params": {
+  "clusters": 3,
+  "bridge": 0.004,
+  "synapses_per_neuron": 150.0,
+  "long_exc_frac": 0.52,
+  "long_exc_um": 260.0,
+  "length_um": 60.0,
+  "length_inh_um": 90.0,
+  "conduction_um_per_ms": 90.0,
+  "delay_buckets": 18,
+  "tau_ampa_ms": 3.55,
+  "w_ee_ns": 2.0,
+  "w_ei_ns": 4.0,
+  "w_ie_ns": 4.45,
+  "w_ii_ns": 3.0,
+  "w_spread": 1.05,
+  "stp_ee_u": 0.28,
+  "stp_ee_rec_ms": 200.0,
+  "stp_ei_u": 0.14,
+  "stp_ei_fac_ms": 80.0,
+  "stp_ie_u": 0.28,
+  "stp_ie_rec_ms": 260.0,
+  "nmda_ratio": 0.28,
+  "gaba_b_ratio": 0.006,
+  "tau_gaba_b_rise_ms": 20.0,
+  "tau_gaba_b_ms": 138.0,
+  "adapt_exc_ns": 1.08,
+  "adapt_inh_ns": 1.2,
+  "tau_adapt_ms": 300.0,
+  "refractory_exc_ms": 6.5,
+  "refractory_inh_ms": 4.2,
+  "v_reset_exc_mv": -62.0,
+  "tonic_exc": 0.372,
+  "tonic_inh": 0.28,
+  "tonic_spread": 0.16,
+  "noise_mv": 3.1,
+  "amp_d0_um": 50.0,
+  "amp_uv": 98.0,
+  "axon_reach_um": 19.2,
+  "axon_term_um": 40.0,
+  "inh_reach_scale": 0.55,
+  "ib_frac": 0.25,
+  "ib_gn_thr": 0.05766,
+  "ib_plat_pa": 560.0,
+  "ib_sahp_pa": 90.0,
+  "ib_tau_d_ms": 500.0,
+  "ib_tau_dur_ms": 700.0,
+  "ib_tau_s_ms": 16000.0,
+  "ib_mg_gate": true,
+  "ib_gb_shunt": 38.0,
+  "ib_self_kick": 0.0,
+  "stim_mode": "axon_p"
+ },
+ "plast": {
+  "off": {
+   "rule": "off"
+  },
+  "rev_mir_05": {
+   "rule": "custom",
+   "a_plus": 0.012,
+   "a_minus": 0.01,
+   "tau_plus_ms": 20.0,
+   "tau_minus_ms": 20.0,
+   "reversed": true,
+   "stdp_scale": 0.05,
+   "multiplicative": false,
+   "het_beta": 0.001,
+   "inh_scaling_eta": 3e-07,
+   "inh_tau_ms": 20000.0,
+   "w_max_inh": 30.0,
+   "min_scale": 0.88,
+   "max_scale": 2.5
+  },
+  "rev_mir_08": {
+   "rule": "custom",
+   "a_plus": 0.012,
+   "a_minus": 0.01,
+   "tau_plus_ms": 20.0,
+   "tau_minus_ms": 20.0,
+   "reversed": true,
+   "stdp_scale": 0.08,
+   "multiplicative": false,
+   "het_beta": 0.001,
+   "inh_scaling_eta": 3e-07,
+   "inh_tau_ms": 20000.0,
+   "w_max_inh": 30.0,
+   "min_scale": 0.88,
+   "max_scale": 2.5
+  }
+ },
+ "seeds": [
+  0,
+  1
+ ],
+ "proto": {
+  "map": {
+   "warm_s": 30.0,
+   "rest_s": 600.0,
+   "map_stims": 38,
+   "map_isi_ms": 200.0,
+   "pulse_gap_ms": 10.0,
+   "charge_pc": 400.0,
+   "chunk_ms": 1000.0
+  },
+  "stab_d025": {
+   "warm_s": 30.0,
+   "task_s": 600.0,
+   "minute_s": 60.0,
+   "slot_ms": 4000.0,
+   "n_pulses": 2,
+   "pulse_gap_ms": 10.0,
+   "charge_pc": 400.0,
+   "chunk_ms": 1000.0
+  },
+  "2c": {
+   "warm_s": 60.0,
+   "cal_n": 30,
+   "cal_isi_ms": 2000.0,
+   "block_trials": 30,
+   "eval_last": 15,
+   "probe_reps": 1,
+   "probe_isi_ms": 200.0,
+   "fb_s": 7.7,
+   "recover_s": 16.0,
+   "fb_reps": 15,
+   "fb_isi_ms": 500.0,
+   "wash_s": 60.0,
+   "ret_n": 20,
+   "ret_isi_ms": 2000.0,
+   "pulse_gap_ms": 10.0,
+   "charge_pc": 400.0,
+   "chunk_ms": 1000.0,
+   "coach_wrong": true
+  }
+ },
+ "gpu_h": 2.958,
+ "used_h": 2.44,
+ "quads": {
+  "0": 4,
+  "1": 4
+ },
+ "stability_d025": {
+  "off_rest_eligible": 1,
+  "off_sep_eligible": 8,
+  "off_rate_ratios": [
+   1.806,
+   1.506,
+   1.618,
+   2.008,
+   1.641,
+   1.948,
+   1.778,
+   1.432
+  ],
+  "off_own_min": 0.72,
+  "off_own_max": 10.738,
+  "rev_mir_05": {
+   "tested": true,
+   "pass": false,
+   "strict_rest_ok": false,
+   "elig": 8,
+   "rel_passed": 8,
+   "all_rel_rate": true,
+   "all_sep": true,
+   "all_keep": true,
+   "no_hot_wire": true,
+   "rate_vs_off_range": [
+    0.959,
+    1.105
+   ],
+   "wire_gain_range": [
+    0.547,
+    1.381
+   ],
+   "max_late_die_3m": 0.0025,
+   "weights": {
+    "ee_ratio": 0.997,
+    "ee_gt10": 0.0319,
+    "ie_ratio": 1.0086,
+    "ie_p99_max": 1.06,
+    "ie_cap_max": 0.0
+   },
+   "ie_traces": {
+    "seed0": [
+     1.0008,
+     1.0015,
+     1.0025,
+     1.0034,
+     1.0043,
+     1.0051,
+     1.0057,
+     1.0066,
+     1.0074,
+     1.0082
+    ],
+    "seed1": [
+     1.001,
+     1.002,
+     1.0029,
+     1.0039,
+     1.0047,
+     1.0057,
+     1.0065,
+     1.0073,
+     1.0082,
+     1.009
+    ]
+   },
+   "wells": [
+    {
+     "seed": 0,
+     "well": 0,
+     "off_sep": true,
+     "rate_ratio": 1.744,
+     "rate_vs_off": 0.965,
+     "own": [
+      4.661,
+      2.792
+     ],
+     "cross": [
+      0.006,
+      0.018
+     ],
+     "wire_gain": [
+      0.903,
+      1.029
+     ],
+     "rate_rel_ok": true,
+     "sep_ok": true,
+     "keep_ok": true,
+     "no_hot_wire": true,
+     "rel_pass": true
+    },
+    {
+     "seed": 0,
+     "well": 1,
+     "off_sep": true,
+     "rate_ratio": 1.445,
+     "rate_vs_off": 0.959,
+     "own": [
+      4.536,
+      2.167
+     ],
+     "cross": [
+      0.125,
+      0.268
+     ],
+     "wire_gain": [
+      0.812,
+      0.816
+     ],
+     "rate_rel_ok": true,
+     "sep_ok": true,
+     "keep_ok": true,
+     "no_hot_wire": true,
+     "rel_pass": true
+    },
+    {
+     "seed": 0,
+     "well": 2,
+     "off_sep": true,
+     "rate_ratio": 1.577,
+     "rate_vs_off": 0.974,
+     "own": [
+      0.994,
+      2.982
+     ],
+     "cross": [
+      0.185,
+      0.006
+     ],
+     "wire_gain": [
+      1.381,
+      0.868
+     ],
+     "rate_rel_ok": true,
+     "sep_ok": true,
+     "keep_ok": true,
+     "no_hot_wire": true,
+     "rel_pass": true
+    },
+    {
+     "seed": 0,
+     "well": 3,
+     "off_sep": true,
+     "rate_ratio": 1.932,
+     "rate_vs_off": 0.962,
+     "own": [
+      2.19,
+      6.327
+     ],
+     "cross": [
+      0.006,
+      0.048
+     ],
+     "wire_gain": [
+      1.125,
+      0.8
+     ],
+     "rate_rel_ok": true,
+     "sep_ok": true,
+     "keep_ok": true,
+     "no_hot_wire": true,
+     "rel_pass": true
+    },
+    {
+     "seed": 1,
+     "well": 0,
+     "off_sep": true,
+     "rate_ratio": 1.657,
+     "rate_vs_off": 1.01,
+     "own": [
+      2.524,
+      2.119
+     ],
+     "cross": [
+      0.048,
+      0.048
+     ],
+     "wire_gain": [
+      1.131,
+      1.047
+     ],
+     "rate_rel_ok": true,
+     "sep_ok": true,
+     "keep_ok": true,
+     "no_hot_wire": true,
+     "rel_pass": true
+    },
+    {
+     "seed": 1,
+     "well": 1,
+     "off_sep": true,
+     "rate_ratio": 1.884,
+     "rate_vs_off": 0.967,
+     "own": [
+      2.054,
+      1.464
+     ],
+     "cross": [
+      0.042,
+      0.048
+     ],
+     "wire_gain": [
+      0.969,
+      0.683
+     ],
+     "rate_rel_ok": true,
+     "sep_ok": true,
+     "keep_ok": true,
+     "no_hot_wire": true,
+     "rel_pass": true
+    },
+    {
+     "seed": 1,
+     "well": 2,
+     "off_sep": true,
+     "rate_ratio": 1.709,
+     "rate_vs_off": 0.961,
+     "own": [
+      5.869,
+      3.768
+     ],
+     "cross": [
+      0.048,
+      0.054
+     ],
+     "wire_gain": [
+      0.547,
+      0.746
+     ],
+     "rate_rel_ok": true,
+     "sep_ok": true,
+     "keep_ok": true,
+     "no_hot_wire": true,
+     "rel_pass": true
+    },
+    {
+     "seed": 1,
+     "well": 3,
+     "off_sep": true,
+     "rate_ratio": 1.582,
+     "rate_vs_off": 1.105,
+     "own": [
+      4.333,
+      2.536
+     ],
+     "cross": [
+      0.048,
+      0.101
+     ],
+     "wire_gain": [
+      0.755,
+      0.804
+     ],
+     "rate_rel_ok": true,
+     "sep_ok": true,
+     "keep_ok": true,
+     "no_hot_wire": true,
+     "rel_pass": true
+    }
+   ],
+   "min_wire_gain": 0.547,
+   "max_wire_gain": 1.381,
+   "tier1_wire_safe_070": false,
+   "minute_wire_ratio_median": [
+    0.997,
+    0.985,
+    1.128,
+    1.018,
+    0.966,
+    0.846,
+    0.89,
+    0.89,
+    0.832,
+    0.971
+   ],
+   "minute_wire_ratio_min": [
+    0.614,
+    0.695,
+    0.584,
+    0.541,
+    0.371,
+    0.483,
+    0.307,
+    0.527,
+    0.589,
+    0.486
+   ],
+   "ee_traces": {
+    "seed0": [
+     0.9997,
+     0.9995,
+     0.9991,
+     0.9988,
+     0.9986,
+     0.9983,
+     0.9981,
+     0.9979,
+     0.9977,
+     0.9974
+    ],
+    "seed1": [
+     0.9988,
+     0.9985,
+     0.9981,
+     0.9979,
+     0.9977,
+     0.9974,
+     0.9973,
+     0.9971,
+     0.9969,
+     0.9967
+    ]
+   },
+   "ee_gt10_traces": {
+    "seed0": [
+     0.0026,
+     0.0057,
+     0.0096,
+     0.014,
+     0.0169,
+     0.0198,
+     0.0224,
+     0.0248,
+     0.0272,
+     0.0295
+    ],
+    "seed1": [
+     0.0112,
+     0.015,
+     0.0193,
+     0.0218,
+     0.0238,
+     0.0265,
+     0.0283,
+     0.0305,
+     0.0325,
+     0.0344
+    ]
+   }
+  },
+  "rev_mir_08": {
+   "tested": true,
+   "pass": false,
+   "strict_rest_ok": false,
+   "elig": 8,
+   "rel_passed": 7,
+   "all_rel_rate": true,
+   "all_sep": true,
+   "all_keep": false,
+   "no_hot_wire": true,
+   "rate_vs_off_range": [
+    0.922,
+    1.076
+   ],
+   "wire_gain_range": [
+    0.495,
+    1.24
+   ],
+   "max_late_die_3m": 0.0026,
+   "weights": {
+    "ee_ratio": 0.9957,
+    "ee_gt10": 0.0508,
+    "ie_ratio": 1.0083,
+    "ie_p99_max": 1.07,
+    "ie_cap_max": 0.0
+   },
+   "ie_traces": {
+    "seed0": [
+     1.0008,
+     1.0018,
+     1.0028,
+     1.0037,
+     1.0045,
+     1.0052,
+     1.0057,
+     1.0065,
+     1.0071,
+     1.0078
+    ],
+    "seed1": [
+     1.001,
+     1.0019,
+     1.0028,
+     1.0038,
+     1.0046,
+     1.0054,
+     1.0062,
+     1.007,
+     1.0081,
+     1.0088
+    ]
+   },
+   "wells": [
+    {
+     "seed": 0,
+     "well": 0,
+     "off_sep": true,
+     "rate_ratio": 1.794,
+     "rate_vs_off": 0.993,
+     "own": [
+      4.786,
+      2.274
+     ],
+     "cross": [
+      0.048,
+      0.048
+     ],
+     "wire_gain": [
+      0.927,
+      0.838
+     ],
+     "rate_rel_ok": true,
+     "sep_ok": true,
+     "keep_ok": true,
+     "no_hot_wire": true,
+     "rel_pass": true
+    },
+    {
+     "seed": 0,
+     "well": 1,
+     "off_sep": true,
+     "rate_ratio": 1.417,
+     "rate_vs_off": 0.941,
+     "own": [
+      4.179,
+      2.405
+     ],
+     "cross": [
+      0.167,
+      0.22
+     ],
+     "wire_gain": [
+      0.749,
+      0.906
+     ],
+     "rate_rel_ok": true,
+     "sep_ok": true,
+     "keep_ok": true,
+     "no_hot_wire": true,
+     "rel_pass": true
+    },
+    {
+     "seed": 0,
+     "well": 2,
+     "off_sep": true,
+     "rate_ratio": 1.493,
+     "rate_vs_off": 0.922,
+     "own": [
+      0.893,
+      2.887
+     ],
+     "cross": [
+      0.125,
+      0.054
+     ],
+     "wire_gain": [
+      1.24,
+      0.84
+     ],
+     "rate_rel_ok": true,
+     "sep_ok": true,
+     "keep_ok": true,
+     "no_hot_wire": true,
+     "rel_pass": true
+    },
+    {
+     "seed": 0,
+     "well": 3,
+     "off_sep": true,
+     "rate_ratio": 1.875,
+     "rate_vs_off": 0.934,
+     "own": [
+      1.899,
+      5.917
+     ],
+     "cross": [
+      0.125,
+      0.095
+     ],
+     "wire_gain": [
+      0.976,
+      0.748
+     ],
+     "rate_rel_ok": true,
+     "sep_ok": true,
+     "keep_ok": true,
+     "no_hot_wire": true,
+     "rel_pass": true
+    },
+    {
+     "seed": 1,
+     "well": 0,
+     "off_sep": true,
+     "rate_ratio": 1.688,
+     "rate_vs_off": 1.028,
+     "own": [
+      2.548,
+      1.875
+     ],
+     "cross": [
+      0.143,
+      0.095
+     ],
+     "wire_gain": [
+      1.142,
+      0.926
+     ],
+     "rate_rel_ok": true,
+     "sep_ok": true,
+     "keep_ok": true,
+     "no_hot_wire": true,
+     "rel_pass": true
+    },
+    {
+     "seed": 1,
+     "well": 1,
+     "off_sep": true,
+     "rate_ratio": 1.836,
+     "rate_vs_off": 0.942,
+     "own": [
+      1.673,
+      1.72
+     ],
+     "cross": [
+      0.173,
+      0.006
+     ],
+     "wire_gain": [
+      0.79,
+      0.803
+     ],
+     "rate_rel_ok": true,
+     "sep_ok": true,
+     "keep_ok": true,
+     "no_hot_wire": true,
+     "rel_pass": true
+    },
+    {
+     "seed": 1,
+     "well": 2,
+     "off_sep": true,
+     "rate_ratio": 1.709,
+     "rate_vs_off": 0.961,
+     "own": [
+      5.315,
+      3.482
+     ],
+     "cross": [
+      0.048,
+      0.089
+     ],
+     "wire_gain": [
+      0.495,
+      0.69
+     ],
+     "rate_rel_ok": true,
+     "sep_ok": true,
+     "keep_ok": false,
+     "no_hot_wire": true,
+     "rel_pass": false
+    },
+    {
+     "seed": 1,
+     "well": 3,
+     "off_sep": true,
+     "rate_ratio": 1.541,
+     "rate_vs_off": 1.076,
+     "own": [
+      3.923,
+      2.94
+     ],
+     "cross": [
+      0.006,
+      0.089
+     ],
+     "wire_gain": [
+      0.684,
+      0.932
+     ],
+     "rate_rel_ok": true,
+     "sep_ok": true,
+     "keep_ok": true,
+     "no_hot_wire": true,
+     "rel_pass": true
+    }
+   ],
+   "min_wire_gain": 0.495,
+   "max_wire_gain": 1.24,
+   "tier1_wire_safe_070": false,
+   "minute_wire_ratio_median": [
+    1.031,
+    0.846,
+    0.904,
+    0.954,
+    0.95,
+    0.806,
+    0.869,
+    0.832,
+    0.925,
+    0.806
+   ],
+   "minute_wire_ratio_min": [
+    0.666,
+    0.468,
+    0.538,
+    0.483,
+    0.576,
+    0.527,
+    0.243,
+    0.361,
+    0.47,
+    0.546
+   ],
+   "ee_traces": {
+    "seed0": [
+     0.9995,
+     0.9991,
+     0.9986,
+     0.9981,
+     0.9977,
+     0.9975,
+     0.9972,
+     0.9968,
+     0.9965,
+     0.9962
+    ],
+    "seed1": [
+     0.9984,
+     0.998,
+     0.9975,
+     0.9971,
+     0.9967,
+     0.9963,
+     0.9961,
+     0.9958,
+     0.9955,
+     0.9952
+    ]
+   },
+   "ee_gt10_traces": {
+    "seed0": [
+     0.0062,
+     0.0123,
+     0.0187,
+     0.0256,
+     0.0306,
+     0.0339,
+     0.0376,
+     0.0421,
+     0.045,
+     0.048
+    ],
+    "seed1": [
+     0.0181,
+     0.0236,
+     0.0298,
+     0.0343,
+     0.0386,
+     0.0424,
+     0.0453,
+     0.0479,
+     0.0509,
+     0.0536
+    ]
+   }
+  }
+ },
+ "test_2c_rev08": {
+  "tested": true,
+  "pass": false,
+  "runaways": 0,
+  "none_calm": true,
+  "online_ok": false,
+  "retention_ok": false,
+  "online": 0.5542,
+  "b0_online": 0.475,
+  "b1_online": 0.6333,
+  "retention": 0.525,
+  "ret_b0": 0.4813,
+  "ret_b1": 0.5687,
+  "score_shift": 1.5083,
+  "ret_score_shift": 1.0125,
+  "mean_pairings_b0": 217.5,
+  "mean_pairings_b1": 200.6,
+  "frozen": {
+   "online": 0.525,
+   "retention": 0.4781,
+   "b0": 0.4583,
+   "b1": 0.5917,
+   "ret_b0": 0.425,
+   "ret_b1": 0.5312,
+   "score_shift": 0.7416,
+   "ret_score_shift": -0.5125
+  },
+  "random": {
+   "online": 0.4917,
+   "retention": 0.4594,
+   "ret_score_shift": -0.5062
+  },
+  "none": {
+   "online": 0.5417,
+   "retention": 0.475,
+   "ret_score_shift": -0.8875,
+   "med_abs_ret_score": 0.85,
+   "max_abs_ret_score": 12.1
+  },
+  "vs_frozen": [
+   0.0292,
+   0.16439,
+   5
+  ],
+  "vs_random": [
+   0.0625,
+   0.06007,
+   6
+  ],
+  "vs_none": [
+   0.0125,
+   0.37842,
+   3
+  ],
+  "ret_vs_frozen": [
+   0.0469,
+   0.10255,
+   5
+  ],
+  "ret_vs_random": [
+   0.0656,
+   0.10161,
+   6
+  ],
+  "ret_vs_none": [
+   0.05,
+   0.04281,
+   5
+  ],
+  "rsc_vs_frozen": [
+   1.525,
+   0.03383,
+   7
+  ],
+  "rsc_vs_random": [
+   1.5187,
+   0.01058,
+   6
+  ],
+  "rsc_vs_none": [
+   1.9,
+   0.02137,
+   7
+  ],
+  "weights": {
+   "ee_gt10": 0.0905,
+   "ee_ratio": 0.9924,
+   "ie_ratio": 1.0156,
+   "ie_p99": 1.11
+  },
+  "per_org_online": [
+   0.6333,
+   0.5333,
+   0.5,
+   0.5666,
+   0.5666,
+   0.5,
+   0.5666,
+   0.5667
+  ],
+  "per_org_ret": [
+   0.475,
+   0.575,
+   0.4,
+   0.55,
+   0.65,
+   0.425,
+   0.525,
+   0.6
+  ],
+  "per_org_rsc": [
+   0.2,
+   1.7,
+   -0.55,
+   2.7,
+   0.9,
+   0.35,
+   2.85,
+   -0.05
+  ]
+ },
+ "verdict": {
+  "arm": "b2_a6_mid",
+  "stab_05_pass": false,
+  "stab_08_pass": false,
+  "wire_safe_05": false,
+  "wire_safe_08": false,
+  "cl_08_pass": false,
+  "recommended_step3b_champion": null
+ }
+}

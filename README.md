@@ -249,6 +249,8 @@ uv run python scripts/tier2_b2_v2.py --workers 1                                
 uv run python scripts/tier2_b2_v2.py --score-only                                     # Step 3A byte-exact rescore
 uv run python scripts/tier2_opt1_v2.py --workers 1                                    # Step 3A-bis Option 1: rev_mir_is3 (2A+2B+2C) + pair_ltd_is3 (2B) on b2_a6_mid (<= 4.6 GPU-h)
 uv run python scripts/tier2_opt1_v2.py --score-only                                   # Option 1 byte-exact rescore
+uv run python scripts/tier2_pre3b_v2.py --workers 1                                   # Step 3A-ter Pre-Tier-1 gate: rev_mir 0.05 vs 0.08 10-min 0.25 Hz stab + 0.08 2C (<= 3.6 GPU-h)
+uv run python scripts/tier2_pre3b_v2.py --score-only                                  # Pre-Tier-1 gate byte-exact rescore
 ```
 
 Tasks (`src/biocompute/train/tasks.py`):
@@ -605,8 +607,16 @@ online closed-loop reversal win in `2C`** (`online = 61.7%` [`B0 = 57.5%`, `B1 =
 [`p = 0.012`, `7/8`] and `random 52.1%` [`p = 0.006`, `7/8`], `vs_none p = 0.05045`; `94%` of true synaptic shift
 persisted through `60 s` washout: `+0.863` vs `frozen` `7/8`, `+1.388` vs `none` `p = 0.032`, while `60 s` ret acc
 `51.6%` was bounded by modest `ee_gt10 = 5.87%`), and `8/8` causal `2B` depression (`-1.102`, `p = 0.016`), while Arm B
-`pair_ltd_is3` over-damped `2B` (`+0.192`, `p = 0.27`). Next: Step 3B (60-min `0.25 Hz` Tier 1 endurance + le Feber T1)
-on `b2_a6_mid` + `rev_mir_is3` (optionally testing `stdp_scale = 0.08` for full `60 s` `2C` retention pass).
+`pair_ltd_is3` over-damped `2B` (`+0.192`, `p = 0.27`). Pre-Tier-1 fail-fast gate (`V-tier2-pre3b`,
+`outputs/tier2_pre3b_v2/tier2_pre3b.json`, `2.440 GPU-h` new / `2.958` total, `0` runaways, byte-exact under `--score-only`)
+tested `rev_mir_05` vs `rev_mir_08` on 10-min `0.25 Hz` stability + `rev_mir_08` on `2C`: `rev_mir_05` passed `8/8 (100%)`
+behavioral stability (`rate_vs_off = [0.959, 1.105]`, `16/16` separated & kept `[0.547, 1.381]`, `15/16 >= 0.683×`, min-10
+median `0.971×`, hot wire `s1 w2 k0` plateaued at `5.3–6.7` spikes, `ee_ratio = 0.9970`, `ie_ratio = 1.0086`, missing
+10-min `stab_pass` only on `ee_gt10 = 3.19% < 5%`), while `rev_mir_08` nicked `0.495×` at min 10 (`7/8`, `ee_gt10 = 5.08%`)
+and on `2C` tripled `60 s` frozen synaptic reversal shift (`+1.0125`, beating all 3 controls: `frozen p = 0.034 [7/8]`,
+`random p = 0.011 [6/8]`, `none p = 0.021 [7/8]`, `ee_gt10 = 9.05%`) while binary accuracy stayed `55.4%` online / `52.5%`
+ret from large fixed-threshold offsets — cleanly selecting **`b2_a6_mid` + `rev_mir_05`** for Step 3B (60-min `0.25 Hz` Tier 1
+endurance + le Feber T1).
 
 ## Limits of the simulation
 

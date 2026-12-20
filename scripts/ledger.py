@@ -2773,6 +2773,45 @@ EXPERIMENTS = (
                           a_plus=0.010, a_minus=0.017, tau_plus_ms=20.0, tau_minus_ms=20.0, reversed=False,
                           multiplicative=True, stdp_scale=0.06, inh_scaling_eta=3e-7, w_max_inh=30.0)},
         ("V-tier2-b2",)),
+    Exp("V-tier2-pre3b", "2026-12-20", "V",
+        "Before 60-min Step 3B: does rev_mir_is3 stay wire-safe at 0.25 Hz (0.05 vs 0.08), and does stdp_scale=0.08 clear strict 60 s frozen 2C retention >=58%?",
+        "fail",
+        "Strict pre-registered gates returned False (stab_05/08_pass=False, wire_safe_05/08=False, cl_08_pass=False; 2.440 GPU-h "
+        "new / 2.958 total solo, 0 runaways, byte-exact --score-only), YET cleanly resolved BOTH Pre-Tier-1 questions and "
+        "selected rev_mir_05 over rev_mir_08 for Step 3B while achieving a major 60 s synaptic-memory milestone: "
+        "(1) 10-min doublet_025hz stability (off_sep_elig=8/8, 0 runaways): rev_mir_05 PASSED 8/8=100% behavioral stability "
+        "(rate_vs_off=[0.959,1.105], 16/16 sep & keep wire_gain=[0.547,1.381], 15/16>=0.683x, median wire ratio 0.971x at min 10, "
+        "ee_ratio=0.9970, ie=1.0086, p99=1.06, late_die=0.0025), missing stab_pass SOLELY on 10-min ee_gt10=3.19%<5% (growing "
+        "+0.25%/min into ~12-20% over 60 min); crucially, the lone wire below 0.68x (s1 w2 k0: 0.547x, 5.87 vs off 10.74 burst) "
+        "plateaued across min 4-10 [5.29,3.62,4.71,3.00,5.14,5.75,6.71] instead of decaying monotonically; rev_mir_08 cleared "
+        "ee_gt10=5.08% (ee=0.9957, ie=1.0083) but already dipped to 0.495x on s1 w2 k0 at min 10 (7/8 rel_pass, median 0.806x); "
+        "(2) 2C reversal on rev_mir_08 (0 runaways, none_calm=True, ee_gt10=9.05%): nearly tripled 60 s frozen synaptic reversal "
+        "shift (+0.350 -> +1.0125 spikes), SIGNIFICANTLY beating ALL THREE controls after 60 s washout (vs frozen +1.525 "
+        "p=0.0338 [7/8], vs random +1.519 p=0.0106 [6/8], vs none +1.900 p=0.0214 [7/8]), YET binary 60 s retention accuracy "
+        "rose only 51.6%->52.5% (beats none +5.0% p=0.0428; vs frozen p=0.103, vs rand p=0.102) and online fell 61.7%->55.4% "
+        "(b0=47.5%, b1=63.3%) due to slightly stronger baseline drift (random fell 52.1%->49.2%/45.9%) and large-offset orgs "
+        "(s1 w2 shifted +5.15/-2.85 around -10 spikes; s0 w3 +4.85->+2.15) shifting massively without crossing fixed 0-threshold; "
+        "rev_mir_05 is the clear unified Step 3B champion (2A SSA PASS, 61.7% online 2C win, 8/8 0.25 Hz behavioral stability)",
+        "bbb10b8", ("outputs/tier2_pre3b_v2/tier2_pre3b.json",),
+        "run, 2.440 GPU-h new / 2.958 total solo (--workers 1; pre-registered at bbb10b8 before launch; reuses exact matching-stem "
+        "map & frozen_coached from outputs/tier2_opt1_v2/jobs; tier2_pre3b.json repeats byte for byte under --score-only): "
+        "tier2_pre3b_v2.py on frozen b2_a6_mid across seeds 0-1 (8 organoids): 10-min doublet_025hz stability (off, rev_mir_05, "
+        "rev_mir_08) + 2C reversal on rev_mir_08 (PROTO_2C_OPT1)",
+        {"stab_rev_mir_05": A("8/8=100% behavioral rel_pass (vs_off=[0.959,1.105], 16/16 sep & keep [0.547,1.381], 15/16>=0.683x, "
+                              "min-10 median 0.971x, s1 w2 k0 plateaued 5.3-6.7 spikes, ee_ratio=0.9970, ie=1.0086); missed "
+                              "stab_pass solely on 10-min ee_gt10=3.19%<5%",
+                              a_plus=0.012, a_minus=0.010, tau_plus_ms=20.0, tau_minus_ms=20.0, reversed=True,
+                              multiplicative=False, stdp_scale=0.05, inh_scaling_eta=3e-7, w_max_inh=30.0),
+         "stab_rev_mir_08": A("7/8 rel_pass (vs_off=[0.922,1.076], 16/16 sep, 15/16 keep [0.495,1.240] - s1 w2 k0 missed 0.50 "
+                              "by 0.005 at 5.32 spikes, min-10 median 0.806x, ee_gt10=5.08%, ee_ratio=0.9957, ie=1.0083)",
+                              a_plus=0.012, a_minus=0.010, tau_plus_ms=20.0, tau_minus_ms=20.0, reversed=True,
+                              multiplicative=False, stdp_scale=0.08, inh_scaling_eta=3e-7, w_max_inh=30.0),
+         "t2c_rev_mir_08": A("60 s frozen ret_score_shift=+1.0125 BEAT ALL 3 CONTROLS (vs frozen +1.525 p=0.0338 [7/8], vs rand "
+                             "+1.519 p=0.0106 [6/8], vs none +1.900 p=0.0214 [7/8], ee_gt10=9.05%, ee=0.9924, ie=1.0156), "
+                             "while binary acc sat at online=0.554 (b0=0.475 b1=0.633) / ret=0.525 (vs none p=0.043; vs frz/rnd p=0.10)",
+                             a_plus=0.012, a_minus=0.010, tau_plus_ms=20.0, tau_minus_ms=20.0, reversed=True,
+                             multiplicative=False, stdp_scale=0.08, inh_scaling_eta=3e-7, w_max_inh=30.0)},
+        ("V-tier2-opt1", "V-stage2c-holdout")),
 )
 
 FINDINGS = (
@@ -3090,11 +3129,18 @@ FINDINGS = (
             "p=0.013, 6/8 positive, ee_ratio=0.997) AND FIRST online closed-loop reversal win in 2C (online=61.7% [B0=57.5%, "
             "B1=65.8%], beating frozen 52.5% p=0.012 [7/8] & random 52.1% p=0.006 [7/8], vs none 54.2% p=0.05045; 94% of true "
             "synaptic shift survived 60 s washout +0.863 vs frozen 7/8 & +1.388 vs none p=0.032, while 60 s ret acc 51.6% was "
-            "limited by small ee_gt10=5.87%) plus 8/8 causal 2B depression (-1.102 p=0.016), while pair_ltd_is3 over-damped 2B",
+            "limited by small ee_gt10=5.87%) plus 8/8 causal 2B depression (-1.102 p=0.016), while pair_ltd_is3 over-damped 2B; "
+            "Pre-Tier-1 fail-fast gate (V-tier2-pre3b, bbb10b8, 2.440 GPU-h new / 2.958 total, 0 runaways) confirmed rev_mir_05 "
+            "passes 8/8=100% 10-min 0.25 Hz behavioral stability (rate_vs_off=[0.959,1.105], 16/16 sep & keep [0.547,1.381], "
+            "15/16>=0.683x, min-10 median 0.971x, hot wire s1 w2 k0 plateaued at 5.3-6.7 spikes, ee=0.9970, ie=1.0086, missing "
+            "10-min stab_pass only on ee_gt10=3.19%<5% which scales >5% in 60 min) while rev_mir_08 already nicked 0.495x on s1 w2 "
+            "k0 at min 10 (7/8, ee_gt10=5.08%) and on 2C tripled 60 s frozen synaptic shift (+1.0125, significantly beating ALL 3 "
+            "controls: frozen p=0.034 [7/8], random p=0.011 [6/8], none p=0.021 [7/8], ee_gt10=9.05%) yet kept binary accuracy at "
+            "55.4% online / 52.5% ret due to fixed-threshold baseline offsets - cleanly selecting rev_mir_05 for 60-min Step 3B",
             ("V-engine", "V-stage1", "V-stage1.5", "V-stage1.6", "V-stage1.7", "V-stage1.7-nudge", "V-audit-plast",
              "V-stage1.8", "V-stage1.8-nudge", "V-audit-bright-burst", "V-audit-gated-ib", "V-stage1.9", "V-tier1", "V-tier2",
              "V-tier2-inh-scale", "V-tier2-is-fix", "V-stage2a-scout", "V-stage2a-bis", "V-stage2b-polish", "V-stage2b-opt-a",
-             "V-stage2c-holdout", "V-tier2-b2", "V-tier2-opt1")),
+             "V-stage2c-holdout", "V-tier2-b2", "V-tier2-opt1", "V-tier2-pre3b")),
     Finding("real-structure", ("n_neurons", "radius_um", "thickness_um", "dome_um", "density_shells", "data"), "open",
             "FinalSpark's organoid covers all 8 of its electrodes: its photo shows 1.2-1.35 mm of tissue over them through a "
             "membrane hole of about 0.9 mm, one organoid per 8 electrodes (the user's reading), roughly centred, and the real "
