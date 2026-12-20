@@ -1730,6 +1730,34 @@ the data on disk (fs369, fs437, TU Munich) and the literature.
         `0.25 Hz` Tier 1 endurance + le Feber T1 on `b2_a6_mid` + `rev_mir_is3`, `~4.5 GPU-h`)** — optionally paired with a
         targeted `stdp_scale = 0.08` `2C` check (`~1.2 GPU-h`) to see if slightly stronger `~10%` `ee_gt10` pushes `60 s` frozen
         retention over the strict `>= 58%` `cl_pass` bar!
+    - **Step 3A-ter — Pre-Tier-1 Fail-Fast Gate (`rev_mir_05` vs `rev_mir_08` 10-min `0.25 Hz` stability + `rev_mir_08` `2C`
+      reversal) on frozen `b2_a6_mid` (20 December, `scripts/tier2_pre3b_v2.py`, cap `3.6 GPU-h`, solo `--workers 1`, zero
+      engine edits, zero retuning; `seeds = 0, 1` (`8` organoids, `seeds = 2, 3` clean); reuses exact content-addressed `map`
+      and `frozen_coached` controls from `outputs/tier2_opt1_v2/jobs/` for `~2.39 GPU-h` new compute; `--smoke` + `--score-only`
+      verified byte-exact before launch):**
+      - Fail-fast gate BEFORE spending `~4.5 GPU-h` on 60-min Step 3B, guarding against both `V-tier1` traps (reversed-STDP
+        causal depression pulling wires below `0.50×` over 60 min, and running 60-min Tier 1 twice if `stdp_scale = 0.08`
+        unlocks `rev_cl_pass = True`):
+      1. **Part 1 — 10-min `doublet_025hz` (`2 × 400 pC` @ `0.25 Hz`, `PROTO_DOUBLET_025HZ`) stability + minute-by-minute
+         wire-gain trajectories (`off` vs `rev_mir_05` [`stdp_scale = 0.05`] vs `rev_mir_08` [`stdp_scale = 0.08`]):**
+         - First open-loop stability check on `rev_mir_is3`, logging per-minute `minute_own`, `minute_wire_ratio_median`,
+           `minute_wire_ratio_min` (relative to full 10-min `off` baseline on `off_sep`-eligible wires), `ee_traces`,
+           `ee_gt10_traces`, and `ie_traces`.
+         - *Gates:* unchanged Stage 2C `stab_pass` (`0` runaways, `100%` of `off_sep`-eligible organoids passing `rate_vs_off`
+           in `[0.667, 1.50]`, `sep_ok`, `keep_ok >= 0.50×`, `no_hot_wire <= 2.0×`, `ee_gt10` in `[0.05, 0.35]`, `ie_ratio` in
+           `[0.95, 1.35]`, `ie_p99 <= 2.55`, late 3-min `|Δie| <= 0.04`) PLUS `tier1_wire_safe_070` (`stab_pass` AND
+           `min(own / off_own) >= 0.70` at minute 10 for comfortable 60-min headroom).
+      2. **Part 2 — `rev_mir_08` (`stdp_scale = 0.08`) Test `2C` Closed-Loop Reversal (`PROTO_2C_OPT1`):**
+         - Exact unchanged `PROTO_2C_OPT1` (`warm = 60 s, cal = 30, probe_reps = 1, block_trials = 30, eval_last = 15,
+           fb_reps = 15 @ 2 Hz [500 ms, fb_s = 7.7 s], recover_s = 16 s, wash_s = 60 s, ret_n = 20, coach_wrong = True`),
+           testing `coached`, `random_coached`, and `none` against the identical `frozen_coached` control from `V-tier2-opt1`.
+         - *Gate (`cl_08_pass`):* unchanged strict `cl_pass` (`0` runaways, `none` calm, `coached` online `>= 0.58` & `60 s`
+           frozen retention `>= 0.58` beating `frozen`, `random`, and `none` at `p < 0.05`, AND both `B0 > 0.50` and `B1 > 0.50`
+           online and on retention).
+    - *Pre-Tier-1 gate verdict (writing byte-exact `outputs/tier2_pre3b_v2/tier2_pre3b.json`):* recommends `rev_mir_08` for Step 3B
+      if `cl_08_pass and stab_08_pass and wire_safe_08`, else `rev_mir_05` if `stab_05_pass and wire_safe_05` (and exposes exact
+      10-min decay curves if wire depression already approaches `< 0.70×` before spending `4.5 GPU-h` on 60 min). Stop on
+      completion or cap.
 
 ### Order
 
