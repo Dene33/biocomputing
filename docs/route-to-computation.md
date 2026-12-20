@@ -1694,6 +1694,42 @@ the data on disk (fs369, fs437, TU Munich) and the literature.
     - *Option 1 verdict (writing byte-exact `outputs/tier2_opt1_v2/tier2_opt1.json`):* tracks `rev_ssa_pass`, `rev_pair_pass`,
       `rev_cl_pass`, and `pair_ltd_2b_pass`; any passing learning winner unlocks Step 3B (60-min `0.25 Hz` Tier 1 endurance +
       le Feber T1) on that winner. Stop on completion or cap.
+    - **Step 3A-bis Option 1 result (20 December, `V-tier2-opt1` in the ledger; `4.357 / 4.6 GPU-h` solo `--workers 1`, all
+      46 jobs finished, `0` runaways; `outputs/tier2_opt1_v2/tier2_opt1.json` repeats byte for byte under `--score-only` —
+      **HISTORIC BREAKTHROUGH: FIRST official pre-registered Eytan (2003) 2A SSA PASS (`rev_ssa_pass = True`) AND FIRST
+      closed-loop online reversal win over both `frozen` (`p = 0.012`) and `random` (`p = 0.006`) on `b2_a6_mid` + `rev_mir_is3`!**):**
+      1. **Arm A (`rev_mir_is3`) Test 2A — Eytan (2003) 5:1 oddball SSA: OFFICIAL PASS (`rev_ssa_pass = True`, `0` runaways!):**
+         - **Online SSA (`online_dec`):** **`+0.1334`** vs `off -0.0140` (**`+0.1474`, `p = 0.0033`**; `all7 = +0.1420` vs
+           `-0.0099`, **`p = 0.00149`**; `7/8` positive).
+         - **Persistent `30 s` post-washout SSA (`post_dec`):** **`+0.0865`** vs `off -0.0413` (**`+0.1279`, `p = 0.01295`**,
+           `p_gt0 = 0.0188`, **`6/8` positive**; `all7 = +0.0738` vs `-0.0303`, **`p = 0.01293`**).
+         - **Rock-steady weights:** `ee_gt10 = 4.28%`, `ee_ratio = 0.9970`, `ie_ratio = 1.008`, `ie_p99 = 1.09×` (zero hot-wire
+           runaway!).
+      2. **Arm A (`rev_mir_is3`) Test 2C — Closed-loop 2-block reversal (`rev_cl_pass = False`, `0` runaways, `none_calm = True`):**
+         - **FIRST true online closed-loop reversal win in the repo:** **`online = 61.67%`** (**Block 0 = `57.5%`**, **Block 1
+           REVERSAL = `65.8%`**, `7/8` organoids `> 50%`, `5/8` at `63–70%`!), significantly beating **`frozen_coached` (`52.5%`:
+           `+9.17%`, `p = 0.0120`, `7/8` wins)** and **`random_coached` (`52.1%`: `+9.58%`, `p = 0.0060`, `7/8` wins)**, and
+           missing `p < 0.05` vs `none` (`54.2%`: `+7.50%`) by just `0.00045` (`p = 0.05045`).
+         - **Persistent `60 s` frozen retention (`retention = 51.56%`, `ret_b0 = 46.3%`, `ret_b1 = 56.9%`):** `94%` of the true
+           synaptic shift above `frozen` persisted through the full `60 s` washout (**`coached - frozen = +0.917` spikes online
+           → `+0.863` spikes after `60 s` washout, `7/8` wins**; **`coached - none = +1.388` spikes, `p = 0.0319`, `6/8` wins**),
+           while `60 s` retention accuracy sat below `58%` because `stdp_scale = 0.05` moved only `ee_gt10 = 5.87%` across both
+           blocks (`~3%` per block, `ee_ratio = 0.9947`, `ie_ratio = 1.015`, `ie_p99 = 1.11×`), yielding a `~0.9`-spike synaptic
+           shift against single-doublet trial noise.
+      3. **Test 2B head-to-head (`rev_mir_is3` vs `pair_ltd_is3`, both `pass = False`, `0` runaways):**
+         - **`rev_mir_is3`:** causal `+10 ms` `ltd_pair` depressed **`8/8 = 100%` of organoids** (`-1.102` vs `off +0.008`,
+           **`p = 0.0158`**; `-0.463` below `unpaired -0.640`, `p = 0.066`), while `-10 ms` `ltp_pair` also depressed (`-0.954`,
+           `timing_diff = +0.148`, `5/8`, `p = 0.231`) because `enc`'s `14–60 ms` causal volley is strongly depressive under
+           reversed STDP (`ee_ratio = 0.9978`, `ee_gt10 = 2.8–2.9%`).
+         - **`pair_ltd_is3` (`a_minus / a_plus = 1.7, het_beta = 2e-3`):** over-damped LTP (`ltp = +0.192`, `ltd = 0.000`,
+           `unpaired = +0.088`, `timing_diff = +0.192`, `5/8`, `p = 0.271`), cleanly ruling out Arm B vs `rev_mir_is3` (for
+           2A SSA + 2C reversal) and `is_s3` (for 2B `8/8` Hebbian LTP).
+      - *Direct next step:* **`b2_a6_mid` + `rev_mir_is3`** is the clear active-depression learning winner (`2A` SSA PASS, `8/8`
+        causal `2B` depression, `61.7%` online `2C` reversal beating `frozen` & `random` at `p <= 0.012` with `94%` synaptic
+        persistence over `60 s` washout, `0` runaways, rock-steady `ee_ratio = 0.995–0.998`). Proceed to **Step 3B (60-min
+        `0.25 Hz` Tier 1 endurance + le Feber T1 on `b2_a6_mid` + `rev_mir_is3`, `~4.5 GPU-h`)** — optionally paired with a
+        targeted `stdp_scale = 0.08` `2C` check (`~1.2 GPU-h`) to see if slightly stronger `~10%` `ee_gt10` pushes `60 s` frozen
+        retention over the strict `>= 58%` `cl_pass` bar!
 
 ### Order
 

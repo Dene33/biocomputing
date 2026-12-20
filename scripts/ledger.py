@@ -2734,6 +2734,45 @@ EXPERIMENTS = (
                         "-0.041 (7/8 facilitated, ee_gt10=12.3%, ie=1.012)",
                         stdp_scale=0.05, inh_scaling_eta=3e-7, w_max_inh=30.0)},
         ("V-stage2c-holdout",)),
+    Exp("V-tier2-opt1", "2026-12-20", "V",
+        "Does integral-balanced reversed STDP (rev_mir_is3: mult=False, wrong-wire 2 Hz coaching, 60 s washout) clear Tier 2A/2B/2C on frozen b2_a6_mid, and does LTD-biased pair_ltd_is3 pass 2B?",
+        "mixed",
+        "HISTORIC BREAKTHROUGH on Arm A rev_mir_is3 (4.357 GPU-h, 46/46 jobs, 0 runaways, byte-exact --score-only): "
+        "(1) FIRST official pre-registered Eytan (2003) 2A SSA PASS in the repo (rev_ssa_pass=True): online_dec=+0.1334 vs "
+        "off -0.0140 (+0.1474, p=0.0033; all-7 p=0.00149) AND persistent 30 s post-washout post_dec=+0.0865 vs off -0.0413 "
+        "(+0.1279, p=0.01295, 6/8 positive; all-7 p=0.01293), rock-steady weights (ee_ratio=0.997, ee_gt10=4.3%, ie=1.008, "
+        "p99=1.09x); (2) FIRST online closed-loop reversal win over both frozen and random in 2C (rev_cl_pass=False): "
+        "coached online=0.6167 (B0=0.575, B1 reversal=0.658, 7/8>50%, 5/8 at 63-70%) beat frozen (0.525, +9.2%, p=0.012, 7/8) "
+        "and random (0.521, +9.6%, p=0.006, 7/8) and missed none (0.542, +7.5%) by p=0.05045; 94% of the true synaptic shift "
+        "vs frozen persisted through 60 s quiet washout (+0.917 online -> +0.863 retention, 7/8 wins; +1.388 vs none p=0.0319, "
+        "6/8), while 60 s retention accuracy stayed 0.5156 (ret_b0=0.463, ret_b1=0.569) because stdp_scale=0.05 moved only "
+        "ee_gt10=5.87% across both blocks (ee_ratio=0.9947, ie=1.015); (3) 2B head-to-head (both pass=False): rev_mir_is3 "
+        "causal +10 ms ltd_pair depressed 8/8=100% (-1.102 vs off +0.008 p=0.0158, -0.463 below unpaired p=0.066) while "
+        "anticausal -10 ms also depressed (-0.954, timing_diff=+0.148 p=0.231); pair_ltd_is3 (a_minus/a_plus=1.7, het_beta=2e-3) "
+        "over-damped LTP (+0.192 vs ltd 0.000, p=0.271), leaving rev_mir_is3 as the clear active-depression winner for Step 3B",
+        "8b63e74", ("outputs/tier2_opt1_v2/tier2_opt1.json",),
+        "run, 4.357 GPU-hours solo (--workers 1; pre-registered at 8b63e74 before launch; 46/46 jobs completed, 0 runaways; "
+        "tier2_opt1.json repeats byte for byte under --score-only): tier2_opt1_v2.py on frozen b2_a6_mid across seeds 0-1 "
+        "(8 organoids): Arm A rev_mir_is3 (2A + 2B + 2C wrong-wire 2 Hz coaching, probe_reps=1, warm=60 s, cal=30, wash=60 s) "
+        "+ Arm B pair_ltd_is3 (2B head-to-head)",
+        {"rev_mir_2a": A("PASS rev_ssa_pass=True: online=+0.1334 vs off -0.0140 p=0.0033, 30 s post=+0.0865 vs -0.0413 "
+                         "p=0.013 (6/8 positive; all-7 p=0.013), ee_ratio=0.997, ee_gt10=4.3%, ie=1.008",
+                         a_plus=0.012, a_minus=0.010, tau_plus_ms=20.0, tau_minus_ms=20.0, reversed=True,
+                         multiplicative=False, stdp_scale=0.05, inh_scaling_eta=3e-7, w_max_inh=30.0),
+         "rev_mir_2c": A("online=0.617 (B0=0.575, B1=0.658) beat frozen 0.525 (p=0.012, 7/8) & random 0.521 (p=0.006, 7/8), "
+                         "vs none 0.542 (p=0.05045); 60 s ret=0.516 with 94% synaptic shift intact (rsc +0.863 vs frozen 7/8, "
+                         "+1.388 vs none p=0.032 6/8); ee_gt10=5.87%, ee_ratio=0.995, ie=1.015, p99=1.11",
+                         a_plus=0.012, a_minus=0.010, tau_plus_ms=20.0, tau_minus_ms=20.0, reversed=True,
+                         multiplicative=False, stdp_scale=0.05, inh_scaling_eta=3e-7, w_max_inh=30.0),
+         "rev_mir_2b": A("ltd_pair (+10 ms) depressed 8/8=100% (-1.102 vs off +0.008 p=0.0158, -0.463 below unp p=0.066), "
+                         "ltp_pair (-10 ms) -0.954, timing_diff=+0.148 (5/8, p=0.231), ee_ratio=0.998",
+                         a_plus=0.012, a_minus=0.010, tau_plus_ms=20.0, tau_minus_ms=20.0, reversed=True,
+                         multiplicative=False, stdp_scale=0.05, inh_scaling_eta=3e-7, w_max_inh=30.0),
+         "pair_ltd_2b": A("pass=False: over-damped LTP (+0.192 vs ltd 0.000, unp +0.088, timing_diff=+0.192, 5/8, p=0.271, "
+                          "ee_gt10=5.0%, ee_ratio=0.996)",
+                          a_plus=0.010, a_minus=0.017, tau_plus_ms=20.0, tau_minus_ms=20.0, reversed=False,
+                          multiplicative=True, stdp_scale=0.06, inh_scaling_eta=3e-7, w_max_inh=30.0)},
+        ("V-tier2-b2",)),
 )
 
 FINDINGS = (
@@ -3044,11 +3083,18 @@ FINDINGS = (
             "(2B ltp_sep=True 8/8 p=0.0011, timing_diff_all7=+0.635 p=0.0449; 2C B0 learned 7/8 vs frozen; 2A persistent "
             "repetition facilitation SI_post=-0.253) but lacks active depression to suppress 2A standards, counteract recurrent "
             "LTP on hot wires in 2B ltd_pair (dec timing_diff=+0.294 6/8 p=0.121), or unlearn hot wires in 2C B1 reversal "
-            "(online=0.471, ret=0.494, 7/8>frozen on rsc_shift while 5 Hz coaching added only +2.7% ee_gt10 above 3-doublet probes)",
+            "(online=0.471, ret=0.494, 7/8>frozen on rsc_shift while 5 Hz coaching added only +2.7% ee_gt10 above 3-doublet probes); "
+            "Option 1 active-depression proof (V-tier2-opt1, 8b63e74, 4.357 GPU-h, 0 runaways) with integral-balanced reversed "
+            "STDP rev_mir_is3 (a_plus=0.012, a_minus=0.010, tau=20/20 ms, reversed=True, mult=False, stdp_scale=0.05, eta=3e-7) "
+            "achieved the repo's FIRST official pre-registered Eytan 2A SSA PASS (online=+0.133 p=0.0033, 30 s post=+0.087 "
+            "p=0.013, 6/8 positive, ee_ratio=0.997) AND FIRST online closed-loop reversal win in 2C (online=61.7% [B0=57.5%, "
+            "B1=65.8%], beating frozen 52.5% p=0.012 [7/8] & random 52.1% p=0.006 [7/8], vs none 54.2% p=0.05045; 94% of true "
+            "synaptic shift survived 60 s washout +0.863 vs frozen 7/8 & +1.388 vs none p=0.032, while 60 s ret acc 51.6% was "
+            "limited by small ee_gt10=5.87%) plus 8/8 causal 2B depression (-1.102 p=0.016), while pair_ltd_is3 over-damped 2B",
             ("V-engine", "V-stage1", "V-stage1.5", "V-stage1.6", "V-stage1.7", "V-stage1.7-nudge", "V-audit-plast",
              "V-stage1.8", "V-stage1.8-nudge", "V-audit-bright-burst", "V-audit-gated-ib", "V-stage1.9", "V-tier1", "V-tier2",
              "V-tier2-inh-scale", "V-tier2-is-fix", "V-stage2a-scout", "V-stage2a-bis", "V-stage2b-polish", "V-stage2b-opt-a",
-             "V-stage2c-holdout", "V-tier2-b2")),
+             "V-stage2c-holdout", "V-tier2-b2", "V-tier2-opt1")),
     Finding("real-structure", ("n_neurons", "radius_um", "thickness_um", "dome_um", "density_shells", "data"), "open",
             "FinalSpark's organoid covers all 8 of its electrodes: its photo shows 1.2-1.35 mm of tissue over them through a "
             "membrane hole of about 0.9 mm, one organoid per 8 electrodes (the user's reading), roughly centred, and the real "

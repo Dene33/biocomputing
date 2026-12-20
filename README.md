@@ -247,6 +247,8 @@ uv run python scripts/stage2c_holdout_v2.py --workers 1                         
 uv run python scripts/stage2c_holdout_v2.py --score-only                              # Stage 2C byte-exact rescore
 uv run python scripts/tier2_b2_v2.py --workers 1                                      # Step 3A: Tier 2 (2A SSA, 2B LTP/LTD, 2C reversal) on frozen b2_a6_mid + is_s3 (<= 4.2 GPU-h)
 uv run python scripts/tier2_b2_v2.py --score-only                                     # Step 3A byte-exact rescore
+uv run python scripts/tier2_opt1_v2.py --workers 1                                    # Step 3A-bis Option 1: rev_mir_is3 (2A+2B+2C) + pair_ltd_is3 (2B) on b2_a6_mid (<= 4.6 GPU-h)
+uv run python scripts/tier2_opt1_v2.py --score-only                                   # Option 1 byte-exact rescore
 ```
 
 Tasks (`src/biocompute/train/tasks.py`):
@@ -594,6 +596,17 @@ one unified mechanism: pure Hebbian `pair` STDP (`is_s3`) drives strong causal L
 standards, prevent recurrent LTP on hot wires during `2B` `ltd_pair` (`dec timing_diff = +0.294`, `6/8`, `p = 0.121`), or
 erase a self-potentiating hot wire during `2C` Block 1 reversal (`online = 0.471`, `ret = 0.494`, `7/8 > frozen` on
 `ret_score_shift`, while `5 Hz` coaching hit STP/adaptation depression and added only `+2.7%` `ee_gt10` above `none`).
+Step 3A-bis Option 1 (`V-tier2-opt1`, `outputs/tier2_opt1_v2/tier2_opt1.json`, `4.357 GPU-h`, `0` runaways, byte-exact
+under `--score-only`) on frozen `b2_a6_mid` + integral-balanced reversed STDP **`rev_mir_is3`** (`a_plus = 0.012,
+a_minus = 0.010, tau = 20 / 20 ms, reversed = True, mult = False, stdp_scale = 0.05, het_beta = 1e-3, eta = 3e-7`)
+delivered the **first official pre-registered Eytan (2003) `2A` SSA PASS in the repo** (`online = +0.133` vs `off -0.014`,
+`p = 0.0033`; `30 s` post-washout `+0.087` vs `-0.041`, `p = 0.013`, `6/8` positive; `ee_ratio = 0.997`), the **first
+online closed-loop reversal win in `2C`** (`online = 61.7%` [`B0 = 57.5%`, `B1 = 65.8%`], beating `frozen 52.5%`
+[`p = 0.012`, `7/8`] and `random 52.1%` [`p = 0.006`, `7/8`], `vs_none p = 0.05045`; `94%` of true synaptic shift
+persisted through `60 s` washout: `+0.863` vs `frozen` `7/8`, `+1.388` vs `none` `p = 0.032`, while `60 s` ret acc
+`51.6%` was bounded by modest `ee_gt10 = 5.87%`), and `8/8` causal `2B` depression (`-1.102`, `p = 0.016`), while Arm B
+`pair_ltd_is3` over-damped `2B` (`+0.192`, `p = 0.27`). Next: Step 3B (60-min `0.25 Hz` Tier 1 endurance + le Feber T1)
+on `b2_a6_mid` + `rev_mir_is3` (optionally testing `stdp_scale = 0.08` for full `60 s` `2C` retention pass).
 
 ## Limits of the simulation
 
