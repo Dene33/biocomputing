@@ -1795,6 +1795,40 @@ the data on disk (fs369, fs437, TU Munich) and the literature.
         PASS + `61.7%` online `2C` reversal win, passes `8/8 (100%)` 10-min behavioral stability with median wire ratio `0.971×`
         and plateaued hot-wire taming, and will naturally cross `ee_gt10 >= 5%` over 60 minutes (whereas `rev_mir_08` already
         hit `0.495×` at minute 10 and degraded online `2C` accuracy).
+    - **Step 3B — Final 60-minute `0.25 Hz` Tier 1 endurance + le Feber et al. 2010 T1 stamp on frozen Digital Twin v2.0
+      (`b2_a6_mid` + `rev_mir_05`, pre-registered 20 December before launch by user decision; `scripts/tier1_b2_v2.py`, cap
+      `7.0 GPU-h`, solo `--workers 1`, zero engine edits, zero retuning; `seeds = 0, 1` (`8` organoids, `seeds = 2, 3` kept
+      untouched); `--smoke` + `--score-only` verified byte-exact before launch; HARD STOP right after Step 3B to freeze Digital
+      Twin v2.0 as DONE):**
+      - *Unified twin:* frozen **`b2_a6_mid`** (`18/19 s0 CARD_PASS`, `17/19 s1 & pooled`, `16/19` unseen `seeds = 2, 3`,
+        `9/9` standalone TU Munich, `15/16` wires across seeds `0–3`) + **`rev_mir_05`** (integral-balanced mirror reversed
+        STDP: `a_plus = 0.012, a_minus = 0.010, tau = 20/20 ms, reversed = True, mult = False, stdp_scale = 0.05, het_beta =
+        1e-3`, slow non-ratcheting `InhibitoryScaling(eta = 3e-7, tau = 20 s, min_scale = 0.88, max_scale = 2.5, w_max_inh =
+        30.0)` with unfloored `600 s` resting targets; already owning `2A` Eytan SSA PASS, `8/8` causal `2B` depression,
+        `61.7%` online `2C` reversal, and `8/8` 10-min `0.25 Hz` behavioral stability).
+      - *Protocol per seed (`seeds = 0, 1`, matching `V-tier1` structure at le Feber `0.25 Hz` cadence):*
+        1. `map`: `30 s` warm, `600 s` quiet rest (unfloored `targets_raw` + `rest_hz`), `38×8` `400 pC` map -> `quads` and
+           `map_before` (`G, SE`).
+        2. `off_long` (matched 60-min plasticity-off stimulated control), `long` (60-min stimulated with `rev_mir_05`), and
+           `unstim` (60-min quiet with `rev_mir_05` ON): `30 s` warm -> plasticity ON (`None` for `off_long`) -> `20 min`
+           `spont_before` (`4 × 5 min` CFP blocks) -> **`60 min` `doublet_025hz` (`2 × 400 pC` `10 ms` pair every `4 s` =
+           `0.25 Hz`, `900` pulse pairs; or `60 min` quiet for `unstim`)** with per-minute rate, gain, and weight traces +
+           `10×` rest runaway guard -> `20 min` `spont_after` (`4 × 5 min` CFP blocks) -> freeze plasticity -> `38×8`
+           `map_after` readout. Summary written to `outputs/tier1_b2_v2/tier1_b2.json` (must repeat byte for byte under
+           `--score-only`).
+      - *Pre-registered Step 3B gates (hard stop after completion regardless of pass/fail — report honestly and freeze v2.0):*
+        1. **60-min relative endurance (`hour_rel_core` across `off_sep`-eligible organoids):** `eligible >= 5`, `passing >= 5`
+           and `>= 60%` (`>= 5/8`): `0` runaways, all `6/6` ten-min blocks `active_hz / off_hz` in `[2/3, 1.5]`, end-of-hour
+           `separate` (`own >= 2× cross, cross <= 1.0`), `kept` (`own >= 0.5× off` and `>= 0.1`), and `no_hot_wire` (`<= 2.0×
+           off`), with `hour_rel_f4` (adding `moved <= 1`), `all_blocks_passing`, per-block wire trajectories, and legacy
+           `D.arm_summary` reported alongside.
+        2. **Real remodeling + plateaued brakes (`weights_ok`, exact unchanged `T1.WEIGHT_GATE`):** at `t = 80 min`, `ee_gt10
+           >= 0.05`, `ee_ratio` in `[0.85, 1.15]`, `ie_ratio <= 2.0`, `ie_cap <= 0.01`, and `|ie_ratio(80m) - ie_ratio(60m)| <=
+           0.05`.
+        3. **le Feber et al. 2010 `T1` (`t1_ok` across all `off_sep`-eligible organoids):** `frac_ratio <= 2.0`, `abs_ratio <=
+           1.5`, `|signed_change| <= 0.30`, `site_ratio <= 2.0` (`strict` CFP primary, `20-min t1_full_persist` fallback if
+           `< 5` strict persisting pairs; direct `map_before -> map_after` `t1_evoked`, `T3`, and `quiet_before/after` bursts
+           reported alongside). Stop on completion or cap (`7.0 GPU-h`).
 
 ### Order
 
