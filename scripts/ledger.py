@@ -2702,6 +2702,38 @@ EXPERIMENTS = (
          "single_05hz_is_s5": A("6/7 rel_pass (vs_off=[0.899,1.045], ee_gt10=2.31%<5%, ie=1.0143, late_die=0.0040; 1 weak wire dropped)",
                                 stdp_scale=0.05, inh_scaling_eta=5e-7, w_max_inh=30.0)},
         ("V-stage2b-opt-a",)),
+    Exp("V-tier2-b2", "2026-12-20", "V",
+        "Does hold-out-validated b2_a6_mid + is_s3 (eta=3e-7) pass full Tier 2 directed learning: 2A Eytan SSA, 2B LTP/LTD timing curve, and 2C dose-matched closed-loop reversal?",
+        "fail",
+        "All 3 strict Tier 2 gates failed (ssa/pair/cl=False, 0 runaways, 3.398 GPU-h, byte-exact --score-only), exposing one "
+        "unified biophysical cause across 2A, 2B, and 2C: standard Hebbian pair STDP (is_s3) excels at causal potentiation "
+        "but lacks active depression/unlearning of strong recurrent pathways. (1) 2B: confirmed ltp_sep=True 8/8 (+0.892 vs "
+        "off +0.008 p=0.0011, vs unp +0.304 p=0.0101; all-7 +1.221 p=0.0039) AND significant timing_diff_all7=+0.635 "
+        "(p=0.0449), while single-decoder timing_diff=+0.294 (6/8 positive, p=0.121) missed p<0.05 solely because on the 2 "
+        "hottest wires (s0 w3, s1 w2) enc at +10 ms triggered massive 14-60 ms recurrent volleys that made ltd_pair potentiate "
+        "(+2.27/+2.23, ltd_mean=+0.598; on the 6 normal orgs ltp +0.64 beat ltd +0.05 in 6/6); (2) 2C (fb_reps=18 @ 5 Hz -> "
+        "261/311 pairings/block, recover_s=18 s): coached stayed at chance (online=0.471 [b0=0.525, b1=0.417], ret=0.494, "
+        "rsc_shift=-0.319 vs frozen -0.675, random -0.638, none -0.706; none_calm=True, ee_gt10=10.7% vs none 8.0%, ie=1.025) "
+        "- Block 0 learned in 7/8 orgs vs frozen (s1 w2 hit ret0=0.80, rsc0=+7.00; rsc_vs_frozen positive in 7/8), but Block 1 "
+        "reversal failed because 5 Hz coaching hits STP/adaptation depression (+2.7% ee_gt10 above 3-doublet probes) and "
+        "cannot actively unlearn a self-potentiating hot wire (s1 w2 climbed +7.0->+11.95 during Block 1), while cal at 30-70 s "
+        "left frozen ret0=0.35; (3) 2A Eytan SSA: Hebbian is_s3 produced strong persistent repetition facilitation "
+        "(SI_online=-0.198, SI_post=-0.253 vs off -0.041, 7/8 facilitated) rather than suppression",
+        "bc6d1f4", ("outputs/tier2_b2_v2/tier2_b2.json",),
+        "run, 3.398 GPU-hours solo (--workers 1; pre-registered at bc6d1f4 before launch; 34/34 jobs completed, 0 runaways; "
+        "tier2_b2.json repeats byte for byte under --score-only): tier2_b2_v2.py on frozen b2_a6_mid + is_s3 across seeds 0-1 "
+        "(8 organoids): 2C reversal (fb_reps=18, fb_s=3.8 s, recover_s=18 s) + 2B full timing (ltp/ltd/unp/off) + 2A SSA",
+        {"t2b_is_s3": A("ltp_sep=True 8/8 (+0.892 vs off +0.008 p=0.0011, vs unp +0.304 p=0.0101), timing_diff_all7=+0.635 "
+                        "p=0.0449, dec timing_diff=+0.294 (6/8, p=0.121; 2 hot wires made ltd=+2.27/+2.23, 6 normal orgs 6/6)",
+                        stdp_scale=0.05, inh_scaling_eta=3e-7, w_max_inh=30.0),
+         "t2c_is_s3": A("cl_pass=False (online=0.471, ret=0.494, rsc=-0.319 vs frozen -0.675 [7/8>frozen], random -0.638, "
+                        "none -0.706; 261/311 pairings/blk, ee_gt10=10.7% vs none 8.0%, ie=1.025; B0 learned 7/8 vs frozen "
+                        "incl s1 w2 ret0=0.80/+7.00, B1 reversal blocked by hot-wire self-potentiation + 5 Hz depression)",
+                        stdp_scale=0.05, inh_scaling_eta=3e-7, w_max_inh=30.0),
+         "t2a_is_s3": A("ssa_pass=False: persistent Hebbian repetition facilitation SI_online=-0.198, SI_post=-0.253 vs off "
+                        "-0.041 (7/8 facilitated, ee_gt10=12.3%, ie=1.012)",
+                        stdp_scale=0.05, inh_scaling_eta=3e-7, w_max_inh=30.0)},
+        ("V-stage2c-holdout",)),
 )
 
 FINDINGS = (
@@ -3006,11 +3038,17 @@ FINDINGS = (
             "targets inside p5-p95 (5/9 IQR, ibi_s=12.58 vs 11.90 s), unseen seeds 2-3 scored 16/19 pooled (s2 17/19 10/10 evoked, "
             "s3 15/19, 0 unread, wires=0.875* [15/16 across seeds 0-3], single=0.050*, e014=0.180, rr=1.704*, bhz=38.0*), AND "
             "doublet_025hz (2x400 pC @ le Feber 0.25 Hz) + is_s3 PASSED 8/8=100% relative stability (vs_off=[0.922,1.043], "
-            "wire_gain=[0.892,1.769]<=2.0 zero choking & zero hot-wire creep, ee_gt10=7.02%, ie=1.0086, late_die=0.0023), unlocking Step 3",
+            "wire_gain=[0.892,1.769]<=2.0 zero choking & zero hot-wire creep, ee_gt10=7.02%, ie=1.0086, late_die=0.0023), unlocking Step 3; "
+            "Step 3A Tier 2 directed learning on frozen b2_a6_mid + is_s3 (V-tier2-b2, bc6d1f4, 3.398 GPU-h, 0 runaways) failed "
+            "all 3 strict gates (ssa/pair/cl=False) from one unified asymmetry: pure Hebbian is_s3 drives clean causal LTP "
+            "(2B ltp_sep=True 8/8 p=0.0011, timing_diff_all7=+0.635 p=0.0449; 2C B0 learned 7/8 vs frozen; 2A persistent "
+            "repetition facilitation SI_post=-0.253) but lacks active depression to suppress 2A standards, counteract recurrent "
+            "LTP on hot wires in 2B ltd_pair (dec timing_diff=+0.294 6/8 p=0.121), or unlearn hot wires in 2C B1 reversal "
+            "(online=0.471, ret=0.494, 7/8>frozen on rsc_shift while 5 Hz coaching added only +2.7% ee_gt10 above 3-doublet probes)",
             ("V-engine", "V-stage1", "V-stage1.5", "V-stage1.6", "V-stage1.7", "V-stage1.7-nudge", "V-audit-plast",
              "V-stage1.8", "V-stage1.8-nudge", "V-audit-bright-burst", "V-audit-gated-ib", "V-stage1.9", "V-tier1", "V-tier2",
              "V-tier2-inh-scale", "V-tier2-is-fix", "V-stage2a-scout", "V-stage2a-bis", "V-stage2b-polish", "V-stage2b-opt-a",
-             "V-stage2c-holdout")),
+             "V-stage2c-holdout", "V-tier2-b2")),
     Finding("real-structure", ("n_neurons", "radius_um", "thickness_um", "dome_um", "density_shells", "data"), "open",
             "FinalSpark's organoid covers all 8 of its electrodes: its photo shows 1.2-1.35 mm of tissue over them through a "
             "membrane hole of about 0.9 mm, one organoid per 8 electrodes (the user's reading), roughly centred, and the real "

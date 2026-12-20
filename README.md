@@ -245,6 +245,8 @@ uv run python scripts/stage2b2_v2.py --workers 1                                
 uv run python scripts/stage2b2_v2.py --score-only                                     # Stage 2B-bis byte-exact rescore
 uv run python scripts/stage2c_holdout_v2.py --workers 1                               # Stage 2C: frozen b2_a6_mid unseen seeds 2-3 + TU Munich hold-out & 0.25 Hz stab (<= 2.6 GPU-h)
 uv run python scripts/stage2c_holdout_v2.py --score-only                              # Stage 2C byte-exact rescore
+uv run python scripts/tier2_b2_v2.py --workers 1                                      # Step 3A: Tier 2 (2A SSA, 2B LTP/LTD, 2C reversal) on frozen b2_a6_mid + is_s3 (<= 4.2 GPU-h)
+uv run python scripts/tier2_b2_v2.py --score-only                                     # Step 3A byte-exact rescore
 ```
 
 Tasks (`src/biocompute/train/tasks.py`):
@@ -584,6 +586,14 @@ seeds `0–3`], `single = 0.050*`, `e014 = 0.180`, `rest_ratio = 1.704*`, `burst
 `16/16` separated & alive with zero hot-wire creep `wire_gain = [0.892, 1.769] <= 2.0`, `ee_gt10 = 7.02%`, `ie_ratio = 1.0086`,
 `max_late_die_3m = 0.0023`), **unlocking Step 3** (final 60-min `0.25 Hz` Tier 1 endurance / le Feber + full Tier 2 including
 `2C` closed-loop reversal coaching on `b2_a6_mid` + `is_s3`).
+Step 3A Tier 2 directed learning on frozen `b2_a6_mid` + `is_s3` (`V-tier2-b2`, `outputs/tier2_b2_v2/tier2_b2.json`,
+`3.398 GPU-h`, `0` runaways, byte-exact under `--score-only`) failed all three strict gates (`ssa/pair/cl = False`) from
+one unified mechanism: pure Hebbian `pair` STDP (`is_s3`) drives strong causal LTP (`2B` `ltp_sep = True` `8/8` `p = 0.0011`,
+`timing_diff_all7 = +0.635` `p = 0.0449`; `2C` Block 0 acquired in `7/8` organoids vs `frozen`, `s1 w2` `ret0 = 0.80`;
+`2A` persistent repetition facilitation `SI_post = -0.253`, `7/8` facilitated) but lacks active depression to suppress `2A`
+standards, prevent recurrent LTP on hot wires during `2B` `ltd_pair` (`dec timing_diff = +0.294`, `6/8`, `p = 0.121`), or
+erase a self-potentiating hot wire during `2C` Block 1 reversal (`online = 0.471`, `ret = 0.494`, `7/8 > frozen` on
+`ret_score_shift`, while `5 Hz` coaching hit STP/adaptation depression and added only `+2.7%` `ee_gt10` above `none`).
 
 ## Limits of the simulation
 

@@ -1,0 +1,431 @@
+{
+ "rule": {
+  "model": "b2_a6_mid (frozen Stage 2C hold-out PASS winner: 18/19 s0 CARD_PASS, 16/19 unseen s2-3, 9/9 standalone TU Munich, 15/16 wires across seeds 0-3, zero retuning) across seeds 0 and 1 (8 organoids)",
+  "plast": "is_s3 (mult pair STDP stdp_scale=0.05, het_beta=1e-3, non-ratcheting InhibitoryScaling eta=3e-7, tau=20 s, min_scale=0.88, max_scale=2.5, w_max_inh=30.0, unfloored true resting targets; passed 8/8 0.25 Hz stability & 8/8 dual-seed 2B LTP) vs matched off/frozen/unpaired/random/none controls",
+  "tests": "2A: Eytan 2003 5:1 oddball SSA (300 pulses @ 1 Hz + 30 s washout + 40 post-probes); 2B: full timing curve (200 pairings @ 1 Hz: ltp_pair +10 ms, ltd_pair -10 ms, unpaired +500 ms, off + 30 s washout); 2C: closed-loop 2-block reversal coaching matching 2B LTP dose (block_trials=30, eval_last=15, fb_reps=18 @ 5 Hz for ~200-270 pairings/block, fb_s=3.8 s, recover_s=18.0 s > 16 s IB-sAHP, 30 s washout + 20 frozen retention trials; coached vs frozen_coached vs random_coached vs none)",
+  "gates": "2A ssa_pass: SI_online>0.05 & >off (p<0.05) AND persistent SI_post>0.05 & >off (p<0.05, >=6/8 positive), 0 runaways; 2B pair_pass: timing diff Delta_sel(ltp)-Delta_sel(ltd)>0.05 (p<0.05, >=6/8 same sign) AND >=1 timing beats both off & unpaired (p<0.05), 0 runaways; 2C cl_pass: 0 runaways, none calm (0.40<=none_ret<=0.60 & |none_rsc_shift|<=3.0), coached online>=0.58 & retention>=0.58 beating frozen, random, and none on BOTH online and 30 s frozen retention (p<0.05), AND both Block 1 and Block 2 (reversal) accuracy > 0.50 online and on retention",
+  "cap_h": 4.2
+ },
+ "arm": "b2_a6_mid",
+ "params": {
+  "clusters": 3,
+  "bridge": 0.004,
+  "synapses_per_neuron": 150.0,
+  "long_exc_frac": 0.52,
+  "long_exc_um": 260.0,
+  "length_um": 60.0,
+  "length_inh_um": 90.0,
+  "conduction_um_per_ms": 90.0,
+  "delay_buckets": 18,
+  "tau_ampa_ms": 3.55,
+  "w_ee_ns": 2.0,
+  "w_ei_ns": 4.0,
+  "w_ie_ns": 4.45,
+  "w_ii_ns": 3.0,
+  "w_spread": 1.05,
+  "stp_ee_u": 0.28,
+  "stp_ee_rec_ms": 200.0,
+  "stp_ei_u": 0.14,
+  "stp_ei_fac_ms": 80.0,
+  "stp_ie_u": 0.28,
+  "stp_ie_rec_ms": 260.0,
+  "nmda_ratio": 0.28,
+  "gaba_b_ratio": 0.006,
+  "tau_gaba_b_rise_ms": 20.0,
+  "tau_gaba_b_ms": 138.0,
+  "adapt_exc_ns": 1.08,
+  "adapt_inh_ns": 1.2,
+  "tau_adapt_ms": 300.0,
+  "refractory_exc_ms": 6.5,
+  "refractory_inh_ms": 4.2,
+  "v_reset_exc_mv": -62.0,
+  "tonic_exc": 0.372,
+  "tonic_inh": 0.28,
+  "tonic_spread": 0.16,
+  "noise_mv": 3.1,
+  "amp_d0_um": 50.0,
+  "amp_uv": 98.0,
+  "axon_reach_um": 19.2,
+  "axon_term_um": 40.0,
+  "inh_reach_scale": 0.55,
+  "ib_frac": 0.25,
+  "ib_gn_thr": 0.05766,
+  "ib_plat_pa": 560.0,
+  "ib_sahp_pa": 90.0,
+  "ib_tau_d_ms": 500.0,
+  "ib_tau_dur_ms": 700.0,
+  "ib_tau_s_ms": 16000.0,
+  "ib_mg_gate": true,
+  "ib_gb_shunt": 38.0,
+  "ib_self_kick": 0.0,
+  "stim_mode": "axon_p"
+ },
+ "plast": {
+  "off": {
+   "rule": "off"
+  },
+  "is_s3": {
+   "rule": "pair",
+   "stdp_scale": 0.05,
+   "multiplicative": true,
+   "het_beta": 0.001,
+   "inh_scaling_eta": 3e-07,
+   "inh_tau_ms": 20000.0,
+   "w_max_inh": 30.0,
+   "min_scale": 0.88,
+   "max_scale": 2.5
+  }
+ },
+ "seeds": [
+  0,
+  1
+ ],
+ "proto": {
+  "map": {
+   "warm_s": 30.0,
+   "rest_s": 600.0,
+   "map_stims": 38,
+   "map_isi_ms": 200.0,
+   "pulse_gap_ms": 10.0,
+   "charge_pc": 400.0,
+   "chunk_ms": 1000.0
+  },
+  "2a": {
+   "warm_s": 30.0,
+   "n_oddball": 300,
+   "isi_ms": 1000.0,
+   "ratio": 6,
+   "wash_s": 30.0,
+   "post_n": 20,
+   "post_isi_ms": 2000.0,
+   "pulse_gap_ms": 10.0,
+   "charge_pc": 400.0,
+   "chunk_ms": 1000.0
+  },
+  "2b": {
+   "warm_s": 30.0,
+   "probe_n": 30,
+   "probe_isi_ms": 1000.0,
+   "n_pair": 200,
+   "pair_isi_ms": 1000.0,
+   "unpaired_ms": 500.0,
+   "wash_s": 30.0,
+   "pulse_gap_ms": 10.0,
+   "charge_pc": 400.0,
+   "chunk_ms": 1000.0
+  },
+  "2c": {
+   "warm_s": 30.0,
+   "cal_n": 20,
+   "cal_isi_ms": 2000.0,
+   "block_trials": 30,
+   "eval_last": 15,
+   "probe_reps": 3,
+   "probe_isi_ms": 200.0,
+   "fb_s": 3.8,
+   "recover_s": 18.0,
+   "fb_reps": 18,
+   "fb_isi_ms": 200.0,
+   "wash_s": 30.0,
+   "ret_n": 20,
+   "ret_isi_ms": 2000.0,
+   "pulse_gap_ms": 10.0,
+   "charge_pc": 400.0,
+   "chunk_ms": 1000.0
+  }
+ },
+ "gpu_h": 3.398,
+ "used_h": 3.398,
+ "quads": {
+  "0": 4,
+  "1": 4
+ },
+ "test_2a_ssa": {
+  "tested": true,
+  "pass": false,
+  "runaways": 0,
+  "off": {
+   "online_dec": -0.014,
+   "post_dec": -0.0413,
+   "online_all7": -0.0099,
+   "post_all7": -0.0303
+  },
+  "online_dec": {
+   "mean": -0.1978,
+   "vs_off": -0.1838,
+   "p_vs_off": 0.99629,
+   "per_org": [
+    -0.298,
+    -0.3772,
+    -0.1823,
+    -0.1663,
+    0.0008,
+    -0.0056,
+    -0.1731,
+    -0.3805
+   ]
+  },
+  "post_dec": {
+   "mean": -0.2525,
+   "vs_off": -0.2112,
+   "p_vs_off": 0.98688,
+   "p_gt0": 0.99277,
+   "pos_orgs": 1,
+   "n_orgs": 8,
+   "per_org": [
+    -0.4378,
+    -0.546,
+    -0.1859,
+    -0.0865,
+    0.061,
+    -0.037,
+    -0.3429,
+    -0.4448
+   ]
+  },
+  "online_all7": {
+   "mean": -0.2181,
+   "vs_off": -0.2082,
+   "p_vs_off": 0.99359
+  },
+  "post_all7": {
+   "mean": -0.292,
+   "vs_off": -0.2617,
+   "p_vs_off": 0.99181
+  },
+  "weights": {
+   "ee_gt10": 0.1234,
+   "ee_ratio": 1.0007,
+   "ie_ratio": 1.0117,
+   "ie_p99": 1.13
+  }
+ },
+ "test_2b_pair": {
+  "tested": true,
+  "pass": false,
+  "runaways": 0,
+  "ltp_sep": true,
+  "ltd_sep": false,
+  "off_mean": 0.0083,
+  "ltp_mean": 0.8917,
+  "ltd_mean": 0.5979,
+  "unpaired_mean": 0.3042,
+  "timing_diff": 0.2938,
+  "p_timing_diff": 0.12096,
+  "same_sign_orgs": 6,
+  "n_orgs": 8,
+  "timing_diff_all7": 0.6354,
+  "p_timing_diff_all7": 0.04493,
+  "ltp_vs_off": [
+   0.8834,
+   0.00108
+  ],
+  "ltp_vs_unpaired": [
+   0.5875,
+   0.01007
+  ],
+  "ltp_vs_unpaired_all7": [
+   1.2208,
+   0.00386
+  ],
+  "ltd_below_off": [
+   -0.5896,
+   0.94774
+  ],
+  "ltd_below_unpaired": [
+   -0.2937,
+   0.83623
+  ],
+  "per_org": {
+   "off": [
+    -0.2833,
+    0.3667,
+    -0.05,
+    0.15,
+    -0.0833,
+    -0.05,
+    0.3834,
+    -0.3667
+   ],
+   "ltp": [
+    1.3,
+    0.4667,
+    0.7666,
+    1.4333,
+    0.3166,
+    0.4833,
+    1.8501,
+    0.5167
+   ],
+   "ltd": [
+    0.25,
+    0.15,
+    0.1667,
+    2.2666,
+    0.2167,
+    -0.0333,
+    2.2333,
+    -0.4667
+   ],
+   "unpaired": [
+    -0.0499,
+    0.0501,
+    0.3334,
+    1.5,
+    -0.0333,
+    -0.1,
+    0.35,
+    0.3833
+   ]
+  },
+  "weights": {
+   "ltp_pair": {
+    "ee_gt10": 0.049,
+    "ee_ratio": 1.0,
+    "ie_ratio": 1.006,
+    "ie_p99": 1.1
+   },
+   "ltd_pair": {
+    "ee_gt10": 0.0541,
+    "ee_ratio": 1.0001,
+    "ie_ratio": 1.0062,
+    "ie_p99": 1.11
+   },
+   "unpaired": {
+    "ee_gt10": 0.0103,
+    "ee_ratio": 0.9996,
+    "ie_ratio": 1.004,
+    "ie_p99": 1.05
+   }
+  }
+ },
+ "test_2c_cl": {
+  "tested": true,
+  "pass": false,
+  "runaways": 0,
+  "none_calm": true,
+  "online_ok": false,
+  "retention_ok": false,
+  "online": 0.4708,
+  "b0_online": 0.525,
+  "b1_online": 0.4166,
+  "retention": 0.4938,
+  "ret_b0": 0.5125,
+  "ret_b1": 0.475,
+  "score_shift": -0.6084,
+  "ret_score_shift": -0.3187,
+  "mean_pairings_b0": 261.0,
+  "mean_pairings_b1": 310.5,
+  "frozen": {
+   "online": 0.425,
+   "retention": 0.4563,
+   "b0": 0.3917,
+   "b1": 0.4583,
+   "ret_b0": 0.35,
+   "ret_b1": 0.5625,
+   "score_shift": -1.3417,
+   "ret_score_shift": -0.675
+  },
+  "random": {
+   "online": 0.525,
+   "retention": 0.4813,
+   "ret_score_shift": -0.6375
+  },
+  "none": {
+   "online": 0.5125,
+   "retention": 0.4625,
+   "ret_score_shift": -0.7063,
+   "med_abs_ret_score": 0.7,
+   "max_abs_ret_score": 5.5
+  },
+  "vs_frozen": [
+   0.0458,
+   0.14093,
+   4
+  ],
+  "vs_random": [
+   -0.0542,
+   0.88957,
+   2
+  ],
+  "vs_none": [
+   -0.0417,
+   0.82485,
+   2
+  ],
+  "ret_vs_frozen": [
+   0.0375,
+   0.14009,
+   6
+  ],
+  "ret_vs_random": [
+   0.0125,
+   0.32456,
+   5
+  ],
+  "ret_vs_none": [
+   0.0312,
+   0.1645,
+   5
+  ],
+  "rsc_vs_frozen": [
+   0.3563,
+   0.37382,
+   7
+  ],
+  "rsc_vs_random": [
+   0.3188,
+   0.30668,
+   4
+  ],
+  "rsc_vs_none": [
+   0.3875,
+   0.21513,
+   6
+  ],
+  "weights": {
+   "ee_gt10": 0.1066,
+   "ee_ratio": 0.9992,
+   "ie_ratio": 1.0247,
+   "ie_p99": 1.17
+  },
+  "per_org_online": [
+   0.4667,
+   0.4,
+   0.5,
+   0.4667,
+   0.3667,
+   0.4333,
+   0.5,
+   0.6333
+  ],
+  "per_org_ret": [
+   0.6,
+   0.45,
+   0.45,
+   0.475,
+   0.55,
+   0.475,
+   0.425,
+   0.525
+  ],
+  "per_org_rsc": [
+   0.1,
+   -0.3,
+   -0.3,
+   1.15,
+   1.6,
+   -0.3,
+   -4.95,
+   0.45
+  ]
+ },
+ "verdict": {
+  "arm": "b2_a6_mid",
+  "rule": "is_s3",
+  "ssa_pass": false,
+  "pair_pass": false,
+  "cl_pass": false,
+  "step3a_learning_pass": false
+ }
+}

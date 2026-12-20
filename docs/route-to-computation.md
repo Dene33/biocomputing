@@ -1624,6 +1624,47 @@ the data on disk (fs369, fs437, TU Munich) and the literature.
     - *Step 3A verdict (writing byte-exact `outputs/tier2_b2_v2/tier2_b2.json`):* `step3a_learning_pass = bool(pair_pass and
       cl_pass)` (with `ssa_pass` scored and reported alongside), unlocking Step 3B (60-min `0.25 Hz` Tier 1 endurance + le Feber
       T1) on the exact same frozen `b2_a6_mid` + `is_s3` twin. Stop on completion or cap.
+    - **Step 3A Tier 2 directed learning result (20 December, `V-tier2-b2` in the ledger; `3.398 / 4.2 GPU-h` solo
+      `--workers 1`, all 34 jobs finished, `0` runaways; `outputs/tier2_b2_v2/tier2_b2.json` repeats byte for byte under
+      `--score-only` — FAIL on all three strict gates [`ssa_pass = pair_pass = cl_pass = False`], while exposing one unified
+      biophysical cause across 2A, 2B, and 2C!):**
+      1. **Test 2B — Full paired-conditioning timing curve (`pair_pass = False`, `ltp_sep = True`, `timing_diff_all7` `p = 0.045`!):**
+         - Confirmed **`ltp_sep = True` (`8/8 = 100%` positive)**: `ltp_mean = +0.8917` vs `off = +0.0083` (**`p = 0.00108`**)
+           and vs `unpaired = +0.3042` (**`p = 0.01007`**; all-7 `+1.2208`, **`p = 0.00386`**), with `ee_gt10 = 4.90%` vs `1.03%`
+           unpaired, `ee_ratio = 1.0000`, `ie_ratio = 1.006`, `ie_p99 = 1.10×`.
+         - **`timing_diff = ltp - ltd`:** **`+0.2938`** (`6/8` organoids positive, `p = 0.121` on single decoder; **`+0.6354`,
+           `p = 0.04493 < 0.05` SIGNIFICANT across all 7 non-stimulated electrodes!**). Single-decoder `timing_diff` missed
+           `p < 0.05` solely because on the 2 hottest wires (`s0 w3` & `s1 w2`), `ltd_pair` (`dec` at `0 ms`, `enc` at `+10 ms`)
+           ALSO potentiated (`+2.27` & `+2.23`, pushing `ltd_mean = +0.5979`) as `enc`'s `+10 ms` pulse triggered a massive
+           `14–60 ms` recurrent volley at `dec` (`Δt = +10 to +35 ms` causal LTP overwhelming the single `-10 ms` pair!); across
+           the other 6 normal organoids, `ltp` (`+0.64`) cleanly beat `ltd` (`+0.05`) in **`6/6` organoids**.
+      2. **Test 2C — Closed-loop 2-block reversal coaching (`cl_pass = False`, `0` runaways, `none_calm = True`):**
+         - `coached` delivered the intended pairing dose (`261` pairings in B0, `310.5` in B1) with calm weights (`ee_gt10 = 10.7%`
+           vs `none 8.0%`, `ee_ratio = 0.9992`, `ie_ratio = 1.025`, `ie_p99 = 1.17×`), yet stayed at chance on accuracy
+           (`online = 0.471` [`b0 = 0.525, b1 = 0.417`], `retention = 0.494` [`ret_b0 = 0.513, ret_b1 = 0.475`],
+           `ret_score_shift = -0.319` vs `frozen -0.675`, `random -0.638`, `none -0.706`; `rsc_vs_frozen` positive in `7/8`
+           organoids!).
+         - **Forensic root causes isolated directly from job files:**
+           (a) **Block 0 DID learn in `7/8` organoids vs `frozen`** (`+1.05, +1.30, +0.30, +1.65, +1.80, +8.20, +2.00` spikes;
+               `s1 w2` hit `ret0 = 0.80, rsc0 = +7.00`!), **but Block 1 reversal failed** because standard Hebbian coaching
+               only potentiates `target` and cannot actively depress/unlearn a self-potentiating hot wire (`s1 w2` wire 0
+               climbed `+7.00 → +11.95` during Block 1 despite `378` pairings to wire 1, dragging the 8-organoid mean shift from
+               `+0.34` down to `-0.32`!).
+           (b) **`5 Hz` (`200 ms` ISI) coaching trains hit STP/adaptation/GABA-B depression** (`571` pairings added only `+2.7%`
+               `ee_gt10` above `none`'s `8.0%` from `3`-doublet `dual_probe_trial` + bursts), while `cal_n = 20` at `t = 30–70 s`
+               left `frozen_coached` with `-1.34` online / `-0.68` retention offset (`ret0 = 0.35`).
+      3. **Test 2A — Eytan (2003) 5:1 oddball SSA (`ssa_pass = False`, `0` runaways):**
+         - As physically expected for standard Hebbian `pair` STDP (`is_s3`), `240` repeated causal standard pulses vs `60`
+           deviant pulses produced strong **persistent repetition facilitation** (`SI_online = -0.1978` vs `off -0.0140`,
+           `SI_post = -0.2525` vs `off -0.0413`, `7/8` organoids facilitated, `all7 = -0.292`), NOT repetition suppression
+           (which requires causal depression / Verhoog reversed STDP or slower STP/inhibitory adaptation).
+      - *Unified mechanistic takeaway:* **One single physical asymmetry explains all three failures** — pure Hebbian `pair` STDP
+        (`is_s3`) excels at causal potentiation (`8/8` `2B` LTP, `7/8` `2C` Block 0 acquisition, `7/8` `2A` repetition
+        facilitation), but lacks a strong active depression / anti-Hebbian mechanism to suppress repeated standards (`2A`),
+        depress hot-wire `-10 ms` pairs (`2B`), or erase a potentiated hot wire during reversal (`2C`). Next options: (A) run
+        **Step 3B (60-min `0.25 Hz` Tier 1 endurance + le Feber T1)** on `b2_a6_mid` + `is_s3` to complete the frozen twin's
+        60-min endurance stamp while honestly reporting its Hebbian-LTP-only learning profile, OR (B) test **two-way active
+        LTD / stronger `a_minus` / Verhoog reversed-STDP or error-gated anti-pairing** in a targeted `2B + 2C` follow-up first.
 
 ### Order
 
