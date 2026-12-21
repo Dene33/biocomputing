@@ -2091,7 +2091,8 @@ the data on disk (fs369, fs437, TU Munich) and the literature.
       - *Pre-registered Gates:* `drift_pass`: `0` runaways, `rev_mir_05` last-min `rate_vs_off ∈ [0.67, 1.50]`, `ie_ratio <=
         1.50`, and `>= 75%` separated organoids at minute 10 (vs v1 `0%`); `robbins_pass` / `coach_pass`: `0` runaways,
         `p90_s > 20.85 s`, and `mean_s` or `p90_s` significantly beating `frozen`, `random`, and `null` (`p < 0.05`, one-sided
-        paired t-test across `n = 4` chips). Stop on completion or cap (`3.6 GPU-h`).
+        paired t-test across `n = 4` chips). Stop on completion or cap (`4.6 GPU-h`, amended from `3.6` after Part 1 took
+        `0.764 GPU-h` and fixed `fb` fallback on cached `S2B` maps before Part 2 started).
 
 ### Order
 

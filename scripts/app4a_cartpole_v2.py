@@ -25,7 +25,7 @@ import tier2_opt1_v2 as TO1  # noqa: E402
 
 from biocompute.runguard import Guard, job_key  # noqa: E402
 
-BUDGET_H = 3.6
+BUDGET_H = 4.6
 ARM_NAME = "b2_a6_mid"
 ARM_PARAMS = dict(S2B.B2_BASE)
 PLAST_NAME = "rev_mir_05"
@@ -117,6 +117,8 @@ def eval_drift(job: tuple) -> dict:
     mp, targets = S2B.load_map_p(Path(out), ARM_NAME, ARM_PARAMS, seed, pz_map, model)
     quads, rest_hz = mp["quads"], mp["rest_hz_per_organoid"]
     valid_w = [w for w, q in enumerate(quads) if q is not None]
+    fbs = [(q.get("fb") or [e for e in range(8) if e not in q["enc"] and e not in q["dec"]]) if q is not None else []
+           for q in quads]
     t0 = time.time()
     torch.set_num_threads(4)
     g = Guard(f"app4a:drift:{arm}:s{seed}", Path(out) / "heartbeat")
@@ -197,6 +199,8 @@ def eval_cycle(job: tuple) -> dict:
     mp, targets = S2B.load_map_p(Path(out), ARM_NAME, ARM_PARAMS, seed, pz_map, model)
     quads, rest_hz = mp["quads"], mp["rest_hz_per_organoid"]
     valid_w = [w for w, q in enumerate(quads) if q is not None]
+    fbs = [(q.get("fb") or [e for e in range(8) if e not in q["enc"] and e not in q["dec"]]) if q is not None else []
+           for q in quads]
     t0 = time.time()
     torch.set_num_threads(4)
     g = Guard(f"app4a:cp:{mode}:s{seed}", Path(out) / "heartbeat")
@@ -286,14 +290,14 @@ def eval_cycle(job: tuple) -> dict:
                 n_train += 1
                 for rep in range(4):
                     for w in valid_w:
-                        fb = quads[w]["fb"]
+                        fb = fbs[w]
                         chs.extend([8 * w + fb[ia], 8 * w + fb[ib]])
                         tts.extend([rep * 100.0, rep * 100.0 + 10.0])
             elif mode == "random":
                 n_train += 1
                 for rep in range(4):
                     for w in valid_w:
-                        fb = quads[w]["fb"]
+                        fb = fbs[w]
                         ia, ib = rng.choice(len(fb), 2, replace=False)
                         chs.extend([8 * w + fb[int(ia)], 8 * w + fb[int(ib)]])
                         tts.extend([rep * 100.0, rep * 100.0 + 10.0])
@@ -479,7 +483,8 @@ def main():
     pz_map = dict(SMOKE_MAP) if a.smoke else dict(PROTO_MAP)
     pz = dict(SMOKE_4A) if a.smoke else dict(PROTO_4A)
     seeds = (0,) if a.smoke else SEEDS
-    used_h = 0.0
+    b_init = out / "budget.json"
+    used_h = float(json.loads(b_init.read_text()).get("gpu_s", 0.0)) / 3600.0 if (not a.smoke and b_init.exists()) else 0.0
 
     def run_and_budget(fn, jobs):
         nonlocal used_h
