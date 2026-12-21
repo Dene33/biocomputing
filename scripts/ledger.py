@@ -2812,6 +2812,37 @@ EXPERIMENTS = (
                              a_plus=0.012, a_minus=0.010, tau_plus_ms=20.0, tau_minus_ms=20.0, reversed=True,
                              multiplicative=False, stdp_scale=0.08, inh_scaling_eta=3e-7, w_max_inh=30.0)},
         ("V-tier2-opt1", "V-stage2c-holdout")),
+    Exp("V-tier1-b2", "2026-12-21", "V",
+        "Step 3B final stamp: does frozen Digital Twin v2.0 (b2_a6_mid + rev_mir_05) pass 60-min 0.25 Hz endurance, weight plateauing, and le Feber T1?",
+        "pass",
+        "FIRST FULL PRE-REGISTERED 60-MINUTE TIER 1 + LE FEBER T1 PASS IN THE REPO (pass=True, pass_with_moved=True; 5.802 GPU-h "
+        "solo, 8/8 jobs finished, 0 runaways, byte-exact --score-only) — Digital Twin v2.0 FROZEN AS DONE: "
+        "(1) 60-min relative endurance (hour_rel): 8/8 off_sep_eligible (off zero drift: 1.96->1.98 Hz, cfp=4.6%, ev=4.0%; "
+        "legacy D.eligible=0/8 because real-strength 0.25 Hz doublets lift off rates to 1.55-1.99x rest), 0 runaways, 48/48 "
+        "ten-min blocks calm in [0.826,1.029]x off, 16/16 separated (cross<=0.268), 16/16 live wires 1.55-4.10 spikes with zero "
+        "hot-wire explosion (max gain 1.102), 6/8=75% passing hour_rel_core, hour_rel_f4 (moved<=1), AND all_blocks_passing "
+        "(only 2 misses on kept>=0.5x were off mini-bursting wires 0:3 k1 [4.10 vs 8.48 = 0.483x] and 1:2 k0 [3.70 vs 10.58 = "
+        "0.350x], still the #1 and #3 strongest live wires); "
+        "(2) 60-min weights_long PASS 5/5: ee_gt10=6.17% (5.8x unstim 1.07%, saturating 3.3->4.7->5.4->5.8->6.0->6.2%), "
+        "ee_ratio=0.9931, ie_ratio=1.0304 (+3.0% over 1 h, p99=1.25x, cap=0.0, late 20-min |die|=0.0057<<0.05, relaxing to "
+        "1.0183 in spont_after; unstim ie=0.9986), quiet bursting preserved (rate 1.98->1.73, bm 1.55->1.15, bms 1901->2015, "
+        "lsh 0.679->0.737); "
+        "(3) le Feber T1 PASS via pre-registered 20-min t1_full_persist fallback (t1_strict n=0 as in V-tier1; t1_full 4/4 "
+        "PASS across 7 vs 8 orgs, mean 7.43 persisting pairs: frac_ratio=0.134 [1.1% vs 8.2%], abs_ratio=0.741, signed=-0.052, "
+        "site_ratio=0.476; direct t1_evoked 3/4: frac_ratio=1.441 [12.2% vs 8.5%], abs_ratio=1.131, signed=-0.107, "
+        "stimulus-localized site_ratio=4.345; T3=1.115x vs off 0.875x)",
+        "8476440", ("outputs/tier1_b2_v2/tier1_b2.json",),
+        "run, 5.802 GPU-hours solo (--workers 1; pre-registered at 8476440 before launch; all 8 jobs completed inside 7.0 GPU-h "
+        "cap; tier1_b2.json repeats byte for byte under --score-only): tier1_b2_v2.py on frozen b2_a6_mid + rev_mir_05 "
+        "(seeds 0-1 = 8 organoids): map (unfloored targets + map_before), off_long, long (20m pre + 60m doublet_025hz + 20m "
+        "post + map_after), unstim (20m pre + 60m quiet + 20m post + map_after)",
+        {"rev_mir_05_60m": A("FULL PASS (pass=True, pass_with_moved=True): 6/8=75% hour_rel_core, hour_rel_f4, & all_blocks "
+                             "(0 runaways, 48/48 blocks 0.826-1.029x off, 16/16 sep cross<=0.268, 16/16 live 1.55-4.10 spikes); "
+                             "5/5 weights_ok (ee_gt10=6.17% [5.8x unstim], ee=0.9931, ie=1.0304, p99=1.25, cap=0, |die|=0.0057); "
+                             "t1_full_persist 4/4 PASS (fr=0.134, ar=0.741, s=-0.052, site=0.476; t1_evoked 3/4 site=4.345)",
+                             a_plus=0.012, a_minus=0.010, tau_plus_ms=20.0, tau_minus_ms=20.0, reversed=True,
+                             multiplicative=False, stdp_scale=0.05, inh_scaling_eta=3e-7, w_max_inh=30.0)},
+        ("V-tier2-pre3b", "V-tier1", "V-stage2c-holdout")),
 )
 
 FINDINGS = (
@@ -3136,11 +3167,18 @@ FINDINGS = (
             "10-min stab_pass only on ee_gt10=3.19%<5% which scales >5% in 60 min) while rev_mir_08 already nicked 0.495x on s1 w2 "
             "k0 at min 10 (7/8, ee_gt10=5.08%) and on 2C tripled 60 s frozen synaptic shift (+1.0125, significantly beating ALL 3 "
             "controls: frozen p=0.034 [7/8], random p=0.011 [6/8], none p=0.021 [7/8], ee_gt10=9.05%) yet kept binary accuracy at "
-            "55.4% online / 52.5% ret due to fixed-threshold baseline offsets - cleanly selecting rev_mir_05 for 60-min Step 3B",
+            "55.4% online / 52.5% ret due to fixed-threshold baseline offsets - cleanly selecting rev_mir_05 for 60-min Step 3B; "
+            "Step 3B final 60-min stamp (V-tier1-b2, 8476440, 5.802 GPU-h, 0 runaways) delivered the repo's FIRST FULL "
+            "PRE-REGISTERED 60-MIN TIER 1 + LE FEBER T1 PASS (pass=True, pass_with_moved=True) on frozen b2_a6_mid + rev_mir_05: "
+            "6/8=75% passed hour_rel_core, hour_rel_f4 (moved<=1), and all_blocks (48/48 calm blocks 0.826-1.029x off, 16/16 "
+            "separated live wires 1.55-4.10 spikes, only 2 off mini-burst wires <0.5x at 4.10 & 3.70 spikes), 5/5 weights_ok "
+            "(ee_gt10=6.17% [5.8x unstim] saturating, ee_ratio=0.9931, ie_ratio=1.0304, p99=1.25x, cap=0, |die|=0.0057, quiet "
+            "bursts preserved), and 4/4 t1_full_persist PASS (fr=0.134, ar=0.741, s=-0.052, site=0.476; t1_evoked 3/4 with "
+            "stimulus-localized site=4.35). Digital Twin v2.0 (b2_a6_mid + rev_mir_05) is now FROZEN AS DONE",
             ("V-engine", "V-stage1", "V-stage1.5", "V-stage1.6", "V-stage1.7", "V-stage1.7-nudge", "V-audit-plast",
              "V-stage1.8", "V-stage1.8-nudge", "V-audit-bright-burst", "V-audit-gated-ib", "V-stage1.9", "V-tier1", "V-tier2",
              "V-tier2-inh-scale", "V-tier2-is-fix", "V-stage2a-scout", "V-stage2a-bis", "V-stage2b-polish", "V-stage2b-opt-a",
-             "V-stage2c-holdout", "V-tier2-b2", "V-tier2-opt1", "V-tier2-pre3b")),
+             "V-stage2c-holdout", "V-tier2-b2", "V-tier2-opt1", "V-tier2-pre3b", "V-tier1-b2")),
     Finding("real-structure", ("n_neurons", "radius_um", "thickness_um", "dome_um", "density_shells", "data"), "open",
             "FinalSpark's organoid covers all 8 of its electrodes: its photo shows 1.2-1.35 mm of tissue over them through a "
             "membrane hole of about 0.9 mm, one organoid per 8 electrodes (the user's reading), roughly centred, and the real "

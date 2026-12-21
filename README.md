@@ -251,6 +251,8 @@ uv run python scripts/tier2_opt1_v2.py --workers 1                              
 uv run python scripts/tier2_opt1_v2.py --score-only                                   # Option 1 byte-exact rescore
 uv run python scripts/tier2_pre3b_v2.py --workers 1                                   # Step 3A-ter Pre-Tier-1 gate: rev_mir 0.05 vs 0.08 10-min 0.25 Hz stab + 0.08 2C (<= 3.6 GPU-h)
 uv run python scripts/tier2_pre3b_v2.py --score-only                                  # Pre-Tier-1 gate byte-exact rescore
+uv run python scripts/tier1_b2_v2.py --workers 1                                      # Step 3B final stamp: 60-min 0.25 Hz Tier 1 + le Feber T1 on b2_a6_mid + rev_mir_05 (<= 7.0 GPU-h)
+uv run python scripts/tier1_b2_v2.py --score-only                                     # Step 3B byte-exact rescore
 ```
 
 Tasks (`src/biocompute/train/tasks.py`):
@@ -615,8 +617,16 @@ median `0.971×`, hot wire `s1 w2 k0` plateaued at `5.3–6.7` spikes, `ee_ratio
 10-min `stab_pass` only on `ee_gt10 = 3.19% < 5%`), while `rev_mir_08` nicked `0.495×` at min 10 (`7/8`, `ee_gt10 = 5.08%`)
 and on `2C` tripled `60 s` frozen synaptic reversal shift (`+1.0125`, beating all 3 controls: `frozen p = 0.034 [7/8]`,
 `random p = 0.011 [6/8]`, `none p = 0.021 [7/8]`, `ee_gt10 = 9.05%`) while binary accuracy stayed `55.4%` online / `52.5%`
-ret from large fixed-threshold offsets — cleanly selecting **`b2_a6_mid` + `rev_mir_05`** for Step 3B (60-min `0.25 Hz` Tier 1
-endurance + le Feber T1).
+ret from large fixed-threshold offsets — cleanly selecting **`b2_a6_mid` + `rev_mir_05`** for Step 3B.
+Step 3B (`V-tier1-b2`, `outputs/tier1_b2_v2/tier1_b2.json`, `5.802 GPU-h`, `0` runaways, byte-exact under `--score-only`)
+delivered the **first full pre-registered 60-minute Tier 1 endurance + le Feber et al. 2010 T1 PASS in the repo**
+(`pass = True`, `pass_with_moved = True`): `6/8 (75%)` organoids passed `hour_rel_core`, `hour_rel_f4` (`moved <= 1`),
+and `all_blocks_passing` (`48/48` calm 10-min blocks `0.826–1.029× off`, `16/16` separated live wires `1.55–4.10` spikes,
+zero hot-wire creep; only 2 `off` mini-bursting wires fell below `0.5×` while staying at `4.10` & `3.70` spikes), `5/5`
+`weights_ok` (`ee_gt10 = 6.17%` [`5.8×` `unstim`], saturating; `ee_ratio = 0.9931`, `ie_ratio = 1.0304`, `ie_p99 = 1.25×`,
+`ie_cap = 0.0`, late 20-min `|Δie| = 0.0057 << 0.05`, post-hour quiet bursts preserved), and `4/4` `t1_full_persist` PASS
+(`frac_ratio = 0.134`, `abs_ratio = 0.741`, `signed_change = -0.052`, `site_ratio = 0.476`; direct `t1_evoked` `3/4` with
+stimulus-localized `site_ratio = 4.35`). **Digital Twin v2.0 (`b2_a6_mid` + `rev_mir_05`) is now frozen as DONE.**
 
 ## Limits of the simulation
 

@@ -1829,6 +1829,66 @@ the data on disk (fs369, fs437, TU Munich) and the literature.
            1.5`, `|signed_change| <= 0.30`, `site_ratio <= 2.0` (`strict` CFP primary, `20-min t1_full_persist` fallback if
            `< 5` strict persisting pairs; direct `map_before -> map_after` `t1_evoked`, `T3`, and `quiet_before/after` bursts
            reported alongside). Stop on completion or cap (`7.0 GPU-h`).
+    - **Step 3B result (21 December, `V-tier1-b2` in the ledger; `5.802 / 7.0 GPU-h` solo `--workers 1`, all 8 jobs completed,
+      `0` runaways; `outputs/tier1_b2_v2/tier1_b2.json` repeats byte for byte under `--score-only` — FULL PRE-REGISTERED PASS
+      [`pass = True`, `pass_with_moved = True`], FIRST 60-minute Tier 1 + le Feber T1 PASS in the repo!):**
+      1. **60-minute relative endurance (`hour_rel`: `PASS` on BOTH `hour_rel_core` AND `hour_rel_f4` with `moved <= 1`!):**
+         - **`8/8 (100%)` `off_sep_eligible`** organoids across `seeds = 0, 1` (`off_controls` zero baseline drift: `quiet`
+           `1.961 → 1.979 Hz`, `cfp_full_frac = 4.6%`, `evoked_frac = 4.0%`; legacy `off_check_legacy.eligible = 0/8` because
+           real-strength `0.25 Hz` doublets lift plasticity-off rates to `1.55–1.99×` quiet rest, as pre-registered).
+         - **`0` runaways**, **`48/48 (100%)` ten-minute rate blocks calm inside `[0.826, 1.029]× off`**, **`16/16 (100%)`
+           wires cleanly separated (`cross_end = 0.000–0.268 << 1.0`, zero takeovers)**, **`16/16 (100%)` wires alive at
+           `1.55–4.10` spikes/doublet** with zero hot-wire explosion (`max wire_gain = 1.102 <= 2.0`).
+         - **`6/8 (75.0%)` organoids (`0:0, 0:1, 0:2, 1:0, 1:1, 1:3`) passed `hour_rel_core`, `hour_rel_f4` (`moved <= 1`), AND
+           `all_blocks_passing` (`6/6` ten-min blocks OK in every passing organoid!)**. The sole 2 misses on `kept >= 0.50×`
+           were the two `off` mini-bursting wires — `0:3 k1` (`4.095` spikes vs `off 8.476` = `0.483×`, #1 strongest live wire
+           overall; `0.722×` in final 10-min block) and `1:2 k0` (`3.702` spikes vs `off 10.577` = `0.350×`, #3 strongest wire
+           overall) — confirming reversed STDP selectively tames mini-bursting hot wires into healthy `3.7–4.1`-spike replies
+           without choking any pathway.
+      2. **60-minute synaptic remodeling & brake plateauing (`weights_long`: `5/5 = 100% PASS`!):**
+         - **Stimulus-driven, saturating E→E remodeling (`5.8×` vs `unstim`):** `ee_gt10 = 6.17%` (`s0: 6.38%`, `s1: 5.97%` vs
+           `unstim = 1.07%`), cleanly saturating over minutes `10 → 60` (`s0: 3.30 → 4.66 → 5.42 → 5.89 → 6.17 → 6.38%`,
+           `s1: 3.43 → 4.74 → 5.37 → 5.64 → 5.89 → 5.97%`), with ultra-flat `ee_ratio = 0.9931` (`-0.69%` over 1 hour;
+           `unstim = 0.9971`).
+         - **Textbook homeostatic I→E plateau:** `ie_ratio = 1.0304` (`s0: 1.0298`, `s1: 1.0310`, `+3.0%` over 1 full hour),
+           `ie_p99_max = 1.25×`, `ie_cap_max = 0.00000`, late 20-min `|Δie| = 0.0057 << 0.05`, cleanly relaxing back
+           `1.0304 → 1.0183` during `20 min spont_after` (`unstim ie_ratio = 0.9986`).
+         - **Post-hour spontaneous bursting preserved:** `quiet_before → after`: `rate_hz 1.98 → 1.73`, `bursts_min 1.55 → 1.15`,
+           `burst_ms 1,901 → 2,015`, `local_share 0.679 → 0.737`.
+      3. **le Feber et al. 2010 `T1` (`t1_ok = True` via pre-registered `t1_full_persist`):**
+         - `t1_strict` had `0` organoids with `>= 5` `8/8`-block persisting pairs (`tested = False`), activating the pre-registered
+           20-min `t1_full_persist` fallback, which **PASSED `4/4`** (`7` `long` vs `8` `unstim`, mean `7.43` persisting pairs):
+           `frac_ratio = 0.134 <= 2.0` (`long = 1.1%` vs `unstim = 8.2%`, `off = 4.6%`), `abs_ratio = 0.741 <= 1.5`,
+           `signed_change = -0.052` (`|.| <= 0.30`), `site_ratio = 0.476 <= 2.0`.
+         - Direct `map_before → map_after` evoked readout (`t1_evoked`, `8/8` vs `8/8`, reported transparently alongside)
+           cleared `3/4` bounds (`frac_ratio = 1.441 <= 2.0` [`long = 12.2%` vs `unstim = 8.5%`, `off = 4.0%`], `abs_ratio =
+           1.131 <= 1.5`, `signed_change = -0.107`), with stimulus-localized depression (`site_ratio = 4.345 > 2.0`; `T3 =
+           1.115×` vs `off = 0.875×`).
+    - **HARD STOP — Digital Twin v2.0 FROZEN AS DONE (21 December 2026):**
+      - **Frozen specification:** `OrganoidV2` + `fs8_v2` **`b2_a6_mid`** (`S2B.B2_BASE`, `ib_gn_thr = 0.05766`,
+        `axon_reach_um = 19.2`, `axon_term_um = 40.0`, `inh_reach_scale = 0.55`, `tonic_exc = 0.372`, `tonic_spread = 0.16`)
+        paired with **`rev_mir_05`** (`STDP(a_plus = 0.012*0.05, a_minus = 0.010*0.05, tau = 20/20 ms, reversed = True,
+        multiplicative = False)` + `Heterosynaptic(beta = 1e-3)` + `InhibitoryScaling(eta = 3e-7, tau = 20 s, min_scale = 0.88,
+        max_scale = 2.5, w_max_inh = 30.0)` with unfloored resting targets; Hebbian `is_s3` remains available as the companion
+        `8/8` `2B` LTP preset when causal potentiation is desired).
+      - **Final validation stamp (zero further tuning):**
+        - *Biophysical card & hold-out:* **`18/19` `s0` (`twin_card` PASS)**, `17/19` `s1` & pooled (`10/10` evoked),
+          **`16/19` unseen `seeds = 2, 3`** (`15/16 = 94%` wires across all 4 seeds `0–3`), **`5/5` gated & `9/9` (`100%`) ALL
+          standalone TU Munich (`44` FinalSpark organoids)** inside `p5–p95` (`5/9` IQR).
+        - *60-min Tier 1 endurance & le Feber T1 (`V-tier1-b2`):* **FULL PASS** (`6/8` `hour_rel_core`, `hour_rel_f4`, and
+          `all_blocks_passing`, `0` runaways, `48/48` calm blocks `0.83–1.03× off`, `16/16` live separated wires `1.55–4.10`
+          spikes, `5/5` `weights_ok` [`ee_gt10 = 6.17%`, `ee_ratio = 0.993`, `ie_ratio = 1.030`, `|Δie| = 0.0057`, `ie_cap = 0`],
+          `4/4` `t1_full_persist` PASS).
+        - *Tier 2 directed learning (`V-tier2-opt1`, `V-tier2-pre3b`):* **FIRST official `2A` Eytan SSA PASS** (`+0.133` online
+          `p = 0.0033`, `+0.087` `30 s` post `p = 0.013`, `6/8+`), **`8/8` causal `2B` depression** (`-1.102`, `p = 0.016`),
+          **`61.7%` online `2C` closed-loop reversal** (`B0 = 57.5%`, `B1 = 65.8%`, beating `frozen p = 0.012` & `random p =
+          0.006`, `7/8`), and statistically significant **`60 s` frozen synaptic reversal shift vs all 3 controls** (`p =
+          0.011–0.034` at `stdp_scale = 0.08`, with `94%` persistence at `0.05`).
+      - **Known documented limits (kept honest as v2.0 moves to downstream use):** `local_share` sits at `0.60–0.66` (below
+        the `0.741` card floor due to `~1.9 s` bursts over `bridge = 0.004`), `2C` binary `60 s` retention accuracy sits at
+        `51.6–52.5%` (vs `58%` strict gate, limited by fixed-threshold offsets on asymmetric wells rather than synaptic memory),
+        and `t1_evoked` shows stimulus-localized depression (`site_ratio = 4.35`). Track V twin construction is complete; next
+        phase is using frozen Digital Twin v2.0 for closed-loop control, decoding, and experimental design.
 
 ### Order
 
