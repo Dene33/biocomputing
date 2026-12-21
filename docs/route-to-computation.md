@@ -1903,6 +1903,40 @@ the data on disk (fs369, fs437, TU Munich) and the literature.
         `51.6–52.5%` (vs `58%` strict gate, limited by fixed-threshold offsets on asymmetric wells rather than synaptic memory),
         and `t1_evoked` shows stimulus-localized depression (`site_ratio = 4.35`). Track V twin construction is complete; next
         phase is using frozen Digital Twin v2.0 for closed-loop control, decoding, and experimental design.
+    - **Application #1 — Route 1 Closed-Loop Coached Adaptation on Live Asimov 1 in MuJoCo (`V-app1-asimov-adapt`,
+      pre-registered 21 December before launch by user decision; `scripts/app1_asimov_adapt_v2.py`, hard cap `8.5 GPU-h`,
+      solo `--workers 1`, zero edits to frozen Digital Twin v2.0; `--smoke` with live MuJoCo + `--score-only` verified
+      byte-exact before launch):**
+      - *Setup:* Frozen Digital Twin v2.0 (**`b2_a6_mid` + `rev_mir_05`**) deployed as a **4-organoid FinalSpark MEA chip**
+        (`wells = 4`, `32` electrodes total) across **`n = 6` independent chips (`seeds = 0, 1, 2, 3, 4, 5` = `24` organoids;
+        `seeds = 2–5` completely unseen during plasticity tuning)**, coupled live to **Asimov 1** in MuJoCo on
+        `adaptation_slot.py`'s `stand_push` perturbation task (`20 s` bouts, `120–200 N` pushes every `3 s`, fresh push seeds
+        `7000+` & `8000+`).
+      - *Perturbation & counterbalanced reversal (no context signal — Route 1 Gate B2):* Two mutually fatal body changes verified
+        on `60` fresh MuJoCo seeds (`7000–7059`): `knees_0.45` (`0/60` uncorrected, `60/60 = 100%` with `knee_fix (1.0,-0.6,1.0)`,
+        `3/60 = 5%` with `payload_fix`) vs `payload_20kg` (`4/60 = 6.7%` uncorrected, `59/60 = 98.3%` with `payload_fix
+        (1.0,0.0,1.5)`, `0/60 = 0%` with `knee_fix`). Even chips (`0, 2, 4`) run `knees_0.45 → payload_20kg`; odd chips
+        (`1, 3, 5`) run `payload_20kg → knees_0.45`, switching unannounced after Block 0.
+      - *Zero-training chip readout & oracle-free fall-contingent coaching:*
+        1. `60 s` warm-up + `30` open-loop calibration probes (plasticity OFF) fix per-organoid median `bias[w]` and robust MAD
+           `scale[w] = max(1.4826 * MAD, 1.0)`. On each trial (`probe_reps = 1` doublet), the chip pools clipped z-scores
+           `chip_z = mean(clip((a_w - b_w - bias_w)/scale_w, -3, +3))` across valid organoids (`0` if `chip_z > 0` else `1`;
+           majority vote and single-organoid accuracy also logged).
+        2. Live Asimov 1 runs `20 s` `stand_push` with the chip's chosen fix. If Asimov stands (`20 s`), **zero coaching pulses**;
+           if Asimov **falls (`< 20 s`)**, deliver **`15` causal `+10 ms` suppression pairings @ `2 Hz` (`500 ms` ISI, `400 pC`)**
+           to the error-causing wire `chip_choice` across the chip (using ONLY `(chip_choice, fell)` — zero oracle knowledge of
+           the active perturbation!), followed by `16 s` IB-sAHP recovery. `30` trials/block (`eval_last = 15`), `60 s` quiet
+           washout + `20` frozen retention probes (also run live in MuJoCo on fresh push seeds `8000+`).
+        3. *Four strictly matched arms on identical MuJoCo push seeds (+ `uncorrected` teacher baseline):* `coached`, `frozen`
+           (plasticity OFF, identical fall-triggered stimulation), `random` (plasticity ON, fall-yoked random wire `{0, 1}`),
+           and `none` (plasticity ON, zero coaching pulses). Summary written to `outputs/app1_asimov_adapt_v2/app1_asimov_adapt.json`
+           (byte-exact under `--score-only`).
+      - *Pre-registered PASS gate (`app1_pass`):* `0` runaways across all `6` chips & `4` arms, `none` calm (`0.35 <=
+        none_online_acc <= 0.65`), `coached` live Asimov 1 full-`20 s` standing survival (`full_late`, last `15` trials/block
+        pooled across B0 + B1 reversal) **`>= 65%`** with **BOTH Block 0 `> 55%` and Block 1 (unannounced reversal) `> 55%`**,
+        AND **`coached` significantly beats ALL THREE controls (`frozen`, `random`, `none`) on live Asimov 1 standing survival
+        (`p < 0.05`, one-sided paired t-test across `n = 6` chips)**; unseen `seeds = 2–5` subset, `60 s` frozen retention
+        survival & `ret_z_shift`, and 4-organoid ensemble boost reported alongside. Stop on completion or cap (`8.5 GPU-h`).
 
 ### Order
 
