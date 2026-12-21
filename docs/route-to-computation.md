@@ -2023,7 +2023,32 @@ the data on disk (fs369, fs437, TU Munich) and the literature.
            [6/6]`**). Honest practical limit: `38.3%` single-push TPR gives a significant `+1.3 s` reflex survival lift on `6/6`
            chips, yet surviving all `6` consecutive `120–200 N` pushes in `20 s` remains rare (`4.2%` vs `96.7%` oracle) without
            multi-chip redundancy or higher single-trial SNR. Next: proceed directly to **Application #4 (Published Organoid
-           Benchmarks on frozen v2.0 — Robbins et al. 2026 Cart-Pole + Track A Vestibular Relay comparison)**.
+           Benchmarks on frozen v2.0 — Track A Vestibular Relay comparison `4B` + Robbins et al. 2026 Cart-Pole `4A`)**.
+    - **Application #4B — Track A Vestibular Relay (`A1b` Affine Edit + Continuous Live Plasticity) on Frozen FinalSpark
+      Digital Twin v2.0 (`V-app4b-vestibular-v2`, pre-registered 21 December before launch by user decision;
+      `scripts/app4b_vestibular_v2.py`, hard cap `1.2 GPU-h`, solo, zero edits to frozen Digital Twin v2.0; reuses cached
+      `s0` map from `V-app1-asimov-adapt`; `--smoke` with live MuJoCo + sandboxed `--score-only` verified byte-exact
+      before launch):**
+      - *Question (Published/Repo Benchmark Transfer — v1 `A-a1-closed-loop` vs biophysical v2.0):* In Track A (`A1b`), an
+        unrealistic v1 culture (`gpu_20k`, `grid256`, `1 × 32`, plasticity OFF, `0/5` vs FinalSpark) passed the 50 Hz
+        vestibular relay at `40/40`, while a **dead culture (`w = 0`) matched/beat live (`36/40`; `32/40` vs `23/40` on `1 × 12`)**
+        and plasticity had to stay OFF because v1 STDP blew up in 20 s. Porting the exact `A1b` relay to **frozen Digital
+        Twin v2.0 (`b2_a6_mid` + `rev_mir_05`, hardware-realistic FinalSpark `fs8_v2` `4 × 8 = 32` electrodes, `200 µm`
+        pitch, `axon_reach = 19.2 µm`)**: (1) does a realistic FinalSpark chip still pass Track A's `>= 34/40` vestibular
+        relay at `50 Hz` or `200 Hz`? (2) does `live` now strictly beat `dead` (CNQX+APV, `w = 0`), testing whether v1's
+        `dead >= live` was an artifact of direct-current field spread? (3) does `rev_mir_05` live plasticity stay finite
+        and runaway-free across `40` continuous non-reset episodes?
+      - *Protocol:* Exact `A1b` replay (`outputs/probe/teacher_data_20k.pkl`, all `19,000` steps = `380 s`, `80/20` split,
+        `axis` IMU `0–5` encoding across all `32` electrodes, ridge decoder `3*C = 96` features + standing-centered affine
+        edit) for `live_50hz` (`slots = (0.0,)`), `dead_50hz` (`w = 0`), and `live_200hz` (`slots = (0.0, 5.0, 10.0, 15.0)`,
+        exact `A1b` cadence), then `40` fresh live MuJoCo Asimov 1 `stand_push` episodes (`seeds = 9500–9539`, `20 s`,
+        `120–200 N` pushes) across `8` arms (`live_50hz_edit`, `live_50hz_plastic_edit` [continuous non-reset `rev_mir_05`],
+        `live_50hz_plain`, `live_200hz_edit`, `dead_50hz_edit`, `silenced`, `ideal_imu`, `zero_action`). Summary written to
+        `outputs/app4b_vestibular_v2/app4b_vestibular.json` (byte-exact under sandboxed `--score-only`).
+      - *Pre-registered Gate (`a1_v2_pass`):* `live_50hz_edit` (or `live_200hz_edit`) `>= 34/40` (`85%`) full `20 s` runs
+        with `silenced = 0/40`; also reports `synaptic_necessity` (`live` vs `dead` held-out `R^2` and paired survival) and
+        `plastic_stable` (`0` runaways, finite bounded weights across `40` continuous episodes). Stop on completion or cap
+        (`1.2 GPU-h`).
 
 ### Order
 
