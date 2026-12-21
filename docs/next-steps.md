@@ -3,7 +3,19 @@
 21 November 2026. Context: [README, Status and findings](../README.md#status-and-findings-26-november-2026) and
 [organoid-control-ideas.md](organoid-control-ideas.md).
 
-**Status, 26 November 2026.**
+**Status, 21 December 2026.**
+- **Track V Digital Twin v2.0 (`OrganoidV2` + `fs8_v2`, frozen `b2_a6_mid` + `rev_mir_05`) is VALIDATED AND FROZEN AS DONE**
+  ([route-to-computation.md](route-to-computation.md#track-v-the-biophysical-twin-v2), commit `b9695ab`): clears the 19-row
+  biophysical card (`18/19 s0` `twin_card` PASS, `17/19` `s1`/pooled, `16/19` unseen `seeds = 2, 3`, `15/16` wires across
+  seeds `0–3`), `5/5` gated & `9/9` standalone TU Munich (`44` FinalSpark organoids), **60-minute `0.25 Hz` Tier 1 endurance
+  + le Feber T1** (`V-tier1-b2` FULL PASS: `6/8` `hour_rel_core`/`hour_rel_f4`/`all_blocks`, `0` runaways, `5/5`
+  `weights_ok`, `4/4` `t1_full_persist`), and **Tier 2 directed learning** (`V-tier2-opt1` first official `2A` Eytan SSA
+  PASS, `8/8` causal `2B` depression, `61.7%` online `2C` reversal, plus `60 s` frozen synaptic shift vs all 3 controls at
+  `p = 0.011–0.034` in `V-tier2-pre3b`). This resolves v1's Track B plasticity runaway/takeover blocker in simulation and
+  unblocks downstream closed-loop robot control, decoding, and wet-lab protocol design on the frozen twin.
+- **Parked:** Phase 5 and every physical dish / physical robot gate remain parked until hardware access.
+
+**Status, 26 November 2026.** (Historical pre-Track-F/V snapshot kept for the record.)
 - **Done:** Phase 1.1 and Gate G1; the Phase 2 harness (2.1) and track (a); Phase 3.1; Phase 4's simulation tests
   ([route-to-computation.md](route-to-computation.md)).
 - **Run:** Phase 3.3, the culture in the robot's loop: track A (A1, A2, A2c and A2d) of the route doc's

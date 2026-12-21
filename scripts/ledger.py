@@ -2967,9 +2967,12 @@ FINDINGS = (
             "decaying in 0.5 s and facilitation of 5-10 s, 85-96% (normal 61%; F-combo-silence); in the whole model a smaller "
             "kick sets the organoid off more often, not less (single pulses firing 2-8 neurons 68%, 64-256 neurons 8-16%), and "
             "clumps lower set-offs at the same kick (11-20 points), most where a single pulse lands among few neurons (1-8 "
-            "neurons: 9% against the control's 68%): where a kick lands counts, not only its size (F-kick)",
+            "neurons: 9% against the control's 68%): where a kick lands counts, not only its size (F-kick); resolved in Track V "
+            "v2 (b2_a6_mid, V-stage2a-bis / V-stage2c-holdout) via Mg2+/GABA-B gated IB + axon_term_um=40 + inh_reach_scale=0.55 "
+            "+ matched stp_ee/ie u=0.28: rest_ratio=1.677 (s0-1) and 1.704 (unseen s2-3) vs real 1.652, single=0.044-0.050<=0.107",
             ("F-pretest-2", "F-desk-check", "F-cap-search", "L-method-review", "L-mechanism-checks", "F-ignite", "F-ignite-timing",
-             "F-direct-share", "F-group-screen", "F-slow-screen", "F-readiness", "F-episode-screen", "F-combo-silence", "F-kick")),
+             "F-direct-share", "F-group-screen", "F-slow-screen", "F-readiness", "F-episode-screen", "F-combo-silence", "F-kick",
+             "V-stage2a-bis", "V-stage2c-holdout")),
     Finding("fast-bursts", ("tau_exc_ms", "nmda_ratio", "tau_nmda_ms", "conduction_um_per_ms", "length_um", "length_inh_um", "modules",
                          "module_link", "data"), "open",
             "the model's group ignites in one fast step and stops: its spontaneous bursts rise from 10% of the peak to the peak in "
@@ -2985,9 +2988,11 @@ FINDINGS = (
             "electrode changes from burst to burst (F-group-follow); shorter connections inside the closed groups (100 and 60 um, "
             "or 100 um with inhibition at 255 um) do not slow the joining (53-72 ms against the control's 58) nor lengthen bursts "
             "(F-locality); splitting each group into 2 sub-groups joined at 0.01 does, just into the real range (joining 115 ms, "
-            "length 403 ms; real 109-442 and 396-2,355), with firing inside a burst unchanged (135 Hz; real 34-97) (F-clusters)",
+            "length 403 ms; real 109-442 and 396-2,355), with firing inside a burst unchanged (135 Hz; real 34-97) (F-clusters); "
+            "resolved in Track V v2 (b2_a6_mid, V-stage2a-bis / V-stage2c-holdout): rise_ms=33.8, burst_ms=1,853-1,883, "
+            "burst_hz=35.7-38.0 inside real band on all 4 seeds and 9/9 standalone TU Munich inside p5-p95",
             ("F-burst-rise", "F-pretest-1", "F-group-screen", "F-burst-spread", "F-slow-screen", "F-group-follow", "F-locality",
-             "F-clusters")),
+             "F-clusters", "V-stage2a-bis", "V-stage2c-holdout")),
     Finding("burst-episodes", ("data", "stf_tau_ms", "stp_tau_rec_ms", "tau_adapt_ms", "adapt_inc", "slow_adapt_pool"), "open",
             "real organoids burst in episodes and are easier to set off right after a burst: spontaneous gaps median 8.5-8.7 s with "
             "a quarter under 4.5 s (CV 2.2-2.4), a pulse within 10 s of a burst sets the group off 1.1x as often as expected and "
@@ -3025,8 +3030,9 @@ FINDINGS = (
             "the model's electrode is not FinalSpark's detector: it counts every spike of ~30-37 neurons within 50 um plus 0.5 false "
             "spikes/s, with no dead time; FinalSpark thresholds at 6x the median noise SD and records a crossing within 3 ms of the last "
             "about half the time, on 30 um electrodes; a real electrode hears mostly many faint cells near threshold (fs437 snippets), "
-            "their number unreadable",
-            ("L-method-review", "L-electrode-reading", "L-data-before-paying")),
+            "their number unreadable; addressed in Track V v2 via fs8_v2 detect_mode='amplitude' (1/(1+(d/d0)^2) summation + noise "
+            "threshold + 3 ms FinalSpark dead-time carried across blocks, V-engine)",
+            ("L-method-review", "L-electrode-reading", "L-data-before-paying", "V-engine")),
     Finding("thin-targets", ("data",), "open",
             "the evoked targets rest on 2 fs369 organoids in one session (hour 309, groups from the first 19 h), the replay uses its first "
             "blocks; fs437's delivered pulses get no replies; fs369's 15 s series (day 19) gets almost none; burst-sized replies to "
@@ -3056,8 +3062,11 @@ FINDINGS = (
             "v1 0.625 out; 1- and 2-electrode rates kept as second tier), and six replies to 400 pC pulses read like fs369's "
             "mapping session (same and other group at 150-300 and 700-1500 ms, the rest ratio, held-out wires; bands from 2 "
             "real organoids widened 2/3-1.5x, other-group upper-bounded only, wires as mean over all tested organoids); real "
-            "passing quiet 28 of 37, replies 2 of 2; the v1 base 6 of 19 with replies unread (V-card)",
-            ("F-card", "F-card-method", "F-locality", "F-clusters", "F-structure-screen", "F-combo-screen", "V-card")),
+            "passing quiet 28 of 37, replies 2 of 2; the v1 base 6 of 19 with replies unread (V-card); passed in Track V v2 by "
+            "b2_a6_mid (18/19 s0 CARD_PASS=True, 17/19 s1 & pooled with 10/10 evoked, 16/19 unseen s2-3, 15/16 wires across seeds "
+            "0-3, 9/9 standalone TU Munich; V-stage2a-bis, V-stage2c-holdout)",
+            ("F-card", "F-card-method", "F-locality", "F-clusters", "F-structure-screen", "F-combo-screen", "V-card",
+             "V-stage2a-bis", "V-stage2c-holdout")),
     Finding("partial-events", ("data", "groups", "group_link", "clump_share", "clumps", "clump_um", "modules", "module_link"), "open",
             "real organoids have many events that stay local (10-16 a minute on one electrode, 2.0-2.5 on two) and fewer that "
             "spread, falling smoothly with size, and every electrode that joins a burst is already raised 2.3-2.7x 100-400 ms "
@@ -3190,9 +3199,10 @@ FINDINGS = (
             "12,519 neurons, near the widely reported ~10,000 (a press figure; no FinalSpark paper gives a count)",
             ("L-organoid-structure", "F-footprint", "L-organoid-on-array", "F-offset", "F-structure-screen")),
     Finding("f4-waits", ("fit_setting",), "open",
-            "F4 (plasticity brakes on the fitted organoids, judged against le Feber's numbers) never ran: 0 eligible organoids on the fitted "
-            "models; the structure work aimed at that; track F paused 3 Dec, the refit (step 4) and F4 wait for the user",
-            ("F-literature", "F-f4-check", "F-cap-search")),
+            "F4 (plasticity brakes on the fitted v1 organoids, judged against le Feber's numbers) never ran on Track F: 0 eligible "
+            "organoids on the fitted v1 models; track F paused 3 Dec; the Track V v2 equivalent (60-min 0.25 Hz endurance + "
+            "le Feber T1) PASSED in V-tier1-b2 on frozen Digital Twin v2.0 (b2_a6_mid + rev_mir_05)",
+            ("F-literature", "F-f4-check", "F-cap-search", "V-tier1-b2")),
 )
 
 NOT_RESULTS = {

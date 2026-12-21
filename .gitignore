@@ -20,6 +20,7 @@ outputs/**/smoke/
 outputs/**/heartbeat/
 outputs/**/ckpt/
 outputs/**/*smoke*.json
+outputs/**/budget.json
 
 # Per-burst detail behind a summary JSON (MBs, regenerable from the recordings)
 outputs/**/*.bursts.json

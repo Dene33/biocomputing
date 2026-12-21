@@ -3,6 +3,19 @@
 22 November 2026. Builds on [next-steps.md](next-steps.md) and the README's status. Each claim cites the script and
 commit that produced it. Simulated results are statements about our model; each is a hypothesis for a real dish.
 
+**Status, 21 December 2026 — Track V Digital Twin v2.0 FROZEN AS DONE.** Building on the v1/Track F lessons below,
+[Track V](#track-v-the-biophysical-twin-v2) built and validated the conductance-based biophysical twin (`OrganoidV2` +
+`fs8_v2`, frozen **`b2_a6_mid` + `rev_mir_05`**) beside untouched v1. It clears the 19-row biophysical card (`18/19 s0`
+`twin_card` PASS, `17/19` `s1` & pooled with `10/10` evoked rows), transfers with zero retuning to unseen `seeds = 2, 3`
+(`16/19`, `15/16` wires across seeds `0–3`) and standalone TU Munich (`5/5` gated & `9/9` ALL targets inside `p5–p95`),
+clears **60-minute `0.25 Hz` Tier 1 endurance + le Feber T1** (`V-tier1-b2` FULL PASS: `6/8` `hour_rel_core`/`hour_rel_f4`/
+`all_blocks`, `0` runaways, `48/48` calm blocks `0.83–1.03× off`, `5/5` `weights_ok`, `4/4` `t1_full_persist`), and
+demonstrates **Tier 2 directed learning** (`V-tier2-opt1` first official `2A` Eytan SSA PASS, `8/8` causal `2B` depression,
+`61.7%` online `2C` reversal beating `frozen` & `random` at `p <= 0.012`; `V-tier2-pre3b` `60 s` frozen synaptic reversal
+shift beating all 3 controls at `p = 0.011–0.034`). Track V twin construction is frozen at commit `b9695ab`; the next phase
+uses Digital Twin v2.0 for downstream robot control, decoding, and wet-lab protocol design (while physical dish/robot gates
+remain under [Parked until dish access](#parked-until-dish-access)).
+
 **Status, 26 November 2026.** The routes below are ranked for real hardware, and every one of their gates needs a
 dish. We have no culture and no physical robot for now, so the routes are parked. Both simulated tracks in
 [Order of work without a dish](#order-of-work-without-a-dish) have run: in track A, A1 and A2 missed their gates
@@ -88,6 +101,7 @@ least 5 s, so pulse strengths changed on every step do not fit; 16-entry trigger
 | Do many weaker synapses make the model realistic? (step 4: the same total input per neuron spread over 1.9, 4 or 10 times as many synapses, 5 cultures each, 600 s, mcs60 array) | no, the model goes silent. There was not one network burst in 10 minutes in any of the 15 cultures. The electrode rate is 0.54–0.56 Hz, below the real 0.7–10.3, and neurons fire 18–28 times less than now. Only the evoked share is in range (0–4%). With no bursts, that measure probably counts small responses (not checked). Halving each synapse at the same reach is already enough. Each neuron's total input was checked within 1%, and the unchanged culture repeated its stored rows bit for bit. The stability part didn't run, and track B is closed for good | `weak_synapses.py` d55805f |
 | Sessions under day-to-day change of real size (track A2d): A2c's kept decoder and 60 s edit refit, on seven sessions shifted so each electrode's evoked change matches FinalSpark's fs369 organoids over 1, 3 and 7 days (1 × 32) | passed. Real organoids' day-to-day change is 2.4–4.5× `aging.py`'s (median log2 change), which is too gentle on every measure and moves the spontaneous rate the wrong way. Edit from 60 s: 35–40/40 in every session; the stale relay drops only on the more excitable day-7 culture (19/40), and the edit removes its offsets (≤ 0.09 spread). The two largest targets were not reached (day 7 up 0.35 of 0.66, stress 1.21 of 1.99). One culture, one aging seed, coherent change only | `day_drift.py` e729e72, `closed_loop_sessions.py` eb61e58 |
 | Does the model look like an organoid? (organoid column: 8-electrode blocks of the scorecard recordings against FinalSpark's organoids, 64 group-days; and fs369's pathway map protocol) | no. In range on 0 of 5 spontaneous measures: bursts 46× too often and 18× too short (39 per minute vs 0.85, 41 ms vs 752). Under the map protocol no model pathway responds (0 of 56; real groups 20–30%): a pulse drives only its own electrode | `organoid_scorecard.py` 9433ad7 |
+| **Track V Digital Twin v2.0 (`OrganoidV2` + `fs8_v2`, frozen `b2_a6_mid` + `rev_mir_05`):** conductance-based dome with Mg²⁺/GABA-B gated Layer-5 IB plateaus, terminal-free `axon_p` recruitment, FinalSpark 3 ms amplitude detector, mirror reversed STDP + slow `InhibitoryScaling` | **VALIDATED & FROZEN (21 Dec).** Card & hold-out: `18/19 s0` (`twin_card` PASS), `17/19 s1`/pooled (`10/10` evoked), `16/19` unseen `s2–3` (`15/16` wires across `s0–3`), **`9/9` standalone TU Munich** (`p5–p95`, `5/9` IQR). 60-min `0.25 Hz` Tier 1 + le Feber T1: **FULL PASS** (`6/8` `hour_rel_core`/`f4`/`all_blocks`, `0` runaways, `48/48` blocks `0.83–1.03× off`, `5/5` `weights_ok` [`ee_gt10=6.2%`, `ie=1.030`, `|Δie|=0.0057`], `4/4` `t1_full_persist`). Tier 2 learning: **official `2A` Eytan SSA PASS** (`p=0.0033` online, `p=0.013` 30 s post), `8/8` causal `2B` depression, **`61.7%` online `2C` reversal** (`p=0.006–0.012` vs `random`/`frozen`), and `60 s` frozen synaptic shift vs all 3 controls (`p=0.011–0.034` at `0.08`, `94%` persistence at `0.05`). Limits: `local_share=0.60–0.66`, binary `2C` `60 s` ret `51.6–52.5%`, `t1_evoked` `site_ratio=4.35` | `stage2ab_bracket_v2.py` 85293c1, `stage2c_holdout_v2.py` e71eac1, `tier2_opt1_v2.py` 2eb9322, `tier2_pre3b_v2.py` 509f198, `tier1_b2_v2.py` b9695ab |
 
 ## The routes
 
