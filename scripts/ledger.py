@@ -2903,6 +2903,33 @@ EXPERIMENTS = (
                                 a_plus=0.012, a_minus=0.010, tau_plus_ms=20.0, tau_minus_ms=20.0, reversed=True,
                                 multiplicative=False, stdp_scale=0.05, inh_scaling_eta=3e-7, w_max_inh=30.0)},
         ("V-tier1-b2", "V-tier2-opt1", "R-trigger-probe")),
+    Exp("V-app4b-vestibular-v2", "2026-12-21", "V",
+        "Application #4B (Track A on frozen v2.0): does A1b's 50/200 Hz vestibular relay transfer to hardware-realistic FinalSpark fs8_v2, does live now beat dead (CNQX+APV), and does rev_mir_05 stay stable across 40 continuous episodes?",
+        "fail",
+        "Strict a1_v2_pass=False (0/40 on all dish arms vs ideal_imu 40/40 [20.0 s] & zero_action 0/40 [4.78 s]; 0.242 GPU-h "
+        "new / 0.317 total, 0 runaways, byte-exact sandboxed --score-only), exposing 3 decisive v1-vs-v2 findings: "
+        "(1) Track A's 40/40 50 Hz vestibular relay was an artifact of unrealistic v1 (gpu_20k/grid256): on realistic fs8_v2 "
+        "(4x8=32 ch, 200 um pitch, axon_reach=19.2 um), continuous 50 Hz (live_50hz_edit 0/40 [2.51 s], plain 0/40 [2.67 s]) "
+        "and 200 Hz (live_200hz_edit 0/40 [2.08 s]) all-32 stimulation saturates b2_a6_mid at 77.7-93.2 Hz where held-out IMU "
+        "R2 collapses to [0.306,0.238,0.189,0.025,0.002] (mean 0.152, grav_x gain 0.093, noise 0.56-0.71 spreads) - validating "
+        "why slow episodic Routes 1 & 2 match forebrain organoids; (2) Overturned v1's dead>=live artifact (synaptic_necessity): "
+        "dead_50hz (CNQX+APV, w=0) is completely deaf on fs8_v2 (0.24 Hz, 85.4% zero rows, R2=-0.004, cl_gain=0.000, 0/40 "
+        "[1.72 s]), strictly beaten by live_50hz_edit (+0.80 s p<1e-6) & live_200hz_edit (+0.36 s p=0.00036); (3) Extreme-drive "
+        "plasticity stability (plastic_stable=True, 0 runaways): across 40 continuous non-reset 50 Hz episodes, "
+        "live_50hz_plastic_edit (rev_mir_05 ON) actively braked saturated firing 74.5->44.2 Hz (ie_ratio=1.116, p99=1.98x, "
+        "cap=0.24%, ee_ratio=0.9425, ee_gt10=32.6%; stale fixed decoder dropped 2.16->1.22 s as rate fell)",
+        "dd2b9ff", ("outputs/app4b_vestibular_v2/app4b_vestibular.json",),
+        "run, 0.242 GPU-h new / 0.317 total solo (pre-registered at dd2b9ff before launch; reuses cached s0 map; "
+        "app4b_vestibular.json repeats byte for byte under sandboxed --score-only): app4b_vestibular_v2.py on frozen "
+        "b2_a6_mid + rev_mir_05 (fs8_v2 4x8=32 ch), exact A1b 19,334-step replay + affine edit, 40 fresh stand_push seeds 9500-9539",
+        {"live_50hz_edit": A("0/40 (2.51 s), rate 86.7 Hz, held R2 mean 0.152 [0.306,0.238,0.189,0.025,0.002], beats dead +0.80 s p<1e-6"),
+         "live_50hz_plastic_edit": A("0/40 (1.63 s; 2.16->1.22 s), 0 runaways, braked rate 74.5->44.2 Hz, ie_ratio=1.116 p99=1.98x ee_ratio=0.9425",
+                                     a_plus=0.012, a_minus=0.010, tau_plus_ms=20.0, tau_minus_ms=20.0, reversed=True,
+                                     multiplicative=False, stdp_scale=0.05, inh_scaling_eta=3e-7, w_max_inh=30.0),
+         "live_200hz_edit": A("0/40 (2.08 s), rate 93.2 Hz, held R2 mean 0.147, beats dead +0.36 s p=0.00036"),
+         "dead_50hz_edit": A("0/40 (1.72 s), completely deaf: 0.24 Hz, 85.4% zero rows, R2=-0.004, cl_gain=0.000", source="dead"),
+         "silenced": A("0/40 (0.71 s); ideal_imu 40/40 (20.0 s); zero_action 0/40 (4.78 s)", silent_inputs=True)},
+        ("V-tier1-b2", "A-a1-closed-loop")),
 )
 
 FINDINGS = (
@@ -3254,12 +3281,17 @@ FINDINGS = (
             "controls on 6/6 chips: on_auc_a7=0.6468 (dec=0.6547, tpr15=38.3%) vs frozen 0.4722 (p=0.00013) & dead 0.4845 "
             "(p=0.00028), 30 s post-washout po_auc_a7=0.6671 vs 0.5255 (p=0.0054) & 0.5000 (p=0.0012), +0.071/+0.079 chip "
             "boost, and live Asimov 1 MuJoCo push survival 4.17% (6.97 s) vs 0% (5.59/5.72 s, p=0.021 full, p<=0.016 mean_s "
-            "6/6), missing strict on_auc_a7>=0.65 by 0.0032",
+            "6/6), missing strict on_auc_a7>=0.65 by 0.0032; Application #4B Track A vestibular relay on frozen fs8_v2 "
+            "(V-app4b-vestibular-v2, dd2b9ff, 0.242 GPU-h new, 40 fresh seeds) showed Track A's 40/40 50 Hz relay does NOT "
+            "transfer to realistic FinalSpark organoids (live 50/200 Hz 0/40 [2.51/2.08 s], R2=0.152 at 78-93 Hz vs ideal "
+            "40/40), overturned v1's dead>=live artifact (dead CNQX+APV is deaf: 0.24 Hz, 85.4% zero rows, R2=-0.004, "
+            "beaten by live p<1e-6), and proved rev_mir_05 survives 40 continuous 50 Hz episodes with 0 runaways (braking "
+            "74.5->44.2 Hz, ie_ratio=1.116)",
             ("V-engine", "V-stage1", "V-stage1.5", "V-stage1.6", "V-stage1.7", "V-stage1.7-nudge", "V-audit-plast",
              "V-stage1.8", "V-stage1.8-nudge", "V-audit-bright-burst", "V-audit-gated-ib", "V-stage1.9", "V-tier1", "V-tier2",
              "V-tier2-inh-scale", "V-tier2-is-fix", "V-stage2a-scout", "V-stage2a-bis", "V-stage2b-polish", "V-stage2b-opt-a",
              "V-stage2c-holdout", "V-tier2-b2", "V-tier2-opt1", "V-tier2-pre3b", "V-tier1-b2", "V-app1-asimov-adapt",
-             "V-app2-ssa-push")),
+             "V-app2-ssa-push", "V-app4b-vestibular-v2")),
     Finding("real-structure", ("n_neurons", "radius_um", "thickness_um", "dome_um", "density_shells", "data"), "open",
             "FinalSpark's organoid covers all 8 of its electrodes: its photo shows 1.2-1.35 mm of tissue over them through a "
             "membrane hole of about 0.9 mm, one organoid per 8 electrodes (the user's reading), roughly centred, and the real "

@@ -1,0 +1,573 @@
+{
+ "rule": {
+  "twin": "Frozen Digital Twin v2.0 (b2_a6_mid + rev_mir_05, fs8_v2 4 organoids x 8 ch = 32 electrodes, zero retuning)",
+  "task": "Application #4B \u2014 Track A Vestibular Relay (A1b affine edit + continuous live rev_mir_05 plasticity) ported from unrealistic v1 (gpu_20k, grid256 1x32, plasticity OFF) to hardware-realistic FinalSpark Digital Twin v2.0 on 40 fresh live MuJoCo Asimov 1 stand_push seeds (9500-9539, 20 s, 120-200 N pushes)",
+  "controls": "live_50hz_edit vs live_50hz_plastic_edit (continuous non-reset rev_mir_05 across all 40 eps) vs live_50hz_plain vs live_200hz_edit (exact A1b 200 Hz pulse schedule) vs dead_50hz_edit (CNQX+APV w=0) vs silenced vs ideal_imu vs zero_action",
+  "gates": "a1_v2_pass: live_50hz_edit (or live_200hz_edit) >= 34/40 full 20 s runs with silenced = 0/40; synaptic_necessity: live held-out R2 and survival strictly exceed dead (testing whether v1's dead>=live was a direct-current field artifact); plastic_stable: 0 runaways and finite bounded weights across 40 continuous episodes under rev_mir_05",
+  "cap_h": 1.2
+ },
+ "arm": "b2_a6_mid",
+ "params": {
+  "clusters": 3,
+  "bridge": 0.004,
+  "synapses_per_neuron": 150.0,
+  "long_exc_frac": 0.52,
+  "long_exc_um": 260.0,
+  "length_um": 60.0,
+  "length_inh_um": 90.0,
+  "conduction_um_per_ms": 90.0,
+  "delay_buckets": 18,
+  "tau_ampa_ms": 3.55,
+  "w_ee_ns": 2.0,
+  "w_ei_ns": 4.0,
+  "w_ie_ns": 4.45,
+  "w_ii_ns": 3.0,
+  "w_spread": 1.05,
+  "stp_ee_u": 0.28,
+  "stp_ee_rec_ms": 200.0,
+  "stp_ei_u": 0.14,
+  "stp_ei_fac_ms": 80.0,
+  "stp_ie_u": 0.28,
+  "stp_ie_rec_ms": 260.0,
+  "nmda_ratio": 0.28,
+  "gaba_b_ratio": 0.006,
+  "tau_gaba_b_rise_ms": 20.0,
+  "tau_gaba_b_ms": 138.0,
+  "adapt_exc_ns": 1.08,
+  "adapt_inh_ns": 1.2,
+  "tau_adapt_ms": 300.0,
+  "refractory_exc_ms": 6.5,
+  "refractory_inh_ms": 4.2,
+  "v_reset_exc_mv": -62.0,
+  "tonic_exc": 0.372,
+  "tonic_inh": 0.28,
+  "tonic_spread": 0.16,
+  "noise_mv": 3.1,
+  "amp_d0_um": 50.0,
+  "amp_uv": 98.0,
+  "axon_reach_um": 19.2,
+  "axon_term_um": 40.0,
+  "inh_reach_scale": 0.55,
+  "ib_frac": 0.25,
+  "ib_gn_thr": 0.05766,
+  "ib_plat_pa": 560.0,
+  "ib_sahp_pa": 90.0,
+  "ib_tau_d_ms": 500.0,
+  "ib_tau_dur_ms": 700.0,
+  "ib_tau_s_ms": 16000.0,
+  "ib_mg_gate": true,
+  "ib_gb_shunt": 38.0,
+  "ib_self_kick": 0.0,
+  "stim_mode": "axon_p"
+ },
+ "plast": {
+  "rule": "custom",
+  "a_plus": 0.012,
+  "a_minus": 0.01,
+  "tau_plus_ms": 20.0,
+  "tau_minus_ms": 20.0,
+  "reversed": true,
+  "stdp_scale": 0.05,
+  "multiplicative": false,
+  "het_beta": 0.001,
+  "inh_scaling_eta": 3e-07,
+  "inh_tau_ms": 20000.0,
+  "w_max_inh": 30.0,
+  "min_scale": 0.88,
+  "max_scale": 2.5
+ },
+ "proto": {
+  "data": "outputs/probe/teacher_data_20k.pkl",
+  "replay_steps": 0,
+  "seconds": 20.0,
+  "n_seeds": 40,
+  "seed_base": 9500,
+  "warm_s": 10.0,
+  "chunk_ms": 1000.0,
+  "encoder_gain": 0.5,
+  "spread": 1.0,
+  "bins": 2,
+  "taus_ms": [
+   40.0,
+   160.0
+  ],
+  "preroll": 5,
+  "warm_obs": 50,
+  "dish_seed": 0
+ },
+ "gpu_h": 0.317,
+ "used_h": 0.242,
+ "result": {
+  "tested": true,
+  "bar_full": ">= 34/40 and silenced = 0/40",
+  "a1_50hz_pass": false,
+  "a1_200hz_pass": false,
+  "a1_v2_pass": false,
+  "plastic_stable": true,
+  "synaptic_necessity": {
+   "live_50hz_mean_r2": 0.152,
+   "live_200hz_mean_r2": 0.1472,
+   "dead_50hz_mean_r2": -0.004,
+   "dead_zero_rows": 0.8543,
+   "live50_minus_dead_s": [
+    0.795,
+    0.0
+   ],
+   "live200_minus_dead_s": [
+    0.3635,
+    0.00036
+   ]
+  },
+  "setups": {
+   "live_50hz": {
+    "mean_rate_hz": 77.7,
+    "zero_rows": 0.0,
+    "cv_r2_train": 0.2035,
+    "edit_valid": true,
+    "affine_gain": [
+     0.388,
+     0.387,
+     0.341,
+     0.093,
+     0.203
+    ],
+    "held_out": {
+     "steps": 3747,
+     "in_range": 1406,
+     "r2": [
+      0.306,
+      0.238,
+      0.189,
+      0.025,
+      0.002
+     ],
+     "gain": [
+      0.422,
+      0.41,
+      0.321,
+      0.093,
+      0.186
+     ],
+     "intercept": [
+      0.00029,
+      0.00077,
+      -0.00022,
+      -0.04992,
+      -0.00499
+     ],
+     "bias_over_spread": [
+      0.053,
+      0.051,
+      -0.013,
+      -0.681,
+      0.019
+     ],
+     "noise": [
+      0.565,
+      0.71,
+      0.609,
+      0.412,
+      0.388
+     ],
+     "tau": [
+      1.43,
+      1.22,
+      1.02,
+      3.46,
+      3.15
+     ],
+     "rmse_over_spread": [
+      0.761,
+      0.99,
+      0.891,
+      1.087,
+      0.704
+     ]
+    }
+   },
+   "dead_50hz": {
+    "mean_rate_hz": 0.24,
+    "zero_rows": 0.8543,
+    "cv_r2_train": -0.013,
+    "edit_valid": false,
+    "affine_gain": [
+     1.0,
+     1.0,
+     1.0,
+     1.0,
+     1.0
+    ],
+    "held_out": {
+     "steps": 3747,
+     "in_range": 1406,
+     "r2": [
+      -0.001,
+      -0.003,
+      -0.001,
+      -0.012,
+      -0.003
+     ],
+     "gain": [
+      0.001,
+      -0.0,
+      -0.0,
+      0.0,
+      -0.003
+     ],
+     "intercept": [
+      -0.0006,
+      -0.00109,
+      -0.00302,
+      -0.05572,
+      -0.00475
+     ],
+     "bias_over_spread": [
+      0.061,
+      -0.0,
+      -0.093,
+      -0.788,
+      0.078
+     ],
+     "noise": [
+      0.015,
+      0.016,
+      0.014,
+      0.021,
+      0.018
+     ],
+     "tau": [
+      1.12,
+      1.13,
+      1.05,
+      1.25,
+      1.84
+     ],
+     "rmse_over_spread": [
+      0.879,
+      1.169,
+      0.963,
+      1.134,
+      0.727
+     ]
+    }
+   },
+   "live_200hz": {
+    "mean_rate_hz": 87.2,
+    "zero_rows": 0.0001,
+    "cv_r2_train": 0.2004,
+    "edit_valid": true,
+    "affine_gain": [
+     0.416,
+     0.412,
+     0.364,
+     0.077,
+     0.176
+    ],
+    "held_out": {
+     "steps": 3747,
+     "in_range": 1406,
+     "r2": [
+      0.308,
+      0.22,
+      0.175,
+      0.011,
+      0.022
+     ],
+     "gain": [
+      0.415,
+      0.427,
+      0.333,
+      0.065,
+      0.158
+     ],
+     "intercept": [
+      -0.00142,
+      -0.00146,
+      -0.00055,
+      -0.05202,
+      -0.00368
+     ],
+     "bias_over_spread": [
+      0.007,
+      -0.03,
+      -0.022,
+      -0.731,
+      0.078
+     ],
+     "noise": [
+      0.597,
+      0.689,
+      0.655,
+      0.344,
+      0.293
+     ],
+     "tau": [
+      1.49,
+      1.2,
+      1.44,
+      2.57,
+      3.25
+     ],
+     "rmse_over_spread": [
+      0.787,
+      0.961,
+      0.915,
+      1.111,
+      0.678
+     ]
+    }
+   }
+  },
+  "table": {
+   "live_50hz_edit": {
+    "n": 40,
+    "full": 0,
+    "full_frac": 0.0,
+    "mean_s": 2.51,
+    "se_s": 0.14,
+    "first10_full": 0,
+    "last10_full": 0,
+    "first10_mean_s": 2.33,
+    "last10_mean_s": 2.64,
+    "rate_hz_median": 86.66,
+    "rate_hz_first10": 87.57,
+    "rate_hz_last10": 85.03,
+    "cl_gain_median": [
+     0.457,
+     0.429,
+     0.395,
+     0.179,
+     0.261
+    ],
+    "cl_noise_median": [
+     0.535,
+     0.654,
+     0.577,
+     0.331,
+     0.312
+    ],
+    "runaways": 0,
+    "weights": null,
+    "weight_trace": []
+   },
+   "live_50hz_plastic_edit": {
+    "n": 40,
+    "full": 0,
+    "full_frac": 0.0,
+    "mean_s": 1.63,
+    "se_s": 0.11,
+    "first10_full": 0,
+    "last10_full": 0,
+    "first10_mean_s": 2.16,
+    "last10_mean_s": 1.22,
+    "rate_hz_median": 52.62,
+    "rate_hz_first10": 74.52,
+    "rate_hz_last10": 44.2,
+    "cl_gain_median": [
+     0.336,
+     0.41,
+     0.32,
+     0.312,
+     0.43
+    ],
+    "cl_noise_median": [
+     0.501,
+     0.646,
+     0.654,
+     0.361,
+     0.377
+    ],
+    "runaways": 0,
+    "weights": {
+     "ee_ratio": 0.9425,
+     "ee_gt10": 0.3256,
+     "ee_p90": 0.3868,
+     "ie_ratio": 1.1163,
+     "ie_p99": 1.98,
+     "ie_cap": 0.00244
+    },
+    "weight_trace": [
+     {
+      "ep": 10,
+      "ee_gt10": 0.2078,
+      "ee_ratio": 0.9716,
+      "ie_ratio": 1.0204,
+      "ie_p99": 1.13
+     },
+     {
+      "ep": 20,
+      "ee_gt10": 0.2664,
+      "ee_ratio": 0.9588,
+      "ie_ratio": 1.0506,
+      "ie_p99": 1.36
+     },
+     {
+      "ep": 30,
+      "ee_gt10": 0.3029,
+      "ee_ratio": 0.9491,
+      "ie_ratio": 1.0858,
+      "ie_p99": 1.66
+     },
+     {
+      "ep": 40,
+      "ee_gt10": 0.3256,
+      "ee_ratio": 0.9425,
+      "ie_ratio": 1.1163,
+      "ie_p99": 1.98
+     }
+    ]
+   },
+   "live_50hz_plain": {
+    "n": 40,
+    "full": 0,
+    "full_frac": 0.0,
+    "mean_s": 2.67,
+    "se_s": 0.09,
+    "first10_full": 0,
+    "last10_full": 0,
+    "first10_mean_s": 2.71,
+    "last10_mean_s": 2.73,
+    "rate_hz_median": 79.46,
+    "rate_hz_first10": 80.1,
+    "rate_hz_last10": 78.71,
+    "cl_gain_median": [
+     0.31,
+     0.421,
+     0.559,
+     0.06,
+     0.374
+    ],
+    "cl_noise_median": [
+     0.484,
+     0.604,
+     0.56,
+     0.325,
+     0.287
+    ],
+    "runaways": 0,
+    "weights": null,
+    "weight_trace": []
+   },
+   "live_200hz_edit": {
+    "n": 40,
+    "full": 0,
+    "full_frac": 0.0,
+    "mean_s": 2.08,
+    "se_s": 0.1,
+    "first10_full": 0,
+    "last10_full": 0,
+    "first10_mean_s": 2.17,
+    "last10_mean_s": 1.82,
+    "rate_hz_median": 93.19,
+    "rate_hz_first10": 93.53,
+    "rate_hz_last10": 94.38,
+    "cl_gain_median": [
+     0.48,
+     0.528,
+     0.369,
+     0.273,
+     0.32
+    ],
+    "cl_noise_median": [
+     0.486,
+     0.675,
+     0.585,
+     0.291,
+     0.234
+    ],
+    "runaways": 0,
+    "weights": null,
+    "weight_trace": []
+   },
+   "dead_50hz_edit": {
+    "n": 40,
+    "full": 0,
+    "full_frac": 0.0,
+    "mean_s": 1.72,
+    "se_s": 0.0,
+    "first10_full": 0,
+    "last10_full": 0,
+    "first10_mean_s": 1.72,
+    "last10_mean_s": 1.71,
+    "rate_hz_median": 0.21,
+    "rate_hz_first10": 0.23,
+    "rate_hz_last10": 0.22,
+    "cl_gain_median": [
+     0.001,
+     -0.001,
+     0.0,
+     0.0,
+     0.0
+    ],
+    "cl_noise_median": [
+     0.009,
+     0.012,
+     0.012,
+     0.015,
+     0.012
+    ],
+    "runaways": 0,
+    "weights": null,
+    "weight_trace": []
+   },
+   "silenced": {
+    "n": 40,
+    "full": 0,
+    "full_frac": 0.0,
+    "mean_s": 0.71,
+    "se_s": 0.01,
+    "first10_full": 0,
+    "last10_full": 0,
+    "first10_mean_s": 0.73,
+    "last10_mean_s": 0.69,
+    "rate_hz_median": 33.49,
+    "rate_hz_first10": 33.66,
+    "rate_hz_last10": 33.58,
+    "cl_gain_median": null,
+    "cl_noise_median": null,
+    "runaways": 0,
+    "weights": null,
+    "weight_trace": []
+   },
+   "ideal_imu": {
+    "n": 40,
+    "full": 40,
+    "full_frac": 1.0,
+    "mean_s": 20.0,
+    "se_s": 0.0,
+    "first10_full": 10,
+    "last10_full": 10,
+    "first10_mean_s": 20.0,
+    "last10_mean_s": 20.0,
+    "rate_hz_median": null,
+    "rate_hz_first10": null,
+    "rate_hz_last10": null,
+    "cl_gain_median": null,
+    "cl_noise_median": null,
+    "runaways": 0,
+    "weights": null,
+    "weight_trace": []
+   },
+   "zero_action": {
+    "n": 40,
+    "full": 0,
+    "full_frac": 0.0,
+    "mean_s": 4.78,
+    "se_s": 0.18,
+    "first10_full": 0,
+    "last10_full": 0,
+    "first10_mean_s": 4.95,
+    "last10_mean_s": 4.51,
+    "rate_hz_median": null,
+    "rate_hz_first10": null,
+    "rate_hz_last10": null,
+    "cl_gain_median": null,
+    "cl_noise_median": null,
+    "runaways": 0,
+    "weights": null,
+    "weight_trace": []
+   }
+  }
+ },
+ "a1_v2_pass": false
+}

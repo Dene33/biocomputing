@@ -2049,6 +2049,49 @@ the data on disk (fs369, fs437, TU Munich) and the literature.
         with `silenced = 0/40`; also reports `synaptic_necessity` (`live` vs `dead` held-out `R^2` and paired survival) and
         `plastic_stable` (`0` runaways, finite bounded weights across `40` continuous episodes). Stop on completion or cap
         (`1.2 GPU-h`).
+      - *Result (21 December, `dd2b9ff` pre-reg, `outputs/app4b_vestibular_v2/app4b_vestibular.json`, `0.242 GPU-h` new /
+        `0.317` total, `0` runaways, byte-exact under sandboxed `--score-only`):* **Strict `a1_v2_pass = False` (`0/40` on
+        all dish arms vs `ideal_imu 40/40 [20.00 s]` and `zero_action 0/40 [4.78 s]`), exposing 3 decisive v1-vs-v2 findings:**
+        1. **Track A's `40/40` 50 Hz continuous vestibular relay does NOT transfer to hardware-realistic FinalSpark v2.0:**
+           all-32 continuous `50 Hz` (`live_50hz_edit`: `0/40, 2.51 s`, `live_50hz_plain`: `0/40, 2.67 s`) and exact `A1b`
+           `200 Hz` (`live_200hz_edit`: `0/40, 2.08 s`) stimulation saturate `b2_a6_mid` at `77.7–93.2 Hz` where held-out
+           IMU `R^2` collapses to `[0.306, 0.238, 0.189, 0.025, 0.002]` (`mean 0.152`, `grav_x` gain `0.093`, `noise
+           0.56–0.71` spreads) — far below what Asimov 1's 50 Hz walking teacher needs, validating why slow episodic Routes 1
+           & 2 (`App #1`, `App #2`) fit forebrain organoid physiology where 50 Hz sensor relays do not.
+        2. **Overturned v1's `dead >= live` artifact (`synaptic_necessity` confirmed):** on realistic `fs8_v2` (`200 µm`
+           pitch, `axon_reach = 19.2 µm`, `2 ms` blanking), **`dead_50hz` (CNQX+APV, `w = 0`) is completely deaf**
+           (`0.24 Hz`, `85.4%` zero rows, `R^2 = -0.004`, closed-loop gain `= 0.000`, `0/40 [1.72 s]`), strictly beaten by
+           both `live_50hz_edit` (`+0.80 s, p < 1e-6`) and `live_200hz_edit` (`+0.36 s, p = 0.00036`) — proving v1's
+           `dead 36/40` came from `120 µm` direct-current spread across `grid256`.
+        3. **Extreme-drive plasticity stability (`plastic_stable = True`, `0` runaways):** across `40` continuous non-reset
+           episodes of `50 Hz` all-32 stimulation, `live_50hz_plastic_edit` (`rev_mir_05` ON) stayed completely finite and
+           runaway-free, actively braking saturated firing from **`74.5 Hz` (eps 1–10) → `44.2 Hz` (eps 31–40)** via calm
+           inhibitory scaling (`ie_ratio = 1.116`, `p99 = 1.98×`, `cap = 0.24%`) and reversed-STDP depression (`ee_ratio =
+           0.9425`, `ee_gt10 = 32.6%`; stale decoder dropped `2.16 s → 1.22 s` as rate fell).
+    - **Application #4A — Published Organoid Benchmark Replication: Robbins et al. (2026) Cart-Pole + Exact `B-cartpole`
+      10-min Drift Test Head-to-Head vs v1 Meltdown (`V-app4a-cartpole-v2`, pre-registered 21 December before launch by user
+      decision; `scripts/app4a_cartpole_v2.py`, hard cap `3.6 GPU-h`, solo `--workers 1`, zero edits to frozen Digital Twin
+      v2.0; reuses exact `4` cached maps `s0–3` from `V-app1-asimov-adapt`; `--smoke` + sandboxed `--score-only` verified
+      byte-exact before launch):**
+      - *Question (Closing the repo's Track B → Track V scientific arc):* `B-cartpole` (`a51c67a`) was the experiment that
+        halted v1 learning because v1 STDP melted down in `20 s–10` episodes (`6 → 45 Hz`, decoders `30–100 Hz`, cross-gain
+        `7.5–24.6`). Re-running Robbins et al. (2026) on **frozen Digital Twin v2.0 (`b2_a6_mid` + `rev_mir_05`, `n = 4`
+        independent 4-organoid FinalSpark chips `seeds = 0–3` = `16` organoids; `s2–3` unseen)**: (1) does frozen v2.0 fix
+        v1's catastrophic 10-min Cart-Pole drift meltdown? (2) does faithful Robbins `fb`-bandit training (`adaptive`) improve
+        `15-min` closed-loop Cart-Pole performance above `frozen`, `random`, and `null`? (3) does mechanistically matched
+        fall-direction wrong-wire causal suppression (`adaptive_coach`, exact same `4`-burst energy & `change <= 0` trigger)
+        outperform `adaptive`, `frozen`, `random`, and `null`?
+      - *Protocol:* **Part 1 (10-min open-loop Cart-Pole drift):** exact Robbins angle-rate encoder (`hz = [(7*(0.15 ± sin(th)))^2]`,
+        `400 pC` single pulses, `th ~ U(-12°, +12°)` every `1 s` for `600 s`) comparing `rev_mir_05` vs `off` on all `4` chips
+        (`16` organoids). **Part 2 (15-min closed-loop Cart-Pole):** exact `CartPole` physics (`STEP_S = 0.3`, `LIMIT = 16°`,
+        `PROFICIENT_S = 20.85 s`, `120 s` open-loop calibration → per-organoid clipped-z pooled readout `a = -(r[0] - r[1])`,
+        fresh calibrated state per mode) across `5` matched modes (`adaptive`, `adaptive_coach`, `frozen`, `random`, `null`) ×
+        `4` chips (`20` cycles). Summary written to `outputs/app4a_cartpole_v2/app4a_cartpole.json` (byte-exact under
+        sandboxed `--score-only`).
+      - *Pre-registered Gates:* `drift_pass`: `0` runaways, `rev_mir_05` last-min `rate_vs_off ∈ [0.67, 1.50]`, `ie_ratio <=
+        1.50`, and `>= 75%` separated organoids at minute 10 (vs v1 `0%`); `robbins_pass` / `coach_pass`: `0` runaways,
+        `p90_s > 20.85 s`, and `mean_s` or `p90_s` significantly beating `frozen`, `random`, and `null` (`p < 0.05`, one-sided
+        paired t-test across `n = 4` chips). Stop on completion or cap (`3.6 GPU-h`).
 
 ### Order
 
