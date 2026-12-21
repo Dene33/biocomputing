@@ -2843,6 +2843,34 @@ EXPERIMENTS = (
                              a_plus=0.012, a_minus=0.010, tau_plus_ms=20.0, tau_minus_ms=20.0, reversed=True,
                              multiplicative=False, stdp_scale=0.05, inh_scaling_eta=3e-7, w_max_inh=30.0)},
         ("V-tier2-pre3b", "V-tier1", "V-stage2c-holdout")),
+    Exp("V-app1-asimov-adapt", "2026-12-21", "V",
+        "Application #1 (Route 1): can a 4-organoid Digital Twin v2.0 chip learn online from live Asimov 1 MuJoCo falls to pick the right body fix and reverse when the perturbation flips unannounced?",
+        "fail",
+        "Strict app1_pass=False by 1.1 pts (63.89% vs 65.0% bar = 2/180 trials; 7.250 GPU-h new / 7.428 total, 24/24 clean quads "
+        "across all 6 chips s0-5, 0 runaways, byte-exact sandboxed --score-only), YET PASSED ALL 6 OTHER PRE-REGISTERED CHECKS "
+        "INCLUDING STATISTICALLY SIGNIFICANT LIVE ASIMOV 1 SURVIVAL WINS OVER ALL 3 MATCHED CONTROLS: "
+        "(1) Live Asimov 1 full-20s standing survival (last 15 trials/blk, counterbalanced knees_0.45 <-> payload_20kg): "
+        "coached=63.89% (B0=70.0% > 55%, unannounced B1 reversal=57.8% > 55%, mean 14.30 s, 24.5 falls; 19x uncorrected 3.33% "
+        "[7.64 s]), significantly beating frozen (52.78% [12.59 s]: +11.11%, p=0.0211, 5/6 chips; +1.71 s p=0.028), random "
+        "(50.56% [12.44 s]: +13.33%, p=0.0400, 5/6 chips), and none (51.67% [12.90 s]: +12.22%, p=0.00239, 6/6=100% chips; "
+        "+1.41 s p=0.0095); (2) Unseen chips s2-5 (16 brand-new organoids): coached held identically at 64.17% (B0=68.3%, "
+        "B1=60.0%, up to 73.3% on s3) vs frozen 52.5%, random 53.3%, none 54.2% (p=0.0069, 4/4); (3) 4-organoid clipped-z "
+        "ensemble boosted accuracy +9.03 pts over single organoids (54.86% -> 63.89%; +9.79 pts unseen) with zero trained "
+        "weights and rock-steady weights (ee_gt10=5.30%, ee_ratio=0.9951, ie_ratio=1.0141, p99=1.12x); (4) 60 s frozen washout "
+        "retention stayed positive on ret_z_shift in 6/6 chips (+0.1014 vs frozen +0.022 p=0.107, random +0.040 p=0.079, none "
+        "+0.010 p=0.102; ret_full=56.25% vs frozen 49.6% p=0.109, none 48.3% p=0.103)",
+        "69cf034", ("outputs/app1_asimov_adapt_v2/app1_asimov_adapt.json",),
+        "run, 7.250 GPU-h new / 7.428 total solo (--workers 1; pre-registered at 69cf034 before launch; reuses s0-1 maps from "
+        "outputs/tier2_opt1_v2/jobs; app1_asimov_adapt.json repeats byte for byte under sandboxed --score-only): "
+        "app1_asimov_adapt_v2.py on frozen Digital Twin v2.0 (b2_a6_mid + rev_mir_05, wells=4) across n=6 counterbalanced chips "
+        "(seeds 0-5 = 24 organoids) coupled live to Asimov 1 MuJoCo stand_push (30 trials/blk + 60 s washout + 20 ret trials)",
+        {"app1_coached_4org": A("63.89% live Asimov 1 standing (B0=70.0%, B1 reversal=57.8%, 14.30 s, 24.5 falls, 64.17% unseen "
+                                "s2-5), SIGNIFICANTLY BEATING ALL 3 CONTROLS: frozen 52.8% (p=0.021, 5/6), random 50.6% (p=0.040, "
+                                "5/6), none 51.7% (p=0.0024, 6/6) & uncorrected 3.3%; +9.03 pt ensemble boost; 6/6 pos 60 s ret_z "
+                                "(+0.101, ret_full 56.3%); missed strict 65% gate by 1.1 pts (2/180 trials)",
+                                a_plus=0.012, a_minus=0.010, tau_plus_ms=20.0, tau_minus_ms=20.0, reversed=True,
+                                multiplicative=False, stdp_scale=0.05, inh_scaling_eta=3e-7, w_max_inh=30.0)},
+        ("V-tier1-b2", "V-tier2-opt1", "R-adaptation-slot")),
 )
 
 FINDINGS = (
@@ -3183,11 +3211,16 @@ FINDINGS = (
             "separated live wires 1.55-4.10 spikes, only 2 off mini-burst wires <0.5x at 4.10 & 3.70 spikes), 5/5 weights_ok "
             "(ee_gt10=6.17% [5.8x unstim] saturating, ee_ratio=0.9931, ie_ratio=1.0304, p99=1.25x, cap=0, |die|=0.0057, quiet "
             "bursts preserved), and 4/4 t1_full_persist PASS (fr=0.134, ar=0.741, s=-0.052, site=0.476; t1_evoked 3/4 with "
-            "stimulus-localized site=4.35). Digital Twin v2.0 (b2_a6_mid + rev_mir_05) is now FROZEN AS DONE",
+            "stimulus-localized site=4.35). Digital Twin v2.0 (b2_a6_mid + rev_mir_05) is now FROZEN AS DONE; "
+            "Application #1 on live Asimov 1 in MuJoCo (V-app1-asimov-adapt, 69cf034, 7.250 GPU-h new, n=6 counterbalanced "
+            "4-organoid chips s0-5 = 24/24 clean quads, 0 runaways, zero retuning) achieved 63.89% live full-20s standing "
+            "(B0=70.0%, unannounced B1 reversal=57.8%, 14.30 s, 64.17% unseen s2-5; 19x uncorrected 3.33%), significantly "
+            "beating ALL 3 controls (frozen 52.8% p=0.021 [5/6], random 50.6% p=0.040 [5/6], none 51.7% p=0.0024 [6/6]) with "
+            "+9.03 pt 4-organoid ensemble boost and 6/6 positive 60 s ret_z (+0.101), missing strict 65% gate by 1.1 pts",
             ("V-engine", "V-stage1", "V-stage1.5", "V-stage1.6", "V-stage1.7", "V-stage1.7-nudge", "V-audit-plast",
              "V-stage1.8", "V-stage1.8-nudge", "V-audit-bright-burst", "V-audit-gated-ib", "V-stage1.9", "V-tier1", "V-tier2",
              "V-tier2-inh-scale", "V-tier2-is-fix", "V-stage2a-scout", "V-stage2a-bis", "V-stage2b-polish", "V-stage2b-opt-a",
-             "V-stage2c-holdout", "V-tier2-b2", "V-tier2-opt1", "V-tier2-pre3b", "V-tier1-b2")),
+             "V-stage2c-holdout", "V-tier2-b2", "V-tier2-opt1", "V-tier2-pre3b", "V-tier1-b2", "V-app1-asimov-adapt")),
     Finding("real-structure", ("n_neurons", "radius_um", "thickness_um", "dome_um", "density_shells", "data"), "open",
             "FinalSpark's organoid covers all 8 of its electrodes: its photo shows 1.2-1.35 mm of tissue over them through a "
             "membrane hole of about 0.9 mm, one organoid per 8 electrodes (the user's reading), roughly centred, and the real "

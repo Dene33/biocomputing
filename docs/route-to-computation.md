@@ -1937,6 +1937,36 @@ the data on disk (fs369, fs437, TU Munich) and the literature.
         AND **`coached` significantly beats ALL THREE controls (`frozen`, `random`, `none`) on live Asimov 1 standing survival
         (`p < 0.05`, one-sided paired t-test across `n = 6` chips)**; unseen `seeds = 2–5` subset, `60 s` frozen retention
         survival & `ret_z_shift`, and 4-organoid ensemble boost reported alongside. Stop on completion or cap (`8.5 GPU-h`).
+      - **Application #1 result (21 December, `V-app1-asimov-adapt` in the ledger; `7.250 GPU-h` new / `7.428` total solo
+        `--workers 1`, all 6 chips × 4 arms = `24` sessions completed, `0` runaways; `outputs/app1_asimov_adapt_v2/app1_asimov_adapt.json`
+        repeats byte for byte under sandboxed `--score-only` — strict `app1_pass = False` by `1.1` pts [`63.89%` vs `65.0%`],
+        while passing ALL SIX other pre-registered checks including statistically significant live Asimov 1 standing survival
+        wins over ALL THREE controls `frozen`, `random`, and `none`!):**
+        1. **100% chip mapping & zero runaways:** all **`24/24 (100%)` organoids across all 6 independent chips (`seeds = 0–5`)**
+           mapped clean separated quads (`4/4` on every chip!), `0/24` runaways, `none` calm (`51.7%`), and bounded weights
+           (`ee_gt10 = 5.30%`, `ee_ratio = 0.9951`, `ie_ratio = 1.0141`, `ie_p99 = 1.12×`).
+        2. **Live Asimov 1 standing survival (`full_late`, last 15 trials/block pooled across Block 0 & unannounced Block 1
+           reversal — `180` live MuJoCo bouts/arm across `n = 6` counterbalanced chips):**
+           - **`coached`:** **`63.89%`** full `20 s` standing (**`14.30 s`** mean survival, **`24.5` falls** vs `28.8–29.8` on
+             controls, **`19×` higher than the `3.33%` [`7.64 s`] uncorrected teacher**!) — clearing **BOTH Block 0 (`70.00% >
+             55%`) AND unannounced Block 1 reversal (`57.78% > 55%`)** (`per_chip = [66.7%, 60.0%, 63.3%, 73.3%, 66.7%, 53.3%]`).
+           - **Significantly beat ALL THREE matched controls (`p < 0.05` vs every single control!):**
+             - vs **`frozen`** (`52.78%`, `12.59 s`, `28.8` falls): **`+11.11%`, `p = 0.0211`** (`5/6` chips; `+1.71 s, p = 0.0280`).
+             - vs **`random`** (`50.56%`, `12.44 s`, `29.0` falls): **`+13.33%`, `p = 0.0400`** (`5/6` chips; `+1.87 s, p = 0.070`).
+             - vs **`none`** (`51.67%`, `12.90 s`, `29.8` falls): **`+12.22%`, `p = 0.00239`** (**`6/6 = 100%` of chips**;
+               `+1.41 s, p = 0.0095`, `6/6`!).
+           - **Held identically on the 4 completely unseen chips (`seeds = 2–5`, `16` brand-new organoids):** **`coached = 64.17%`**
+             (**`68.3%` B0, `60.0%` B1 reversal**, `14.22 s`, `23.8` falls) vs `frozen 52.5%` (`+11.7%`), `random 53.3%`
+             (`+10.8%`), `none 54.2%` (`+10.0%, p = 0.0069`, `4/4`), `uncorrected 2.5%`.
+        3. **4-organoid FinalSpark ensemble boost (zero trained weights):** pooling clipped z-scores across 4 independent organoids
+           lifted accuracy by **`+9.03` percentage points** over single-organoid accuracy (`54.86% → 63.89%`; `+9.79` pts on
+           unseen `s2–5`; `62.78%` with pure binary majority vote).
+        4. **Honest gaps:** missed strict `app1_pass` solely on `63.89% < 65.00%` (`2` trials out of `180`); after `60 s` frozen
+           washout, `coached` stayed positive on `ret_z_shift` in **`6/6 (100%)` chips** (`+0.1014` vs `frozen +0.0222`
+           [`5/6`, `p = 0.107`], `random +0.0395` [`p = 0.079`], `none +0.0096` [`p = 0.102`]) with `ret_full = 56.25%` vs
+           `frozen 49.6%` (`p = 0.109`) and `none 48.3%` (`p = 0.103`), directional but below `p < 0.05` on `60 s` frozen
+           retention alone (`ee_gt10 = 5.3%` because self-regulating coaching reduced total pairings `432.5 → 367.5` once Asimov
+           stopped falling). Next: proceed directly to **Application #2 (Route 2 Adaptive Push / Anomaly Detection via `2A` SSA)**.
 
 ### Order
 
