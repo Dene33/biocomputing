@@ -1,0 +1,609 @@
+{
+ "rule": {
+  "twin": "Frozen Digital Twin v2.0 (b2_a6_mid + rev_mir_05, zero retuning) as a 4-organoid FinalSpark chip (wells=4, 32 ch) across n=6 independent chips (seeds 0-5 = 24 organoids; seeds 2-5 unseen during plasticity tuning)",
+  "task": "Route 2 unsupervised context-adaptive surprise/push detection via proven 2A Eytan SSA: counterbalanced 5:1 oddball streams (std=0 vs std=1; 300 identical-energy 400 pC events @ 1 Hz -> 30 s quiet washout -> 40 frozen balanced post-probes), testing whether live plastic organoids compute context-dependent deviance without any supervised classifier or knowledge of which channel is standard vs surprise push, then wiring the chip's fixed-FA (15%) 1-bit surprise alarm into live Asimov 1 MuJoCo gated_teacher push-recovery reflexes",
+  "readout": "Zero-training scalar surprise alarm calibrated from 20 open-loop baseline probes (plasticity OFF): per-wire resting mean & SD (floor 0.5), clipped z-score z_w(i) = clip((r_w(i)-mu[w,k_i])/sd[w,k_i], -3, +3) on both dec[k_i] and all7 electrodes, pooled across valid organoids S_chip(i) = mean(z_w(i)); identical pulse energy gives stim_null AUC = 0.500 exactly",
+  "controls": "live_plastic (rev_mir_05 ON) vs frozen (plasticity OFF, full live recurrent STP/IB network) vs dead (recurrent synapses blocked w_ee=w_ei=w_ie=w_ii=0, Route 2 Gate C1 CNQX+APV equivalent), plus stance_only (0% alarm) and oracle_alarm (100% alarm) on identical live MuJoCo stand_push episodes",
+  "gates": "app2_pass: 0 runaways across all 6 chips, live_plastic online chip single-trial surprise ROC-AUC >= 0.65 beating BOTH frozen and dead (p < 0.05, one-sided paired t-test across n=6 chips), persistent 30 s post-washout chip ROC-AUC > 0.55 beating BOTH frozen and dead (p < 0.05), AND live MuJoCo Asimov 1 push-reflex survival (at fixed 15% FA budget) significantly beating BOTH frozen and dead (p < 0.05)",
+  "cap_h": 3.2
+ },
+ "arm": "b2_a6_mid",
+ "params": {
+  "clusters": 3,
+  "bridge": 0.004,
+  "synapses_per_neuron": 150.0,
+  "long_exc_frac": 0.52,
+  "long_exc_um": 260.0,
+  "length_um": 60.0,
+  "length_inh_um": 90.0,
+  "conduction_um_per_ms": 90.0,
+  "delay_buckets": 18,
+  "tau_ampa_ms": 3.55,
+  "w_ee_ns": 2.0,
+  "w_ei_ns": 4.0,
+  "w_ie_ns": 4.45,
+  "w_ii_ns": 3.0,
+  "w_spread": 1.05,
+  "stp_ee_u": 0.28,
+  "stp_ee_rec_ms": 200.0,
+  "stp_ei_u": 0.14,
+  "stp_ei_fac_ms": 80.0,
+  "stp_ie_u": 0.28,
+  "stp_ie_rec_ms": 260.0,
+  "nmda_ratio": 0.28,
+  "gaba_b_ratio": 0.006,
+  "tau_gaba_b_rise_ms": 20.0,
+  "tau_gaba_b_ms": 138.0,
+  "adapt_exc_ns": 1.08,
+  "adapt_inh_ns": 1.2,
+  "tau_adapt_ms": 300.0,
+  "refractory_exc_ms": 6.5,
+  "refractory_inh_ms": 4.2,
+  "v_reset_exc_mv": -62.0,
+  "tonic_exc": 0.372,
+  "tonic_inh": 0.28,
+  "tonic_spread": 0.16,
+  "noise_mv": 3.1,
+  "amp_d0_um": 50.0,
+  "amp_uv": 98.0,
+  "axon_reach_um": 19.2,
+  "axon_term_um": 40.0,
+  "inh_reach_scale": 0.55,
+  "ib_frac": 0.25,
+  "ib_gn_thr": 0.05766,
+  "ib_plat_pa": 560.0,
+  "ib_sahp_pa": 90.0,
+  "ib_tau_d_ms": 500.0,
+  "ib_tau_dur_ms": 700.0,
+  "ib_tau_s_ms": 16000.0,
+  "ib_mg_gate": true,
+  "ib_gb_shunt": 38.0,
+  "ib_self_kick": 0.0,
+  "stim_mode": "axon_p"
+ },
+ "plast": {
+  "rule": "custom",
+  "a_plus": 0.012,
+  "a_minus": 0.01,
+  "tau_plus_ms": 20.0,
+  "tau_minus_ms": 20.0,
+  "reversed": true,
+  "stdp_scale": 0.05,
+  "multiplicative": false,
+  "het_beta": 0.001,
+  "inh_scaling_eta": 3e-07,
+  "inh_tau_ms": 20000.0,
+  "w_max_inh": 30.0,
+  "min_scale": 0.88,
+  "max_scale": 2.5
+ },
+ "seeds": [
+  0,
+  1,
+  2,
+  3,
+  4,
+  5
+ ],
+ "proto": {
+  "map": {
+   "warm_s": 30.0,
+   "rest_s": 600.0,
+   "map_stims": 38,
+   "map_isi_ms": 200.0,
+   "pulse_gap_ms": 10.0,
+   "charge_pc": 400.0,
+   "chunk_ms": 1000.0
+  },
+  "app2": {
+   "warm_s": 30.0,
+   "cal_n": 20,
+   "cal_isi_ms": 2000.0,
+   "n_oddball": 300,
+   "ratio": 6,
+   "isi_ms": 1000.0,
+   "wash_s": 30.0,
+   "post_n": 40,
+   "post_isi_ms": 2000.0,
+   "pulse_gap_ms": 10.0,
+   "charge_pc": 400.0,
+   "chunk_ms": 1000.0,
+   "clip_z": 3.0,
+   "sd_floor": 0.5,
+   "fa_budget": 0.15,
+   "reflex_eps": 10,
+   "reflex_len": 75,
+   "reflex_delay": 2,
+   "reflex_seed_base": 8500
+  }
+ },
+ "gpu_h": 2.6,
+ "used_h": 2.134,
+ "quads": {
+  "0": 4,
+  "1": 4,
+  "2": 4,
+  "3": 4,
+  "4": 4,
+  "5": 4
+ },
+ "result_all": {
+  "tested": true,
+  "pass": false,
+  "runaways": 0,
+  "on_ok": false,
+  "post_ok": true,
+  "reflex_ok": true,
+  "stim_null_auc": 0.5,
+  "reflex_baselines": {
+   "stance_only": {
+    "full": 0.0,
+    "mean_s": 4.73
+   },
+   "oracle_alarm": {
+    "full": 0.9667,
+    "mean_s": 19.81
+   }
+  },
+  "by_arm": {
+   "live_plastic": {
+    "on_auc_a7": 0.6468,
+    "on_auc_dec": 0.6547,
+    "on_auc_raw_a7": 0.6126,
+    "po_auc_a7": 0.6671,
+    "po_auc_dec": 0.6529,
+    "org_on_auc_a7": 0.5755,
+    "org_po_auc_a7": 0.5882,
+    "tpr10_a7": 0.2933,
+    "tpr15_a7": 0.3833,
+    "tpr15_dec": 0.3433,
+    "po_tpr15_a7": 0.4083,
+    "unsup_tpr15_a7": 0.2,
+    "unsup_fa15_a7": 0.0693,
+    "reflex_full": 0.0417,
+    "reflex_mean_s": 6.97,
+    "per_chip_on_a7": [
+     0.6262,
+     0.7085,
+     0.6915,
+     0.6933,
+     0.5384,
+     0.623
+    ],
+    "per_chip_po_a7": [
+     0.7488,
+     0.6275,
+     0.6562,
+     0.55,
+     0.7037,
+     0.7163
+    ],
+    "per_chip_reflex_full": [
+     0.05,
+     0.1,
+     0.0,
+     0.05,
+     0.0,
+     0.05
+    ],
+    "weights": {
+     "ee_gt10": 0.0372,
+     "ee_ratio": 0.9974,
+     "ie_ratio": 1.0071,
+     "ie_p99": 1.09
+    }
+   },
+   "frozen": {
+    "on_auc_a7": 0.4722,
+    "on_auc_dec": 0.4886,
+    "on_auc_raw_a7": 0.466,
+    "po_auc_a7": 0.5255,
+    "po_auc_dec": 0.5277,
+    "org_on_auc_a7": 0.4852,
+    "org_po_auc_a7": 0.507,
+    "tpr10_a7": 0.1167,
+    "tpr15_a7": 0.14,
+    "tpr15_dec": 0.1633,
+    "po_tpr15_a7": 0.2042,
+    "unsup_tpr15_a7": 0.1467,
+    "unsup_fa15_a7": 0.166,
+    "reflex_full": 0.0,
+    "reflex_mean_s": 5.59,
+    "per_chip_on_a7": [
+     0.4096,
+     0.5133,
+     0.4859,
+     0.6056,
+     0.3621,
+     0.4566
+    ],
+    "per_chip_po_a7": [
+     0.5425,
+     0.4962,
+     0.5363,
+     0.5688,
+     0.4975,
+     0.5119
+    ],
+    "per_chip_reflex_full": [
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0
+    ],
+    "weights": {
+     "ee_gt10": 0.0,
+     "ee_ratio": 1.0,
+     "ie_ratio": 1.0,
+     "ie_p99": 1.0
+    }
+   },
+   "dead": {
+    "on_auc_a7": 0.4845,
+    "on_auc_dec": 0.4981,
+    "on_auc_raw_a7": 0.4875,
+    "po_auc_a7": 0.5,
+    "po_auc_dec": 0.5,
+    "org_on_auc_a7": 0.4889,
+    "org_po_auc_a7": 0.5,
+    "tpr10_a7": 0.1367,
+    "tpr15_a7": 0.1767,
+    "tpr15_dec": 0.19,
+    "po_tpr15_a7": 0.2083,
+    "unsup_tpr15_a7": 0.1433,
+    "unsup_fa15_a7": 0.1427,
+    "reflex_full": 0.0,
+    "reflex_mean_s": 5.72,
+    "per_chip_on_a7": [
+     0.5098,
+     0.5029,
+     0.4645,
+     0.5058,
+     0.4339,
+     0.4904
+    ],
+    "per_chip_po_a7": [
+     0.5,
+     0.5,
+     0.5,
+     0.5,
+     0.5,
+     0.5
+    ],
+    "per_chip_reflex_full": [
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0
+    ],
+    "weights": {
+     "ee_gt10": 0.0,
+     "ee_ratio": 0.0,
+     "ie_ratio": 0.0,
+     "ie_p99": 0.0
+    }
+   }
+  },
+  "vs_on_auc_a7": {
+   "frozen": [
+    0.1746,
+    0.00013,
+    6
+   ],
+   "dead": [
+    0.1623,
+    0.00028,
+    6
+   ]
+  },
+  "vs_on_auc_dec": {
+   "frozen": [
+    0.166,
+    4e-05,
+    6
+   ],
+   "dead": [
+    0.1565,
+    0.00071,
+    6
+   ]
+  },
+  "vs_po_auc_a7": {
+   "frozen": [
+    0.1416,
+    0.00544,
+    5
+   ],
+   "dead": [
+    0.1671,
+    0.00116,
+    6
+   ]
+  },
+  "vs_po_auc_dec": {
+   "frozen": [
+    0.1252,
+    0.00541,
+    6
+   ],
+   "dead": [
+    0.1529,
+    0.00052,
+    6
+   ]
+  },
+  "vs_tpr15_a7": {
+   "frozen": [
+    0.2433,
+    1e-05,
+    6
+   ],
+   "dead": [
+    0.2067,
+    0.00022,
+    6
+   ]
+  },
+  "vs_reflex_full": {
+   "frozen": [
+    0.0417,
+    0.0211,
+    4
+   ],
+   "dead": [
+    0.0417,
+    0.0211,
+    4
+   ]
+  },
+  "vs_reflex_s": {
+   "frozen": [
+    1.3808,
+    0.00888,
+    6
+   ],
+   "dead": [
+    1.2508,
+    0.01556,
+    6
+   ]
+  },
+  "ensemble_boost_on_a7": 0.0713,
+  "ensemble_boost_po_a7": 0.0789
+ },
+ "result_unseen_s2_5": {
+  "tested": true,
+  "pass": false,
+  "runaways": 0,
+  "on_ok": false,
+  "post_ok": true,
+  "reflex_ok": false,
+  "stim_null_auc": 0.5,
+  "reflex_baselines": {
+   "stance_only": {
+    "full": 0.0,
+    "mean_s": 4.73
+   },
+   "oracle_alarm": {
+    "full": 0.9667,
+    "mean_s": 19.81
+   }
+  },
+  "by_arm": {
+   "live_plastic": {
+    "on_auc_a7": 0.6366,
+    "on_auc_dec": 0.6549,
+    "on_auc_raw_a7": 0.5865,
+    "po_auc_a7": 0.6566,
+    "po_auc_dec": 0.6556,
+    "org_on_auc_a7": 0.5759,
+    "org_po_auc_a7": 0.5858,
+    "tpr10_a7": 0.295,
+    "tpr15_a7": 0.385,
+    "tpr15_dec": 0.345,
+    "po_tpr15_a7": 0.3938,
+    "unsup_tpr15_a7": 0.225,
+    "unsup_fa15_a7": 0.081,
+    "reflex_full": 0.025,
+    "reflex_mean_s": 7.13,
+    "per_chip_on_a7": [
+     0.6915,
+     0.6933,
+     0.5384,
+     0.623
+    ],
+    "per_chip_po_a7": [
+     0.6562,
+     0.55,
+     0.7037,
+     0.7163
+    ],
+    "per_chip_reflex_full": [
+     0.0,
+     0.05,
+     0.0,
+     0.05
+    ],
+    "weights": {
+     "ee_gt10": 0.0354,
+     "ee_ratio": 0.9976,
+     "ie_ratio": 1.0068,
+     "ie_p99": 1.09
+    }
+   },
+   "frozen": {
+    "on_auc_a7": 0.4776,
+    "on_auc_dec": 0.4904,
+    "on_auc_raw_a7": 0.4711,
+    "po_auc_a7": 0.5286,
+    "po_auc_dec": 0.5481,
+    "org_on_auc_a7": 0.4881,
+    "org_po_auc_a7": 0.5151,
+    "tpr10_a7": 0.11,
+    "tpr15_a7": 0.14,
+    "tpr15_dec": 0.145,
+    "po_tpr15_a7": 0.2188,
+    "unsup_tpr15_a7": 0.155,
+    "unsup_fa15_a7": 0.188,
+    "reflex_full": 0.0,
+    "reflex_mean_s": 5.53,
+    "per_chip_on_a7": [
+     0.4859,
+     0.6056,
+     0.3621,
+     0.4566
+    ],
+    "per_chip_po_a7": [
+     0.5363,
+     0.5688,
+     0.4975,
+     0.5119
+    ],
+    "per_chip_reflex_full": [
+     0.0,
+     0.0,
+     0.0,
+     0.0
+    ],
+    "weights": {
+     "ee_gt10": 0.0,
+     "ee_ratio": 1.0,
+     "ie_ratio": 1.0,
+     "ie_p99": 1.0
+    }
+   },
+   "dead": {
+    "on_auc_a7": 0.4736,
+    "on_auc_dec": 0.4944,
+    "on_auc_raw_a7": 0.4772,
+    "po_auc_a7": 0.5,
+    "po_auc_dec": 0.5,
+    "org_on_auc_a7": 0.485,
+    "org_po_auc_a7": 0.5,
+    "tpr10_a7": 0.125,
+    "tpr15_a7": 0.165,
+    "tpr15_dec": 0.21,
+    "po_tpr15_a7": 0.2,
+    "unsup_tpr15_a7": 0.135,
+    "unsup_fa15_a7": 0.153,
+    "reflex_full": 0.0,
+    "reflex_mean_s": 5.66,
+    "per_chip_on_a7": [
+     0.4645,
+     0.5058,
+     0.4339,
+     0.4904
+    ],
+    "per_chip_po_a7": [
+     0.5,
+     0.5,
+     0.5,
+     0.5
+    ],
+    "per_chip_reflex_full": [
+     0.0,
+     0.0,
+     0.0,
+     0.0
+    ],
+    "weights": {
+     "ee_gt10": 0.0,
+     "ee_ratio": 0.0,
+     "ie_ratio": 0.0,
+     "ie_p99": 0.0
+    }
+   }
+  },
+  "vs_on_auc_a7": {
+   "frozen": [
+    0.159,
+    0.00402,
+    4
+   ],
+   "dead": [
+    0.1629,
+    0.00479,
+    4
+   ]
+  },
+  "vs_on_auc_dec": {
+   "frozen": [
+    0.1645,
+    0.0016,
+    4
+   ],
+   "dead": [
+    0.1604,
+    0.00993,
+    4
+   ]
+  },
+  "vs_po_auc_a7": {
+   "frozen": [
+    0.128,
+    0.04709,
+    3
+   ],
+   "dead": [
+    0.1566,
+    0.01278,
+    4
+   ]
+  },
+  "vs_po_auc_dec": {
+   "frozen": [
+    0.1075,
+    0.03399,
+    4
+   ],
+   "dead": [
+    0.1556,
+    0.00199,
+    4
+   ]
+  },
+  "vs_tpr15_a7": {
+   "frozen": [
+    0.245,
+    0.0005,
+    4
+   ],
+   "dead": [
+    0.22,
+    0.00458,
+    4
+   ]
+  },
+  "vs_reflex_full": {
+   "frozen": [
+    0.025,
+    0.09085,
+    2
+   ],
+   "dead": [
+    0.025,
+    0.09085,
+    2
+   ]
+  },
+  "vs_reflex_s": {
+   "frozen": [
+    1.6025,
+    0.03598,
+    4
+   ],
+   "dead": [
+    1.4725,
+    0.05013,
+    4
+   ]
+  },
+  "ensemble_boost_on_a7": 0.0607,
+  "ensemble_boost_po_a7": 0.0708
+ },
+ "pass": false
+}

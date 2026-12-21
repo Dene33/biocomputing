@@ -1993,6 +1993,37 @@ the data on disk (fs369, fs437, TU Munich) and the literature.
         persistent `30 s` post-washout chip ROC-AUC (`po_auc_a7`) **`> 0.55`** beating BOTH `frozen` and `dead` (`p < 0.05`),
         AND **live MuJoCo Asimov 1 push-reflex survival** (`reflex_full` at fixed `15%` FA) significantly beating BOTH `frozen`
         and `dead` (`p < 0.05`). Stop on completion or cap (`3.2 GPU-h`).
+      - *Result (21 December, `bdd665e` pre-reg, `outputs/app2_ssa_push_v2/app2_ssa_push.json`, `2.134 GPU-h` new / `2.600 GPU-h`
+        total incl. cached maps, `0` runaways, `24/24` clean quads across all `6` chips `s0–5`, byte-exact under sandboxed
+        `--score-only`):* **Strict `app2_pass = False` by `0.0032` AUC (`on_auc_a7 = 0.6468 < 0.6500`), while PASSING ALL
+        OTHER PRE-REGISTERED GATES (`runaways = 0`, `post_ok = True`, `reflex_ok = True`) AND DELIVERING THE REPO'S FIRST
+        CLEAN ROUTE 2 BAR #2 DEMONSTRATION (LIVE PLASTIC BEATING BOTH `frozen` AND `dead` CNQX+APV ACROSS `6/6` CHIPS):**
+        1. **Online unsupervised surprise detection (`5:1` identical-energy `400 pC` oddball, `stim_null = 0.500`):**
+           - Whole-organoid (`on_auc_a7`): **`live_plastic = 0.6468`** (chips `[0.626, 0.709, 0.692, 0.693, 0.538, 0.623]`;
+             unseen `s2–5 = 0.6366`) beat **`frozen = 0.4722`** (`+0.1746`, `p = 0.00013`, **`6/6` chips**; unseen `p = 0.0040`,
+             `4/4`) AND **`dead = 0.4845`** (`+0.1623`, `p = 0.00028`, **`6/6` chips**; unseen `p = 0.0048`, `4/4`).
+           - Decoder channel (`on_auc_dec`): **`live_plastic = 0.6547`** (unseen `s2–5 = 0.6549`, clearing `0.65`!) vs
+             `frozen = 0.4886` (`+0.1660`, `p = 0.00004`, `6/6`) and `dead = 0.4981` (`+0.1565`, `p = 0.00071`, `6/6`);
+             raw uncalibrated spikes `on_auc_raw_a7 = 0.6126` vs `0.4660` / `0.4875`.
+           - Fixed `15%` FA push TPR (`tpr15_a7`): **`38.33%`** (**`2.7×` `frozen` `14.00%`**, `p = 0.00001`, `6/6`; **`2.2×`
+             `dead` `17.67%`**, `p = 0.00022`, `6/6`; `tpr10 = 29.33%`). Strictly zero-label out-of-sample thresholding
+             (`unsup_tpr15_a7`, 85th pct of `events[50:150]`): `live_plastic = 20.0%` TPR at just `6.9%` FA (`2.9:1` likelihood
+             ratio) vs `frozen 14.7% / 16.6%` (`0.88:1`) and `dead 14.3% / 14.3%` (`1.00:1`).
+        2. **Persistent `30 s` post-washout synaptic memory (`post_ok = True`):** after `30 s` quiet washout with plasticity OFF
+           and equal balanced `2 s` probing, **`live_plastic` `po_auc_a7 = 0.6671`** (unseen `s2–5 = 0.6566`, up to `0.749`;
+           `po_tpr15_a7 = 40.83%`) beat **`frozen = 0.5255`** (`+0.1416`, `p = 0.00544`, `5/6`; unseen `p = 0.0471`) AND
+           **`dead = 0.5000`** (`+0.1671`, `p = 0.00116`, `6/6`; unseen `p = 0.0128`) — proving deviance detection sits in
+           calm long-term E→E synaptic weights (`ee_gt10 = 3.72%`, `ee_ratio = 0.9974`, `ie_ratio = 1.0071`, `ie_p99 = 1.09×`),
+           NOT STP or IB-sAHP. `4`-organoid chip pooling boosted single-organoid AUC by **`+0.0713`** online (`0.5755 → 0.6468`)
+           and **`+0.0789`** post-washout (`0.5882 → 0.6671`).
+        3. **Live Asimov 1 MuJoCo push-reflex survival (`reflex_ok = True`, `120` matched `stand_push` episodes, `stance_only =
+           0.00% [4.73 s]`, `oracle_alarm = 96.67% [19.81 s]`):** **`live_plastic = 4.17%`** full `20 s` (**`6.97 s`**, unseen
+           `7.13 s`) significantly beat BOTH **`frozen = 0.00%`** (`5.59 s`; full `+4.17% p = 0.0211 [4/6]`, mean **`+1.38 s
+           p = 0.00888 [6/6]`**) AND **`dead = 0.00%`** (`5.72 s`; full `+4.17% p = 0.0211 [4/6]`, mean **`+1.25 s p = 0.01556
+           [6/6]`**). Honest practical limit: `38.3%` single-push TPR gives a significant `+1.3 s` reflex survival lift on `6/6`
+           chips, yet surviving all `6` consecutive `120–200 N` pushes in `20 s` remains rare (`4.2%` vs `96.7%` oracle) without
+           multi-chip redundancy or higher single-trial SNR. Next: proceed directly to **Application #4 (Published Organoid
+           Benchmarks on frozen v2.0 — Robbins et al. 2026 Cart-Pole + Track A Vestibular Relay comparison)**.
 
 ### Order
 

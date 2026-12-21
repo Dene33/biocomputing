@@ -23,7 +23,7 @@ The culture drives **all 23 joints of Asimov 1 at 50 Hz** in MuJoCo. Two ways to
 | `src/biocompute/loop.py` | The closed loop. The culture needs 20 ms of its own time to answer, so an action applies one step late. |
 | `src/biocompute/train/` | Tasks, DAgger (serial, and `parallel.py`: several copies of the same dish in worker processes), feedback sessions |
 | `scripts/` | `characterise_culture.py`, `baselines.py`, `train_reservoir.py`, `train_dagger.py` (parallel DAgger, ridge or MLP decoder), `eval_readout.py` (many seeds, ablations), `train_feedback.py`, `evaluate.py`, `view.py`, `train_expert.py` / `program_expert.py` (stance-only balance experts: they cannot pass `stand_push`), `run_suite.sh` (the reservoir comparison: every readout source and MEA size in parallel) |
-| `scripts/` (experiments) | `reflex_oracle.py`, `blind_teacher.py`, `no_imu_student.py`, `vestibular_probe.py`, `trigger_probe.py`, `adaptation_slot.py`, `struggle_signal.py`, `coach_probe.py`, `dish_regimes.py`, `burst_probe.py`, `cartpole_replication.py`, `cebra_probe.py`, `bl1_drift.py` (with `bl1_checks.py`, `bl1_rep_analysis.py`; runs in bl1's own venv), `closed_loop_vestibular.py` (with `closed_loop_falls.py`), `closed_loop_sessions.py`, `public_data_targets.py`, `real_drift.py`, `realism_scorecard.py` (with `burst_spread.py`), `takeover_rerun.py`, `weak_synapses.py`, `day_drift.py`, `real_pathways.py`, `organoid_scorecard.py` (the last three on FinalSpark's exports, read by `finalspark_data.py`), `spikehub_fetch.py` (SpikeHub audit/fetch helper), and Track V (`twin_card.py`, `stage1_v2.py`–`stage2c_holdout_v2.py`, `tier1_v2.py`, `tier1_b2_v2.py`, `tier2_v2.py`–`tier2_pre3b_v2.py`): one experiment each; results in [docs/route-to-computation.md](docs/route-to-computation.md), `scripts/ledger.py`, and the commit log |
+| `scripts/` (experiments) | `reflex_oracle.py`, `blind_teacher.py`, `no_imu_student.py`, `vestibular_probe.py`, `trigger_probe.py`, `adaptation_slot.py`, `struggle_signal.py`, `coach_probe.py`, `dish_regimes.py`, `burst_probe.py`, `cartpole_replication.py`, `cebra_probe.py`, `bl1_drift.py` (with `bl1_checks.py`, `bl1_rep_analysis.py`; runs in bl1's own venv), `closed_loop_vestibular.py` (with `closed_loop_falls.py`), `closed_loop_sessions.py`, `public_data_targets.py`, `real_drift.py`, `realism_scorecard.py` (with `burst_spread.py`), `takeover_rerun.py`, `weak_synapses.py`, `day_drift.py`, `real_pathways.py`, `organoid_scorecard.py` (the last three on FinalSpark's exports, read by `finalspark_data.py`), `spikehub_fetch.py` (SpikeHub audit/fetch helper), and Track V (`twin_card.py`, `stage1_v2.py`–`stage2c_holdout_v2.py`, `tier1_v2.py`, `tier1_b2_v2.py`, `tier2_v2.py`–`tier2_pre3b_v2.py`, `app1_asimov_adapt_v2.py`, `app2_ssa_push_v2.py`): one experiment each; results in [docs/route-to-computation.md](docs/route-to-computation.md), `scripts/ledger.py`, and the commit log |
 | `scripts/launch.py`, `scripts/watch.py`, `src/biocompute/runguard.py` | Guarded long runs: smoke test, detached systemd unit, in-run checks, watchdog, result files named by their settings (`job_key`) |
 | `scripts/ledger.py` | The experiment ledger: every experiment arm by arm (question, settings changed, outcome, verdict, commit, result files) and the findings drawn from them (works / dead end / open, with their evidence). A test fails on a setting name the model doesn't have, a missing commit or result file, or a tracked result no record cites |
 | `src/biocompute/eval/dish_channel.py` | A dish as a statistical channel (delay, update rate, noise, gain), the stand-in for the culture in Phases 2 and 3.1 |
@@ -639,7 +639,17 @@ zero hot-wire creep; only 2 `off` mini-bursting wires fell below `0.5×` while s
 `weights_ok` (`ee_gt10 = 6.17%` [`5.8×` `unstim`], saturating; `ee_ratio = 0.9931`, `ie_ratio = 1.0304`, `ie_p99 = 1.25×`,
 `ie_cap = 0.0`, late 20-min `|Δie| = 0.0057 << 0.05`, post-hour quiet bursts preserved), and `4/4` `t1_full_persist` PASS
 (`frac_ratio = 0.134`, `abs_ratio = 0.741`, `signed_change = -0.052`, `site_ratio = 0.476`; direct `t1_evoked` `3/4` with
-stimulus-localized `site_ratio = 4.35`). **Digital Twin v2.0 (`b2_a6_mid` + `rev_mir_05`) is now frozen as DONE.**
+stimulus-localized `site_ratio = 4.35`). **Digital Twin v2.0 (`b2_a6_mid` + `rev_mir_05`) is now frozen as DONE.** Downstream applications on
+frozen v2.0 (`n = 6` 4-organoid chips `s0–5`, `24/24` quads, `0` runaways): **App #1 (`V-app1-asimov-adapt`,
+`outputs/app1_asimov_adapt_v2/app1_asimov_adapt.json`, `7.250 GPU-h` new)** achieved `63.89%` live Asimov 1 MuJoCo
+standing (`B0 = 70.0%`, unannounced `B1` reversal `= 57.8%`, `64.17%` unseen `s2–5`; `19×` uncorrected `3.33%`),
+significantly beating all 3 controls (`frozen 52.8% p = 0.021`, `random 50.6% p = 0.040`, `none 51.7% p = 0.0024` [`6/6`])
+with `+9.03`-pt chip boost (missed strict `65%` bar by `1.1` pts); **App #2 (`V-app2-ssa-push`,
+`outputs/app2_ssa_push_v2/app2_ssa_push.json`, `2.134 GPU-h` new)** delivered the repo's first Route 2 Bar #2 win where a
+live plastic chip beats BOTH `frozen` AND `dead` (CNQX+APV) controls across `6/6` chips (`on_auc_a7 = 0.6468` [`dec = 0.6547`],
+`tpr15 = 38.3%` vs `14.0% / 17.7%`, `p <= 0.00028`; `30 s` post-washout `po_auc_a7 = 0.6671` vs `0.5255 / 0.5000`,
+`p <= 0.0054`; `+0.071 / +0.079` chip boost; live MuJoCo push survival `4.17% [6.97 s]` vs `0% [5.59 / 5.72 s]`,
+`p = 0.021` full / `p <= 0.016` mean on `6/6` chips; missed strict `on_auc_a7 >= 0.65` bar by `0.0032`).
 
 ## Limits of the simulation
 

@@ -2871,6 +2871,38 @@ EXPERIMENTS = (
                                 a_plus=0.012, a_minus=0.010, tau_plus_ms=20.0, tau_minus_ms=20.0, reversed=True,
                                 multiplicative=False, stdp_scale=0.05, inh_scaling_eta=3e-7, w_max_inh=30.0)},
         ("V-tier1-b2", "V-tier2-opt1", "R-adaptation-slot")),
+    Exp("V-app2-ssa-push", "2026-12-21", "V",
+        "Application #2 (Route 2 Bar #2): can frozen Digital Twin v2.0 act as a zero-training context-adaptive surprise/push detector beating both frozen and dead (CNQX+APV) controls and improving live Asimov 1 push-reflex survival?",
+        "fail",
+        "Strict app2_pass=False by 0.0032 AUC (on_auc_a7=0.6468 vs 0.6500 bar; 2.134 GPU-h new / 2.600 total, 24/24 clean quads "
+        "across all 6 chips s0-5, 0 runaways, byte-exact sandboxed --score-only), YET PASSED ALL OTHER PRE-REGISTERED GATES "
+        "(runaways=0, post_ok=True, reflex_ok=True) AND DELIVERED THE REPO'S FIRST CLEAN ROUTE 2 BAR #2 DEMONSTRATION (LIVE "
+        "PLASTIC BEATING BOTH FROZEN AND DEAD CNQX+APV ON 6/6 CHIPS): "
+        "(1) Online 5:1 identical-energy oddball (stim_null=0.500): live_plastic on_auc_a7=0.6468 (unseen s2-5 0.6366; "
+        "on_auc_dec=0.6547 [unseen 0.6549]; raw 0.6126) crushed frozen (0.4722: +0.1746 p=0.00013 [6/6]; dec p=0.00004) AND "
+        "dead CNQX+APV (0.4845: +0.1623 p=0.00028 [6/6]; dec p=0.00071); at fixed 15% FA, tpr15_a7=38.33% (2.7x frozen 14.0% "
+        "p=0.00001 [6/6]; 2.2x dead 17.7% p=0.00022 [6/6]); zero-label out-of-sample thresholding achieved 20.0% TPR at 6.9% FA "
+        "(2.9:1 LR vs frozen 0.88:1 & dead 1.00:1); (2) 30 s post-washout persistence (post_ok=True, plasticity OFF): "
+        "po_auc_a7=0.6671 (unseen 0.6566, po_tpr15=40.8%) beat frozen (0.5255: +0.1416 p=0.00544 [5/6]) AND dead (0.5000: "
+        "+0.1671 p=0.00116 [6/6]) with calm weights (ee_gt10=3.72%, ee_ratio=0.9974, ie_ratio=1.0071, p99=1.09x), proving "
+        "synaptic memory; 4-organoid chip pooling lifted AUC +0.0713 online & +0.0789 post; (3) Live Asimov 1 MuJoCo "
+        "stand_push reflexes (reflex_ok=True, 120 matched eps, stance_only 0% [4.73 s], oracle 96.7% [19.81 s]): "
+        "live_plastic 4.17% full (6.97 s, unseen 7.13 s) beat BOTH frozen (0%, 5.59 s; full p=0.0211, +1.38 s p=0.00888 [6/6]) "
+        "AND dead (0%, 5.72 s; full p=0.0211, +1.25 s p=0.01556 [6/6]), while showing 38% per-push TPR still rarely survives "
+        "all 6 consecutive 120-200 N pushes in 20 s",
+        "bdd665e", ("outputs/app2_ssa_push_v2/app2_ssa_push.json",),
+        "run, 2.134 GPU-h new / 2.600 total solo (--workers 1; pre-registered at bdd665e before launch; reuses 6 cached maps "
+        "from outputs/app1_asimov_adapt_v2/jobs; app2_ssa_push.json repeats byte for byte under sandboxed --score-only): "
+        "app2_ssa_push_v2.py on frozen Digital Twin v2.0 (b2_a6_mid + rev_mir_05, wells=4) across n=6 chips (s0-5) x std_k={0,1} "
+        "(live_plastic vs frozen vs dead CNQX+APV; 300 5:1 oddball @ 1 Hz -> 30 s washout -> 40 post-probes -> 10 MuJoCo push eps)",
+        {"app2_live_plastic": A("on_auc_a7=0.6468 (on_auc_dec=0.6547*, raw=0.6126) vs frozen 0.4722 (p=0.00013, 6/6) & dead "
+                                "0.4845 (p=0.00028, 6/6); 30 s po_auc_a7=0.6671* vs 0.5255 (p=0.0054) & 0.5000 (p=0.0012, 6/6); "
+                                "tpr15=38.3% (2.7x frozen, 2.2x dead); +0.071/+0.079 chip boost; live MuJoCo push survival "
+                                "4.17% (6.97 s) vs 0% (5.59/5.72 s, p=0.021 full, p=0.0089/0.0156 mean_s 6/6); missed strict "
+                                "on_auc_a7>=0.65 by 0.0032",
+                                a_plus=0.012, a_minus=0.010, tau_plus_ms=20.0, tau_minus_ms=20.0, reversed=True,
+                                multiplicative=False, stdp_scale=0.05, inh_scaling_eta=3e-7, w_max_inh=30.0)},
+        ("V-tier1-b2", "V-tier2-opt1", "R-trigger-probe")),
 )
 
 FINDINGS = (
@@ -3216,11 +3248,18 @@ FINDINGS = (
             "4-organoid chips s0-5 = 24/24 clean quads, 0 runaways, zero retuning) achieved 63.89% live full-20s standing "
             "(B0=70.0%, unannounced B1 reversal=57.8%, 14.30 s, 64.17% unseen s2-5; 19x uncorrected 3.33%), significantly "
             "beating ALL 3 controls (frozen 52.8% p=0.021 [5/6], random 50.6% p=0.040 [5/6], none 51.7% p=0.0024 [6/6]) with "
-            "+9.03 pt 4-organoid ensemble boost and 6/6 positive 60 s ret_z (+0.101), missing strict 65% gate by 1.1 pts",
+            "+9.03 pt 4-organoid ensemble boost and 6/6 positive 60 s ret_z (+0.101), missing strict 65% gate by 1.1 pts; "
+            "Application #2 Route 2 unsupervised SSA push/anomaly detector (V-app2-ssa-push, bdd665e, 2.134 GPU-h new, n=6 "
+            "chips s0-5, 0 runaways) delivered the repo's FIRST Bar #2 live-plastic win over BOTH frozen AND dead (CNQX+APV) "
+            "controls on 6/6 chips: on_auc_a7=0.6468 (dec=0.6547, tpr15=38.3%) vs frozen 0.4722 (p=0.00013) & dead 0.4845 "
+            "(p=0.00028), 30 s post-washout po_auc_a7=0.6671 vs 0.5255 (p=0.0054) & 0.5000 (p=0.0012), +0.071/+0.079 chip "
+            "boost, and live Asimov 1 MuJoCo push survival 4.17% (6.97 s) vs 0% (5.59/5.72 s, p=0.021 full, p<=0.016 mean_s "
+            "6/6), missing strict on_auc_a7>=0.65 by 0.0032",
             ("V-engine", "V-stage1", "V-stage1.5", "V-stage1.6", "V-stage1.7", "V-stage1.7-nudge", "V-audit-plast",
              "V-stage1.8", "V-stage1.8-nudge", "V-audit-bright-burst", "V-audit-gated-ib", "V-stage1.9", "V-tier1", "V-tier2",
              "V-tier2-inh-scale", "V-tier2-is-fix", "V-stage2a-scout", "V-stage2a-bis", "V-stage2b-polish", "V-stage2b-opt-a",
-             "V-stage2c-holdout", "V-tier2-b2", "V-tier2-opt1", "V-tier2-pre3b", "V-tier1-b2", "V-app1-asimov-adapt")),
+             "V-stage2c-holdout", "V-tier2-b2", "V-tier2-opt1", "V-tier2-pre3b", "V-tier1-b2", "V-app1-asimov-adapt",
+             "V-app2-ssa-push")),
     Finding("real-structure", ("n_neurons", "radius_um", "thickness_um", "dome_um", "density_shells", "data"), "open",
             "FinalSpark's organoid covers all 8 of its electrodes: its photo shows 1.2-1.35 mm of tissue over them through a "
             "membrane hole of about 0.9 mm, one organoid per 8 electrodes (the user's reading), roughly centred, and the real "
