@@ -1967,6 +1967,32 @@ the data on disk (fs369, fs437, TU Munich) and the literature.
            `frozen 49.6%` (`p = 0.109`) and `none 48.3%` (`p = 0.103`), directional but below `p < 0.05` on `60 s` frozen
            retention alone (`ee_gt10 = 5.3%` because self-regulating coaching reduced total pairings `432.5 → 367.5` once Asimov
            stopped falling). Next: proceed directly to **Application #2 (Route 2 Adaptive Push / Anomaly Detection via `2A` SSA)**.
+    - **Application #2 — Route 2 Unsupervised Context-Adaptive Push / Anomaly Detection via Proven `2A` SSA (`V-app2-ssa-push`,
+      pre-registered 21 December before launch by user decision; `scripts/app2_ssa_push_v2.py`, hard cap `3.2 GPU-h`, solo
+      `--workers 1`, zero edits to frozen Digital Twin v2.0; reuses exact `6` cached maps from `V-app1-asimov-adapt`; `--smoke`
+      with live MuJoCo + sandboxed `--score-only` verified byte-exact before launch):**
+      - *Question (Route 2 Bar #2 — genuine biological computation):* Can frozen Digital Twin v2.0 (**`b2_a6_mid` +
+        `rev_mir_05`**, `n = 6` independent 4-organoid FinalSpark chips `seeds = 0–5` = `24` organoids, `4` unseen `s2–5`) act
+        as a **zero-training, context-adaptive surprise/push detector** that automatically adapts to whichever sensory channel
+        is frequent background (`standard`, `5:1` ratio) and flags rare unexpected pushes (`deviant`) with a single fixed
+        scalar readout — beating BOTH a **frozen live organoid** (`plasticity OFF`, STP/IB only) AND a **dead organoid**
+        (recurrent synapses blocked `w_ee = w_ei = w_ie = w_ii = 0`, Route 2 Gate C1 CNQX+APV equivalent) AND the exact
+        equal-energy `stim_null` (`AUC = 0.500`), and then driving **live Asimov 1 MuJoCo push-recovery reflexes**
+        (`reflex_oracle` `gated_teacher`)?
+      - *Protocol:* Counterbalanced `5:1` oddball streams (`std = 0` and `std = 1` per chip; `300` identical-energy `400 pC`
+        doublet events @ `1 Hz` → `30 s` quiet washout → `40` frozen balanced post-probes @ `2 s` ISI). Pre-session `20`
+        balanced calibration probes (plasticity OFF, zero knowledge of standard/deviant) set per-wire resting `(mu, sd)` so
+        every event produces a fixed clipped z-score scalar alarm `S_chip(i) = mean_w clip((r_w - mu)/sd, -3, +3)` (both
+        `all7` whole-organoid and `dec` single-decoder logged, plus raw-spike AUC and single-organoid vs 4-organoid chip
+        boost). Each chip/arm's late-half `all7` alarm threshold is fixed strictly from standards at **`15%` false-alarm budget**
+        and wired directly into `10` live MuJoCo `stand_push` episodes (`20 s`, `6` pushes/ep, `120–200 N`, fresh seeds `8500+`)
+        comparing `live_plastic`, `frozen`, `dead`, `stance_only` (`0%`), and `oracle_alarm` (`100%`). Summary written to
+        `outputs/app2_ssa_push_v2/app2_ssa_push.json` (byte-exact under sandboxed `--score-only`).
+      - *Pre-registered PASS gate (`app2_pass`):* `0` runaways across all `6` chips, `live_plastic` online chip single-trial
+        surprise ROC-AUC (`on_auc_a7`) **`>= 0.65`** beating BOTH `frozen` and `dead` (`p < 0.05`, one-sided paired t-test),
+        persistent `30 s` post-washout chip ROC-AUC (`po_auc_a7`) **`> 0.55`** beating BOTH `frozen` and `dead` (`p < 0.05`),
+        AND **live MuJoCo Asimov 1 push-reflex survival** (`reflex_full` at fixed `15%` FA) significantly beating BOTH `frozen`
+        and `dead` (`p < 0.05`). Stop on completion or cap (`3.2 GPU-h`).
 
 ### Order
 
