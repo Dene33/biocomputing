@@ -3,16 +3,25 @@
 21 November 2026. Context: [README, Status and findings](../README.md#status-and-findings-26-november-2026) and
 [organoid-control-ideas.md](organoid-control-ideas.md).
 
-**Status, 21 December 2026.**
-- **Track V Digital Twin v2.0 (`OrganoidV2` + `fs8_v2`, frozen `b2_a6_mid` + `rev_mir_05`) is VALIDATED AND FROZEN AS DONE**
-  ([route-to-computation.md](route-to-computation.md#track-v-the-biophysical-twin-v2), commit `b9695ab`): clears the 19-row
-  biophysical card (`18/19 s0` `twin_card` PASS, `17/19` `s1`/pooled, `16/19` unseen `seeds = 2, 3`, `15/16` wires across
-  seeds `0–3`), `5/5` gated & `9/9` standalone TU Munich (`44` FinalSpark organoids), **60-minute `0.25 Hz` Tier 1 endurance
-  + le Feber T1** (`V-tier1-b2` FULL PASS: `6/8` `hour_rel_core`/`hour_rel_f4`/`all_blocks`, `0` runaways, `5/5`
+**Status, 22 December 2026.**
+- **Track V Digital Twin v2.0 (`OrganoidV2` + `fs8_v2`, frozen `b2_a6_mid` + `rev_mir_05`) is VALIDATED, FROZEN, AND
+  BENCHMARKED ACROSS DOWNSTREAM APPLICATIONS `#1, #2, #4A, #4B`**
+  ([route-to-computation.md](route-to-computation.md#track-v-the-biophysical-twin-v2), frozen at `b9695ab`): clears the
+  19-row biophysical card (`18/19 s0` `twin_card` PASS, `17/19` `s1`/pooled, `16/19` unseen `seeds = 2, 3`, `15/16` wires
+  across seeds `0–3`), `5/5` gated & `9/9` standalone TU Munich (`44` FinalSpark organoids), **60-minute `0.25 Hz` Tier 1
+  endurance + le Feber T1** (`V-tier1-b2` FULL PASS: `6/8` `hour_rel_core`/`hour_rel_f4`/`all_blocks`, `0` runaways, `5/5`
   `weights_ok`, `4/4` `t1_full_persist`), and **Tier 2 directed learning** (`V-tier2-opt1` first official `2A` Eytan SSA
   PASS, `8/8` causal `2B` depression, `61.7%` online `2C` reversal, plus `60 s` frozen synaptic shift vs all 3 controls at
-  `p = 0.011–0.034` in `V-tier2-pre3b`). This resolves v1's Track B plasticity runaway/takeover blocker in simulation and
-  unblocks downstream closed-loop robot control, decoding, and wet-lab protocol design on the frozen twin.
+  `p = 0.011–0.034` in `V-tier2-pre3b`). Four zero-retuning downstream applications (`0` runaways throughout) mapped what
+  works and what does not on realistic FinalSpark organoids: **App #1 (`V-app1-asimov-adapt`)** `63.89%` live Asimov 1
+  standing (`64.17%` unseen) beating `frozen`/`random`/`none` (`p = 0.0024–0.040`, `+9.03`-pt chip boost); **App #2
+  (`V-app2-ssa-push`)** first Route 2 Bar #2 win where live plastic beats BOTH `frozen` & `dead` CNQX+APV on `6/6` chips
+  (`0.647 / 0.667` AUC, `tpr15 = 38.3%`, `p <= 0.0054`; live push survival `6.97 s` vs `5.59 / 5.72 s`, `p <= 0.016`);
+  **App #4A (`V-app4a-cartpole-v2`)** cured v1's Cart-Pole meltdown (`0` runaways, `rate_vs_off = 0.930`, `75–100%`
+  proficiency, `adaptive > null p = 0.0097`) while showing `frozen` (`16.69 s`) beats plastic arms (`14.87–16.00 s`) from
+  reversed-STDP habituation of a continuous C1 reflex; **App #4B (`V-app4b-vestibular-v2`)** showed Track A's 50 Hz relay
+  does not transfer to realistic `fs8_v2` (`0/40`, `R^2 = 0.152`), overturned v1's `dead >= live` (`dead` deaf `R^2 = -0.004`,
+  `p < 1e-6`), and held `0` runaways across `40` continuous `50 Hz` plastic episodes.
 - **Parked:** Phase 5 and every physical dish / physical robot gate remain parked until hardware access.
 
 **Status, 26 November 2026.** (Historical pre-Track-F/V snapshot kept for the record.)

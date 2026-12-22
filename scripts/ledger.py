@@ -2930,6 +2930,39 @@ EXPERIMENTS = (
          "dead_50hz_edit": A("0/40 (1.72 s), completely deaf: 0.24 Hz, 85.4% zero rows, R2=-0.004, cl_gain=0.000", source="dead"),
          "silenced": A("0/40 (0.71 s); ideal_imu 40/40 (20.0 s); zero_action 0/40 (4.78 s)", silent_inputs=True)},
         ("V-tier1-b2", "A-a1-closed-loop")),
+    Exp("V-app4a-cartpole-v2", "2026-12-22", "V",
+        "Application #4A (Robbins et al. 2026 Cart-Pole + B-cartpole 10-min drift on frozen v2.0): does frozen v2.0 cure v1's meltdown, and does Robbins fb-bandit or wrong-wire coaching beat frozen, random, and null?",
+        "fail",
+        "Strict drift_pass/robbins_pass/coach_pass=False (4.178 GPU-h new / 4.475 total, 0 runaways across all 28 runs = 6.3 "
+        "sim-hours, 16/16 quads across s0-3, byte-exact sandboxed --score-only), closing Track B->V with two crisp findings: "
+        "(1) Part 1 10-min B-cartpole drift completely cured v1's meltdown (a51c67a: 6->45 Hz in 20 s, decoders 30-100 Hz, "
+        "cross 7.5-24.6): frozen v2.0 rev_mir_05 had 0 runaways, calm rate_vs_off=0.930 ([0.747,1.190], 16/16 in band), "
+        "dec_end_hz=5.90 vs off 6.29 Hz, calm weights (ee_gt10=3.31%, ee=0.9971, ie=1.0248, p99=1.28x), and specific_rev=8/16 "
+        "(50%) matching off 8/16 (50%) identically (zero takeover; strict >=75% missed solely because off itself scored 50% "
+        "on un-baselined 60-s linear regression); (2) Part 2 15-min closed-loop Cart-Pole (20 cycles, 0 runaways, all_hz calm "
+        "4.54->3.92 Hz): clipped-z chip readout (reflex_r=0.369) cleared Robbins' 20.85 s proficiency bar on 75% of chips in "
+        "every mode (100% late on adaptive), with adaptive (16.00 s / p90 23.68 s) significantly beating null (14.87 s / "
+        "21.94 s: +1.13 s p=0.0097 [4/4]; unseen s2-3 mean p=0.0295, p90 +2.60 s p=0.0239) and edging random (15.71 s / "
+        "22.53 s: +1.16 s p90 [3/4]), YET frozen (16.69 s / 23.85 s, late 17.06 / 24.40 s) beat all 4 plastic arms (0/4 vs "
+        "adaptive, 1/4 vs adaptive_coach 15.91 s / 22.94 s) because continuous causal rate stimulation under reversed STDP "
+        "gently habituates the baseline C1 reflex (all_hz 4.80->4.04 Hz in null, -1.82 s vs frozen), predicting continuous-reflex "
+        "gain potentiation needs Hebbian LTP or neuromodulation rather than reversed STDP alone",
+        "7194ebb", ("outputs/app4a_cartpole_v2/app4a_cartpole.json",),
+        "run, 4.178 GPU-h new / 4.475 total solo (--workers 1; pre-registered at 7194ebb, cached-map fb fallback & 4.6 GPU-h "
+        "cap committed at 99026ca before Part 2; reuses 4 cached maps s0-3; app4a_cartpole.json repeats byte for byte under "
+        "sandboxed --score-only): app4a_cartpole_v2.py on frozen b2_a6_mid + rev_mir_05 (n=4 chips s0-3 = 16 organoids): "
+        "Part 1 10-min drift (rev_mir_05 vs off) + Part 2 15-min closed-loop Cart-Pole (adaptive, adaptive_coach, frozen, random, null)",
+        {"drift_rev_mir_05": A("0 runaways, rate_vs_off=0.930 [0.747,1.190], dec_end=5.90 vs off 6.29 Hz, sep 8/16 == off 8/16, ie=1.025",
+                               a_plus=0.012, a_minus=0.010, tau_plus_ms=20.0, tau_minus_ms=20.0, reversed=True,
+                               multiplicative=False, stdp_scale=0.05, inh_scaling_eta=3e-7, w_max_inh=30.0),
+         "adaptive_robbins": A("mean=16.00 s, p90=23.68 s (75% prof / 100% late), beats null +1.13 s p=0.0097 [4/4] & edges random, trails frozen -0.69 s",
+                               training="adaptive"),
+         "adaptive_coach": A("mean=15.91 s, p90=22.94 s (75% prof), ee_gt10=4.06%, beats null +1.05 s [3/4], trails frozen -0.77 s",
+                             training="adaptive"),
+         "frozen": A("HIGHEST: mean=16.69 s, p90=23.85 s (late 17.06 / 24.40 s, 75% prof), all_hz 4.42->4.27 Hz", enabled=False),
+         "random": A("mean=15.71 s, p90=22.53 s (75% prof), ee_gt10=3.76%, ie=1.032", training="random"),
+         "null": A("mean=14.87 s, p90=21.94 s (75% prof), all_hz 4.80->4.04 Hz (-1.82 s habituation vs frozen)", training="none")},
+        ("V-tier1-b2", "B-cartpole", "V-app1-asimov-adapt")),
 )
 
 FINDINGS = (
@@ -3286,12 +3319,16 @@ FINDINGS = (
             "transfer to realistic FinalSpark organoids (live 50/200 Hz 0/40 [2.51/2.08 s], R2=0.152 at 78-93 Hz vs ideal "
             "40/40), overturned v1's dead>=live artifact (dead CNQX+APV is deaf: 0.24 Hz, 85.4% zero rows, R2=-0.004, "
             "beaten by live p<1e-6), and proved rev_mir_05 survives 40 continuous 50 Hz episodes with 0 runaways (braking "
-            "74.5->44.2 Hz, ie_ratio=1.116)",
+            "74.5->44.2 Hz, ie_ratio=1.116); Application #4A Robbins et al. 2026 Cart-Pole + 10-min drift (V-app4a-cartpole-v2, "
+            "7194ebb, 4.178 GPU-h new, n=4 chips s0-3, 0 runaways across 28 runs / 6.3 sim-h) completely cured v1's meltdown "
+            "(rate_vs_off=0.930, dec=5.90 vs off 6.29 Hz, sep 8/16 == off 8/16, ie=1.025) and hit 75-100% proficiency "
+            "(p90=21.9-23.9 s, adaptive beating null +1.13 s p=0.0097 [4/4]) while exposing that frozen (16.69 s) beats "
+            "plastic arms (14.87-16.00 s) because reversed STDP gently habituates a continuous high-rate C1 proportional reflex",
             ("V-engine", "V-stage1", "V-stage1.5", "V-stage1.6", "V-stage1.7", "V-stage1.7-nudge", "V-audit-plast",
              "V-stage1.8", "V-stage1.8-nudge", "V-audit-bright-burst", "V-audit-gated-ib", "V-stage1.9", "V-tier1", "V-tier2",
              "V-tier2-inh-scale", "V-tier2-is-fix", "V-stage2a-scout", "V-stage2a-bis", "V-stage2b-polish", "V-stage2b-opt-a",
              "V-stage2c-holdout", "V-tier2-b2", "V-tier2-opt1", "V-tier2-pre3b", "V-tier1-b2", "V-app1-asimov-adapt",
-             "V-app2-ssa-push", "V-app4b-vestibular-v2")),
+             "V-app2-ssa-push", "V-app4b-vestibular-v2", "V-app4a-cartpole-v2")),
     Finding("real-structure", ("n_neurons", "radius_um", "thickness_um", "dome_um", "density_shells", "data"), "open",
             "FinalSpark's organoid covers all 8 of its electrodes: its photo shows 1.2-1.35 mm of tissue over them through a "
             "membrane hole of about 0.9 mm, one organoid per 8 electrodes (the user's reading), roughly centred, and the real "

@@ -1,0 +1,733 @@
+{
+ "rule": {
+  "twin": "Frozen Digital Twin v2.0 (b2_a6_mid + rev_mir_05, wells=4 FinalSpark chip, zero retuning) across n=4 independent chips (seeds 0-3 = 16 organoids; seeds 2-3 unseen during plasticity tuning)",
+  "task": "Application #4A \u2014 Published Organoid Benchmark Replication: Robbins et al. (2026) Cart-Pole + exact B-cartpole 10-min open-loop drift test head-to-head against v1 meltdown (a51c67a: 6->45 Hz in 20 s, decoders 30-100 Hz in 10 eps, cross-gain 7.5-24.6)",
+  "part1": "Exact 10-min Robbins angle-rate open-loop drift (hz = [(7*(0.15-+sin(th)))^2], 400 pC pulses, random th in [-12,+12] deg/s) comparing rev_mir_05 vs off across all 4 chips (16 organoids)",
+  "part2": "Full 15-min closed-loop Robbins Cart-Pole cycles (STEP_S=0.3, LIMIT=16 deg, PROFICIENT_S=20.85 s, per-organoid clipped-z pooled chip readout, fresh calibrated state per mode): adaptive (faithful Robbins 12-pair fb bandit) vs adaptive_coach (mechanistically matched fall-direction rev_mir_05 wrong-wire causal suppression, exact same 4-burst energy & trigger) vs frozen (plasticity OFF + Robbins bandit) vs random (2 random fb electrodes, energy-matched) vs null (plasticity ON, zero training)",
+  "gates": "drift_pass: 0 runaways, rev_mir_05 last-min rate_vs_off in [0.67, 1.50], ie_ratio <= 1.50, and >= 75% separated organoids at min 10 (vs v1 0% meltdown); robbins_pass / coach_pass: 0 runaways, p90_s > 20.85 s, and mean_s or p90_s significantly beating frozen, random, and null (p < 0.05, one-sided paired t-test)",
+  "cap_h": 4.6
+ },
+ "arm": "b2_a6_mid",
+ "params": {
+  "clusters": 3,
+  "bridge": 0.004,
+  "synapses_per_neuron": 150.0,
+  "long_exc_frac": 0.52,
+  "long_exc_um": 260.0,
+  "length_um": 60.0,
+  "length_inh_um": 90.0,
+  "conduction_um_per_ms": 90.0,
+  "delay_buckets": 18,
+  "tau_ampa_ms": 3.55,
+  "w_ee_ns": 2.0,
+  "w_ei_ns": 4.0,
+  "w_ie_ns": 4.45,
+  "w_ii_ns": 3.0,
+  "w_spread": 1.05,
+  "stp_ee_u": 0.28,
+  "stp_ee_rec_ms": 200.0,
+  "stp_ei_u": 0.14,
+  "stp_ei_fac_ms": 80.0,
+  "stp_ie_u": 0.28,
+  "stp_ie_rec_ms": 260.0,
+  "nmda_ratio": 0.28,
+  "gaba_b_ratio": 0.006,
+  "tau_gaba_b_rise_ms": 20.0,
+  "tau_gaba_b_ms": 138.0,
+  "adapt_exc_ns": 1.08,
+  "adapt_inh_ns": 1.2,
+  "tau_adapt_ms": 300.0,
+  "refractory_exc_ms": 6.5,
+  "refractory_inh_ms": 4.2,
+  "v_reset_exc_mv": -62.0,
+  "tonic_exc": 0.372,
+  "tonic_inh": 0.28,
+  "tonic_spread": 0.16,
+  "noise_mv": 3.1,
+  "amp_d0_um": 50.0,
+  "amp_uv": 98.0,
+  "axon_reach_um": 19.2,
+  "axon_term_um": 40.0,
+  "inh_reach_scale": 0.55,
+  "ib_frac": 0.25,
+  "ib_gn_thr": 0.05766,
+  "ib_plat_pa": 560.0,
+  "ib_sahp_pa": 90.0,
+  "ib_tau_d_ms": 500.0,
+  "ib_tau_dur_ms": 700.0,
+  "ib_tau_s_ms": 16000.0,
+  "ib_mg_gate": true,
+  "ib_gb_shunt": 38.0,
+  "ib_self_kick": 0.0,
+  "stim_mode": "axon_p"
+ },
+ "plast": {
+  "rule": "custom",
+  "a_plus": 0.012,
+  "a_minus": 0.01,
+  "tau_plus_ms": 20.0,
+  "tau_minus_ms": 20.0,
+  "reversed": true,
+  "stdp_scale": 0.05,
+  "multiplicative": false,
+  "het_beta": 0.001,
+  "inh_scaling_eta": 3e-07,
+  "inh_tau_ms": 20000.0,
+  "w_max_inh": 30.0,
+  "min_scale": 0.88,
+  "max_scale": 2.5
+ },
+ "seeds": [
+  0,
+  1,
+  2,
+  3
+ ],
+ "proto": {
+  "map": {
+   "warm_s": 30.0,
+   "rest_s": 600.0,
+   "map_stims": 38,
+   "map_isi_ms": 200.0,
+   "pulse_gap_ms": 10.0,
+   "charge_pc": 400.0,
+   "chunk_ms": 1000.0
+  },
+  "app4a": {
+   "warm_s": 30.0,
+   "drift_s": 600.0,
+   "cal_s": 120.0,
+   "cycle_min": 15.0,
+   "charge_pc": 400.0,
+   "chunk_ms": 1000.0,
+   "clip_z": 3.0,
+   "sd_floor": 0.5,
+   "step_ms": 200.0
+  }
+ },
+ "gpu_h": 4.475,
+ "used_h": 4.178,
+ "quads": {
+  "0": 4,
+  "1": 4,
+  "2": 4,
+  "3": 4
+ },
+ "part1_drift": {
+  "tested": true,
+  "pass": false,
+  "runaways": 0,
+  "n_orgs": 16,
+  "rate_ratio_rev": 2.285,
+  "rate_ratio_off": 2.484,
+  "rate_vs_off_mean": 0.93,
+  "rate_vs_off_range": [
+   0.747,
+   1.19
+  ],
+  "dec_end_hz_rev": 5.9,
+  "dec_end_hz_off": 6.29,
+  "specific_rev": "8/16",
+  "specific_off": "8/16",
+  "specific_frac_rev": 0.5,
+  "weights_rev": {
+   "ee_gt10": 0.0331,
+   "ee_ratio": 0.9971,
+   "ie_ratio": 1.0248,
+   "ie_p99": 1.28
+  }
+ },
+ "part2_cartpole": {
+  "tested": true,
+  "runaways": 0,
+  "robbins_pass": false,
+  "coach_pass": false,
+  "reflex_r_z_mean": 0.369,
+  "reflex_r_sum_mean": 0.295,
+  "by_mode": {
+   "adaptive": {
+    "mean_s": 16.0,
+    "p90_mean_s": 23.68,
+    "p90_median_s": 23.97,
+    "late_mean_s": 15.85,
+    "late_p90_mean_s": 23.11,
+    "proficient_share": 0.75,
+    "late_proficient_share": 1.0,
+    "episodes_mean": 64.5,
+    "trainings_mean": 33.0,
+    "all_hz_first10": 4.54,
+    "all_hz_last10": 3.92,
+    "per_chip_mean_s": [
+     17.87,
+     16.07,
+     16.07,
+     13.99
+    ],
+    "per_chip_p90_s": [
+     26.1,
+     23.22,
+     24.72,
+     20.7
+    ],
+    "weights": {
+     "ee_gt10": 0.0378,
+     "ee_ratio": 0.9963,
+     "ie_ratio": 1.032,
+     "ie_p99": 1.26
+    }
+   },
+   "adaptive_coach": {
+    "mean_s": 15.91,
+    "p90_mean_s": 22.94,
+    "p90_median_s": 23.45,
+    "late_mean_s": 15.41,
+    "late_p90_mean_s": 21.54,
+    "proficient_share": 0.75,
+    "late_proficient_share": 0.75,
+    "episodes_mean": 65.2,
+    "trainings_mean": 35.5,
+    "all_hz_first10": 4.49,
+    "all_hz_last10": 3.97,
+    "per_chip_mean_s": [
+     19.1,
+     15.43,
+     16.4,
+     12.73
+    ],
+    "per_chip_p90_s": [
+     27.15,
+     25.05,
+     21.84,
+     17.7
+    ],
+    "weights": {
+     "ee_gt10": 0.0406,
+     "ee_ratio": 0.9964,
+     "ie_ratio": 1.03,
+     "ie_p99": 1.29
+    }
+   },
+   "frozen": {
+    "mean_s": 16.69,
+    "p90_mean_s": 23.85,
+    "p90_median_s": 24.24,
+    "late_mean_s": 17.06,
+    "late_p90_mean_s": 24.4,
+    "proficient_share": 0.75,
+    "late_proficient_share": 0.75,
+    "episodes_mean": 62.5,
+    "trainings_mean": 29.2,
+    "all_hz_first10": 4.42,
+    "all_hz_last10": 4.27,
+    "per_chip_mean_s": [
+     18.67,
+     16.35,
+     17.47,
+     14.25
+    ],
+    "per_chip_p90_s": [
+     25.68,
+     22.8,
+     26.19,
+     20.73
+    ],
+    "weights": {
+     "ee_gt10": 0.0,
+     "ee_ratio": 1.0,
+     "ie_ratio": 1.0,
+     "ie_p99": 1.0
+    }
+   },
+   "random": {
+    "mean_s": 15.71,
+    "p90_mean_s": 22.53,
+    "p90_median_s": 22.71,
+    "late_mean_s": 15.95,
+    "late_p90_mean_s": 22.91,
+    "proficient_share": 0.75,
+    "late_proficient_share": 0.75,
+    "episodes_mean": 66.0,
+    "trainings_mean": 32.2,
+    "all_hz_first10": 4.33,
+    "all_hz_last10": 3.76,
+    "per_chip_mean_s": [
+     19.54,
+     16.07,
+     14.26,
+     12.97
+    ],
+    "per_chip_p90_s": [
+     25.8,
+     24.06,
+     21.36,
+     18.9
+    ],
+    "weights": {
+     "ee_gt10": 0.0376,
+     "ee_ratio": 0.9963,
+     "ie_ratio": 1.032,
+     "ie_p99": 1.26
+    }
+   },
+   "null": {
+    "mean_s": 14.87,
+    "p90_mean_s": 21.94,
+    "p90_median_s": 22.92,
+    "late_mean_s": 15.56,
+    "late_p90_mean_s": 22.18,
+    "proficient_share": 0.75,
+    "late_proficient_share": 0.75,
+    "episodes_mean": 68.0,
+    "trainings_mean": 0.0,
+    "all_hz_first10": 4.8,
+    "all_hz_last10": 4.04,
+    "per_chip_mean_s": [
+     16.01,
+     15.13,
+     15.13,
+     13.21
+    ],
+    "per_chip_p90_s": [
+     23.52,
+     24.0,
+     22.32,
+     17.91
+    ],
+    "weights": {
+     "ee_gt10": 0.035,
+     "ee_ratio": 0.9967,
+     "ie_ratio": 1.0282,
+     "ie_p99": 1.27
+    }
+   }
+  },
+  "vs_adaptive": {
+   "mean_s": {
+    "frozen": [
+     -0.685,
+     0.95786,
+     0
+    ],
+    "random": [
+     0.29,
+     0.36258,
+     2
+    ],
+    "null": [
+     1.13,
+     0.00972,
+     4
+    ]
+   },
+   "p90_s": {
+    "frozen": [
+     -0.165,
+     0.63152,
+     2
+    ],
+    "random": [
+     1.155,
+     0.14746,
+     3
+    ],
+    "null": [
+     1.7475,
+     0.06544,
+     3
+    ]
+   },
+   "late_mean_s": {
+    "frozen": [
+     -1.2125,
+     0.85411,
+     1
+    ],
+    "random": [
+     -0.1,
+     0.53517,
+     3
+    ],
+    "null": [
+     0.29,
+     0.24224,
+     3
+    ]
+   },
+   "late_p90_s": {
+    "frozen": [
+     -1.29,
+     0.74727,
+     2
+    ],
+    "random": [
+     0.195,
+     0.46084,
+     2
+    ],
+    "null": [
+     0.93,
+     0.22444,
+     2
+    ]
+   }
+  },
+  "vs_adaptive_coach": {
+   "mean_s": {
+    "frozen": [
+     -0.77,
+     0.918,
+     1
+    ],
+    "random": [
+     0.205,
+     0.38659,
+     1
+    ],
+    "null": [
+     1.045,
+     0.13389,
+     3
+    ]
+   },
+   "p90_s": {
+    "frozen": [
+     -0.915,
+     0.69287,
+     2
+    ],
+    "random": [
+     0.405,
+     0.26228,
+     3
+    ],
+    "null": [
+     0.9975,
+     0.18295,
+     2
+    ]
+   },
+   "late_mean_s": {
+    "frozen": [
+     -1.6525,
+     0.98977,
+     0
+    ],
+    "random": [
+     -0.54,
+     0.71947,
+     1
+    ],
+    "null": [
+     -0.15,
+     0.6263,
+     2
+    ]
+   },
+   "late_p90_s": {
+    "frozen": [
+     -2.8575,
+     0.91113,
+     1
+    ],
+    "random": [
+     -1.3725,
+     0.95137,
+     1
+    ],
+    "null": [
+     -0.6375,
+     0.95672,
+     0
+    ]
+   }
+  }
+ },
+ "part2_cartpole_unseen_s2_3": {
+  "tested": true,
+  "runaways": 0,
+  "robbins_pass": false,
+  "coach_pass": false,
+  "reflex_r_z_mean": 0.316,
+  "reflex_r_sum_mean": 0.242,
+  "by_mode": {
+   "adaptive": {
+    "mean_s": 15.03,
+    "p90_mean_s": 22.71,
+    "p90_median_s": 22.71,
+    "late_mean_s": 15.26,
+    "late_p90_mean_s": 23.22,
+    "proficient_share": 0.5,
+    "late_proficient_share": 1.0,
+    "episodes_mean": 67.5,
+    "trainings_mean": 33.5,
+    "all_hz_first10": 4.62,
+    "all_hz_last10": 3.78,
+    "per_chip_mean_s": [
+     16.07,
+     13.99
+    ],
+    "per_chip_p90_s": [
+     24.72,
+     20.7
+    ],
+    "weights": {
+     "ee_gt10": 0.0372,
+     "ee_ratio": 0.9963,
+     "ie_ratio": 1.0316,
+     "ie_p99": 1.26
+    }
+   },
+   "adaptive_coach": {
+    "mean_s": 14.56,
+    "p90_mean_s": 19.77,
+    "p90_median_s": 19.77,
+    "late_mean_s": 14.66,
+    "late_p90_mean_s": 19.38,
+    "proficient_share": 0.5,
+    "late_proficient_share": 0.5,
+    "episodes_mean": 69.5,
+    "trainings_mean": 36.5,
+    "all_hz_first10": 4.54,
+    "all_hz_last10": 4.13,
+    "per_chip_mean_s": [
+     16.4,
+     12.73
+    ],
+    "per_chip_p90_s": [
+     21.84,
+     17.7
+    ],
+    "weights": {
+     "ee_gt10": 0.0399,
+     "ee_ratio": 0.9965,
+     "ie_ratio": 1.0298,
+     "ie_p99": 1.29
+    }
+   },
+   "frozen": {
+    "mean_s": 15.86,
+    "p90_mean_s": 23.46,
+    "p90_median_s": 23.46,
+    "late_mean_s": 16.68,
+    "late_p90_mean_s": 23.27,
+    "proficient_share": 0.5,
+    "late_proficient_share": 0.5,
+    "episodes_mean": 65.0,
+    "trainings_mean": 29.0,
+    "all_hz_first10": 4.49,
+    "all_hz_last10": 4.18,
+    "per_chip_mean_s": [
+     17.47,
+     14.25
+    ],
+    "per_chip_p90_s": [
+     26.19,
+     20.73
+    ],
+    "weights": {
+     "ee_gt10": 0.0,
+     "ee_ratio": 1.0,
+     "ie_ratio": 1.0,
+     "ie_p99": 1.0
+    }
+   },
+   "random": {
+    "mean_s": 13.62,
+    "p90_mean_s": 20.13,
+    "p90_median_s": 20.13,
+    "late_mean_s": 14.08,
+    "late_p90_mean_s": 19.99,
+    "proficient_share": 0.5,
+    "late_proficient_share": 0.5,
+    "episodes_mean": 72.5,
+    "trainings_mean": 36.0,
+    "all_hz_first10": 4.27,
+    "all_hz_last10": 3.67,
+    "per_chip_mean_s": [
+     14.26,
+     12.97
+    ],
+    "per_chip_p90_s": [
+     21.36,
+     18.9
+    ],
+    "weights": {
+     "ee_gt10": 0.0365,
+     "ee_ratio": 0.9963,
+     "ie_ratio": 1.0317,
+     "ie_p99": 1.26
+    }
+   },
+   "null": {
+    "mean_s": 14.17,
+    "p90_mean_s": 20.12,
+    "p90_median_s": 20.12,
+    "late_mean_s": 14.92,
+    "late_p90_mean_s": 20.45,
+    "proficient_share": 0.5,
+    "late_proficient_share": 0.5,
+    "episodes_mean": 70.5,
+    "trainings_mean": 0.0,
+    "all_hz_first10": 4.96,
+    "all_hz_last10": 4.04,
+    "per_chip_mean_s": [
+     15.13,
+     13.21
+    ],
+    "per_chip_p90_s": [
+     22.32,
+     17.91
+    ],
+    "weights": {
+     "ee_gt10": 0.0339,
+     "ee_ratio": 0.9967,
+     "ie_ratio": 1.0275,
+     "ie_p99": 1.25
+    }
+   }
+  },
+  "vs_adaptive": {
+   "mean_s": {
+    "frozen": [
+     -0.83,
+     0.80845,
+     0
+    ],
+    "random": [
+     1.415,
+     0.08665,
+     2
+    ],
+    "null": [
+     0.86,
+     0.02953,
+     2
+    ]
+   },
+   "p90_s": {
+    "frozen": [
+     -0.75,
+     0.7565,
+     0
+    ],
+    "random": [
+     2.58,
+     0.09345,
+     2
+    ],
+    "null": [
+     2.595,
+     0.02387,
+     2
+    ]
+   },
+   "late_mean_s": {
+    "frozen": [
+     -1.42,
+     0.88433,
+     0
+    ],
+    "random": [
+     1.18,
+     0.12065,
+     2
+    ],
+    "null": [
+     0.34,
+     0.0187,
+     2
+    ]
+   },
+   "late_p90_s": {
+    "frozen": [
+     -0.045,
+     0.52029,
+     1
+    ],
+    "random": [
+     3.225,
+     0.11469,
+     2
+    ],
+    "null": [
+     2.775,
+     0.02917,
+     2
+    ]
+   }
+  },
+  "vs_adaptive_coach": {
+   "mean_s": {
+    "frozen": [
+     -1.295,
+     0.94524,
+     0
+    ],
+    "random": [
+     0.95,
+     0.28555,
+     1
+    ],
+    "null": [
+     0.395,
+     0.36502,
+     1
+    ]
+   },
+   "p90_s": {
+    "frozen": [
+     -3.69,
+     0.94366,
+     0
+    ],
+    "random": [
+     -0.36,
+     0.62888,
+     1
+    ],
+    "null": [
+     -0.345,
+     0.88127,
+     0
+    ]
+   },
+   "late_mean_s": {
+    "frozen": [
+     -2.015,
+     0.96304,
+     0
+    ],
+    "random": [
+     0.585,
+     0.36018,
+     1
+    ],
+    "null": [
+     -0.255,
+     0.5988,
+     1
+    ]
+   },
+   "late_p90_s": {
+    "frozen": [
+     -3.885,
+     0.91712,
+     0
+    ],
+    "random": [
+     -0.615,
+     0.69331,
+     1
+    ],
+    "null": [
+     -1.065,
+     0.97762,
+     0
+    ]
+   }
+  }
+ },
+ "drift_pass": false,
+ "robbins_pass": false,
+ "coach_pass": false
+}

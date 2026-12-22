@@ -3,18 +3,30 @@
 22 November 2026. Builds on [next-steps.md](next-steps.md) and the README's status. Each claim cites the script and
 commit that produced it. Simulated results are statements about our model; each is a hypothesis for a real dish.
 
-**Status, 21 December 2026 — Track V Digital Twin v2.0 FROZEN AS DONE.** Building on the v1/Track F lessons below,
-[Track V](#track-v-the-biophysical-twin-v2) built and validated the conductance-based biophysical twin (`OrganoidV2` +
-`fs8_v2`, frozen **`b2_a6_mid` + `rev_mir_05`**) beside untouched v1. It clears the 19-row biophysical card (`18/19 s0`
-`twin_card` PASS, `17/19` `s1` & pooled with `10/10` evoked rows), transfers with zero retuning to unseen `seeds = 2, 3`
-(`16/19`, `15/16` wires across seeds `0–3`) and standalone TU Munich (`5/5` gated & `9/9` ALL targets inside `p5–p95`),
-clears **60-minute `0.25 Hz` Tier 1 endurance + le Feber T1** (`V-tier1-b2` FULL PASS: `6/8` `hour_rel_core`/`hour_rel_f4`/
-`all_blocks`, `0` runaways, `48/48` calm blocks `0.83–1.03× off`, `5/5` `weights_ok`, `4/4` `t1_full_persist`), and
-demonstrates **Tier 2 directed learning** (`V-tier2-opt1` first official `2A` Eytan SSA PASS, `8/8` causal `2B` depression,
-`61.7%` online `2C` reversal beating `frozen` & `random` at `p <= 0.012`; `V-tier2-pre3b` `60 s` frozen synaptic reversal
-shift beating all 3 controls at `p = 0.011–0.034`). Track V twin construction is frozen at commit `b9695ab`; the next phase
-uses Digital Twin v2.0 for downstream robot control, decoding, and wet-lab protocol design (while physical dish/robot gates
-remain under [Parked until dish access](#parked-until-dish-access)).
+**Status, 22 December 2026 — Track V Digital Twin v2.0 FROZEN + Downstream Application Suite (`#1, #2, #4A, #4B`) COMPLETE.**
+Building on the v1/Track F lessons below, [Track V](#track-v-the-biophysical-twin-v2) built and validated the
+conductance-based biophysical twin (`OrganoidV2` + `fs8_v2`, frozen **`b2_a6_mid` + `rev_mir_05`**) beside untouched v1.
+It clears the 19-row biophysical card (`18/19 s0` `twin_card` PASS, `17/19` `s1` & pooled with `10/10` evoked rows),
+transfers with zero retuning to unseen `seeds = 2, 3` (`16/19`, `15/16` wires across seeds `0–3`) and standalone TU Munich
+(`5/5` gated & `9/9` ALL targets inside `p5–p95`), clears **60-minute `0.25 Hz` Tier 1 endurance + le Feber T1**
+(`V-tier1-b2` FULL PASS: `6/8` `hour_rel_core`/`hour_rel_f4`/`all_blocks`, `0` runaways, `48/48` calm blocks `0.83–1.03×
+off`, `5/5` `weights_ok`, `4/4` `t1_full_persist`), and demonstrates **Tier 2 directed learning** (`V-tier2-opt1` first
+official `2A` Eytan SSA PASS, `8/8` causal `2B` depression, `61.7%` online `2C` reversal beating `frozen` & `random` at
+`p <= 0.012`; `V-tier2-pre3b` `60 s` frozen synaptic reversal shift beating all 3 controls at `p = 0.011–0.034`). Twin
+construction was frozen at `b9695ab`, and four downstream applications ran with zero retuning (`0` runaways across every
+run): **App #1 (`V-app1-asimov-adapt`)** achieved `63.89%` live Asimov 1 MuJoCo standing across `6` counterbalanced
+4-organoid chips (`24/24` quads, `64.17%` unseen `s2–5`), significantly beating `frozen` (`52.8% p = 0.021`), `random`
+(`50.6% p = 0.040`), and `none` (`51.7% p = 0.0024, 6/6`) with `+9.03`-pt chip boost; **App #2 (`V-app2-ssa-push`)**
+delivered the repo's first Route 2 Bar #2 demonstration where a live plastic chip beats BOTH `frozen` and `dead` (CNQX+APV)
+controls on `6/6` chips (`on_auc_a7 = 0.647` [`dec = 0.655`], `30 s` post `0.667`, `tpr15 = 38.3%`, `p <= 0.0054`; live
+MuJoCo push survival `6.97 s` vs `5.59 / 5.72 s`, `p <= 0.016, 6/6`); **App #4A (`V-app4a-cartpole-v2`)** cured v1's
+Robbins Cart-Pole meltdown (`0` runaways over `6.3` sim-h, `rate_vs_off = 0.930`, `dec_end_hz = 5.90` vs v1's `30–100 Hz`,
+`75–100%` proficiency `p90 = 21.9–23.9 s`, `adaptive` beating `null` `+1.13 s p = 0.0097 [4/4]`) while showing `frozen`
+(`16.69 s`) beats plastic arms (`14.87–16.00 s`) because reversed STDP gently habituates a continuous C1 reflex; and
+**App #4B (`V-app4b-vestibular-v2`)** showed Track A's `40/40` 50 Hz vestibular relay does not transfer to realistic
+`fs8_v2` (`0/40`, `R^2 = 0.152` at `78–93 Hz`), overturned v1's `dead >= live` artifact (`dead` CNQX+APV is deaf: `0.24 Hz`,
+`R^2 = -0.004`, beaten by `live p < 1e-6`), and proved `rev_mir_05` survives `40` continuous `50 Hz` episodes with `0`
+runaways (`74.5 → 44.2 Hz`). Physical dish/robot gates remain under [Parked until dish access](#parked-until-dish-access).
 
 **Status, 26 November 2026.** The routes below are ranked for real hardware, and every one of their gates needs a
 dish. We have no culture and no physical robot for now, so the routes are parked. Both simulated tracks in
@@ -2093,6 +2105,31 @@ the data on disk (fs369, fs437, TU Munich) and the literature.
         `p90_s > 20.85 s`, and `mean_s` or `p90_s` significantly beating `frozen`, `random`, and `null` (`p < 0.05`, one-sided
         paired t-test across `n = 4` chips). Stop on completion or cap (`4.6 GPU-h`, amended from `3.6` after Part 1 took
         `0.764 GPU-h` and fixed `fb` fallback on cached `S2B` maps before Part 2 started).
+      - *Result (22 December, `7194ebb` / `99026ca` pre-reg, `outputs/app4a_cartpole_v2/app4a_cartpole.json`, `4.178 GPU-h`
+        new / `4.475` total, `0` runaways across ALL `28` runs = `6.3` sim-hours, `16/16` quads across `s0–3`, byte-exact
+        under sandboxed `--score-only`):* **Strict `drift_pass = False`, `robbins_pass = False`, `coach_pass = False`,
+        closing the repo's Track B → Track V arc with two decisive scientific findings:**
+        1. **Part 1 (`B-cartpole` 10-min drift head-to-head vs v1 `a51c67a` meltdown) — v1 meltdown completely cured:**
+           whereas v1 exploded `6 → 45 Hz` in `20 s`, decoders `30–100 Hz` in `10` eps, `cross = 7.5–24.6` (`0%` separated),
+           frozen v2.0 (`rev_mir_05`) had **`0` runaways** across all `16` organoids, calm `rate_vs_off = 0.930` (`[0.747,
+           1.190]`, `16/16` inside `[0.67, 1.50]`), `dec_end_hz = 5.90 Hz` vs `off = 6.29 Hz`, calm weights (`ee_gt10 =
+           3.31%`, `ee_ratio = 0.9971`, `ie_ratio = 1.0248`, `ie_p99 = 1.28×`), and **`specific_rev = 8/16 (50%)` matching
+           plasticity-off `specific_off = 8/16 (50%)` identically** (zero pathway takeover; strict `>= 75%` bar missed solely
+           because `off` itself scored `50%` under `CP.gains`'s un-baselined 60-s linear regression).
+        2. **Part 2 (`15-min` closed-loop Robbins Cart-Pole, `4` chips × `5` modes = `20` cycles, `0` runaways, `all_hz` calm
+           `4.54 → 3.92 Hz`):** per-organoid clipped-z pooling improved calibration `reflex_r` (`0.369` vs `0.295` raw sum)
+           and reached Robbins' `20.85 s` proficiency bar on **`75%` of chips across every mode** (`100%` late proficiency on
+           `adaptive`): **`frozen` `mean = 16.69 s / p90 = 23.85 s`** (`late 17.06 / 24.40 s`), **`adaptive` `16.00 s /
+           23.68 s`** (`ee_gt10 = 3.78%`, `ie_ratio = 1.032`), **`adaptive_coach` `15.91 s / 22.94 s`** (`ee_gt10 = 4.06%`),
+           **`random` `15.71 s / 22.53 s`**, **`null` `14.87 s / 21.94 s`**. Faithful Robbins `adaptive` significantly beat
+           `null` (`+1.13 s, p = 0.00972, 4/4` chips; unseen `s2–3` `mean +0.86 s p = 0.0295`, `p90 +2.60 s p = 0.0239`) and
+           directionally edged `random` (`+0.29 s / +1.16 s p90, 3/4`), **YET `frozen` (`16.69 s`) beat all four plastic arms
+           (`0/4` vs `adaptive`, `1/4` vs `adaptive_coach`)** because continuous angle-rate causal stimulation under Verhoog
+           reversed STDP gently habituates the baseline C1 proportional reflex (`all_hz 4.80 → 4.04 Hz` in `null`, `-1.82 s`
+           vs `frozen`), and `4`-burst `10 Hz` inter-episode training partially offsets habituation (`adaptive > null`) without
+           potentiating gain above baseline — predicting that Robbins-style continuous-reflex gain potentiation requires
+           Hebbian/NMDA LTP or neuromodulatory reinforcement, whereas adult human reversed STDP excels at episodic wrong-choice
+           suppression (`App #1`) and unsupervised surprise detection (`App #2`).
 
 ### Order
 
