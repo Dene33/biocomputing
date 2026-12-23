@@ -2130,6 +2130,47 @@ the data on disk (fs369, fs437, TU Munich) and the literature.
            potentiating gain above baseline — predicting that Robbins-style continuous-reflex gain potentiation requires
            Hebbian/NMDA LTP or neuromodulatory reinforcement, whereas adult human reversed STDP excels at episodic wrong-choice
            suppression (`App #1`) and unsupervised surprise detection (`App #2`).
+    - **Confirmatory Study 1 (Primary) — 12-Chip Novelty Detection + `stdp_scale = 0` Mechanism Control (`V-app2-confirm`,
+      specified in advance 23 December via local git commit before launch, no git push; `scripts/app2_confirm_v2.py`, hard cap
+      `8.0 GPU-h`, solo `--workers 1`, zero edits to frozen Digital Twin v2.0; `--smoke` + sandboxed `--score-only` +
+      bit-exact `stdp_off` excitatory immutability verified before launch):**
+      - *Scope & Chips:* `n = 12` brand-new 4-organoid FinalSpark chips (**`seeds = 6–17`**, `48` organoids, never seen
+        during tuning or pilot runs `s0–5`). Identical `5:1` oddball protocol as `V-app2-ssa-push` (`300` identical-energy
+        `400 pC` doublets @ `1 Hz` → `30 s` washout → `40` frozen balanced post-probes → `10` live MuJoCo `stand_push` push
+        reflex episodes at fixed `15%` FA budget with collision-free `reflex_seed_base = 40000`).
+      - *4th Mechanistic Control (`stdp_off`):* Built by setting **`stdp_scale = 0.0`** (`PLAST_STDP_OFF`) while keeping
+        the exact same `Chain(STDP, Heterosynaptic, InhibitoryScaling)` code path, unfloored resting targets, and `2700 s`
+        forgetting intact. Hard in-run `Guard` assertion requires `torch.equal(c.w[c.syn_exc], c.w0[c.syn_exc])` across both
+        oddball and washout (`100%` bit-exact excitatory immutability).
+      - *Unusable-Organoid Rule:* Per chip (`4` organoids), average over all usable organoids with a separated quad
+        (`valid_w`). If any chip ever has `0/4` usable organoids, exclude it from paired tests and record it explicitly in
+        `excluded_zero_quad_chips` (never substitute a replacement seed).
+      - *ONE Primary Endpoint (two-sided, `seeds = 6–17` only):* `primary_pass`: `0` runaways across all `12` chips and `4`
+        arms, AND `live_plastic` online chip single-trial novelty ROC-AUC (`on_auc_a7`) beats **both** `frozen` AND `dead`
+        (CNQX+APV) with `diff > 0` and **two-sided paired t-test `p < 0.05`**. Mechanistic secondary (`stdp_mechanism_pass`):
+        `100%` `stdp_off` excitatory immutability AND `live_plastic` `on_auc_a7` beats `stdp_off` (`diff > 0`, two-sided
+        `p < 0.05`). All secondary metrics (`legacy_bar_065`, `on_auc_dec`, `po_auc_a7`, `tpr15_a7`, `unsup_tpr15_a7`,
+        `reflex_full`, `reflex_mean_s`, `stdp_off` vs `frozen`, 95% CIs, two-sided Wilcoxon) reported transparently either way.
+      - *Pre-committed Outcome Interpretation:* **`2A_primary_and_stdp`** = novelty detection replicates on 12 unseen chips
+        and is specifically driven by E→E reversed STDP; **`2B_primary_non_stdp`** = novelty detection replicates, but
+        `InhibitoryScaling` accounts for part/all of the effect (revise mechanism attribution honestly); **`2C_primary_miss`**
+        = lead claim does NOT replicate (no re-tuning, no post-hoc endpoint swap; narrow any future write-up to twin
+        calibration, stability, and negative learning findings). Summary written to `outputs/app2_confirm_v2/app2_confirm.json`.
+    - **Confirmatory Study 2 (Secondary) — 12-Chip Live Asimov 1 Coached Adaptation (`V-app1-confirm`, specified in advance
+      23 December via local git commit before launch, no git push; `scripts/app1_confirm_v2.py`, hard cap `16.0 GPU-h`, solo
+      `--workers 1`, zero edits to frozen Digital Twin v2.0; reuses the exact `12` maps `s6–17` from `V-app2-confirm`;
+      `--smoke` + sandboxed `--score-only` verified before launch):**
+      - *Scope & Chips:* Identical `n = 12` counterbalanced chips (`seeds = 6–17`, `6` even `knees_0.45 → payload_20kg` /
+        `6` odd reversed), exact `V-app1-asimov-adapt` protocol unchanged except collision-free MuJoCo seeds
+        (`push_seed_base = 20000`, `ret_seed_base = 30000`) and identical unusable-organoid rule (`excluded_zero_quad_chips`).
+      - *Secondary Confirmation Gate (two-sided, `seeds = 6–17` only):* `confirm_pass`: `0` runaways, `none_calm`
+        (`0.35 <= none_acc <= 0.65`), and `coached` live Asimov 1 full-20 s standing (`full_late`, pooled B0+B1) beats ALL
+        THREE controls (`frozen`, `random`, `none`) with `diff > 0` and **two-sided paired t-test `p < 0.05`** (reporting
+        `legacy_bar_065`, `mean_s_late`, `acc_late`, `60 s` frozen retention, 95% CIs, Wilcoxon, and ensemble boost either way).
+      - *Pre-committed Outcome Interpretation:* **`1A_confirmed`** = reproducible biological adaptation gain on live Asimov 1
+        (still framed as mechanism, not outperforming classical switching); **`1B_partial_or_random_miss`** = error-specificity
+        over yoked random stimulation unproven (report as preliminary/mixed); **`1C_null_or_unstable`** = secondary adaptation
+        claim dropped and reported as negative result. Summary written to `outputs/app1_confirm_v2/app1_confirm.json`.
 
 ### Order
 
