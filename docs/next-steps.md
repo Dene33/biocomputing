@@ -3,25 +3,25 @@
 21 November 2026. Context: [README, Status and findings](../README.md#status-and-findings-26-november-2026) and
 [organoid-control-ideas.md](organoid-control-ideas.md).
 
-**Status, 22 December 2026.**
-- **Track V Digital Twin v2.0 (`OrganoidV2` + `fs8_v2`, frozen `b2_a6_mid` + `rev_mir_05`) is VALIDATED, FROZEN, AND
-  BENCHMARKED ACROSS DOWNSTREAM APPLICATIONS `#1, #2, #4A, #4B`**
-  ([route-to-computation.md](route-to-computation.md#track-v-the-biophysical-twin-v2), frozen at `b9695ab`): clears the
-  19-row biophysical card (`18/19 s0` `twin_card` PASS, `17/19` `s1`/pooled, `16/19` unseen `seeds = 2, 3`, `15/16` wires
-  across seeds `0–3`), `5/5` gated & `9/9` standalone TU Munich (`44` FinalSpark organoids), **60-minute `0.25 Hz` Tier 1
-  endurance + le Feber T1** (`V-tier1-b2` FULL PASS: `6/8` `hour_rel_core`/`hour_rel_f4`/`all_blocks`, `0` runaways, `5/5`
-  `weights_ok`, `4/4` `t1_full_persist`), and **Tier 2 directed learning** (`V-tier2-opt1` first official `2A` Eytan SSA
-  PASS, `8/8` causal `2B` depression, `61.7%` online `2C` reversal, plus `60 s` frozen synaptic shift vs all 3 controls at
-  `p = 0.011–0.034` in `V-tier2-pre3b`). Four zero-retuning downstream applications (`0` runaways throughout) mapped what
-  works and what does not on realistic FinalSpark organoids: **App #1 (`V-app1-asimov-adapt`)** `63.89%` live Asimov 1
-  standing (`64.17%` unseen) beating `frozen`/`random`/`none` (`p = 0.0024–0.040`, `+9.03`-pt chip boost); **App #2
-  (`V-app2-ssa-push`)** first Route 2 Bar #2 win where live plastic beats BOTH `frozen` & `dead` CNQX+APV on `6/6` chips
-  (`0.647 / 0.667` AUC, `tpr15 = 38.3%`, `p <= 0.0054`; live push survival `6.97 s` vs `5.59 / 5.72 s`, `p <= 0.016`);
-  **App #4A (`V-app4a-cartpole-v2`)** cured v1's Cart-Pole meltdown (`0` runaways, `rate_vs_off = 0.930`, `75–100%`
-  proficiency, `adaptive > null p = 0.0097`) while showing `frozen` (`16.69 s`) beats plastic arms (`14.87–16.00 s`) from
-  reversed-STDP habituation of a continuous C1 reflex; **App #4B (`V-app4b-vestibular-v2`)** showed Track A's 50 Hz relay
-  does not transfer to realistic `fs8_v2` (`0/40`, `R^2 = 0.152`), overturned v1's `dead >= live` (`dead` deaf `R^2 = -0.004`,
-  `p < 1e-6`), and held `0` runaways across `40` continuous `50 Hz` plastic episodes.
+**Status, 24 December 2026.**
+- **Track V Digital Twin v2.0 (`OrganoidV2` + `fs8_v2`, frozen `b2_a6_mid` + `rev_mir_05`) is CALIBRATED, FROZEN, AND
+  CONFIRMED ON `12` BRAND-NEW CHIPS (`seeds = 6–17`, `48/48` usable organoids, `0` runaways)**
+  ([route-to-computation.md](route-to-computation.md#track-v-the-biophysical-twin-v2), twin frozen at `b9695ab`):
+  calibrated to FinalSpark `fs369` + TU Munich (`18/19 s0`, `17/19 s1`, `16/19 s2–3`, `72/72` usable quads across `s0–17`,
+  `9/9` standalone TU Munich; evoked targets from `2` `fs369` organoids; near-silent `fs437` `1/9`), clears **60-min `0.25 Hz`
+  Tier 1 + le Feber T1** (`V-tier1-b2` FULL PASS), and **confirmed BOTH downstream plasticity studies on `12` fresh chips
+  under two-sided testing (specified in advance at local commit `c1b174a`, no push)**:
+  - **Primary (`V-app2-confirm` — `2A_primary_and_stdp` PASS, `12/12` chips):** `live_plastic` `on_auc_a7 = 0.6367` (`30 s`
+    post `0.6514`, `tpr15 = 32.7%`, live push survival `6.88 s`) beat `frozen` (`0.4924, p_2s < 1e-6`), `dead` CNQX+APV
+    (`0.5079, p_2s = 9e-6`), AND `stdp_off` (`stdp_scale = 0`, `24/24` bit-exact zero excitatory change, `0.5168, p_2s = 1e-6`),
+    decomposing novelty detection into `83%` reversed E→E STDP + `17%` `InhibitoryScaling`.
+  - **Secondary (`V-app1-confirm` — `1A_confirmed` PASS, `12` fresh chips):** `coached` live Asimov 1 standing (`60.28%`,
+    `14.21 s`; `15.5×` uncorrected `3.89%`) beat `frozen` (`51.94%, p_2s = 0.0148`), `random` (`47.78%, p_2s = 0.00036`),
+    and `none` (`50.28%, p_2s = 0.00049`), and `60 s` frozen washout retention (`ret_full = 59.38%`, `ret_z = +0.1445 [12/12+]`)
+    also beat all 3 controls two-sided (`p_2s = 0.0040–0.0295` / `8.8e-5–0.0018`).
+  - **Cautionary benchmarks:** App #4A cured v1's Cart-Pole meltdown (`0` runaways) yet `frozen` (`16.69 s`) beat plastic
+    arms (`14.87–16.00 s`) from reversed-STDP habituation; App #4B showed a FinalSpark `4 × 8 = 32` chip fails the 50 Hz
+    vestibular relay (`0/40`, `R^2 = 0.152`; v1 `A1b` read `256` electrodes vs v2's `32`), while `dead` is deaf (`R^2 = -0.004`).
 - **Parked:** Phase 5 and every physical dish / physical robot gate remain parked until hardware access.
 
 **Status, 26 November 2026.** (Historical pre-Track-F/V snapshot kept for the record.)

@@ -3,30 +3,35 @@
 22 November 2026. Builds on [next-steps.md](next-steps.md) and the README's status. Each claim cites the script and
 commit that produced it. Simulated results are statements about our model; each is a hypothesis for a real dish.
 
-**Status, 22 December 2026 — Track V Digital Twin v2.0 FROZEN + Downstream Application Suite (`#1, #2, #4A, #4B`) COMPLETE.**
-Building on the v1/Track F lessons below, [Track V](#track-v-the-biophysical-twin-v2) built and validated the
-conductance-based biophysical twin (`OrganoidV2` + `fs8_v2`, frozen **`b2_a6_mid` + `rev_mir_05`**) beside untouched v1.
-It clears the 19-row biophysical card (`18/19 s0` `twin_card` PASS, `17/19` `s1` & pooled with `10/10` evoked rows),
-transfers with zero retuning to unseen `seeds = 2, 3` (`16/19`, `15/16` wires across seeds `0–3`) and standalone TU Munich
-(`5/5` gated & `9/9` ALL targets inside `p5–p95`), clears **60-minute `0.25 Hz` Tier 1 endurance + le Feber T1**
-(`V-tier1-b2` FULL PASS: `6/8` `hour_rel_core`/`hour_rel_f4`/`all_blocks`, `0` runaways, `48/48` calm blocks `0.83–1.03×
-off`, `5/5` `weights_ok`, `4/4` `t1_full_persist`), and demonstrates **Tier 2 directed learning** (`V-tier2-opt1` first
-official `2A` Eytan SSA PASS, `8/8` causal `2B` depression, `61.7%` online `2C` reversal beating `frozen` & `random` at
-`p <= 0.012`; `V-tier2-pre3b` `60 s` frozen synaptic reversal shift beating all 3 controls at `p = 0.011–0.034`). Twin
-construction was frozen at `b9695ab`, and four downstream applications ran with zero retuning (`0` runaways across every
-run): **App #1 (`V-app1-asimov-adapt`)** achieved `63.89%` live Asimov 1 MuJoCo standing across `6` counterbalanced
-4-organoid chips (`24/24` quads, `64.17%` unseen `s2–5`), significantly beating `frozen` (`52.8% p = 0.021`), `random`
-(`50.6% p = 0.040`), and `none` (`51.7% p = 0.0024, 6/6`) with `+9.03`-pt chip boost; **App #2 (`V-app2-ssa-push`)**
-delivered the repo's first Route 2 Bar #2 demonstration where a live plastic chip beats BOTH `frozen` and `dead` (CNQX+APV)
-controls on `6/6` chips (`on_auc_a7 = 0.647` [`dec = 0.655`], `30 s` post `0.667`, `tpr15 = 38.3%`, `p <= 0.0054`; live
-MuJoCo push survival `6.97 s` vs `5.59 / 5.72 s`, `p <= 0.016, 6/6`); **App #4A (`V-app4a-cartpole-v2`)** cured v1's
-Robbins Cart-Pole meltdown (`0` runaways over `6.3` sim-h, `rate_vs_off = 0.930`, `dec_end_hz = 5.90` vs v1's `30–100 Hz`,
-`75–100%` proficiency `p90 = 21.9–23.9 s`, `adaptive` beating `null` `+1.13 s p = 0.0097 [4/4]`) while showing `frozen`
-(`16.69 s`) beats plastic arms (`14.87–16.00 s`) because reversed STDP gently habituates a continuous C1 reflex; and
-**App #4B (`V-app4b-vestibular-v2`)** showed Track A's `40/40` 50 Hz vestibular relay does not transfer to realistic
-`fs8_v2` (`0/40`, `R^2 = 0.152` at `78–93 Hz`), overturned v1's `dead >= live` artifact (`dead` CNQX+APV is deaf: `0.24 Hz`,
-`R^2 = -0.004`, beaten by `live p < 1e-6`), and proved `rev_mir_05` survives `40` continuous `50 Hz` episodes with `0`
-runaways (`74.5 → 44.2 Hz`). Physical dish/robot gates remain under [Parked until dish access](#parked-until-dish-access).
+**Status, 24 December 2026 — Track V Digital Twin v2.0 FROZEN + Pilot Suite (`#1, #2, #4A, #4B`) + 12-Chip Confirmatory Studies (`V-app2-confirm`, `V-app1-confirm`) COMPLETE.**
+Building on the v1/Track F lessons below, [Track V](#track-v-the-biophysical-twin-v2) built and calibrated the
+conductance-based population-level biophysical twin (`OrganoidV2` + `fs8_v2`, frozen **`b2_a6_mid` + `rev_mir_05`**)
+beside untouched v1. Calibrated to FinalSpark `fs369` and TU Munich (`twin_card.py` pools both in its quiet bands; evoked
+reply bands rest on `2` `fs369` organoids; near-silent `fs437` matches `1/9`), it clears `18/19 s0` (`twin_card` PASS),
+`17/19` `s1` & pooled (`10/10` evoked), `16/19` unseen `s2–3` (`72/72 = 100%` usable quads across all `18` chips `s0–17`!),
+`9/9` standalone TU Munich, **60-min `0.25 Hz` Tier 1 endurance + le Feber T1** (`V-tier1-b2` FULL PASS: `6/8`, `0`
+runaways, `48/48` calm blocks, `5/5` `weights_ok`, `4/4` `t1_full_persist`), and **Tier 2** (`V-tier2-opt1` `2A` SSA PASS,
+`61.7%` online `2C` reversal). Twin construction was frozen at `b9695ab`, followed by four pilot applications (`#1, #2, #4A,
+#4B`, `0` runaways throughout) and two **12-chip (`seeds = 6–17`, `48/48` usable organoids, two-sided) confirmatory studies
+specified in advance via local commit `c1b174a` (no push)**:
+- **Confirmatory Study 1 (Primary) — `V-app2-confirm` (`2A_primary_and_stdp` PASS on `12/12` chips, `7.071 GPU-h`):**
+  `live_plastic` online novelty `on_auc_a7 = 0.6367` (`30 s` post `0.6514`, `tpr15 = 32.7%`, live push survival `6.88 s`)
+  beat **`frozen` (`0.4924`, `p_2s < 1e-6`, `12/12`)**, **`dead` CNQX+APV (`0.5079`, `p_2s = 9e-6`, `12/12`)**, AND
+  **`stdp_off` (`stdp_scale = 0.0`, `24/24` bit-exact zero excitatory change, `0.5168`, `p_2s = 1e-6`, `12/12`)** — cleanly
+  decomposing novelty detection into **`83%` reversed E→E STDP (`+0.1199`) + `17%` `InhibitoryScaling` (`+0.0244` vs `frozen`,
+  `p_2s = 0.011`)**.
+- **Confirmatory Study 2 (Secondary) — `V-app1-confirm` (`1A_confirmed` PASS on `12` fresh chips, `12.996 GPU-h` new):**
+  `coached` live Asimov 1 full-20 s standing (`60.28%`, `B0 = 68.3%`, unannounced `B1 = 52.2%`, `14.21 s`; `15.5×` uncorrected
+  `3.89%`) beat ALL THREE controls two-sided: **`frozen` (`51.94%`, `p_2s = 0.0148`, `9/12`; `+1.69 s p_2s = 0.0029`)**,
+  **`random` (`47.78%`, `p_2s = 0.00036`, `11/12`; `+2.23 s p_2s = 8.4e-5, 12/12`)**, and **`none` (`50.28%`, `p_2s = 0.00049`,
+  `11/12`; `+1.70 s p_2s = 0.00039, 12/12`)**, AND **`60 s` frozen washout retention (`ret_full = 59.38%`, `ret_z = +0.1445`
+  `12/12` positive)** ALSO beat all three controls two-sided (`ret_full p_2s = 0.0040–0.0295`, `ret_z p_2s = 8.8e-5–0.0018`)!
+  (Biological mechanism demonstration; classical switching trivially solves this 2-fix task at `~97%`.)
+- **Cautionary benchmarks:** **App #4A** cured v1's Cart-Pole meltdown (`0` runaways over `6.3` sim-h) yet `frozen 16.69 s`
+  beat plastic arms (`14.87–16.00 s`) due to reversed-STDP habituation of a continuous C1 reflex; **App #4B** showed a
+  FinalSpark `4 × 8 = 32` chip fails the 50 Hz vestibular relay (`0/40`, `R^2 = 0.152`; noting v1 `A1b` read `256` recording
+  electrodes vs v2's `32`), while `dead` CNQX+APV is completely deaf (`0.24 Hz, R^2 = -0.004`) and `rev_mir_05` survives `40`
+  continuous `50 Hz` episodes with `0` runaways. Physical dish/robot gates remain under [Parked until dish access](#parked-until-dish-access).
 
 **Status, 26 November 2026.** The routes below are ranked for real hardware, and every one of their gates needs a
 dish. We have no culture and no physical robot for now, so the routes are parked. Both simulated tracks in
@@ -2196,6 +2201,32 @@ the data on disk (fs369, fs437, TU Munich) and the literature.
         (still framed as mechanism, not outperforming classical switching); **`1B_partial_or_random_miss`** = error-specificity
         over yoked random stimulation unproven (report as preliminary/mixed); **`1C_null_or_unstable`** = secondary adaptation
         claim dropped and reported as negative result. Summary written to `outputs/app1_confirm_v2/app1_confirm.json`.
+      - *Result (24 December, `c1b174a` local pre-reg, `outputs/app1_confirm_v2/app1_confirm.json`, `12.996 GPU-h` new /
+        `13.907` total < `16.0` cap, `48/48 = 100%` usable organoids across all `12` brand-new chips `s6–17`, `0` excluded
+        chips, `0` runaways, `none_calm = True` [`0.5056`], byte-exact under sandboxed `--score-only`):* **PRE-COMMITTED
+        OUTCOME `1A_confirmed` (`confirm_pass = True`) — BEATS ALL 3 CONTROLS TWO-SIDED ON ONLINE SURVIVAL, MEAN DURATION,
+        CHOICE ACCURACY, `60 s` FROZEN RETENTION SURVIVAL, AND `60 s` FROZEN SYNAPTIC Z-SHIFT:**
+        1. **Online live Asimov 1 full-20 s standing (`full_late`, pooled B0+B1, `n = 12` chips, two-sided paired t-test):**
+           **`coached = 60.28%`** (`B0 = 68.33%`, unannounced `B1` reversal `= 52.22%`, `mean_s = 14.21 s`, `27.1` falls,
+           `acc = 60.83%`, `maj_acc = 61.39%`; `15.5×` uncorrected `3.89% [8.55 s]`; legacy `>= 0.65` bar `False`, reported
+           openly) beat **`frozen = 51.94%`** (`12.51 s`: **`+8.33%`**, `t = 2.886`, **`p_2s = 0.0148`**, 95% CI `[+2.0%, +14.7%]`,
+           Wilcoxon `p = 0.0117`, `9/12`; mean_s **`+1.69 s, p_2s = 0.00293, 11/12`**), **`random = 47.78%`** (`11.98 s`:
+           **`+12.50%`**, `t = 5.069`, **`p_2s = 0.00036`**, 95% CI `[+7.1%, +17.9%]`, Wilcoxon `p = 0.00098`, `11/12`; mean_s
+           **`+2.23 s, p_2s = 8.4e-5, 12/12`**), AND **`none = 50.28%`** (`12.51 s`: **`+10.00%`**, `t = 4.875`, **`p_2s =
+           0.00049`**, 95% CI `[+5.5%, +14.5%]`, Wilcoxon `p = 0.00098`, `11/12`; mean_s **`+1.70 s, p_2s = 0.00039, 12/12`**).
+           Choice accuracy `acc_late` also beat all 3 controls (`frozen p_2s = 0.0148`, `random p_2s = 8e-5 [12/12]`, `none
+           p_2s = 0.00232`).
+        2. **`60 s` frozen washout retention (plasticity OFF, `40` fresh MuJoCo trials/chip — now significant two-sided vs
+           ALL 3 controls!):** **`coached` `ret_full = 59.38%`** (`B0 = 65.00%`, `B1 = 53.75%`, `13.83 s`, `ret_acc = 60.83%`)
+           beat `frozen` (`48.12%`, **`+11.25%`**, `p_2s = 0.00397`, `11/12`), `random` (`51.04%`, **`+8.33%`**, `p_2s =
+           0.00647`, `10/12`), and `none` (`51.04%`, **`+8.33%`**, `p_2s = 0.0295`, `9/12`); continuous `ret_z_shift` =
+           **`+0.1445`** (**`12/12 = 100%` positive chips!**) beat `frozen` (`-0.0128`, `p_2s = 0.00071`, `10/12`), `random`
+           (`+0.0414`, `p_2s = 8.8e-5`, `11/12`), and `none` (`+0.0013`, `p_2s = 0.00180`, `11/12`).
+        3. **4-organoid boost & calm weights:** `+5.69` pts over single organoids (`55.14% → 60.83%`), `ee_gt10 = 5.05%`,
+           `ee_ratio = 0.9954`, `ie_ratio = 1.0138`, `ie_p99 = 1.11×`. Honest caveats: unannounced `B1` reversal (`52.2%`
+           online / `53.8%` ret) remains weaker than `B0` acquisition (`68.3%` / `65.0%`) though still `+5.5–8.3` pts above
+           controls (`43.9–46.7%`), and classical *"if fell, flip"* code trivially achieves `~97%` — confirming biological
+           synaptic adaptation & retention mechanism rather than robotics performance superiority.
 
 ### Order
 

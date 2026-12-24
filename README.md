@@ -663,6 +663,12 @@ meltdown (`0` runaways over `6.3` sim-h, `rate_vs_off = 0.930`, `dec_end_hz = 5.
 `live_plastic` `on_auc_a7 = 0.6367` (`po = 0.6514`, `tpr15 = 32.7%`, `reflex_mean_s = 6.88 s`) beat `frozen` (`0.4924`,
 `p_2s < 1e-6`), `dead` CNQX+APV (`0.5079`, `p_2s = 9e-6`), AND `stdp_off` (`stdp_scale = 0`, `24/24` bit-exact
 `exc_unchanged = True`, `0.5168`, `p_2s = 1e-6`), decomposing the effect into `83%` reversed E→E STDP + `17%` `InhibitoryScaling`.
+**12-chip Confirmatory Study 2 (`V-app1-confirm`, `outputs/app1_confirm_v2/app1_confirm.json`, `12.996 GPU-h` new, same
+`seeds = 6–17` = `48/48` usable organoids, `0` runaways, two-sided)** passed **`1A_confirmed`**: `coached` live Asimov 1
+standing (`60.28%`, `B0 = 68.3%`, `B1 = 52.2%`, `14.21 s`; `15.5×` uncorrected `3.89%`) beat `frozen` (`51.94%`, `p_2s =
+0.0148`), `random` (`47.78%`, `p_2s = 0.00036`), and `none` (`50.28%`, `p_2s = 0.00049`), and **`60 s` frozen washout
+retention (`ret_full = 59.38%`, `ret_z = +0.1445 [12/12+]`)** also beat all 3 controls two-sided (`ret_full p_2s =
+0.0040–0.0295`, `ret_z p_2s = 8.8e-5–0.0018`).
 
 ## Limits of the simulation
 

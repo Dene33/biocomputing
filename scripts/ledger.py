@@ -2996,6 +2996,36 @@ EXPERIMENTS = (
          "frozen": A("on_auc_a7=0.4924, po_auc_a7=0.4941, tpr15=16.5%, reflex=5.41 s (0% full)", enabled=False),
          "dead": A("on_auc_a7=0.5079, po_auc_a7=0.5000, tpr15=15.3%, reflex=5.27 s (0% full)", source="dead")},
         ("V-app2-ssa-push", "V-tier1-b2")),
+    Exp("V-app1-confirm", "2026-12-24", "V",
+        "Confirmatory Study 2 (secondary, seeds 6-17 = 12 brand-new chips): does oracle-free coached live Asimov 1 adaptation replicate two-sided against frozen, random, and none?",
+        "pass",
+        "PRE-COMMITTED OUTCOME 1A_confirmed (confirm_pass=True; 12.996 GPU-h new / 13.907 total < 16.0 cap, 48/48=100% usable "
+        "organoids across all 12 new chips s6-17, 0 excluded chips, 0 runaways, none_calm=True [0.5056], byte-exact sandboxed "
+        "--score-only): (1) Online live Asimov 1 full-20 s standing full_late (two-sided paired t-test, n=12, legacy>=0.65 bar "
+        "False): coached=60.28% (B0=68.3%, unannounced B1=52.2%, 14.21 s, acc=60.83%, maj=61.39%; 15.5x uncorrected 3.89% "
+        "[8.55 s]) beat frozen=51.94% (+8.33%, t=2.89, p_2s=0.0148, CI [+2.0,+14.7%], Wilcoxon p=0.0117, 9/12; +1.69 s "
+        "p_2s=0.00293 [11/12]), random=47.78% (+12.50%, t=5.07, p_2s=0.00036, CI [+7.1,+17.9%], 11/12; +2.23 s p_2s=8.4e-5 "
+        "[12/12]), AND none=50.28% (+10.00%, t=4.88, p_2s=0.00049, CI [+5.5,+14.5%], 11/12; +1.70 s p_2s=0.00039 [12/12]); "
+        "acc_late also beat all 3 (p_2s=8e-5 to 0.0148); (2) 60 s frozen washout retention (plasticity OFF, 40 fresh MuJoCo "
+        "trials/chip) ALSO beat ALL 3 controls two-sided: ret_full=59.38% (B0=65.0%, B1=53.8%, 13.83 s, ret_acc=60.83%) beat "
+        "frozen 48.12% (+11.25% p_2s=0.00397 [11/12]), random 51.04% (+8.33% p_2s=0.00647 [10/12]), and none 51.04% (+8.33% "
+        "p_2s=0.0295 [9/12]); continuous ret_z_shift=+0.1445 (12/12=100% positive chips!) beat frozen -0.0128 (p=0.00071), "
+        "random +0.0414 (p=8.8e-5), and none +0.0013 (p=0.00180); (3) +5.69 pt 4-org ensemble boost (55.1%->60.8%), calm "
+        "weights (ee_gt10=5.05%, ee=0.9954, ie=1.0138, p99=1.11x); biological mechanism result (classical switching gets ~97%)",
+        "c1b174a", ("outputs/app1_confirm_v2/app1_confirm.json",),
+        "run, 12.996 GPU-h new / 13.907 total solo (--workers 1; specified in advance via local commit c1b174a before launch, "
+        "no push; reuses 12 maps s6-17 from outputs/app2_confirm_v2/jobs; app1_confirm.json repeats byte for byte under "
+        "sandboxed --score-only): app1_confirm_v2.py on frozen b2_a6_mid + rev_mir_05 across 12 counterbalanced fresh chips "
+        "(seeds 6-17) x 4 modes (coached, frozen, random, none), collision-free push_seed_base=20000 & ret_seed_base=30000",
+        {"coached": A("1A PASS (12 chips): 60.28% live standing (B0=68.3%, B1=52.2%, 14.21 s), beats frozen p_2s=0.0148, "
+                      "random p_2s=0.00036, none p_2s=0.00049; 60 s frozen ret_full=59.38% (p=0.0040-0.0295) & ret_z=+0.1445 "
+                      "(12/12+, p=8.8e-5-0.0018) beat ALL 3 controls; ee_gt10=5.05%, ee=0.9954, ie=1.0138",
+                      a_plus=0.012, a_minus=0.010, tau_plus_ms=20.0, tau_minus_ms=20.0, reversed=True,
+                      multiplicative=False, stdp_scale=0.05, inh_scaling_eta=3e-7, w_max_inh=30.0),
+         "frozen": A("51.94% standing (12.51 s), ret_full=48.12%, ret_z=-0.0128", enabled=False),
+         "random": A("47.78% standing (11.98 s), ret_full=51.04%, ret_z=+0.0414", training="random"),
+         "none": A("50.28% standing (12.51 s), acc=50.56% calm, ret_full=51.04%, ret_z=+0.0013; uncorrected 3.89%", training="none")},
+        ("V-app1-asimov-adapt", "V-app2-confirm")),
 )
 
 FINDINGS = (
@@ -3361,12 +3391,16 @@ FINDINGS = (
             "0 runaways, two-sided) PASSED 2A_primary_and_stdp on 12/12 chips: live_plastic on_auc_a7=0.6367 (po=0.6514, "
             "tpr15=32.7%, reflex_mean_s=6.88 s) beat frozen (0.4924, p_2s<1e-6), dead CNQX+APV (0.5079, p_2s=9e-6), AND "
             "stdp_off (stdp_scale=0, 24/24 bit-exact exc_unchanged=True, 0.5168, p_2s=1e-6), isolating 83% reversed E->E STDP "
-            "+ 17% InhibitoryScaling (+0.0244 vs frozen, p=0.011)",
+            "+ 17% InhibitoryScaling (+0.0244 vs frozen, p=0.011); Confirmatory Study 2 (V-app1-confirm, c1b174a, 12.996 GPU-h "
+            "new, same 12 new chips s6-17 = 48/48 usable organoids, 0 runaways, two-sided) PASSED 1A_confirmed: coached live "
+            "Asimov 1 standing 60.28% (B0=68.3%, B1=52.2%, 14.21 s; 15.5x uncorrected 3.89%) beat frozen (51.94%, p_2s=0.0148), "
+            "random (47.78%, p_2s=0.00036), AND none (50.28%, p_2s=0.00049), and 60 s frozen washout retention (ret_full=59.38%, "
+            "ret_z=+0.1445 [12/12+]) ALSO beat all 3 controls two-sided (ret_full p=0.0040-0.0295, ret_z p=8.8e-5-0.0018)",
             ("V-engine", "V-stage1", "V-stage1.5", "V-stage1.6", "V-stage1.7", "V-stage1.7-nudge", "V-audit-plast",
              "V-stage1.8", "V-stage1.8-nudge", "V-audit-bright-burst", "V-audit-gated-ib", "V-stage1.9", "V-tier1", "V-tier2",
              "V-tier2-inh-scale", "V-tier2-is-fix", "V-stage2a-scout", "V-stage2a-bis", "V-stage2b-polish", "V-stage2b-opt-a",
              "V-stage2c-holdout", "V-tier2-b2", "V-tier2-opt1", "V-tier2-pre3b", "V-tier1-b2", "V-app1-asimov-adapt",
-             "V-app2-ssa-push", "V-app4b-vestibular-v2", "V-app4a-cartpole-v2", "V-app2-confirm")),
+             "V-app2-ssa-push", "V-app4b-vestibular-v2", "V-app4a-cartpole-v2", "V-app2-confirm", "V-app1-confirm")),
     Finding("real-structure", ("n_neurons", "radius_um", "thickness_um", "dome_um", "density_shells", "data"), "open",
             "FinalSpark's organoid covers all 8 of its electrodes: its photo shows 1.2-1.35 mm of tissue over them through a "
             "membrane hole of about 0.9 mm, one organoid per 8 electrodes (the user's reading), roughly centred, and the real "
