@@ -2156,6 +2156,31 @@ the data on disk (fs369, fs437, TU Munich) and the literature.
         `InhibitoryScaling` accounts for part/all of the effect (revise mechanism attribution honestly); **`2C_primary_miss`**
         = lead claim does NOT replicate (no re-tuning, no post-hoc endpoint swap; narrow any future write-up to twin
         calibration, stability, and negative learning findings). Summary written to `outputs/app2_confirm_v2/app2_confirm.json`.
+      - *Result (24 December, `c1b174a` local pre-reg, `outputs/app2_confirm_v2/app2_confirm.json`, `7.071 GPU-h` < `8.0` cap,
+        `48/48 = 100%` usable organoids across all `12` brand-new chips `s6–17`, `0` excluded chips, `0` runaways, byte-exact
+        under sandboxed `--score-only`):* **PRE-COMMITTED OUTCOME `2A_primary_and_stdp` (`primary_pass = True`,
+        `stdp_mechanism_pass = True`) — REPLICATED ON `12/12 (100%)` FRESH CHIPS AGAINST EVERY CONTROL (TWO-SIDED):**
+        1. **Primary confirmatory endpoint (`on_auc_a7`, two-sided paired t-test, `n = 12` chips):** **`live_plastic = 0.6367`**
+           (range `[0.535, 0.713]`; raw spikes `0.6332`; decoder `0.6271`; legacy `>= 0.65` bar `False`, reported openly) beat
+           **`frozen = 0.4924`** (`+0.1443`, `t = 10.643`, **`p_2s < 1e-6`**, 95% CI `[+0.1145, +0.1742]`, Wilcoxon `p = 0.00049`,
+           **`12/12`**) AND **`dead` CNQX+APV `= 0.5079`** (`+0.1289`, `t = 7.773`, **`p_2s = 9e-6`**, 95% CI `[+0.0924, +0.1654]`,
+           Wilcoxon `p = 0.00049`, **`12/12`**).
+        2. **Mechanistic ablation (`stdp_off`, `stdp_scale = 0.0`, `stdp_off_exc_unchanged_all = True` across `24/24` jobs):**
+           with bit-exact zero excitatory weight change (`ee_gt10 = 0.0`, `ee_ratio = 1.0`) and identical `InhibitoryScaling`
+           (`ie_ratio = 1.0072` vs `live_plastic 1.0070`), **`live_plastic` (`0.6367`) beat `stdp_off` (`0.5168`) by `+0.1199`**
+           (`t = 9.466`, **`p_2s = 1e-6`**, 95% CI `[+0.0920, +0.1478]`, Wilcoxon `p = 0.00049`, **`12/12`**). Clean
+           quantitative decomposition: `InhibitoryScaling` alone (`stdp_off` vs `frozen`) contributed a small real `+0.0244`
+           (`p_2s = 0.0110`, `10/12`, `~17%` of total effect; non-significant after washout `p_2s = 0.095`), while **reversed
+           E→E STDP drove `83%` (`+0.1199`, `p_2s = 1e-6`, `12/12`)** (`ee_gt10 = 3.59%`, `ee_ratio = 0.9975`, `ie_p99 = 1.10×`).
+        3. **Secondary endpoints (all two-sided, `n = 12`):** `30 s` post-washout `po_auc_a7` **`live_plastic = 0.6514`**
+           (`po_auc_dec = 0.6777`) beat `stdp_off` (`0.5273`, `+0.1241`, `p_2s = 8e-6`, `12/12`), `frozen` (`0.4941`, `+0.1573`,
+           `p_2s = 6.4e-5`, `12/12`), and `dead` (`0.5000`, `+0.1514`, `p_2s = 3e-6`, `12/12`); fixed `15%` FA `tpr15_a7` =
+           **`32.67%`** vs `stdp_off 18.17%` (`p_2s = 0.00014`, `12/12`), `frozen 16.50%` (`p_2s = 1.3e-5`, `12/12`), `dead
+           15.33%` (`p_2s = 3.5e-5`, `12/12`); zero-label out-of-sample `18.0%` TPR @ `7.4%` FA (`2.43:1` LR vs `1.25 / 1.06 /
+           0.99`); 4-organoid boost `+0.0642` online / `+0.0748` post; live MuJoCo push survival (`240` eps, `stance_only 0%
+           [4.73 s]`, `oracle 98.3% [19.84 s]`): `reflex_mean_s` **`6.88 s`** beat `stdp_off 5.42 s` (`+1.47 s, p_2s = 0.0021,
+           11/12`), `frozen 5.41 s` (`+1.47 s, p_2s = 0.00089, 12/12`), and `dead 5.27 s` (`+1.61 s, p_2s = 0.00031, 12/12`),
+           while binary full-20 s `reflex_full` (`2.08%` vs `0%`) was non-significant two-sided (`p_2s = 0.096`, `3/12`).
     - **Confirmatory Study 2 (Secondary) — 12-Chip Live Asimov 1 Coached Adaptation (`V-app1-confirm`, specified in advance
       23 December via local git commit before launch, no git push; `scripts/app1_confirm_v2.py`, hard cap `16.0 GPU-h`, solo
       `--workers 1`, zero edits to frozen Digital Twin v2.0; reuses the exact `12` maps `s6–17` from `V-app2-confirm`;

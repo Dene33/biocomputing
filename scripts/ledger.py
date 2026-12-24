@@ -2963,6 +2963,39 @@ EXPERIMENTS = (
          "random": A("mean=15.71 s, p90=22.53 s (75% prof), ee_gt10=3.76%, ie=1.032", training="random"),
          "null": A("mean=14.87 s, p90=21.94 s (75% prof), all_hz 4.80->4.04 Hz (-1.82 s habituation vs frozen)", training="none")},
         ("V-tier1-b2", "B-cartpole", "V-app1-asimov-adapt")),
+    Exp("V-app2-confirm", "2026-12-24", "V",
+        "Confirmatory Study 1 (primary, seeds 6-17 = 12 brand-new chips): does plasticity-driven novelty detection replicate two-sided against frozen and dead, and does stdp_scale=0 prove reversed E->E STDP drives it?",
+        "pass",
+        "PRE-COMMITTED OUTCOME 2A_primary_and_stdp (primary_pass=True, stdp_mechanism_pass=True; 7.071 GPU-h < 8.0 cap, "
+        "48/48=100% usable organoids across all 12 new chips s6-17, 0 excluded chips, 0 runaways, byte-exact sandboxed "
+        "--score-only): (1) Primary endpoint on_auc_a7 (two-sided paired t-test, n=12): live_plastic=0.6367 (raw=0.6332, "
+        "dec=0.6271; legacy>=0.65 bar False) beat frozen=0.4924 (+0.1443, t=10.64, p_2s<1e-6, CI [+0.115,+0.174], Wilcoxon "
+        "p=0.00049, 12/12) AND dead CNQX+APV=0.5079 (+0.1289, t=7.77, p_2s=9e-6, CI [+0.092,+0.165], 12/12); (2) Mechanistic "
+        "ablation stdp_off (stdp_scale=0.0, 24/24 bit-exact exc_unchanged=True, ee_gt10=0.0, ee_ratio=1.0, active "
+        "ie_ratio=1.0072 vs live 1.0070): live_plastic beat stdp_off=0.5168 (+0.1199, t=9.47, p_2s=1e-6, 12/12), decomposing "
+        "the effect cleanly into 83% reversed E->E STDP (+0.1199, p_2s=1e-6) + 17% InhibitoryScaling (+0.0244 vs frozen, "
+        "p_2s=0.0110, 10/12; washout ns p=0.095); (3) Secondary two-sided: 30 s post po_auc_a7=0.6514 (dec=0.6777) beat "
+        "stdp_off 0.5273 (p=8e-6), frozen 0.4941 (p=6.4e-5), dead 0.5000 (p=3e-6) on 12/12 chips; tpr15_a7=32.7% vs "
+        "18.2/16.5/15.3% (p<=0.00014, 12/12); zero-label out-of-sample 18.0% TPR @ 7.4% FA (2.43:1 LR); 4-org boost "
+        "+0.0642 online / +0.0748 post; live MuJoCo push survival reflex_mean_s=6.88 s beat stdp_off 5.42 s (p=0.0021, 11/12), "
+        "frozen 5.41 s (p=0.00089, 12/12), and dead 5.27 s (p=0.00031, 12/12), while binary reflex_full 2.08% vs 0% was ns "
+        "(p_2s=0.096, 3/12)",
+        "c1b174a", ("outputs/app2_confirm_v2/app2_confirm.json",),
+        "run, 7.071 GPU-h solo (--workers 1; specified in advance via local commit c1b174a before launch, no push; 48/48 "
+        "usable organoids; app2_confirm.json repeats byte for byte under sandboxed --score-only): app2_confirm_v2.py on "
+        "frozen b2_a6_mid + rev_mir_05 across 12 fresh chips (seeds 6-17) x 4 arms (live_plastic, stdp_off [stdp_scale=0], "
+        "frozen, dead) x std_k={0,1}, reflex_seed_base=40000",
+        {"live_plastic": A("2A PASS (12/12): on_auc_a7=0.6367 (po=0.6514, tpr15=32.7%, reflex=6.88 s), beats frozen p<1e-6, "
+                           "dead p=9e-6, stdp_off p=1e-6 (two-sided); ee_gt10=3.59%, ee=0.9975, ie=1.0070",
+                           a_plus=0.012, a_minus=0.010, tau_plus_ms=20.0, tau_minus_ms=20.0, reversed=True,
+                           multiplicative=False, stdp_scale=0.05, inh_scaling_eta=3e-7, w_max_inh=30.0),
+         "stdp_off": A("24/24 bit-exact exc_unchanged=True (ee_gt10=0, ee=1.0, ie=1.0072): on_auc_a7=0.5168 (po=0.5273, "
+                       "tpr15=18.2%, reflex=5.42 s), small +0.0244 vs frozen (p=0.011) = 17% of total; 83% is E->E STDP",
+                       a_plus=0.012, a_minus=0.010, tau_plus_ms=20.0, tau_minus_ms=20.0, reversed=True,
+                       multiplicative=False, stdp_scale=0.0, inh_scaling_eta=3e-7, w_max_inh=30.0),
+         "frozen": A("on_auc_a7=0.4924, po_auc_a7=0.4941, tpr15=16.5%, reflex=5.41 s (0% full)", enabled=False),
+         "dead": A("on_auc_a7=0.5079, po_auc_a7=0.5000, tpr15=15.3%, reflex=5.27 s (0% full)", source="dead")},
+        ("V-app2-ssa-push", "V-tier1-b2")),
 )
 
 FINDINGS = (
@@ -3323,12 +3356,17 @@ FINDINGS = (
             "7194ebb, 4.178 GPU-h new, n=4 chips s0-3, 0 runaways across 28 runs / 6.3 sim-h) completely cured v1's meltdown "
             "(rate_vs_off=0.930, dec=5.90 vs off 6.29 Hz, sep 8/16 == off 8/16, ie=1.025) and hit 75-100% proficiency "
             "(p90=21.9-23.9 s, adaptive beating null +1.13 s p=0.0097 [4/4]) while exposing that frozen (16.69 s) beats "
-            "plastic arms (14.87-16.00 s) because reversed STDP gently habituates a continuous high-rate C1 proportional reflex",
+            "plastic arms (14.87-16.00 s) because reversed STDP gently habituates a continuous high-rate C1 proportional reflex; "
+            "Confirmatory Study 1 (V-app2-confirm, c1b174a, 7.071 GPU-h, 12 brand-new chips s6-17 = 48/48 usable organoids, "
+            "0 runaways, two-sided) PASSED 2A_primary_and_stdp on 12/12 chips: live_plastic on_auc_a7=0.6367 (po=0.6514, "
+            "tpr15=32.7%, reflex_mean_s=6.88 s) beat frozen (0.4924, p_2s<1e-6), dead CNQX+APV (0.5079, p_2s=9e-6), AND "
+            "stdp_off (stdp_scale=0, 24/24 bit-exact exc_unchanged=True, 0.5168, p_2s=1e-6), isolating 83% reversed E->E STDP "
+            "+ 17% InhibitoryScaling (+0.0244 vs frozen, p=0.011)",
             ("V-engine", "V-stage1", "V-stage1.5", "V-stage1.6", "V-stage1.7", "V-stage1.7-nudge", "V-audit-plast",
              "V-stage1.8", "V-stage1.8-nudge", "V-audit-bright-burst", "V-audit-gated-ib", "V-stage1.9", "V-tier1", "V-tier2",
              "V-tier2-inh-scale", "V-tier2-is-fix", "V-stage2a-scout", "V-stage2a-bis", "V-stage2b-polish", "V-stage2b-opt-a",
              "V-stage2c-holdout", "V-tier2-b2", "V-tier2-opt1", "V-tier2-pre3b", "V-tier1-b2", "V-app1-asimov-adapt",
-             "V-app2-ssa-push", "V-app4b-vestibular-v2", "V-app4a-cartpole-v2")),
+             "V-app2-ssa-push", "V-app4b-vestibular-v2", "V-app4a-cartpole-v2", "V-app2-confirm")),
     Finding("real-structure", ("n_neurons", "radius_um", "thickness_um", "dome_um", "density_shells", "data"), "open",
             "FinalSpark's organoid covers all 8 of its electrodes: its photo shows 1.2-1.35 mm of tissue over them through a "
             "membrane hole of about 0.9 mm, one organoid per 8 electrodes (the user's reading), roughly centred, and the real "
