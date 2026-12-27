@@ -26,8 +26,8 @@ import v3_common as V3
 
 from biocompute.runguard import Guard, job_key
 
-BUDGET_H_60M = 30.0
-BUDGET_H_180M = 18.0
+BUDGET_H_60M = 48.0
+BUDGET_H_180M = 30.0
 RULE_NAME = "rev_mir_05"
 PLAST_CFGS = {
     "off": {"rule": "off"},
@@ -485,8 +485,9 @@ def _run_mode(mode: str, out: Path, map_dir: Path, workers: int, smoke: bool, sc
         nonlocal used_h
         if score_only or not jobs:
             return []
+        t0 = time.time()
         res = S1.run_pool(fn, jobs, workers)
-        used_h = S1.add_budget(sub_out, res)
+        used_h = V3.add_wall_budget(sub_out, res, time.time() - t0)
         return res
 
     def load_row(stem: str, base_dir: Path):

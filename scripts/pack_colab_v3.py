@@ -22,6 +22,18 @@ def _cell(cell_type: str, source: list[str]) -> dict:
 
 
 def build_notebook(drive_dir: str) -> dict:
+    run_helper = [
+        "import os, subprocess, sys\n",
+        "def run_stream(cmd):\n",
+        "    env = os.environ | {'PYTHONPATH': '/content/biocomputing/src', 'TRITON_CACHE_DIR': '/tmp/triton', 'PYTHONUNBUFFERED': '1'}\n",
+        "    p = subprocess.Popen(cmd, env=env, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, bufsize=1)\n",
+        "    for line in p.stdout:\n",
+        "        sys.stdout.write(line)\n",
+        "        sys.stdout.flush()\n",
+        "    rc = p.wait()\n",
+        "    if rc != 0:\n",
+        "        raise subprocess.CalledProcessError(rc, cmd)\n",
+    ]
     cells = [
         _cell("markdown", [
             "# Track V v3 Experiments — Colab Pro Parallel Runner (Exp 3, Exp 3B, Exp 5)\n",
@@ -29,6 +41,7 @@ def build_notebook(drive_dir: str) -> dict:
         ]),
         _cell("code", [
             "import os, subprocess, torch, triton\n",
+            "from pathlib import Path\n",
             "from google.colab import drive\n",
             "drive.mount('/content/drive')\n",
             f"DRIVE_DIR = '{drive_dir}'\n",
@@ -39,30 +52,28 @@ def build_notebook(drive_dir: str) -> dict:
             "subprocess.run(['tar', '-xzf', TAR_PATH, '-C', '/content/biocomputing'], check=True)\n",
             "os.environ['PYTHONPATH'] = '/content/biocomputing/src'\n",
             "os.environ['TRITON_CACHE_DIR'] = '/tmp/triton'\n",
+            "commit = Path('/content/biocomputing/scripts/_bundle_commit.txt').read_text().strip()\n",
+            "print('Bundle commit:', commit)\n",
             "print('GPU:', torch.cuda.get_device_name(0), 'VRAM GB:', round(torch.cuda.get_device_properties(0).total_memory / 1e9, 1))\n",
             "print('vCPUs:', os.cpu_count(), 'torch:', torch.__version__, 'cuda:', torch.version.cuda, 'triton:', triton.__version__)\n",
         ]),
-        _cell("code", [
-            "import os, subprocess\n",
-            "env = os.environ | {'PYTHONPATH': '/content/biocomputing/src', 'TRITON_CACHE_DIR': '/tmp/triton'}\n",
-            "subprocess.run(['python3', '/content/biocomputing/scripts/exp3_endurance_v3.py', '--smoke', '--workers', '1', '--out', '/tmp/smoke_e3'], env=env, check=True)\n",
-            "subprocess.run(['python3', '/content/biocomputing/scripts/exp5_reversal_v3.py', '--smoke', '--workers', '1', '--out', '/tmp/smoke_e5'], env=env, check=True)\n",
-            "subprocess.run(['python3', '/content/biocomputing/scripts/bench_v3_dev.py', '--sim-s', '30', '--plastic', '--workers', '1', '3', '4'], env=env, check=True)\n",
+        _cell("code", run_helper + [
+            "run_stream(['python3', '/content/biocomputing/scripts/bench_v3_dev.py', '--sim-s', '30', '--plastic', '--workers', '4', '6', '8'])\n",
         ]),
-        _cell("code", [
-            "import os, subprocess\n",
+        _cell("code", run_helper + [
             f"DRIVE_DIR = '{drive_dir}'\n",
-            "WORKERS = '4'\n",
-            "env = os.environ | {'PYTHONPATH': '/content/biocomputing/src', 'TRITON_CACHE_DIR': '/tmp/triton'}\n",
-            "subprocess.run(['python3', '/content/biocomputing/scripts/exp3_endurance_v3.py', '--mode', '60m', '--workers', WORKERS, '--out', f'{DRIVE_DIR}/exp3_endurance'], env=env, check=True)\n",
-            "subprocess.run(['python3', '/content/biocomputing/scripts/exp3_endurance_v3.py', '--mode', '180m', '--workers', '2', '--out', f'{DRIVE_DIR}/exp3_endurance'], env=env, check=True)\n",
+            "WORKERS = '6'\n",
+            "run_stream(['python3', '/content/biocomputing/scripts/exp3_endurance_v3.py', '--mode', '60m', '--workers', WORKERS, '--out', f'{DRIVE_DIR}/exp3_endurance'])\n",
         ]),
-        _cell("code", [
-            "import os, subprocess\n",
+        _cell("code", run_helper + [
             f"DRIVE_DIR = '{drive_dir}'\n",
-            "WORKERS = '4'\n",
-            "env = os.environ | {'PYTHONPATH': '/content/biocomputing/src', 'TRITON_CACHE_DIR': '/tmp/triton'}\n",
-            "subprocess.run(['python3', '/content/biocomputing/scripts/exp5_reversal_v3.py', '--workers', WORKERS, '--out', f'{DRIVE_DIR}/exp5_reversal'], env=env, check=True)\n",
+            "WORKERS = '6'\n",
+            "run_stream(['python3', '/content/biocomputing/scripts/exp3_endurance_v3.py', '--mode', '180m', '--workers', WORKERS, '--out', f'{DRIVE_DIR}/exp3_endurance'])\n",
+        ]),
+        _cell("code", run_helper + [
+            f"DRIVE_DIR = '{drive_dir}'\n",
+            "WORKERS = '6'\n",
+            "run_stream(['python3', '/content/biocomputing/scripts/exp5_reversal_v3.py', '--workers', WORKERS, '--out', f'{DRIVE_DIR}/exp5_reversal'])\n",
         ]),
         _cell("code", [
             "import subprocess\n",

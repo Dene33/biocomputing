@@ -546,3 +546,19 @@ def make_probe_runner(dev, quads: list, amp: float, pulse_gap_ms: float, prev_T:
         return dv, cv, av, len(CH)
 
     return run_event, state
+
+
+def add_wall_budget(out: Path, rows: list[dict], batch_wall_s: float) -> float:
+    p = out / "budget.json"
+    st = json.loads(p.read_text()) if p.exists() else {"counted": [], "gpu_s": 0.0}
+    seen = set(st["counted"])
+    added = False
+    for r in rows:
+        if r.get("stem") and r["stem"] not in seen and "wall_s" in r:
+            seen.add(r["stem"])
+            st["counted"].append(r["stem"])
+            added = True
+    if added:
+        st["gpu_s"] += float(max(0.0, batch_wall_s))
+    p.write_text(json.dumps(st, indent=1))
+    return st["gpu_s"] / 3600.0

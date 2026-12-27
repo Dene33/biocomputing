@@ -20,7 +20,7 @@ import v3_common as V3
 
 from biocompute.runguard import Guard, job_key
 
-BUDGET_H = 34.0
+BUDGET_H = 48.0
 MODES = ("coached", "yoked_replay", "yoked_frozen", "yoked_random", "uncoached")
 PROTO = dict(
     warm_s=60.0,
@@ -429,8 +429,9 @@ def main():
         nonlocal used_h
         if a.score_only or not jobs:
             return []
+        t0 = time.time()
         res = S1.run_pool(fn, jobs, a.workers)
-        used_h = S1.add_budget(out, res)
+        used_h = V3.add_wall_budget(out, res, time.time() - t0)
         return res
 
     def job_path(mode: str, sd: int) -> Path:
