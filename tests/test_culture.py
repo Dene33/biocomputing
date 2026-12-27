@@ -1291,4 +1291,200 @@ def test_inhibitory_scaling_scales_ie_by_rate_and_matches_fused_and_resume():
         assert torch.equal(g_t.w, g_f.w) and torch.equal(g_t.v, g_f.v)
 
 
+def test_v2_stdp_exc_target_bit_exact_and_masks():
+    from biocompute.culture.plasticity import STDP, Chain, Heterosynaptic, InhibitoryScaling
+
+    with pytest.raises(ValueError):
+        STDP(exc_target="bad")
+
+    def mk(dev_str, fused, target):
+        cu = _v2(device=dev_str, seed=5, wells=2, n_neurons=500)
+        cu.fused = fused
+        cu.plasticity = Chain(
+            STDP(a_plus=0.006, a_minus=0.005, reversed=True, multiplicative=False, w_max_inh=30.0, exc_target=target),
+            Heterosynaptic(beta=1e-3),
+            InhibitoryScaling(eta=1e-5, tau_rate_ms=1000.0, every_ms=50.0, target_hz=0.5, w_max_inh=30.0, min_scale=0.88, max_scale=2.5),
+        )
+        return cu
+
+    for target in ("all", "ee", "ei"):
+        cu = mk("cpu", False, target)
+        ee_m = cu.syn_exc & cu.excitatory[cu.post]
+        ei_m = cu.syn_exc & ~cu.excitatory[cu.post]
+        w_ee0, w_ei0 = cu.w[ee_m].clone(), cu.w[ei_m].clone()
+        for _ in range(250):
+            cu.substep()
+        if target == "ee":
+            assert not torch.equal(cu.w[ee_m], w_ee0)
+            assert torch.equal(cu.w[ei_m], w_ei0)
+        elif target == "ei":
+            assert torch.equal(cu.w[ee_m], w_ee0)
+            assert not torch.equal(cu.w[ei_m], w_ei0)
+        else:
+            assert not torch.equal(cu.w[ee_m], w_ee0)
+            assert not torch.equal(cu.w[ei_m], w_ei0)
+
+    c_def = mk("cpu", False, "all")
+    c_raw = _v2(device="cpu", seed=5, wells=2, n_neurons=500)
+    c_raw.fused = False
+    c_raw.plasticity = Chain(
+        STDP(a_plus=0.006, a_minus=0.005, reversed=True, multiplicative=False, w_max_inh=30.0),
+        Heterosynaptic(beta=1e-3),
+        InhibitoryScaling(eta=1e-5, tau_rate_ms=1000.0, every_ms=50.0, target_hz=0.5, w_max_inh=30.0, min_scale=0.88, max_scale=2.5),
+    )
+    for _ in range(120):
+        assert torch.equal(c_def.substep(), c_raw.substep())
+    assert torch.equal(c_def.w, c_raw.w)
+
+    if torch.cuda.is_available():
+        for target in ("all", "ee", "ei"):
+            gt = mk("cuda", False, target)
+            gf = mk("cuda", True, target)
+            for _ in range(200):
+                assert torch.equal(gt.substep(), gf.substep())
+            assert torch.equal(gt.w, gf.w) and torch.equal(gt.v, gf.v)
+
+
+def test_v2_weight_transplant_updates_delivery_matrix_and_branches():
+    from biocompute.culture.organoid_v2 import make_config_v2
+
+    dev_str = "cuda" if torch.cuda.is_available() else "cpu"
+    ccfg = make_config_v2("cpu_v2", n_neurons=500, wells=2, seed=4, device=dev_str)
+    mcfg = make_mea_config("fs8_v2", wells=2, seed=4)
+    a = SimulatedBiocomputer(ccfg, mcfg)
+    a.step(100.0)
+    st0 = a.state()
+    a.step(50.0)
+    st50 = a.state()
+    b_tail = a.step(50.0)
+
+    b = SimulatedBiocomputer(ccfg, mcfg)
+    b.load_state(st0)
+    b.step(50.0)
+    b.load_state(st50)
+    b_branch = b.step(50.0)
+    assert np.array_equal(b_tail.channels, b_branch.channels)
+    assert np.array_equal(b_tail.times_ms, b_branch.times_ms)
+
+    b.load_state(st0)
+    w_zero = torch.zeros_like(b.culture.w)
+    b.culture.w.copy_(w_zero)
+    A = b.culture._delivery_matrix()
+    assert float(A.values().abs().max()) == 0.0
+    w_scaled = (st0["culture"]["w"] * 1.75).clamp(max=ccfg.w_max).to(b.device)
+    b.culture.w.copy_(w_scaled)
+    A2 = b.culture._delivery_matrix()
+    order = b.culture._A_cache[2][0]
+    assert torch.equal(A2.values(), w_scaled[order].float())
+
+
+def test_v2_full_resume_with_plasticity_and_rng():
+    from biocompute.culture.organoid_v2 import make_config_v2
+    from biocompute.culture.plasticity import STDP, Chain, Heterosynaptic, InhibitoryScaling
+
+    dev_str = "cuda" if torch.cuda.is_available() else "cpu"
+    ccfg = make_config_v2("cpu_v2", n_neurons=500, wells=2, seed=6, device=dev_str)
+    mcfg = make_mea_config("fs8_v2", wells=2, seed=6)
+
+    def mk():
+        d = SimulatedBiocomputer(ccfg, mcfg)
+        d.culture.plasticity = Chain(
+            STDP(a_plus=0.006, a_minus=0.005, reversed=True, multiplicative=False, w_max_inh=30.0),
+            Heterosynaptic(beta=1e-3),
+            InhibitoryScaling(eta=1e-5, tau_rate_ms=1000.0, every_ms=50.0, target_hz=0.5, w_max_inh=30.0, min_scale=0.88, max_scale=2.5),
+        )
+        return d, np.random.default_rng(1234)
+
+    a, rng_a = mk()
+    b, rng_b = mk()
+    for _ in range(3):
+        ch = int(rng_a.integers(16))
+        a.stimulate([ch], [0.0], [0.5])
+        a.step(40.0)
+        ch_b = int(rng_b.integers(16))
+        b.stimulate([ch_b], [0.0], [0.5])
+        b.step(40.0)
+
+    ckpt_dev = b.state()
+    ckpt_plast = b.culture.plasticity.state()
+    ckpt_rng = rng_b.bit_generator.state
+
+    plast_saved = b.culture.plasticity
+    b.culture.plasticity = None
+    b.stimulate([0, 8], [0.0, 0.0], [0.5, 0.5])
+    b.step(120.0)
+
+    b.load_state(ckpt_dev)
+    b.culture.plasticity = plast_saved
+    b.culture.plasticity.load_state(b.culture, ckpt_plast)
+    rng_b.bit_generator.state = ckpt_rng
+
+    for _ in range(4):
+        ch = int(rng_a.integers(16))
+        a.stimulate([ch], [0.0], [0.5])
+        ba = a.step(40.0)
+        ch_b = int(rng_b.integers(16))
+        b.stimulate([ch_b], [0.0], [0.5])
+        bb = b.step(40.0)
+        assert ch == ch_b
+        assert np.array_equal(ba.channels, bb.channels)
+        assert np.array_equal(ba.times_ms, bb.times_ms)
+    assert torch.equal(a.culture.w, b.culture.w)
+    assert torch.equal(a.culture.v, b.culture.v)
+
+
+def test_v3_frozen_params_tail_drift_and_abs_companions():
+    import sys
+    from pathlib import Path
+
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
+    import exp3_endurance_v3 as E3
+    import exp4_deviance_v3 as E4
+    import stage2b_polish_v2 as S2B
+    import tier2_opt1_v2 as TO1
+    import v3_common as V3
+
+    assert V3.ARM_PARAMS == dict(S2B.B2_BASE)
+    assert {k: v for k, v in V3.PLAST_BASE.items() if k != "exc_target"} == dict(TO1.PLAST_OPT1["rev_mir_is3"])
+
+    tr60 = [{"ie_ratio": 1.0 + 0.001 * i} for i in range(60)]
+    d20_60, d3_60 = E3.ie_tail_contrasts(tr60, 20)
+    assert d20_60 == pytest.approx(0.02, abs=1e-4)
+    assert d3_60 == pytest.approx(0.02, abs=1e-4)
+
+    tr180 = [{"ie_ratio": 1.0 + 0.001 * i} for i in range(180)]
+    d20_180, d3_180 = E3.ie_tail_contrasts(tr180, 20)
+    assert d20_180 == pytest.approx(0.02, abs=1e-4)
+    assert d3_180 == pytest.approx(0.06, abs=1e-4)
+
+    G = np.zeros((8, 8), float)
+    G[0, 1] = 2.5
+    G[7, 1] = -0.2895
+    G[2, 1] = 0.05
+    G[3, 1] = 0.04
+    G[4, 1] = 0.03
+    G[5, 1] = 0.02
+    G[6, 1] = 0.10
+    q = {"enc": [0, 2], "dec": [1, 3]}
+    sel = E4.select_companions_abs(G, q, target_b=0, n_comp=4)
+    assert 7 not in sel["companions"]
+    assert sel["all_le_015"] is True
+    assert sel["max_abs_cross"] == pytest.approx(0.05, abs=1e-4)
+
+    seqs = E4.make_exp4_sequences(300, 5, seed=0, target_b=0)
+    b_or = [i for i, x in enumerate(seqs["odd_rand"]) if x == 0]
+    b_ms = [i for i, x in enumerate(seqs["many_std"]) if x == 0]
+    assert b_or == b_ms and len(b_or) == 60
+    assert [seqs["many_std"].count(c) for c in range(5)] == [60, 60, 60, 60, 60]
+    assert all(g >= 2 for g in seqs["gaps_odd_rand"] if g > 0)
+    assert all(g == 5 for g in seqs["gaps_odd_pred"] if g > 0)
+
+    tost = V3.tost_equivalence(np.array([0.01, -0.02, 0.02, -0.01, 0.0, 0.01, -0.01, 0.02]), bound=0.25)
+    assert tost["equivalent"] is True
+    holm = V3.holm_adjust({"a": 0.01, "b": 0.02, "c": 0.20})
+    assert holm["a"] == pytest.approx(0.03) and holm["b"] == pytest.approx(0.04) and holm["c"] == pytest.approx(0.20)
+
+
+
+
 

@@ -27,8 +27,12 @@ class STDP:
         reversed: bool = False,
         fast_a: float = 0.0,
         fast_tau_ms: float = 3.0,
+        exc_target: str = "all",
     ):
+        if exc_target not in ("all", "ee", "ei"):
+            raise ValueError(f"unknown exc_target: {exc_target}")
         self.sparse, self.forget_every = sparse, forget_every
+        self.exc_target = exc_target
         self.istdp_ie_only = istdp_ie_only
         self.triplet_tau_ms, self.bcm_tau_ms, self.bcm_power = triplet_tau_ms, bcm_tau_ms, bcm_power
         self.reversed, self.fast_a, self.fast_tau_ms = reversed, fast_a, fast_tau_ms
@@ -48,7 +52,12 @@ class STDP:
         dev = culture.device
         self.x_pre = torch.zeros(culture.n, device=dev)
         self.y_post = torch.zeros(culture.n, device=dev)
-        self.plastic = culture.syn_exc.clone()
+        if self.exc_target == "all":
+            self.plastic = culture.syn_exc.clone()
+        elif self.exc_target == "ee":
+            self.plastic = (culture.syn_exc & culture.excitatory[culture.post]).clone()
+        else:
+            self.plastic = (culture.syn_exc & ~culture.excitatory[culture.post]).clone()
         dt = culture.cfg.dt_ms
         self.dec_plus = math.exp(-dt / self.tau_plus_ms)
         self.dec_minus = math.exp(-dt / self.tau_minus_ms)

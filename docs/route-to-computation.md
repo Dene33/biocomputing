@@ -2227,6 +2227,68 @@ the data on disk (fs369, fs437, TU Munich) and the literature.
            online / `53.8%` ret) remains weaker than `B0` acquisition (`68.3%` / `65.0%`) though still `+5.5–8.3` pts above
            controls (`43.9–46.7%`), and classical *"if fell, flip"* code trivially achieves `~97%` — confirming biological
            synaptic adaptation & retention mechanism rather than robotics performance superiority.
+    - **Track V v3 Computational Neuroscience Suite (specified in advance 27 December 2026 via local git commit before GPU
+      launch, no git push / no external timestamp; frozen Digital Twin v2.0 `b2_a6_mid` + `rev_mir_05`, zero retuning;
+      only opt-in `STDP(exc_target="all"|"ee"|"ei")` added with default `"all"` and v1 100% bit-exact untouched; brand-new
+      never-touched confirmatory cohort `seeds = 18–29` [`n = 12` chips = `48` organoids]; all unit tests, `--smoke`,
+      `--score-only` byte-exactness checks, and full-size 24k-neuron throughput benchmark [`506.1 MB` VRAM/chip, `0.648 s/sim-s`
+      plastic at `workers = 1` on RTX 4060] verified strictly on `DEV_SEED = 0` prior to launch):**
+      - *Global Statistical & Provenance Rules:* Independent statistical unit is the 4-organoid chip (averaging within chip
+        over usable wells and both polarities). Two-sided paired Student's `t`-test (`alpha = 0.05`) is the primary inferential
+        test; exact Wilcoxon signed-rank and exact `2^n` sign-flip tests are reported as nonparametric robustness checks. Every
+        job records `(git_commit, gpu_name, torch, cuda, triton)` and asserts homogeneity on resume; each experiment executes
+        100% on one homogeneous GPU stack (Local RTX 4060 for `V-exp1`, `V-exp2`, `V-exp4`; Google Colab Pro L4/G4 for `V-exp3`,
+        `V-exp3b`, `V-exp5` with self-contained maps). Chips with `0/4` usable wells are excluded without replacement; any
+        dropped pulses, NaN/Inf, or runaways are logged as failures. Resetting `torch_gen`/`mea.gen` at branch entry is
+        documented as matched initial branch RNG seeds (detector draws in `electrodes.py` diverge once spike counts differ).
+      - **`V-exp1-transplant` (P0 — Causal Synaptic Memory Transplantation, `scripts/exp1_transplant_v3.py`, `n = 12` chips
+        `s18–29`, cap `14.0 GPU-h`, Local RTX 4060):** Train 300-event 5:1 oddball (both polarities, fresh plasticity chain per
+        polarity), disable plasticity immediately before rest (except `A_active`, which retains active plasticity during rest
+        and freezes at probe onset), and evaluate 6 conditions (`A`, `A_active`, `B` transplant into naive dynamics, `C` initial
+        weights restored into trained dynamics, `D` naive run separately per polarity, `E` opposite-polarity weights in
+        recipient-trained dynamics) across independent `30 / 60 / 300 s` checkpoint branches (40 balanced frozen probes,
+        preserving 100 ms pre-probe baseline tail). *Single primary outcome & time point:* chip `delta_raw_all7` at `60 s`.
+        *Confirmatory joint intersection–union gate:* `0` runaways AND all of sufficiency `B - D > 0`, necessity `A - C > 0`,
+        and reversal `E - C < 0` & `E < 0` (all `p_2s < 0.05`). *Secondary:* `A_active vs D` and `A_active - A`, `B - A`,
+        `C - D`, `30 / 300 s`, ROC-AUC, and `delta_raw_dec`.
+      - **`V-exp2-ablation` (P0 — Complete 7-Arm Mechanistic Ablation, `scripts/exp2_ablation_v3.py`, `n = 12` chips `s18–29`,
+        cap `14.0 GPU-h`, Local RTX 4060):** 7 arms (`frozen`, `scaling_only` [matched `tau_forget = 2700 s`], `stdp_only`
+        [`inh_scaling_eta = 0`], `full` [reused from `V-exp1` online + Condition A `30 s`], `ee_only`, `ei_only`, `conv_stdp`
+        [time-reflected window `a_plus = 0.010, a_minus = 0.012, reversed = False` matching `-0.002` signed area]), all with
+        plasticity disabled immediately before `30 s` rest and bit-exact immutability asserted on frozen synapse classes.
+        *Single primary outcome:* late-window (`151–300`) online chip ROC-AUC (`on_auc_a7`), with Holm–Bonferroni across 4
+        confirmatory contrasts (`stdp_main`, `scaling_main`, `2x2` interaction, `full - conv_stdp`). *Secondary:* Holm-adjusted
+        synaptic-class contrasts (`ee_only`, `ei_only`), full-stream `1–300`, post-`30 s` frozen `delta_raw_all7` & AUC, rates,
+        pathway separation, and per-class (`E->E`, `E->I`, `I->E`) remodeling.
+      - **`V-exp3-endurance` (P0 — Independent 60-Min Endurance Replication, `scripts/exp3_endurance_v3.py --mode 60m`, `n = 8`
+        fresh chips `s18–25` = `32` organoids, cap `30.0 GPU-h`, Colab Pro):** Unchanged `tier1_b2` 60-min `0.25 Hz` doublet
+        protocol (`off_long`, `long`, `unstim`) logging `E->E`, `E->I`, and `I->E` remodeling. *Primary gate:* explicit
+        `runaways == 0`, coverage `>= 24/32` (`75%`) `off_sep`-eligible organoids, `>= 60%` of eligible passing core endurance
+        criteria (`keep_own = 0.50`; `0.55` sensitivity reported), AND `WEIGHT_GATE` using explicit final 20-minute tail drift
+        (`min 40->60`, `|d_ie| <= 0.05`). *Secondary:* per-chip results, legacy 8-well gate, and all three le Feber T1 tiers
+        (`t1_strict`, `t1_full_persist`, `t1_evoked`).
+      - **`V-exp3b-3hr` (Exploratory — 3-Hour Endurance Extension, `scripts/exp3_endurance_v3.py --mode 180m`, nested subset
+        `seeds 18–19` = `8` organoids, cap `18.0 GPU-h`, Colab Pro):** Identical protocol with `task_s = 10800 s` (`180 min`,
+        `18` ten-minute blocks) and explicit final 20-minute tail contrast (`min 160->180`, legacy final-third `min 120->180`
+        reported separately). Explicitly labeled exploratory.
+      - **`V-exp4-deviance` (P1 — Genuine Deviance Detection vs Frequency SSA, `scripts/exp4_deviance_v3.py`, `n = 12` chips
+        `s18–29`, cap `10.0 GPU-h`, Local RTX 4060):** Zhang et al. (2025) adapted to 8-electrode wells at `ratio = 5`
+        (`p(B) = 0.20`, `300` events @ `1 Hz`, counterbalanced `target_b in {0, 1}`): `odd_rand`, `odd_pred`, `many_std` (`B`
+        on exact `odd_rand` indices + 4 companions ranked by `abs(G[e, dec[B]])` with balanced non-`B` counts), plus frozen
+        `odd_rand_frozen` & `many_std_frozen`. *Single primary outcome:* late-window (`151–300`) plasticity-dependent deviance
+        interaction on physical `B` and `dec[B]`: `Delta_DD = (odd_rand - many_std)_plastic - (odd_rand - many_std)_frozen`,
+        with TOST equivalence bounds `SESOI = +/-0.25 spikes` (Lakens 2017) yielding 3 pre-specified outcomes (`positive_deviance_detection`,
+        `pure_ssa_equivalent_to_zero`, or `inconclusive`). *Secondary:* component contrasts (`DD_plastic`, `DD_frozen`, `SSA`,
+        `MMR`), `all7` (`SESOI = 0.35`), gap-5 matched regularity sensitivity (`odd_rand gap==5 vs odd_pred`), and low-overlap
+        well sensitivity (`|G| <= 0.15`).
+      - **`V-exp5-reversal` (P1 — Robot-Independent 5-Arm Yoked Multi-Reversal Learning, `scripts/exp5_reversal_v3.py`, `n = 12`
+        chips `s18–29`, cap `34.0 GPU-h`, Colab Pro):** 3 blocks x 30 trials (even `0->1->0`, odd `1->0->1`), fixed `24.0 s`
+        duration on every trial, 5 arms (`coached`, `yoked_replay` [plasticity ON, donor exact times & wires with independent
+        noise RNG], `yoked_frozen`, `yoked_random`, `uncoached`), saving full device + plasticity + choice RNG state before each
+        block's strictly frozen `60 s` rest + 20 retention probes. *Single primary outcome:* late-block binary choice accuracy
+        pooled across the two reversal blocks (`Blocks 1 + 2`, last 15 trials each), with Holm-adjusted contrasts vs
+        `yoked_frozen`, `yoked_random`, `uncoached` plus explicit closed-loop contingency test vs `yoked_replay`. *Secondary:*
+        acquisition Block 0, per-block switches, directional recovery, and 60 s frozen retention accuracy & `z_shift`.
 
 ### Order
 
