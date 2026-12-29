@@ -1,0 +1,1233 @@
+{
+ "rule": {
+  "twin": "Frozen Digital Twin v2.0 (b2_a6_mid + rev_mir_05, zero retuning) on n=12 fresh chips (seeds 18-29)",
+  "registration": "Specified in advance via local git commit before GPU launch (no git push / no external timestamp)",
+  "task": "Genuine deviance detection vs frequency-dependent SSA (Zhang et al., 2025 adapted to 8-electrode wells at ratio=5, p(B)=0.20, 300 events @ 1 Hz, counterbalanced target_b in {0,1}): odd_rand (plastic), odd_pred (plastic, periodic every 5th), many_std (plastic, B on exact odd_rand indices + 4 companions ranked by abs(G[e, dec[B]]) with balanced non-B counts), plus frozen odd_rand_frozen & many_std_frozen controls",
+  "primary": "Single primary outcome: late-window (events 151-300) plasticity-dependent deviance interaction on the same physical B stimulus and dec[B] electrode: Delta_DD = (odd_rand(B) - many_std(B))_plastic - (odd_rand(B) - many_std(B))_frozen. Three pre-specified outcomes with TOST SESOI=0.25 spikes (Lakens 2017): (1) positive_deviance_detection (Delta_DD > 0, p_2s < 0.05); (2) pure_ssa_equivalent_to_zero (TOST 90% CI inside [-0.25, +0.25], p_tost < 0.05 AND SSA > 0, p_2s < 0.05); (3) inconclusive.",
+  "secondary": "Component contrasts DD_plastic, DD_frozen, SSA, MMR, all7 readout (SESOI=0.35), history-matched regularity sensitivity (odd_rand gap==5 vs odd_pred), and low-overlap well sensitivity (|G|<=0.15).",
+  "cap_h": 10.0
+ },
+ "arm": "b2_a6_mid",
+ "params": {
+  "clusters": 3,
+  "bridge": 0.004,
+  "synapses_per_neuron": 150.0,
+  "long_exc_frac": 0.52,
+  "long_exc_um": 260.0,
+  "length_um": 60.0,
+  "length_inh_um": 90.0,
+  "conduction_um_per_ms": 90.0,
+  "delay_buckets": 18,
+  "tau_ampa_ms": 3.55,
+  "w_ee_ns": 2.0,
+  "w_ei_ns": 4.0,
+  "w_ie_ns": 4.45,
+  "w_ii_ns": 3.0,
+  "w_spread": 1.05,
+  "stp_ee_u": 0.28,
+  "stp_ee_rec_ms": 200.0,
+  "stp_ei_u": 0.14,
+  "stp_ei_fac_ms": 80.0,
+  "stp_ie_u": 0.28,
+  "stp_ie_rec_ms": 260.0,
+  "nmda_ratio": 0.28,
+  "gaba_b_ratio": 0.006,
+  "tau_gaba_b_rise_ms": 20.0,
+  "tau_gaba_b_ms": 138.0,
+  "adapt_exc_ns": 1.08,
+  "adapt_inh_ns": 1.2,
+  "tau_adapt_ms": 300.0,
+  "refractory_exc_ms": 6.5,
+  "refractory_inh_ms": 4.2,
+  "v_reset_exc_mv": -62.0,
+  "tonic_exc": 0.372,
+  "tonic_inh": 0.28,
+  "tonic_spread": 0.16,
+  "noise_mv": 3.1,
+  "amp_d0_um": 50.0,
+  "amp_uv": 98.0,
+  "axon_reach_um": 19.2,
+  "axon_term_um": 40.0,
+  "inh_reach_scale": 0.55,
+  "ib_frac": 0.25,
+  "ib_gn_thr": 0.05766,
+  "ib_plat_pa": 560.0,
+  "ib_sahp_pa": 90.0,
+  "ib_tau_d_ms": 500.0,
+  "ib_tau_dur_ms": 700.0,
+  "ib_tau_s_ms": 16000.0,
+  "ib_mg_gate": true,
+  "ib_gb_shunt": 38.0,
+  "ib_self_kick": 0.0,
+  "stim_mode": "axon_p"
+ },
+ "plast": {
+  "rule": "custom",
+  "a_plus": 0.012,
+  "a_minus": 0.01,
+  "tau_plus_ms": 20.0,
+  "tau_minus_ms": 20.0,
+  "reversed": true,
+  "stdp_scale": 0.05,
+  "multiplicative": false,
+  "het_beta": 0.001,
+  "inh_scaling_eta": 3e-07,
+  "inh_tau_ms": 20000.0,
+  "w_max_inh": 30.0,
+  "min_scale": 0.88,
+  "max_scale": 2.5,
+  "exc_target": "all"
+ },
+ "seeds": [
+  18,
+  19,
+  20,
+  21,
+  22,
+  23,
+  24,
+  25,
+  26,
+  27,
+  28,
+  29
+ ],
+ "proto": {
+  "map": {
+   "warm_s": 30.0,
+   "rest_s": 600.0,
+   "map_stims": 38,
+   "map_isi_ms": 200.0,
+   "pulse_gap_ms": 10.0,
+   "charge_pc": 400.0,
+   "chunk_ms": 1000.0
+  },
+  "exp4": {
+   "warm_s": 30.0,
+   "cal_n": 20,
+   "cal_isi_ms": 2000.0,
+   "n_events": 300,
+   "ratio": 5,
+   "isi_ms": 1000.0,
+   "pulse_gap_ms": 10.0,
+   "charge_pc": 400.0,
+   "chunk_ms": 1000.0,
+   "cross_thr": 0.15
+  }
+ },
+ "gpu_h": 6.102,
+ "used_h": 6.102,
+ "result": {
+  "tested": true,
+  "primary_outcome": "pure_ssa_equivalent_to_zero",
+  "runaways": 0,
+  "n_chips_used": 12,
+  "valid_seeds": [
+   18,
+   19,
+   20,
+   21,
+   22,
+   23,
+   24,
+   25,
+   26,
+   27,
+   28,
+   29
+  ],
+  "excluded_zero_quad_chips": [],
+  "companion_overlap": {
+   "n_wire_roles": 96,
+   "n_all_le_015": 86,
+   "median_max_abs_cross": 0.0789,
+   "p90_max_abs_cross": 0.1447
+  },
+  "provenance_check": {
+   "homogeneous": true,
+   "stacks": [
+    [
+     "NVIDIA GeForce RTX 4060 Laptop GPU",
+     "2.15.0+cu132",
+     "13.2",
+     "3.9.0"
+    ]
+   ]
+  },
+  "late_all_wells": {
+   "raw_dec": {
+    "outcome": "pure_ssa_equivalent_to_zero",
+    "wire_roles_used": 96,
+    "means": {
+     "b_dev_pl": 2.8816,
+     "b_std_pl": 2.4036,
+     "b_ms_pl": 2.8479,
+     "b_pred_pl": 2.7743,
+     "b_dev_gap5_pl": 2.8509,
+     "b_dev_fr": 3.0389,
+     "b_ms_fr": 3.0674,
+     "dd_pl": 0.0337,
+     "dd_fr": -0.0285,
+     "dd_interaction": 0.0622,
+     "ssa": 0.4443,
+     "mmr": 0.478,
+     "reg_all": 0.1073,
+     "reg_gap5": 0.0766
+    },
+    "dd_interaction": {
+     "diff": 0.0622,
+     "sd": 0.1951,
+     "t": 1.104,
+     "p_2s": 0.29324366232531424,
+     "ci95": [
+      -0.0618,
+      0.1861
+     ],
+     "ci90": [
+      -0.039,
+      0.1633
+     ],
+     "wilcoxon_p_2s": 0.2333984375,
+     "signflip_p_2s": 0.302734375,
+     "n_pos": 8,
+     "n_neg": 4,
+     "n": 12
+    },
+    "dd_interaction_tost": {
+     "bound": 0.25,
+     "p_lo": 8.720760190264526e-05,
+     "p_hi": 0.0033198561406045826,
+     "p_tost": 0.0033198561406045826,
+     "ci90": [
+      -0.039,
+      0.1633
+     ],
+     "equivalent": true
+    },
+    "dd_plastic": {
+     "diff": 0.0337,
+     "sd": 0.1298,
+     "t": 0.899,
+     "p_2s": 0.3881052953271963,
+     "ci95": [
+      -0.0488,
+      0.1162
+     ],
+     "ci90": [
+      -0.0336,
+      0.101
+     ],
+     "wilcoxon_p_2s": 0.83544921875,
+     "signflip_p_2s": 0.40185546875,
+     "n_pos": 5,
+     "n_neg": 7,
+     "n": 12
+    },
+    "dd_frozen": {
+     "diff": -0.0285,
+     "sd": 0.1748,
+     "t": -0.564,
+     "p_2s": 0.5839446586039662,
+     "ci95": [
+      -0.1395,
+      0.0826
+     ],
+     "ci90": [
+      -0.1191,
+      0.0622
+     ],
+     "wilcoxon_p_2s": 0.45751953125,
+     "signflip_p_2s": 0.583984375,
+     "n_pos": 5,
+     "n_neg": 7,
+     "n": 12
+    },
+    "ssa": {
+     "diff": 0.4443,
+     "sd": 0.2175,
+     "t": 7.077,
+     "p_2s": 2.053932604885967e-05,
+     "ci95": [
+      0.3061,
+      0.5824
+     ],
+     "ci90": [
+      0.3315,
+      0.557
+     ],
+     "wilcoxon_p_2s": 0.00048828125,
+     "signflip_p_2s": 0.00048828125,
+     "n_pos": 12,
+     "n_neg": 0,
+     "n": 12
+    },
+    "mmr": {
+     "diff": 0.478,
+     "sd": 0.2042,
+     "t": 8.107,
+     "p_2s": 5.75492522894958e-06,
+     "ci95": [
+      0.3482,
+      0.6077
+     ],
+     "ci90": [
+      0.3721,
+      0.5838
+     ],
+     "wilcoxon_p_2s": 0.00048828125,
+     "signflip_p_2s": 0.00048828125,
+     "n_pos": 12,
+     "n_neg": 0,
+     "n": 12
+    },
+    "reg_all": {
+     "diff": 0.1073,
+     "sd": 0.1365,
+     "t": 2.723,
+     "p_2s": 0.01980910176348177,
+     "ci95": [
+      0.0206,
+      0.194
+     ],
+     "ci90": [
+      0.0365,
+      0.178
+     ],
+     "wilcoxon_p_2s": 0.01611328125,
+     "signflip_p_2s": 0.02490234375,
+     "n_pos": 11,
+     "n_neg": 1,
+     "n": 12
+    },
+    "reg_gap5_matched": {
+     "diff": 0.0766,
+     "sd": 0.3215,
+     "t": 0.826,
+     "p_2s": 0.4264455111954926,
+     "ci95": [
+      -0.1276,
+      0.2809
+     ],
+     "ci90": [
+      -0.09,
+      0.2433
+     ],
+     "wilcoxon_p_2s": 0.423828125,
+     "signflip_p_2s": 0.431640625,
+     "n_pos": 7,
+     "n_neg": 5,
+     "n": 12
+    },
+    "per_chip_dd_interaction": [
+     0.1625,
+     0.45,
+     0.2333,
+     0.075,
+     -0.0292,
+     -0.3125,
+     0.0625,
+     -0.1,
+     0.0417,
+     0.1375,
+     0.1583,
+     -0.1333
+    ]
+   },
+   "raw_all7": {
+    "outcome": "pure_ssa_equivalent_to_zero",
+    "wire_roles_used": 96,
+    "means": {
+     "b_dev_pl": 5.0316,
+     "b_std_pl": 4.1547,
+     "b_ms_pl": 4.9201,
+     "b_pred_pl": 4.9233,
+     "b_dev_gap5_pl": 4.9531,
+     "b_dev_fr": 5.4024,
+     "b_ms_fr": 5.4205,
+     "dd_pl": 0.1115,
+     "dd_fr": -0.0181,
+     "dd_interaction": 0.1295,
+     "ssa": 0.7655,
+     "mmr": 0.8769,
+     "reg_all": 0.1083,
+     "reg_gap5": 0.0298
+    },
+    "dd_interaction": {
+     "diff": 0.1295,
+     "sd": 0.4158,
+     "t": 1.079,
+     "p_2s": 0.3036950550781033,
+     "ci95": [
+      -0.1347,
+      0.3937
+     ],
+     "ci90": [
+      -0.0861,
+      0.3451
+     ],
+     "wilcoxon_p_2s": 0.1513671875,
+     "signflip_p_2s": 0.30712890625,
+     "n_pos": 9,
+     "n_neg": 3,
+     "n": 12
+    },
+    "dd_interaction_tost": {
+     "bound": 0.35,
+     "p_lo": 0.001052473438853645,
+     "p_hi": 0.046689342352153364,
+     "p_tost": 0.046689342352153364,
+     "ci90": [
+      -0.0861,
+      0.3451
+     ],
+     "equivalent": true
+    },
+    "dd_plastic": {
+     "diff": 0.1115,
+     "sd": 0.2179,
+     "t": 1.772,
+     "p_2s": 0.10403093875732315,
+     "ci95": [
+      -0.027,
+      0.2499
+     ],
+     "ci90": [
+      -0.0015,
+      0.2244
+     ],
+     "wilcoxon_p_2s": 0.169921875,
+     "signflip_p_2s": 0.1025390625,
+     "n_pos": 9,
+     "n_neg": 3,
+     "n": 12
+    },
+    "dd_frozen": {
+     "diff": -0.0181,
+     "sd": 0.3752,
+     "t": -0.167,
+     "p_2s": 0.8706297034855935,
+     "ci95": [
+      -0.2564,
+      0.2203
+     ],
+     "ci90": [
+      -0.2126,
+      0.1765
+     ],
+     "wilcoxon_p_2s": 0.7333984375,
+     "signflip_p_2s": 0.8720703125,
+     "n_pos": 6,
+     "n_neg": 6,
+     "n": 12
+    },
+    "ssa": {
+     "diff": 0.7655,
+     "sd": 0.4321,
+     "t": 6.137,
+     "p_2s": 7.346344391406894e-05,
+     "ci95": [
+      0.4909,
+      1.04
+     ],
+     "ci90": [
+      0.5414,
+      0.9895
+     ],
+     "wilcoxon_p_2s": 0.00048828125,
+     "signflip_p_2s": 0.00048828125,
+     "n_pos": 12,
+     "n_neg": 0,
+     "n": 12
+    },
+    "mmr": {
+     "diff": 0.8769,
+     "sd": 0.4663,
+     "t": 6.514,
+     "p_2s": 4.3439248766942066e-05,
+     "ci95": [
+      0.5806,
+      1.1732
+     ],
+     "ci90": [
+      0.6351,
+      1.1187
+     ],
+     "wilcoxon_p_2s": 0.00048828125,
+     "signflip_p_2s": 0.00048828125,
+     "n_pos": 12,
+     "n_neg": 0,
+     "n": 12
+    },
+    "reg_all": {
+     "diff": 0.1083,
+     "sd": 0.2456,
+     "t": 1.528,
+     "p_2s": 0.15473049425057625,
+     "ci95": [
+      -0.0477,
+      0.2644
+     ],
+     "ci90": [
+      -0.019,
+      0.2357
+     ],
+     "wilcoxon_p_2s": 0.20361328125,
+     "signflip_p_2s": 0.15673828125,
+     "n_pos": 8,
+     "n_neg": 4,
+     "n": 12
+    },
+    "reg_gap5_matched": {
+     "diff": 0.0298,
+     "sd": 0.6474,
+     "t": 0.16,
+     "p_2s": 0.8760021998664377,
+     "ci95": [
+      -0.3815,
+      0.4412
+     ],
+     "ci90": [
+      -0.3058,
+      0.3655
+     ],
+     "wilcoxon_p_2s": 0.5185546875,
+     "signflip_p_2s": 0.89111328125,
+     "n_pos": 4,
+     "n_neg": 8,
+     "n": 12
+    },
+    "per_chip_dd_interaction": [
+     0.3958,
+     0.8542,
+     0.225,
+     0.1792,
+     -0.0333,
+     -0.8708,
+     0.0208,
+     -0.15,
+     0.125,
+     0.55,
+     0.1167,
+     0.1417
+    ]
+   }
+  },
+  "late_low_overlap_le_015": {
+   "raw_dec": {
+    "outcome": "pure_ssa_equivalent_to_zero",
+    "wire_roles_used": 86,
+    "means": {
+     "b_dev_pl": 2.9561,
+     "b_std_pl": 2.4509,
+     "b_ms_pl": 2.9145,
+     "b_pred_pl": 2.825,
+     "b_dev_gap5_pl": 2.876,
+     "b_dev_fr": 3.1312,
+     "b_ms_fr": 3.1545,
+     "dd_pl": 0.0417,
+     "dd_fr": -0.0233,
+     "dd_interaction": 0.0649,
+     "ssa": 0.4635,
+     "mmr": 0.5052,
+     "reg_all": 0.1311,
+     "reg_gap5": 0.051
+    },
+    "dd_interaction": {
+     "diff": 0.0649,
+     "sd": 0.2831,
+     "t": 0.794,
+     "p_2s": 0.4437611647690153,
+     "ci95": [
+      -0.115,
+      0.2448
+     ],
+     "ci90": [
+      -0.0819,
+      0.2117
+     ],
+     "wilcoxon_p_2s": 0.33935546875,
+     "signflip_p_2s": 0.45361328125,
+     "n_pos": 8,
+     "n_neg": 4,
+     "n": 12
+    },
+    "dd_interaction_tost": {
+     "bound": 0.25,
+     "p_lo": 0.001342600300335935,
+     "p_hi": 0.022377866271762477,
+     "p_tost": 0.022377866271762477,
+     "ci90": [
+      -0.0819,
+      0.2117
+     ],
+     "equivalent": true
+    },
+    "dd_plastic": {
+     "diff": 0.0417,
+     "sd": 0.1519,
+     "t": 0.95,
+     "p_2s": 0.3624861175613494,
+     "ci95": [
+      -0.0549,
+      0.1382
+     ],
+     "ci90": [
+      -0.0371,
+      0.1204
+     ],
+     "wilcoxon_p_2s": 0.861328125,
+     "signflip_p_2s": 0.35791015625,
+     "n_pos": 5,
+     "n_neg": 7,
+     "n": 12
+    },
+    "dd_frozen": {
+     "diff": -0.0233,
+     "sd": 0.2152,
+     "t": -0.375,
+     "p_2s": 0.715123857016178,
+     "ci95": [
+      -0.16,
+      0.1134
+     ],
+     "ci90": [
+      -0.1348,
+      0.0883
+     ],
+     "wilcoxon_p_2s": 0.5693359375,
+     "signflip_p_2s": 0.7119140625,
+     "n_pos": 5,
+     "n_neg": 7,
+     "n": 12
+    },
+    "ssa": {
+     "diff": 0.4635,
+     "sd": 0.2312,
+     "t": 6.947,
+     "p_2s": 2.434030573548273e-05,
+     "ci95": [
+      0.3167,
+      0.6104
+     ],
+     "ci90": [
+      0.3437,
+      0.5834
+     ],
+     "wilcoxon_p_2s": 0.00048828125,
+     "signflip_p_2s": 0.00048828125,
+     "n_pos": 12,
+     "n_neg": 0,
+     "n": 12
+    },
+    "mmr": {
+     "diff": 0.5052,
+     "sd": 0.2395,
+     "t": 7.308,
+     "p_2s": 1.5272080034866998e-05,
+     "ci95": [
+      0.3531,
+      0.6574
+     ],
+     "ci90": [
+      0.3811,
+      0.6294
+     ],
+     "wilcoxon_p_2s": 0.00048828125,
+     "signflip_p_2s": 0.00048828125,
+     "n_pos": 12,
+     "n_neg": 0,
+     "n": 12
+    },
+    "reg_all": {
+     "diff": 0.1311,
+     "sd": 0.1395,
+     "t": 3.257,
+     "p_2s": 0.007638464063446318,
+     "ci95": [
+      0.0425,
+      0.2197
+     ],
+     "ci90": [
+      0.0588,
+      0.2034
+     ],
+     "wilcoxon_p_2s": 0.00927734375,
+     "signflip_p_2s": 0.0107421875,
+     "n_pos": 11,
+     "n_neg": 1,
+     "n": 12
+    },
+    "reg_gap5_matched": {
+     "diff": 0.051,
+     "sd": 0.3146,
+     "t": 0.561,
+     "p_2s": 0.5858627086527781,
+     "ci95": [
+      -0.1489,
+      0.2509
+     ],
+     "ci90": [
+      -0.1121,
+      0.2141
+     ],
+     "wilcoxon_p_2s": 0.7333984375,
+     "signflip_p_2s": 0.59033203125,
+     "n_pos": 6,
+     "n_neg": 6,
+     "n": 12
+    },
+    "per_chip_dd_interaction": [
+     0.1625,
+     0.6403,
+     0.4111,
+     0.075,
+     -0.0292,
+     -0.4319,
+     0.0625,
+     -0.1097,
+     0.0417,
+     0.1375,
+     0.1111,
+     -0.2917
+    ]
+   },
+   "raw_all7": {
+    "outcome": "inconclusive",
+    "wire_roles_used": 86,
+    "means": {
+     "b_dev_pl": 5.0499,
+     "b_std_pl": 4.1282,
+     "b_ms_pl": 4.9284,
+     "b_pred_pl": 4.9024,
+     "b_dev_gap5_pl": 4.902,
+     "b_dev_fr": 5.4168,
+     "b_ms_fr": 5.4293,
+     "dd_pl": 0.1215,
+     "dd_fr": -0.0125,
+     "dd_interaction": 0.134,
+     "ssa": 0.8001,
+     "mmr": 0.9217,
+     "reg_all": 0.1475,
+     "reg_gap5": -0.0004
+    },
+    "dd_interaction": {
+     "diff": 0.134,
+     "sd": 0.5489,
+     "t": 0.846,
+     "p_2s": 0.415675095530923,
+     "ci95": [
+      -0.2147,
+      0.4828
+     ],
+     "ci90": [
+      -0.1505,
+      0.4186
+     ],
+     "wilcoxon_p_2s": 0.2333984375,
+     "signflip_p_2s": 0.423828125,
+     "n_pos": 8,
+     "n_neg": 4,
+     "n": 12
+    },
+    "dd_interaction_tost": {
+     "bound": 0.35,
+     "p_lo": 0.005478735618977404,
+     "p_hi": 0.10007369286662295,
+     "p_tost": 0.10007369286662295,
+     "ci90": [
+      -0.1505,
+      0.4186
+     ],
+     "equivalent": false
+    },
+    "dd_plastic": {
+     "diff": 0.1215,
+     "sd": 0.2211,
+     "t": 1.904,
+     "p_2s": 0.08332915775112831,
+     "ci95": [
+      -0.0189,
+      0.262
+     ],
+     "ci90": [
+      0.0069,
+      0.2361
+     ],
+     "wilcoxon_p_2s": 0.10498046875,
+     "signflip_p_2s": 0.07763671875,
+     "n_pos": 9,
+     "n_neg": 3,
+     "n": 12
+    },
+    "dd_frozen": {
+     "diff": -0.0125,
+     "sd": 0.4629,
+     "t": -0.094,
+     "p_2s": 0.9271560457724337,
+     "ci95": [
+      -0.3066,
+      0.2816
+     ],
+     "ci90": [
+      -0.2525,
+      0.2275
+     ],
+     "wilcoxon_p_2s": 0.7333984375,
+     "signflip_p_2s": 0.9267578125,
+     "n_pos": 6,
+     "n_neg": 6,
+     "n": 12
+    },
+    "ssa": {
+     "diff": 0.8001,
+     "sd": 0.4852,
+     "t": 5.713,
+     "p_2s": 0.0001355906264366035,
+     "ci95": [
+      0.4919,
+      1.1084
+     ],
+     "ci90": [
+      0.5486,
+      1.0517
+     ],
+     "wilcoxon_p_2s": 0.00048828125,
+     "signflip_p_2s": 0.00048828125,
+     "n_pos": 12,
+     "n_neg": 0,
+     "n": 12
+    },
+    "mmr": {
+     "diff": 0.9217,
+     "sd": 0.5285,
+     "t": 6.041,
+     "p_2s": 8.411441655104609e-05,
+     "ci95": [
+      0.5859,
+      1.2575
+     ],
+     "ci90": [
+      0.6477,
+      1.1956
+     ],
+     "wilcoxon_p_2s": 0.00048828125,
+     "signflip_p_2s": 0.00048828125,
+     "n_pos": 12,
+     "n_neg": 0,
+     "n": 12
+    },
+    "reg_all": {
+     "diff": 0.1475,
+     "sd": 0.2487,
+     "t": 2.054,
+     "p_2s": 0.06454985849663131,
+     "ci95": [
+      -0.0106,
+      0.3055
+     ],
+     "ci90": [
+      0.0185,
+      0.2764
+     ],
+     "wilcoxon_p_2s": 0.09228515625,
+     "signflip_p_2s": 0.06640625,
+     "n_pos": 9,
+     "n_neg": 3,
+     "n": 12
+    },
+    "reg_gap5_matched": {
+     "diff": -0.0004,
+     "sd": 0.6049,
+     "t": -0.002,
+     "p_2s": 0.998135286020968,
+     "ci95": [
+      -0.3848,
+      0.3839
+     ],
+     "ci90": [
+      -0.314,
+      0.3132
+     ],
+     "wilcoxon_p_2s": 0.38037109375,
+     "signflip_p_2s": 1.0,
+     "n_pos": 4,
+     "n_neg": 8,
+     "n": 12
+    },
+    "per_chip_dd_interaction": [
+     0.3958,
+     1.1458,
+     0.5167,
+     0.1792,
+     -0.0333,
+     -1.1611,
+     0.0208,
+     -0.2694,
+     0.125,
+     0.55,
+     0.1444,
+     -0.0056
+    ]
+   }
+  },
+  "full_all_wells": {
+   "raw_dec": {
+    "outcome": "pure_ssa_equivalent_to_zero",
+    "wire_roles_used": 96,
+    "means": {
+     "b_dev_pl": 2.9434,
+     "b_std_pl": 2.6362,
+     "b_ms_pl": 2.8991,
+     "b_pred_pl": 2.8495,
+     "b_dev_gap5_pl": 2.8604,
+     "b_dev_fr": 3.025,
+     "b_ms_fr": 3.0095,
+     "dd_pl": 0.0443,
+     "dd_fr": 0.0155,
+     "dd_interaction": 0.0288,
+     "ssa": 0.2629,
+     "mmr": 0.3072,
+     "reg_all": 0.0939,
+     "reg_gap5": 0.011
+    },
+    "dd_interaction": {
+     "diff": 0.0288,
+     "sd": 0.1261,
+     "t": 0.792,
+     "p_2s": 0.4451271149261076,
+     "ci95": [
+      -0.0513,
+      0.1089
+     ],
+     "ci90": [
+      -0.0365,
+      0.0942
+     ],
+     "wilcoxon_p_2s": 0.5185546875,
+     "signflip_p_2s": 0.44921875,
+     "n_pos": 6,
+     "n_neg": 6,
+     "n": 12
+    },
+    "dd_interaction_tost": {
+     "bound": 0.25,
+     "p_lo": 4.911909844569935e-06,
+     "p_hi": 3.9914688215863426e-05,
+     "p_tost": 3.9914688215863426e-05,
+     "ci90": [
+      -0.0365,
+      0.0942
+     ],
+     "equivalent": true
+    },
+    "dd_plastic": {
+     "diff": 0.0443,
+     "sd": 0.087,
+     "t": 1.762,
+     "p_2s": 0.10580718919474298,
+     "ci95": [
+      -0.011,
+      0.0996
+     ],
+     "ci90": [
+      -0.0009,
+      0.0894
+     ],
+     "wilcoxon_p_2s": 0.2255859375,
+     "signflip_p_2s": 0.119140625,
+     "n_pos": 7,
+     "n_neg": 5,
+     "n": 12
+    },
+    "dd_frozen": {
+     "diff": 0.0155,
+     "sd": 0.1046,
+     "t": 0.512,
+     "p_2s": 0.6190530162062763,
+     "ci95": [
+      -0.051,
+      0.0819
+     ],
+     "ci90": [
+      -0.0388,
+      0.0697
+     ],
+     "wilcoxon_p_2s": 0.5615234375,
+     "signflip_p_2s": 0.609375,
+     "n_pos": 7,
+     "n_neg": 4,
+     "n": 12
+    },
+    "ssa": {
+     "diff": 0.2629,
+     "sd": 0.1387,
+     "t": 6.565,
+     "p_2s": 4.05046983346617e-05,
+     "ci95": [
+      0.1748,
+      0.351
+     ],
+     "ci90": [
+      0.191,
+      0.3348
+     ],
+     "wilcoxon_p_2s": 0.00048828125,
+     "signflip_p_2s": 0.00048828125,
+     "n_pos": 12,
+     "n_neg": 0,
+     "n": 12
+    },
+    "mmr": {
+     "diff": 0.3072,
+     "sd": 0.1254,
+     "t": 8.483,
+     "p_2s": 3.725478473578527e-06,
+     "ci95": [
+      0.2275,
+      0.3869
+     ],
+     "ci90": [
+      0.2421,
+      0.3722
+     ],
+     "wilcoxon_p_2s": 0.00048828125,
+     "signflip_p_2s": 0.00048828125,
+     "n_pos": 12,
+     "n_neg": 0,
+     "n": 12
+    },
+    "reg_all": {
+     "diff": 0.0939,
+     "sd": 0.1234,
+     "t": 2.636,
+     "p_2s": 0.023140373333437308,
+     "ci95": [
+      0.0155,
+      0.1723
+     ],
+     "ci90": [
+      0.0299,
+      0.1579
+     ],
+     "wilcoxon_p_2s": 0.0322265625,
+     "signflip_p_2s": 0.0283203125,
+     "n_pos": 9,
+     "n_neg": 2,
+     "n": 12
+    },
+    "reg_gap5_matched": {
+     "diff": 0.011,
+     "sd": 0.1465,
+     "t": 0.259,
+     "p_2s": 0.800475136259136,
+     "ci95": [
+      -0.0822,
+      0.1041
+     ],
+     "ci90": [
+      -0.065,
+      0.0869
+     ],
+     "wilcoxon_p_2s": 0.85009765625,
+     "signflip_p_2s": 0.7958984375,
+     "n_pos": 7,
+     "n_neg": 5,
+     "n": 12
+    },
+    "per_chip_dd_interaction": [
+     0.0854,
+     0.2542,
+     0.0667,
+     0.1812,
+     -0.0271,
+     -0.0625,
+     -0.0188,
+     -0.0104,
+     0.0125,
+     -0.0437,
+     0.1333,
+     -0.225
+    ]
+   },
+   "raw_all7": {
+    "outcome": "pure_ssa_equivalent_to_zero",
+    "wire_roles_used": 96,
+    "means": {
+     "b_dev_pl": 5.1583,
+     "b_std_pl": 4.5988,
+     "b_ms_pl": 5.0729,
+     "b_pred_pl": 5.0502,
+     "b_dev_gap5_pl": 5.0795,
+     "b_dev_fr": 5.3667,
+     "b_ms_fr": 5.3113,
+     "dd_pl": 0.0854,
+     "dd_fr": 0.0554,
+     "dd_interaction": 0.03,
+     "ssa": 0.4741,
+     "mmr": 0.5595,
+     "reg_all": 0.1082,
+     "reg_gap5": 0.0293
+    },
+    "dd_interaction": {
+     "diff": 0.03,
+     "sd": 0.2571,
+     "t": 0.405,
+     "p_2s": 0.6934755359392047,
+     "ci95": [
+      -0.1333,
+      0.1934
+     ],
+     "ci90": [
+      -0.1033,
+      0.1633
+     ],
+     "wilcoxon_p_2s": 0.6220703125,
+     "signflip_p_2s": 0.70166015625,
+     "n_pos": 8,
+     "n_neg": 4,
+     "n": 12
+    },
+    "dd_interaction_tost": {
+     "bound": 0.35,
+     "p_lo": 0.0001666303982432286,
+     "p_hi": 0.0006164795899430117,
+     "p_tost": 0.0006164795899430117,
+     "ci90": [
+      -0.1033,
+      0.1633
+     ],
+     "equivalent": true
+    },
+    "dd_plastic": {
+     "diff": 0.0854,
+     "sd": 0.201,
+     "t": 1.472,
+     "p_2s": 0.16900669738184573,
+     "ci95": [
+      -0.0423,
+      0.2131
+     ],
+     "ci90": [
+      -0.0188,
+      0.1896
+     ],
+     "wilcoxon_p_2s": 0.2333984375,
+     "signflip_p_2s": 0.189453125,
+     "n_pos": 8,
+     "n_neg": 4,
+     "n": 12
+    },
+    "dd_frozen": {
+     "diff": 0.0554,
+     "sd": 0.1812,
+     "t": 1.059,
+     "p_2s": 0.3124567198156912,
+     "ci95": [
+      -0.0598,
+      0.1705
+     ],
+     "ci90": [
+      -0.0386,
+      0.1493
+     ],
+     "wilcoxon_p_2s": 0.423828125,
+     "signflip_p_2s": 0.31201171875,
+     "n_pos": 6,
+     "n_neg": 6,
+     "n": 12
+    },
+    "ssa": {
+     "diff": 0.4741,
+     "sd": 0.2537,
+     "t": 6.473,
+     "p_2s": 4.5955981876214343e-05,
+     "ci95": [
+      0.3129,
+      0.6353
+     ],
+     "ci90": [
+      0.3426,
+      0.6056
+     ],
+     "wilcoxon_p_2s": 0.00048828125,
+     "signflip_p_2s": 0.00048828125,
+     "n_pos": 12,
+     "n_neg": 0,
+     "n": 12
+    },
+    "mmr": {
+     "diff": 0.5595,
+     "sd": 0.3289,
+     "t": 5.892,
+     "p_2s": 0.00010427766717423305,
+     "ci95": [
+      0.3505,
+      0.7685
+     ],
+     "ci90": [
+      0.389,
+      0.73
+     ],
+     "wilcoxon_p_2s": 0.00048828125,
+     "signflip_p_2s": 0.00048828125,
+     "n_pos": 12,
+     "n_neg": 0,
+     "n": 12
+    },
+    "reg_all": {
+     "diff": 0.1082,
+     "sd": 0.1869,
+     "t": 2.004,
+     "p_2s": 0.07029492436305805,
+     "ci95": [
+      -0.0106,
+      0.2269
+     ],
+     "ci90": [
+      0.0112,
+      0.2051
+     ],
+     "wilcoxon_p_2s": 0.06396484375,
+     "signflip_p_2s": 0.0771484375,
+     "n_pos": 10,
+     "n_neg": 2,
+     "n": 12
+    },
+    "reg_gap5_matched": {
+     "diff": 0.0293,
+     "sd": 0.2707,
+     "t": 0.375,
+     "p_2s": 0.7145534542955617,
+     "ci95": [
+      -0.1427,
+      0.2013
+     ],
+     "ci90": [
+      -0.111,
+      0.1697
+     ],
+     "wilcoxon_p_2s": 0.7333984375,
+     "signflip_p_2s": 0.7099609375,
+     "n_pos": 6,
+     "n_neg": 6,
+     "n": 12
+    },
+    "per_chip_dd_interaction": [
+     0.1812,
+     0.6083,
+     0.1167,
+     0.1792,
+     0.0271,
+     -0.3417,
+     -0.1125,
+     -0.1646,
+     0.0229,
+     0.1375,
+     0.0396,
+     -0.3333
+    ]
+   }
+  }
+ },
+ "primary_outcome": "pure_ssa_equivalent_to_zero"
+}

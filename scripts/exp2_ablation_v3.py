@@ -367,13 +367,19 @@ def score_exp2(rows: dict, seeds: tuple[int, ...]) -> dict:
             "ei_only_vs_scaling": V3.paired_stats_2s(vec("ei_only", metric) - vec("scaling_only", metric)),
             "ee_only_vs_ei_only": V3.paired_stats_2s(vec("ee_only", metric) - vec("ei_only", metric)),
             "full_vs_ee_only": V3.paired_stats_2s(vec("full", metric) - vec("ee_only", metric)),
-            "stdp_only_vs_frozen": V3.paired_stats_2s(vec("stdp_only", metric) - vec("frozen", metric)),
-            "scaling_only_vs_frozen": V3.paired_stats_2s(vec("scaling_only", metric) - vec("frozen", metric)),
         }
         syn_holm = V3.holm_adjust({k: v["p_2s"] for k, v in syn_raw.items()})
         for k in syn_raw:
             syn_raw[k]["p_holm"] = syn_holm[k]
-        return {"confirmatory_4": conf_raw, "synaptic_class": syn_raw}
+
+        simple_raw = {
+            "stdp_only_vs_frozen": V3.paired_stats_2s(vec("stdp_only", metric) - vec("frozen", metric)),
+            "scaling_only_vs_frozen": V3.paired_stats_2s(vec("scaling_only", metric) - vec("frozen", metric)),
+        }
+        simple_holm = V3.holm_adjust({k: v["p_2s"] for k, v in simple_raw.items()})
+        for k in simple_raw:
+            simple_raw[k]["p_holm"] = simple_holm[k]
+        return {"confirmatory_4": conf_raw, "synaptic_class": syn_raw, "simple_effects_2x2": simple_raw}
 
     all_rows = [rows[(arm, sk, sd)] for arm in ARMS for sk in (0, 1) for sd in seeds]
     return {

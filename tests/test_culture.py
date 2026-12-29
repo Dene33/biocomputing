@@ -1485,6 +1485,80 @@ def test_v3_frozen_params_tail_drift_and_abs_companions():
     assert holm["a"] == pytest.approx(0.03) and holm["b"] == pytest.approx(0.04) and holm["c"] == pytest.approx(0.20)
 
 
+def test_v3_stats_unrounded_p_and_exact_wilcoxon_ties():
+    import sys
+    from pathlib import Path
+    from scipy import stats
+
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
+    import v3_common as V3
+
+    big = np.array([0.30, 0.31, 0.29, 0.32, 0.31, 0.30, 0.33, 0.28, 0.31, 0.30, 0.32, 0.29])
+    st = V3.paired_stats_2s(big)
+    assert 0.0 < st["p_2s"] < 1e-8
+    h = V3.holm_adjust({"tiny": st["p_2s"], "other": 0.2})
+    assert h["tiny"] == pytest.approx(2.0 * st["p_2s"]) and h["tiny"] > 0.0
+
+    tied = np.array([0.0, 0.0, 1 / 30, 1 / 30, 2 / 30, -1 / 30, 1 / 30, 2 / 30, 3 / 30, 1 / 30, 2 / 30, 4 / 30])
+    noisy = tied + np.array([0.0, 0.0, 1e-17, -2e-17, 3e-17, 0.0, 2e-17, -1e-17, 0.0, -3e-17, 1e-17, 0.0])
+    st_clean = V3.paired_stats_2s(tied)
+    st_noisy = V3.paired_stats_2s(noisy)
+    assert st_clean["wilcoxon_p_2s"] == st_noisy["wilcoxon_p_2s"]
+    nz = np.round(tied, 12)
+    nz = nz[np.abs(nz) > 0.0]
+    exp_wp = float(stats.wilcoxon(
+        nz, zero_method="wilcox", alternative="two-sided",
+        method=stats.PermutationMethod(n_resamples=np.inf),
+    ).pvalue)
+    assert st_noisy["wilcoxon_p_2s"] == pytest.approx(exp_wp)
+
+
+def test_v3_exp5_exact_trial_duration_with_and_without_feedback(tmp_path):
+    import sys
+    from pathlib import Path
+    from biocompute.runguard import Guard
+
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
+    import v3_common as V3
+
+    class _DummyCulture:
+        def __init__(self):
+            self.t_ms = 0.0
+            self.v = torch.zeros(4)
+            self.w = torch.zeros(4)
+
+    class _DummyBlock:
+        times_ms = np.zeros(0, float)
+        channels = np.zeros(0, int)
+
+    class _DummyDev:
+        def __init__(self):
+            self.dt = 0.5
+            self.culture = _DummyCulture()
+
+        def step(self, ms: float):
+            steps = int(round(ms / self.dt))
+            self.culture.t_ms += steps * self.dt
+            return _DummyBlock()
+
+    dev_fb = _DummyDev()
+    g = Guard("t_fb", tmp_path / "hb")
+    dev_fb.step(200.0)
+    for _ in range(15):
+        dev_fb.step(500.0)
+    V3.step_quiet_keep_tail(dev_fb, 15.3, 1000.0, g, "t_fb", "w")
+    dev_fb.step(1000.0)
+
+    dev_no = _DummyDev()
+    dev_no.step(200.0)
+    V3.step_quiet_keep_tail(dev_no, 22.8, 1000.0, g, "t_no", "w")
+    dev_no.step(1000.0)
+
+    assert dev_fb.culture.t_ms == 24000.0
+    assert dev_no.culture.t_ms == 24000.0
+
+
+
 
 
 

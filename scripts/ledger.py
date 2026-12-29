@@ -3026,6 +3026,147 @@ EXPERIMENTS = (
          "random": A("47.78% standing (11.98 s), ret_full=51.04%, ret_z=+0.0414", training="random"),
          "none": A("50.28% standing (12.51 s), acc=50.56% calm, ret_full=51.04%, ret_z=+0.0013; uncorrected 3.89%", training="none")},
         ("V-app1-asimov-adapt", "V-app2-confirm")),
+    Exp("V-exp1-transplant", "2026-12-27", "V",
+        "Exp 1 (P0, n=12 fresh chips s18-29): is stimulus-specific oddball preference causally stored in synaptic weights (sufficiency, necessity, opposite-polarity reversal, and natural active-rest retention)?",
+        "pass",
+        "PASS (causal_memory_pass=True, 5/5 components, 0/12 runaways, 10.28 GPU-h / 11.19 h incl. maps, homogeneous RTX 4060, "
+        "byte-exact --score-only after v3_common statistical rescore): at pre-specified primary endpoint delta_raw_all7 at 60 s "
+        "(two-sided paired t, n=12; exact permutation Wilcoxon w=0.000488 on all 5 causal contrasts): (1) sufficiency B-D=+1.1339 "
+        "spikes (B=+0.9141, D=-0.2198, t=5.780, p=1.228e-4, 12/12; fidelity B-A=+0.0833, p=0.471); (2) necessity A-C=+0.9182 "
+        "(A=+0.8307, C=-0.0875, t=7.183, p=1.791e-5, 12/12; residual dynamics C-D=+0.1323, p=0.429); (3) opposite-polarity "
+        "transplant E=-1.1000 (E<0 p=5.023e-5, E-C=-1.0125 p=1.275e-4, 0/12 positive, AUC=0.3189); (4) natural active-rest "
+        "retention A_active=+0.8812 (A_active-D=+1.1010, t=7.140, p=1.892e-5, 12/12; A_active-A=+0.0505, p=0.536). Identical "
+        "separation holds at 30 s (A=+1.045, B=+0.841, C=-0.019, E=-1.050) and 300 s (A=+1.054, A_active=+0.838, B=+1.022, "
+        "C=-0.208, E=-1.104). Establishes causal synaptic weight storage without claiming all memory is exclusively synaptic",
+        "2ad8bfe", ("outputs/v3_suite/exp1_transplant/exp1_transplant.json",),
+        "run, 10.276 GPU-h / 11.187 h incl. 12 maps (Local RTX 4060, --workers 1, specified in advance at local commit 2ad8bfe "
+        "before launch; rescored byte-exact after unrounded p-value & tie-aware Wilcoxon fix): exp1_transplant_v3.py on frozen "
+        "b2_a6_mid + rev_mir_05 across 12 unseen chips s18-29 x 2 polarities x 6 conditions (A, A_active, B, C, D, E) x "
+        "independent 30/60/300 s checkpoint branches with 40 balanced frozen probes",
+        {"A_trained": A("60 s delta_raw_all7=+0.8307, AUC=0.6412 (30 s +1.045, 300 s +1.054)",
+                        a_plus=0.012, a_minus=0.010, tau_plus_ms=20.0, tau_minus_ms=20.0, reversed=True,
+                        multiplicative=False, stdp_scale=0.05, inh_scaling_eta=3e-7, w_max_inh=30.0),
+         "A_active": A("60 s +0.8812 (vs D +1.1010 p=1.89e-5, 12/12); 300 s +0.8380 (AUC 0.6207)", reversed=True),
+         "B_transplant": A("60 s +0.9141, AUC=0.6450 (vs D +1.1339 p=1.23e-4, 12/12; vs A p=0.471)", reversed=True),
+         "C_restored": A("60 s -0.0875, AUC=0.4888 (A-C +0.9182 p=1.79e-5, 12/12; C-D p=0.429)", enabled=False),
+         "D_naive": A("60 s -0.2198, AUC=0.4914 (run separately per polarity)", enabled=False),
+         "E_opposite": A("60 s -1.1000, AUC=0.3189 (E-C -1.0125 p=1.27e-4, E<0 p=5.02e-5, 0/12+)", reversed=True)},
+        ("V-app2-confirm", "V-tier1-b2")),
+    Exp("V-exp2-ablation", "2026-12-28", "V",
+        "Exp 2 (P0, n=12 fresh chips s18-29): complete 7-arm mechanistic ablation (2x2 STDP x scaling, E->E vs E->I targeting, and integral-matched conventional Hebbian STDP)",
+        "pass",
+        "PASS (all_immutability_ok=True, 0 runaways across 144 jobs, 9.791 GPU-h, homogeneous RTX 4060, byte-exact --score-only "
+        "after unrounded p-value, tie-aware Wilcoxon & reconciled 4-contrast synaptic_class / 2-contrast simple_effects_2x2 "
+        "scoring fix): primary late online AUC on_auc_a7 (post-30 s frozen AUC / delta_raw_all7): frozen 0.4549 (0.4921/-0.053), "
+        "scaling_only 0.4824 (0.5430/+0.303), stdp_only 0.6245 (0.6503/+1.017), full 0.6315 (0.6666/+1.045), ee_only 0.7029 "
+        "(0.7172/+1.272), ei_only 0.1767 (0.1275/-13.979), conv_stdp 0.3192 (0.3683/-0.980). Confirmatory Holm-4: STDP main "
+        "+0.1593 (t=9.58, p=1.13e-6, p_Holm=3.39e-6, 12/12); scaling main +0.0173 (p=0.085, p_Holm=0.170); 2x2 interaction "
+        "-0.0206 (p=0.246, p_Holm=0.246); polarity reflection full-conv_stdp=+0.3123 (t=16.60, p=3.92e-9, p_Holm=1.57e-8, 12/12). "
+        "Reconciled synaptic_class Holm-4: ee_only beats scaling (+0.2205, p_Holm=3.61e-6) and beats full (+0.0714, p_Holm=1.34e-4, "
+        "12/12, calmer rate 1.85x vs 1.99x), while ei_only strongly opposes scaling (-0.3057, p_Holm=1.91e-7, rate 3.43x) via "
+        "feedforward E->I depression/disinhibition (ee-ei=+0.5262, p_Holm=7.88e-8, 12/12). Crucially, ei_only (1-AUC=0.823/0.872) "
+        "and conv_stdp (1-AUC=0.681/0.632) invert response direction (repetition enhancement) while retaining strong discrimination",
+        "2ad8bfe", ("outputs/v3_suite/exp2_ablation/exp2_ablation.json",),
+        "run, 9.791 GPU-h (Local RTX 4060, --workers 1, specified in advance at 2ad8bfe; reuses full arm from V-exp1 online + "
+        "Condition A 30 s; rescored byte-exact after unrounded p-value & 4-contrast synaptic_class reconciliation): "
+        "exp2_ablation_v3.py across 12 unseen chips s18-29 x 2 polarities x 6 new arms",
+        {"frozen": A("on_auc=0.4549, po_auc=0.4921, po_d=-0.0526, rate=2.30x", enabled=False),
+         "scaling_only": A("on_auc=0.4824, po_auc=0.5430, po_d=+0.3031, ie=1.0073, ee=0", stdp_scale=0.0, inh_scaling_eta=3e-7),
+         "stdp_only": A("on_auc=0.6245, po_auc=0.6503, po_d=+1.0167, ie=1.0000", stdp_scale=0.05, inh_scaling_eta=0.0),
+         "full": A("on_auc=0.6315, po_auc=0.6666, po_d=+1.0453, rate=1.99x", stdp_scale=0.05, inh_scaling_eta=3e-7, exc_target="all"),
+         "ee_only": A("on_auc=0.7029 > full (p_Holm=1.34e-4, 12/12), po_auc=0.7172, po_d=+1.2724, rate=1.85x",
+                      stdp_scale=0.05, inh_scaling_eta=3e-7, exc_target="ee"),
+         "ei_only": A("on_auc=0.1767 (1-AUC=0.823 repetition enhancement), po_d=-13.979, rate=3.43x",
+                      stdp_scale=0.05, inh_scaling_eta=3e-7, exc_target="ei"),
+         "conv_stdp": A("on_auc=0.3192 (1-AUC=0.681 repetition enhancement), po_d=-0.9802 (full-conv p_Holm=1.57e-8)",
+                        a_plus=0.010, a_minus=0.012, reversed=False, stdp_scale=0.05, inh_scaling_eta=3e-7)},
+        ("V-exp1-transplant",)),
+    Exp("V-exp3-endurance", "2026-12-28", "V",
+        "Exp 3 (P0, n=8 unseen chips s18-25 = 32 fresh organoids): does 60-min 0.25 Hz active-plasticity endurance replicate beyond tuning seeds with zero runaways?",
+        "pass",
+        "PASS (pass=True, endurance_primary_pass=True, 0/32 runaways, 32/32=100% eligible coverage, 26.13 wall-clock L4 h / "
+        "104.47 summed worker-h, homogeneous Colab NVIDIA L4, byte-exact local --score-only): 26/32 (81.3%) pass primary 50% "
+        "retention gate (pass_f4=True 25/32, all_blocks=29/32) AND 24/32 (75.0%) pass stricter 55% sensitivity gate (pass=True, "
+        "pass_f4=True 24/32); all 192 ten-minute rate ratios vs off stay in [0.828, 1.064]; weights_long.ok=True (5/5: E->E "
+        "0.9933x [>10%=5.9%], E->I 0.9898x [>10%=4.8%], I->E 1.0268x [p99=1.24x, 0.0% capped], explicit min 40->60 tail drift "
+        "+0.65%). All 3 le Feber T1 tiers transparently reported: t1_strict not tested (0 qualifying pairs), t1_full_persist PASS "
+        "(27/28 organoids, frac_ratio=0.506, abs_ratio=1.112, signed=-0.021, site_ratio=0.852), t1_evoked FAIL (32/32, "
+        "frac_ratio=2.049, abs_ratio=1.105, signed=-0.092, site_ratio=2.818)",
+        "98a28a7", ("outputs/v3_suite/exp3_endurance/60m/exp3_60m.json",),
+        "run, 26.128 wall-clock h / 104.466 worker-h (Colab Pro NVIDIA L4, --workers 4, torch 2.14.1+cu130, triton 3.8.0; "
+        "infra commit 98a28a7 fixed multi-worker wall-clock budget accounting before job 1 with zero protocol changes; resumed "
+        "cleanly on identical L4 stack after 24 h VM recycle at 20/24 jobs; all 80 Drive files synced locally and verified "
+        "byte-exact under local --score-only): exp3_endurance_v3.py --mode 60m across s18-25",
+        {"rev_mir_05": A("PASS: 0/32 runaways, 26/32 (81%) @ 50%, 24/32 (75%) @ 55%, rates [0.828, 1.064], I->E=1.027x (+0.65% tail); "
+                         "T1: strict untestable, full_persist PASS, evoked FAIL",
+                         a_plus=0.012, a_minus=0.010, tau_plus_ms=20.0, tau_minus_ms=20.0, reversed=True,
+                         multiplicative=False, stdp_scale=0.05, inh_scaling_eta=3e-7, w_max_inh=30.0)},
+        ("V-tier1-b2",)),
+    Exp("V-exp4-deviance", "2026-12-28", "V",
+        "Exp 4 (P1, n=12 fresh chips s18-29): does reversed STDP + scaling produce genuine many-standards deviance detection beyond frequency-dependent SSA?",
+        "info",
+        "BOUNDARY CONDITION CONFIRMED (primary_outcome=pure_ssa_equivalent_to_zero, 0/12 runaways, 6.102 GPU-h, homogeneous "
+        "RTX 4060, byte-exact --score-only after rescore): late-window dec[B] exhibits strong frequency-dependent SSA (+0.4443 "
+        "spikes, t=7.08, p=2.054e-5, 12/12; MMR=+0.4780, p=5.755e-6; all7 SSA=+0.7655, p=7.3e-5) while plasticity-dependent "
+        "deviance interaction Delta_DD=(odd_rand-many_std)_pl-(odd_rand-many_std)_fr=+0.0622 spikes (t=1.104, p=0.293, n.s.) "
+        "lies inside the pre-specified TOST equivalence bound +/-0.25 spikes (90% CI [-0.0390, +0.1633], p_TOST=0.00332; holds on "
+        "all7 SESOI=0.35 p_TOST=0.0467, low-overlap |G|<=0.15 [86/96 wire roles] p_TOST=0.0224, and full stream p_TOST=3.99e-5). "
+        "Unadjusted regularity contrast (odd_rand-odd_pred=+0.1073, p=0.0198) vanishes once inter-deviant gap is matched "
+        "(gap==5: +0.0766, p=0.426; all7 +0.0298, p=0.876). Narrowed conclusion: proves strong local SSA and rules out deviance "
+        "effects >=0.25 spikes on dec[B], while smaller deviance effects below the equivalence bound cannot be excluded",
+        "2ad8bfe", ("outputs/v3_suite/exp4_deviance/exp4_deviance.json",),
+        "run, 6.102 GPU-h (Local RTX 4060, --workers 1, specified in advance at 2ad8bfe; reuses 12 maps from outputs/v3_suite/maps; "
+        "rescored byte-exact after v3_common statistical fix): exp4_deviance_v3.py across 12 unseen chips s18-29 x 2 polarities x "
+        "5 runs (odd_rand, odd_pred, many_std, odd_rand_frozen, many_std_frozen) with companions ranked by abs(G[e, dec[B]])",
+        {"plastic_vs_frozen": A("SSA=+0.4443 (p=2.05e-5, 12/12); Delta_DD=+0.0622 (p=0.293), TOST eq +/-0.25 (p=0.00332); "
+                                "gap-5 matched regularity +0.0766 (p=0.426)",
+                                a_plus=0.012, a_minus=0.010, reversed=True, stdp_scale=0.05, inh_scaling_eta=3e-7)},
+        ("V-exp1-transplant",)),
+    Exp("V-exp3b-3hr", "2026-12-29", "V",
+        "Exp 3B (Exploratory, nested subset n=2 unseen chips s18-19 = 8 fresh organoids): do firing rates, wires, and inhibitory scaling remain bounded over 3 continuous hours of 0.25 Hz stimulation?",
+        "info",
+        "EXPLORATORY PASS (pass=True, endurance_primary_pass=True, 0/8 runaways across 180 min continuous stim + 20m pre + 20m "
+        "post, 15.55 wall-clock L4 h / 49.56 worker-h, homogeneous Colab NVIDIA L4, byte-exact local --score-only): 6/8 (75.0%) "
+        "pass BOTH 50% and stricter 55% retention thresholds (pass_f4=True, all_blocks=6/8); all 144 ten-minute rate ratios vs "
+        "off stay in [0.786, 1.029]; weights_long.ok=True (5/5: E->E 0.9918x [>10%=6.4%], E->I 0.9872x [>10%=5.3%], I->E 1.0374x "
+        "[p99=1.32x, 0.001% capped]), with explicit min 160->180 tail drift dropping to +0.12% (asymptotic convergence vs +0.65% "
+        "at min 40->60; legacy final-hour 120->180 drift +0.32%); unstimulated 3 h control stays flat (I->E 0.9981x, tail +0.04%). "
+        "T1 tiers: strict untestable, full_persist PASS (7/8, frac_ratio=0.408), evoked FAIL (8/8, frac_ratio=2.752)",
+        "98a28a7", ("outputs/v3_suite/exp3_endurance/180m/exp3_180m.json",),
+        "run, 15.551 wall-clock h / 49.555 worker-h (Colab Pro NVIDIA L4, --workers 4, explicitly labeled exploratory n=2 chips "
+        "s18-19; shares maps with V-exp3-endurance; verified byte-exact under local --score-only): exp3_endurance_v3.py --mode 180m",
+        {"rev_mir_05_3hr": A("exploratory PASS: 0/8 runaways, 6/8 (75%) @ 50% & 55%, rates [0.786, 1.029], I->E=1.037x, "
+                             "min 160->180 tail +0.12%; T1 full_persist PASS, evoked FAIL",
+                             a_plus=0.012, a_minus=0.010, reversed=True, stdp_scale=0.05, inh_scaling_eta=3e-7)},
+        ("V-exp3-endurance",)),
+    Exp("V-exp5-reversal", "2026-12-29", "V",
+        "Exp 5 (P1, n=12 fresh chips s18-29): does 5-arm yoked multi-reversal coaching produce reversible learning, and does online error contingency beat matched open-loop replay?",
+        "mixed",
+        "MIXED / MECHANISTIC DISSOCIATION (feedback_reversal_pass=True, closed_loop_contingency_pass=False, 0/12 runaways, "
+        "yoke_counts_exact_equal=True [500 feedback trains across all 4 yoked arms = 41.7/chip], 24.06 h Local RTX 4060, "
+        "byte-exact --score-only after rescore): (1) Targeted pathway stimulation reversibly shifts choice & strictly frozen 60 s "
+        "memory across blocks: primary rev_late_acc (B1+B2) coached=56.11% (B0=57.8, B1=55.0, B2=57.2%) beat yoked_frozen 50.83% "
+        "(+5.28 pp, p_Holm=0.0345, w=0.0430, 8/12), yoked_random 48.06% (+8.06 pp, p_Holm=0.0213, w=0.0078, 9/12), and uncoached "
+        "49.44% (+6.67 pp, p_Holm=0.0234, w=0.0205, 9/12); strictly frozen 60 s retention rev_ret_z=+0.0964 (56.46% acc) also "
+        "beat all 3 controls (vs frozen +0.1015 p_Holm=6.84e-4 [11/12], vs random +0.0923 p_Holm=0.0191 [10/12], vs uncoached "
+        "+0.0870 p_Holm=0.0447 [10/12]). (2) However, open-loop yoked_replay (58.06% rev_late_acc, 57.71% ret_acc, +0.0799 ret_z) "
+        "matched coached (coached-replay=-1.94 pp, p=0.573, w=0.726; ret_z +0.0166, p=0.600) and independently beat yoked_frozen "
+        "(+7.22 pp, p=0.0235, 10/12). Demonstrates targeted pathway-depression steering rather than closed-loop error contingency. "
+        "Disclosed deviations: moved from Colab to Local RTX 4060 prior to job 1 (reusing local maps, 100% homogeneous RTX 4060); "
+        "chunk rounding made no-feedback trials 24.0045 s vs 24.0000 s with feedback (+4.5 ms / 0.019%, shared across coached & "
+        "yoked arms; fixed in v3_common.step_quiet_keep_tail with unit test, not rerun on GPU)",
+        "98a28a7", ("outputs/v3_suite/exp5_reversal/exp5_reversal.json",),
+        "run, 24.009 GPU-h / 24.061 wall-clock h (Local RTX 4060, --workers 1, reallocated from Colab prior to job 1 reusing "
+        "outputs/v3_suite/maps, 100% homogeneous RTX 4060; rescored byte-exact after v3_common statistical fix): "
+        "exp5_reversal_v3.py across 12 unseen chips s18-29 x 5 arms",
+        {"coached": A("rev_late_acc=56.11% (Holm-sig vs frozen/random/uncoached), 60 s frozen ret_z=+0.0964 (p_Holm=6.8e-4-0.045)",
+                      a_plus=0.012, a_minus=0.010, reversed=True, stdp_scale=0.05, inh_scaling_eta=3e-7, training="adaptive"),
+         "yoked_replay": A("rev_late_acc=58.06%, ret_z=+0.0799 (matches coached p=0.573; beats frozen p=0.0235 [10/12])",
+                           reversed=True, stdp_scale=0.05, inh_scaling_eta=3e-7, training="adaptive"),
+         "yoked_frozen": A("rev_late_acc=50.83%, ret_acc=48.12%, ret_z=-0.0051", enabled=False),
+         "yoked_random": A("rev_late_acc=48.06%, ret_acc=47.50%, ret_z=+0.0041", training="random"),
+         "uncoached": A("rev_late_acc=49.44%, ret_acc=51.46%, ret_z=+0.0095", training="none")},
+        ("V-exp1-transplant", "V-app1-confirm")),
 )
 
 FINDINGS = (
@@ -3395,12 +3536,34 @@ FINDINGS = (
             "new, same 12 new chips s6-17 = 48/48 usable organoids, 0 runaways, two-sided) PASSED 1A_confirmed: coached live "
             "Asimov 1 standing 60.28% (B0=68.3%, B1=52.2%, 14.21 s; 15.5x uncorrected 3.89%) beat frozen (51.94%, p_2s=0.0148), "
             "random (47.78%, p_2s=0.00036), AND none (50.28%, p_2s=0.00049), and 60 s frozen washout retention (ret_full=59.38%, "
-            "ret_z=+0.1445 [12/12+]) ALSO beat all 3 controls two-sided (ret_full p=0.0040-0.0295, ret_z p=8.8e-5-0.0018)",
+            "ret_z=+0.1445 [12/12+]) ALSO beat all 3 controls two-sided (ret_full p=0.0040-0.0295, ret_z p=8.8e-5-0.0018); "
+            "Track V v3 Computational Neuroscience Suite (27-29 Dec, frozen Digital Twin v2.0 zero retuning, brand-new "
+            "confirmatory cohort seeds 18-29, 0 runaways across all 5 experiments, 100% per-experiment hardware homogeneity, "
+            "byte-exact rescored with exact unrounded p-values & tie-aware permutation Wilcoxon): (1) V-exp1-transplant "
+            "(RTX 4060, n=12, 10.28 h) PASSED causal_memory_pass on 12/12 chips (60 s delta_raw_all7: sufficiency B-D=+1.134 "
+            "p=1.23e-4, necessity A-C=+0.918 p=1.79e-5, opposite transplant E=-1.100 p=5.02e-5 / E-C=-1.013 p=1.27e-4, natural "
+            "active rest A_active-D=+1.101 p=1.89e-5; holds 30-300 s); (2) V-exp2-ablation (RTX 4060, n=12, 9.79 h, "
+            "all_immutability_ok=True) dissected STDP (+0.159 AUC, p_Holm=3.39e-6) vs scaling (+0.017, n.s., no synergy), "
+            "revealed E->E vs E->I push-pull (ee_only 0.703 > full 0.632, p_Holm=1.34e-4 [12/12], while ei_only 0.177 / "
+            "-13.98 spikes and conv_stdp 0.319 reverse direction to repetition enhancement while retaining strong "
+            "discrimination, full-conv p_Holm=1.57e-8); (3) V-exp3-endurance (Colab L4, n=8 unseen chips = 32 orgs, 26.13 "
+            "wall h) PASSED 60-min replication (0/32 runaways, 26/32 [81%] @ 50% & 24/32 [75%] @ 55%, rates [0.828, 1.064], "
+            "I->E tail +0.65%; T1 full_persist PASS, strict untestable, evoked FAIL), extended by exploratory V-exp3b-3hr "
+            "(n=2 chips = 8 orgs, 15.55 wall h: 0/8 runaways, 6/8 [75%] @ 50% & 55%, min 160->180 I->E tail +0.12% plateau); "
+            "(4) V-exp4-deviance (RTX 4060, n=12, 6.10 h) established pure_ssa_equivalent_to_zero boundary (SSA=+0.444 "
+            "p=2.05e-5 [12/12], Delta_DD=+0.062 TOST equivalent within +/-0.25 spikes p=0.00332, gap-5 matched regularity null "
+            "p=0.426); (5) V-exp5-reversal (RTX 4060, n=12, 24.06 h, exact 500 trains) PASSED feedback_reversal (coached "
+            "56.11% beats frozen/random/uncoached p_Holm=0.021-0.035; frozen 60 s ret_z +0.0964 beats all 3 p_Holm=6.8e-4-0.045) "
+            "while FAILING closed_loop_contingency (open-loop yoked_replay 58.06% matches coached p=0.573 and beats frozen "
+            "p=0.0235), proving pathway-targeted depression steering rather than online error contingency (with 4.5 ms / 0.019% "
+            "trial-duration chunk-rounding deviation disclosed & fixed for future runs)",
             ("V-engine", "V-stage1", "V-stage1.5", "V-stage1.6", "V-stage1.7", "V-stage1.7-nudge", "V-audit-plast",
              "V-stage1.8", "V-stage1.8-nudge", "V-audit-bright-burst", "V-audit-gated-ib", "V-stage1.9", "V-tier1", "V-tier2",
              "V-tier2-inh-scale", "V-tier2-is-fix", "V-stage2a-scout", "V-stage2a-bis", "V-stage2b-polish", "V-stage2b-opt-a",
              "V-stage2c-holdout", "V-tier2-b2", "V-tier2-opt1", "V-tier2-pre3b", "V-tier1-b2", "V-app1-asimov-adapt",
-             "V-app2-ssa-push", "V-app4b-vestibular-v2", "V-app4a-cartpole-v2", "V-app2-confirm", "V-app1-confirm")),
+             "V-app2-ssa-push", "V-app4b-vestibular-v2", "V-app4a-cartpole-v2", "V-app2-confirm", "V-app1-confirm",
+             "V-exp1-transplant", "V-exp2-ablation", "V-exp3-endurance", "V-exp4-deviance", "V-exp3b-3hr",
+             "V-exp5-reversal")),
     Finding("real-structure", ("n_neurons", "radius_um", "thickness_um", "dome_um", "density_shells", "data"), "open",
             "FinalSpark's organoid covers all 8 of its electrodes: its photo shows 1.2-1.35 mm of tissue over them through a "
             "membrane hole of about 0.9 mm, one organoid per 8 electrodes (the user's reading), roughly centred, and the real "

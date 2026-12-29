@@ -285,14 +285,21 @@ def reset_branch_rng(dev, rng_seed: int) -> None:
 
 def step_quiet_keep_tail(dev, sec: float, chunk_ms: float, g: Guard, stem: str, label: str,
                          tail_ms: float = 100.0) -> tuple[np.ndarray, np.ndarray]:
-    n = max(1, int(round(sec * 1000.0 / chunk_ms)))
-    step_ms = sec * 1000.0 / n
+    total_ms = sec * 1000.0
     c = dev.culture
+    dt = float(dev.dt)
+    total_steps = max(1, int(round(total_ms / dt)))
+    chunk_steps = max(1, int(round(chunk_ms / dt)))
+    n = (total_steps + chunk_steps - 1) // chunk_steps
     tail_T, tail_CH = [], []
-    t_end = float(c.t_ms) + sec * 1000.0
-    for i in range(n):
+    t_end = float(c.t_ms) + total_steps * dt
+    rem = total_steps
+    i = 0
+    while rem > 0:
         if clv.stop_requested():
             raise clv.Stopped(f"{stem} in {label} at {i}/{n}")
+        st_i = min(chunk_steps, rem)
+        step_ms = st_i * dt
         t0 = float(c.t_ms)
         b = dev.step(step_ms)
         if t0 + step_ms >= t_end - tail_ms - 1e-6:
@@ -302,6 +309,8 @@ def step_quiet_keep_tail(dev, sec: float, chunk_ms: float, g: Guard, stem: str, 
             g.check(bool(torch.isfinite(c.v).all() and torch.isfinite(c.w).all()), "culture state has NaN/Inf")
             g.check(bool((c.w >= 0).all()), "negative weights")
             g.beat(i, n, phase=label)
+        rem -= st_i
+        i += 1
     if not tail_T:
         return np.zeros(0, float), np.zeros(0, int)
     T = np.concatenate(tail_T)
@@ -457,24 +466,41 @@ def paired_stats_2s(xs: np.ndarray) -> dict:
     se = sd / math.sqrt(n)
     t95 = float(stats.t.ppf(0.975, df=n - 1))
     t90 = float(stats.t.ppf(0.95, df=n - 1))
-    nz = x[np.abs(x) > 1e-12]
-    wp = float(stats.wilcoxon(nz, alternative="two-sided").pvalue) if len(nz) >= 1 else 1.0
+    x_clean = np.round(x, 12)
+    nz = x_clean[np.abs(x_clean) > 0.0]
+    if len(nz) == 0:
+        wp = 1.0
+    elif len(nz) <= 14:
+        wp = float(stats.wilcoxon(
+            nz,
+            zero_method="wilcox",
+            alternative="two-sided",
+            method=stats.PermutationMethod(n_resamples=np.inf),
+        ).pvalue)
+    else:
+        wp = float(stats.wilcoxon(
+            nz,
+            zero_method="wilcox",
+            alternative="two-sided",
+            method="asymptotic",
+            correction=True,
+        ).pvalue)
     if n <= 14:
         flips = np.array(list(product([-1.0, 1.0], repeat=n)))
-        sfp = float(np.mean(np.abs(flips @ x) >= abs(float(x.sum())) - 1e-10))
+        sfp = float(np.mean(np.abs(flips @ x_clean) >= abs(float(x_clean.sum())) - 1e-12))
     else:
         sfp = None
     return {
         "diff": round(m, 4),
         "sd": round(sd, 4),
         "t": round(float(t_stat), 3),
-        "p_2s": round(float(p_two), 6),
+        "p_2s": float(p_two),
         "ci95": [round(m - t95 * se, 4), round(m + t95 * se, 4)],
         "ci90": [round(m - t90 * se, 4), round(m + t90 * se, 4)],
-        "wilcoxon_p_2s": round(wp, 6),
-        "signflip_p_2s": None if sfp is None else round(sfp, 6),
-        "n_pos": int((x > 0).sum()),
-        "n_neg": int((x < 0).sum()),
+        "wilcoxon_p_2s": float(wp),
+        "signflip_p_2s": None if sfp is None else float(sfp),
+        "n_pos": int((x_clean > 0).sum()),
+        "n_neg": int((x_clean < 0).sum()),
         "n": n,
     }
 
@@ -487,7 +513,7 @@ def holm_adjust(p_map: dict[str, float]) -> dict[str, float]:
     for i, (k, p) in enumerate(items):
         adj = min(1.0, max(running, float(p) * (m - i)))
         running = adj
-        out[k] = round(adj, 6)
+        out[k] = float(adj)
     return out
 
 
@@ -515,9 +541,9 @@ def tost_equivalence(xs: np.ndarray, bound: float) -> dict:
     t90 = float(stats.t.ppf(0.95, df=n - 1))
     return {
         "bound": b,
-        "p_lo": round(p_lo, 6),
-        "p_hi": round(p_hi, 6),
-        "p_tost": round(p_tost, 6),
+        "p_lo": float(p_lo),
+        "p_hi": float(p_hi),
+        "p_tost": float(p_tost),
         "ci90": [round(m - t90 * se, 4), round(m + t90 * se, 4)],
         "equivalent": bool(p_tost < 0.05),
     }
