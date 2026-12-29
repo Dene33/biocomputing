@@ -487,7 +487,8 @@ def paired_stats_2s(xs: np.ndarray) -> dict:
         ).pvalue)
     if n <= 14:
         flips = np.array(list(product([-1.0, 1.0], repeat=n)))
-        sfp = float(np.mean(np.abs(flips @ x_clean) >= abs(float(x_clean.sum())) - 1e-12))
+        tol = 16 * np.finfo(float).eps * max(1.0, float(np.abs(x).sum()))
+        sfp = float(np.mean(np.abs(flips @ x) >= abs(float(x.sum())) - tol))
     else:
         sfp = None
     return {

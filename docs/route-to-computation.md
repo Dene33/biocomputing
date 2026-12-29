@@ -2301,8 +2301,9 @@ the data on disk (fs369, fs437, TU Munich) and the literature.
           `p = 1.791e-5`, `12/12`; dynamics `C - D = +0.1323`, `p = 0.429`); opposite transplant `E < 0` (`p = 5.023e-5`,
           `E - C = -1.0125`, `p = 1.275e-4`, `0/12` positive); natural active rest `A_active - D = +1.1010` (`p = 1.892e-5`,
           `12/12`; `A_active - A = +0.0505`, `p = 0.536`). Pattern holds at `30 s` (`A +1.045, B +0.841, C -0.019, E -1.050`)
-          and `300 s` (`A +1.054, A_active +0.838, B +1.022, C -0.208, E -1.104`). Supports strong causal synaptic weight
-          storage without claiming all memory is exclusively synaptic.
+          and `300 s` (`A +1.054`, `A_active +0.838` [`A_active - D = +0.886`, `p = 0.00153`, `11/12`], `B +1.022`, `C -0.208`,
+          `E -1.104` [`E < 0` in `12/12`, `E - C < 0` in `10/12`]). Supports strong causal synaptic weight storage without
+          claiming all memory is exclusively synaptic.
         - **`V-exp2-ablation` (`outputs/v3_suite/exp2_ablation/exp2_ablation.json`, RTX 4060, `9.79 GPU-h`, `144` jobs, `0`
           runaways, `all_immutability_ok = True`):** Primary late `on_auc_a7` (post-`30 s` frozen `AUC` / `delta_raw_all7`):
           `frozen = 0.4549` (`0.4921 / -0.053`), `scaling_only = 0.4824` (`0.5430 / +0.303`), `stdp_only = 0.6245`
@@ -2320,52 +2321,63 @@ the data on disk (fs369, fs437, TU Munich) and the literature.
         - **`V-exp3-endurance` (`outputs/v3_suite/exp3_endurance/60m/exp3_60m.json`, Colab Pro `NVIDIA L4`, `26.13` wall-clock
           h / `104.47` worker-h, `n = 8` unseen chips `s18–25` = `32` fresh organoids):** **`pass = True`**,
           **`endurance_primary_pass = True`**, `0/32` runaways, `32/32` (`100%`) eligible, **`26/32` (`81.3%`)** pass @ `50%`
-          (`pass_f4 = True` `25/32`) and **`24/32` (`75.0%`)** pass @ stricter `55%` (`pass = True`, `pass_f4 = True` `24/32`),
-          all 192 ten-minute rate ratios in `[0.828, 1.064]`, `weights_long.ok = True` (`E->E = 0.9933x` [`>10% = 5.9%`],
-          `E->I = 0.9898x` [`>10% = 4.8%`], `I->E = 1.0268x`, `p99 = 1.24x`, `0.0%` capped, `min 40->60` tail `+0.65%`). All
-          three connectivity tiers reported transparently: `t1_strict` not tested (`0` qualifying pairs), `t1_full_persist`
-          **PASS** (`27/28`, `frac_ratio = 0.506`, `abs_ratio = 1.112`, `signed = -0.021`, `site_ratio = 0.852`), `t1_evoked`
-          **FAIL** (`32/32`, `frac_ratio = 2.049`, `abs_ratio = 1.105`, `signed = -0.092`, `site_ratio = 2.818`).
+          (`pass_f4 = True` `25/32`; the `6` failures comprise `5` retention failures and `1` separation failure) and
+          **`24/32` (`75.0%`)** pass @ stricter `55%` (`pass = True`, `pass_f4 = True` `24/32`), all 192 ten-minute rate ratios
+          in `[0.828, 1.064]`, `weights_long.ok = True` (`E->E = 0.9933x` [`>10% = 5.9%`], `E->I = 0.9898x` [`>10% = 4.8%`],
+          `I->E = 1.0268x`, `p99 = 1.24x`, `0.0%` capped, max abs `20`-min `I->E` drift `0.0065` across `8` chips). All three
+          connectivity tiers reported transparently: `t1_strict` not tested (`0` qualifying wells), `t1_full_persist` **PASS**
+          (eligible group sizes `27` stim & `28` unstim, `frac_ratio = 0.506`, `abs_ratio = 1.112`, `signed = -0.021`,
+          `site_ratio = 0.852`), `t1_evoked` **FAIL** (`32` stim & `32` unstim, `frac_ratio = 2.049`, `abs_ratio = 1.105`,
+          `signed = -0.092`, `site_ratio = 2.818`).
         - **`V-exp3b-3hr` (`outputs/v3_suite/exp3_endurance/180m/exp3_180m.json`, Colab Pro `NVIDIA L4`, `15.55` wall-clock h /
           `49.56` worker-h, exploratory `n = 2` unseen chips `s18–19` = `8` fresh organoids):** **`pass = True`**, `0/8`
           runaways over 3 continuous hours, **`6/8` (`75.0%`)** pass BOTH `50%` and `55%` (`pass_f4 = True`), all 144 ten-minute
           rate ratios in `[0.786, 1.029]`, `weights_long.ok = True` (`E->E = 0.9918x` [`6.4%`], `E->I = 0.9872x` [`5.3%`],
-          `I->E = 1.0374x`, `p99 = 1.32x`, `0.001%` capped), explicit **`min 160->180` tail drift `+0.12%`** (true asymptotic
-          flattening vs `+0.65%` at `min 40->60`; legacy `120->180` `+0.32%`), unstimulated 3 h control flat (`I->E = 0.9981x`,
-          `+0.04%` tail). T1 tiers: `t1_strict` not tested, `t1_full_persist` PASS (`7/8`, `frac_ratio = 0.408`), `t1_evoked`
-          FAIL (`8/8`, `frac_ratio = 2.752`). Explicitly labeled exploratory (`n = 2` chips).
+          `I->E = 1.0374x`, `p99 = 1.32x`, `0.001%` capped), max abs `160->180` `I->E` drift `0.0012` (same-seed comparison:
+          `s18` `+0.0051` at `40–60 min` vs `+0.0001` at `160–180 min`; `s19` `+0.0062` vs `+0.0012`; unstimulated late changes
+          `+0.0004` and `-0.0001`; legacy `120->180` `+0.0032`), showing slower late drift in these two runs without
+          establishing asymptotic convergence. T1 tiers: `t1_strict` not tested (`0` qualifying wells), `t1_full_persist` PASS
+          (`7` stim & `8` unstim eligible, `frac_ratio = 0.408`), `t1_evoked` FAIL (`8` stim & `8` unstim, `frac_ratio = 2.752`).
+          Explicitly labeled exploratory (`n = 2` chips).
         - **`V-exp4-deviance` (`outputs/v3_suite/exp4_deviance/exp4_deviance.json`, RTX 4060, `6.10 GPU-h`, `120` jobs, `0`
           runaways):** Pre-specified outcome **`pure_ssa_equivalent_to_zero`**. Late `dec[B]`: strong SSA (`+0.4443` spikes,
           `t = 7.08`, `p = 2.054e-5`, `12/12`; `MMR = +0.4780`, `p = 5.755e-6`; `all7 SSA = +0.7655`), plasticity-dependent
           deviance `Delta_DD = +0.0622` (`p = 0.293`, n.s.), TOST equivalent within pre-specified `+/-0.25` spikes (`90% CI
           [-0.0390, +0.1633]`, **`p_TOST = 0.00332`**; holds on `all7` `SESOI = 0.35` `p_TOST = 0.0467`, low-overlap `|G| <= 0.15`
           [`86/96` wire roles] `p_TOST = 0.0224`, and full stream `p_TOST = 3.99e-5`). Unadjusted regularity (`+0.1073`,
-          `p = 0.0198`) vanishes when inter-deviant gap is matched (`gap == 5`: `+0.0766`, `p = 0.426`; `all7 +0.0298`,
-          `p = 0.876`). Narrowed conclusion: demonstrates strong local SSA and excludes deviance effects `>= 0.25` spikes on
-          `dec[B]`, while smaller deviance effects below the equivalence threshold cannot be excluded.
+          `p = 0.0198`) is inconclusive once inter-deviant gap is matched (`gap == 5`: `+0.0766`, `95% CI [-0.128, +0.281]`,
+          `p = 0.426`, exact sign-flip `p = 0.4321`; `all7 +0.0298`, `p = 0.876`). Narrowed conclusion: demonstrates strong local
+          SSA and excludes mean deviance effects `>= 0.25` spikes on `dec[B]`, while smaller deviance effects below the
+          equivalence threshold cannot be excluded.
         - **`V-exp5-reversal` (`outputs/v3_suite/exp5_reversal/exp5_reversal.json`, Local RTX 4060, `24.06 h` wall-clock, `60`
-          jobs, `0` runaways, `yoke_counts_exact_equal = True` [`500` feedback trains across all 4 yoked arms = `41.7/chip`]):**
-          **`feedback_reversal_pass = True`**, **`closed_loop_contingency_pass = False`**. Primary `rev_late_acc` (`B1 + B2`):
-          `coached = 56.11%` (`B0 = 57.8, B1 = 55.0, B2 = 57.2%`) beat `yoked_frozen` (`50.83%`, `+5.28 pp`, `p_Holm = 0.0345`,
-          `w = 0.0430`, `8/12`), `yoked_random` (`48.06%`, `+8.06 pp`, `p_Holm = 0.0213`, `w = 0.0078`, `9/12`), and `uncoached`
-          (`49.44%`, `+6.67 pp`, `p_Holm = 0.0234`, `w = 0.0205`, `9/12`); strictly frozen `60 s` retention `rev_ret_z = +0.0964`
-          (`56.46%` acc) beat all three controls (`p_Holm = 6.84e-4` to `0.0447`, `10–11/12`). However, open-loop `yoked_replay`
-          (`58.06%` `rev_late_acc`, `57.71%` `ret_acc`, `+0.0799` `ret_z`) matched `coached` (`-1.94 pp`, `p = 0.573`,
-          `w = 0.726`; `ret_z +0.0166`, `p = 0.600`) and independently beat `yoked_frozen` (`+7.22 pp`, `p = 0.0235`, `10/12`),
-          demonstrating pathway-targeted synaptic steering rather than an advantage of closed-loop error contingency.
-        - *Documented Protocol, Statistical & Hardware Deviations:* (1) Commit `98a28a7` added true wall-clock batch accounting
-          (`add_wall_budget`) and raised wall-clock caps (`48/30/48 h`) for multi-worker Colab `V-exp3` / `V-exp5` before any
-          Colab confirmatory job started (zero model/protocol changes); (2) `V-exp3` resumed cleanly on an identical Colab L4 VM
-          after the 24 h session recycle at `20/24` jobs (`homogeneous = True`); (3) `V-exp5` was reallocated from Colab to Local
-          RTX 4060 prior to job 1 (reusing local `outputs/v3_suite/maps`, `100%` homogeneous RTX 4060); (4) Post-run statistical
-          scoring fix in `v3_common.py` & `exp2_ablation_v3.py` removed 6-decimal p-value underflow, applied `np.round(x, 12)`
-          plus exact permutation Wilcoxon (`PermutationMethod(n_resamples=np.inf)`) for ties, and reconciled `V-exp2`'s
-          pre-specified 4-contrast `synaptic_class` family separately from `simple_effects_2x2` (all 6 summary JSONs rescored
-          byte-exact from unchanged raw job files); (5) In the executed `V-exp5` runs, `step_quiet_keep_tail` rounded `22.8 s /
-          23` chunks to `991.5 ms` (`dt = 0.5 ms`), making no-feedback trials `24.0045 s` vs `24.0000 s` on feedback trials
-          (`+4.5 ms` / `0.019%`, identical pattern across coached and yoked arms); fixed to integer-`dt` chunking in
-          `v3_common.py` with unit test (`test_v3_exp5_exact_trial_duration_with_and_without_feedback`) for future runs, with
-          `V-exp5` intentionally not rerun on GPU per user decision.
+          jobs, `0` runaways, `yoke_counts_exact_equal = True` [`500` feedback trains in each of `4` feedback arms = `2,000`
+          total; `0` in uncoached]):** **`feedback_reversal_pass = True`**, **`closed_loop_contingency_pass = False`**. Primary
+          `rev_late_acc` (`B1 + B2`): `coached = 56.11%` (`B0 = 57.8, B1 = 55.0, B2 = 57.2%`) beat `yoked_frozen` (`50.83%`,
+          `+5.28 pp`, `p_Holm = 0.03454`, `w = 0.0430`, exact sign-flip `p = 0.05078`, `8/12`), `yoked_random` (`48.06%`,
+          `+8.06 pp`, `p_Holm = 0.02134`, `w = 0.0078`, `9/12`), and `uncoached` (`49.44%`, `+6.67 pp`, `p_Holm = 0.02343`,
+          `w = 0.0205`, `9/12`); strictly frozen `60 s` retention `rev_ret_z = +0.0964` (`56.46%` acc) beat all three controls
+          (`p_Holm = 6.84e-4` to `0.0447`, `10–11/12`). No additional closed-loop benefit was detected: open-loop `yoked_replay`
+          (`58.06%` `rev_late_acc`, `57.71%` `ret_acc`, `+0.0799` `ret_z`) gave `coached - replay = -1.94 pp` (`95% CI
+          [-9.31, +5.42]`, `p = 0.573`, `w = 0.726`, exact sign-flip `p = 0.6392`; equivalence not established) and independently
+          beat `yoked_frozen` (`+7.22 pp`, `p = 0.0235`, exact sign-flip `p = 0.0337`, `10/12`), demonstrating targeted pathway
+          stimulation driving behavioral adaptation without detected closed-loop error-contingency benefit.
+        - *Documented Protocol, Provenance, Statistical & Hardware Deviations:* (1) Advance specification committed at `2ad8bfe`;
+          commit `98a28a7` added true wall-clock batch accounting (`add_wall_budget`) and raised wall-clock caps (`48/30/48 h`)
+          for multi-worker Colab `V-exp3` / `V-exp5` before any Colab confirmatory job started (zero model/protocol changes);
+          map jobs record `2ad8bfe` (`10` local maps) and `98a28a7` (`2` local + `8` Colab maps), and all `366` experiment jobs
+          report `98a28a7`; (2) `V-exp3` resumed cleanly on an identical Colab L4 VM after the 24 h session recycle at `20/24`
+          jobs (`homogeneous = True`); (3) `V-exp5` was reallocated from Colab to Local RTX 4060 prior to job 1 (reusing local
+          `outputs/v3_suite/maps`, `100%` homogeneous RTX 4060); (4) Post-run statistical scoring fixes in `v3_common.py` &
+          `exp2_ablation_v3.py` removed 6-decimal p-value underflow, applied `np.round(x, 12)` plus exact permutation Wilcoxon
+          (`PermutationMethod(n_resamples=np.inf)`) for tied ranks while using original unrounded `x` with floating-point
+          summation tolerance `16*eps*max(1, sum(|x|))` for exact sign-flip tests (`0` discrepancies against exact rational
+          enumeration across all `82` Exp 4 & Exp 5 contrasts), and reconciled `V-exp2`'s pre-specified 4-contrast
+          `synaptic_class` family separately from `simple_effects_2x2` (all 6 summary JSONs rescored byte-exact from unchanged
+          raw job files); (5) In the executed `V-exp5` runs, `step_quiet_keep_tail` rounded `22.8 s / 23` chunks to `991.5 ms`
+          (`dt = 0.5 ms`), making no-feedback trials `24.0045 s` vs `24.0000 s` on feedback trials (`+4.5 ms` / `0.019%`,
+          identical pattern across coached and yoked arms); fixed to integer-`dt` chunking in `v3_common.py` with unit test
+          (`test_v3_exp5_exact_trial_duration_with_and_without_feedback`) for future runs, with `V-exp5` intentionally not rerun
+          on GPU per user decision.
 
 ### Order
 

@@ -1513,6 +1513,21 @@ def test_v3_stats_unrounded_p_and_exact_wilcoxon_ties():
     assert st_noisy["wilcoxon_p_2s"] == pytest.approx(exp_wp)
 
 
+def test_v3_signflip_counts_tied_sums_of_thirtieths():
+    import sys
+    from itertools import product
+    from pathlib import Path
+
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
+    import v3_common as V3
+
+    delta = np.array([1, 2, -2, 1, 2, 4, 2, 1, -3, -5, -2, -8])
+    signs = np.array(list(product((-1, 1), repeat=len(delta))))
+    p_exact = np.mean(np.abs(signs @ delta) >= abs(delta.sum()))
+    assert p_exact == 2618 / 4096
+    assert V3.paired_stats_2s(delta / 30)["signflip_p_2s"] == p_exact
+
+
 def test_v3_exp5_exact_trial_duration_with_and_without_feedback(tmp_path):
     import sys
     from pathlib import Path
