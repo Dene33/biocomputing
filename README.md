@@ -4,6 +4,7 @@ Open-source biophysical simulator engine for human cortical organoids interfaced
 
 > **Stable Synaptic Plasticity and Causal Memory in Simulated Human Cortical Organoids**  
 > Denis Cera (2026)  
+> **Project website:** [`dene33.github.io/organoid-digital-twin`](https://dene33.github.io/organoid-digital-twin/) · **7-min explainer film:** [YouTube](https://youtu.be/bE9lq2xd47k)  
 > **Manuscript, vector figures, raw synthetic tables & CPU-only verifier:** [`Dene33/organoid-digital-twin`](https://github.com/Dene33/organoid-digital-twin)
 
 - **Frozen simulation & rescore commit cited in the paper:** [`d03b651`](https://github.com/Dene33/biocomputing/tree/d03b651) (tagged `v2.0-frozen`)
@@ -154,7 +155,7 @@ If you use the `biocompute` simulator engine or Digital Twin v2.0 in your resear
   author       = {Denis Cera},
   title        = {Stable Synaptic Plasticity and Causal Memory in Simulated Human Cortical Organoids},
   year         = {2026},
-  howpublished = {Preprint (forthcoming on bioRxiv); code and verification package at GitHub},
+  howpublished = {Preprint; code and verification package at GitHub},
   url          = {https://github.com/Dene33/biocomputing}
 }
 ```
