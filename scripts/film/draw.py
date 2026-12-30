@@ -21,6 +21,8 @@ INK, GREY, MID, PALE, RULE, WHITE = "#14171c", "#565d68", "#8b929c", "#eef1f4", 
 A, B, RARE = "#1d5fd1", "#c85400", "#a3277f"
 LIV, LIVT, LIVC = "#b8456b", "#fbeaf0", "#dba9ba"
 TW, TWT, TWC = "#0b7580", "#dff1f2", "#8fc4c9"
+BRK, BRKC = "#5a45a8", "#b9b0dc"
+GROUPS = ("#0b7580", "#4c8f4f", "#4a78b5")
 YEL = "#f2b705"
 FONT = str(OUT / "Inter.ttf")
 CACHE = {}
@@ -162,19 +164,25 @@ def nums():
     n["early"] = c["base_model"]["verdict"]
     n["early_score"] = c["base_model"]["score"]
     b = J("stage2ab_bracket_v2/stage2ab_bracket.json")["cards"]["b2_a6_mid"]
-    n["tune"] = b["seed0"]
+    n["tune"], n["tune2"] = b["seed0"], b["seed1"]
     n["pool"] = b["pooled"]
     n["new"] = J("stage2c_holdout_v2/stage2c_holdout.json")["holdout_cards"]["pooled_unseen"]
-    n["cp"] = J("app4a_cartpole_v2/app4a_cartpole.json")
-    n["twin_x"] = n["cp"]["part1_drift"]["rate_vs_off_mean"]
-    n["pole_on"] = n["cp"]["part2_cartpole"]["by_mode"]["adaptive"]["mean_s"]
-    n["pole_off"] = n["cp"]["part2_cartpole"]["by_mode"]["frozen"]["mean_s"]
-    t = J("tier1_b2_v2/tier1_b2.json")["rev_mir_05"]
-    n["hour"] = (t["runaways"], t["hour_rel"]["passing_core"], t["hour_rel"]["eligible"])
-    a = J("app2_confirm_v2/app2_confirm.json")["result"]["by_arm"]
-    n["s1"] = {k: (a[k]["tpr15_a7"], a[k]["reflex_mean_s"]) for k in a}
     d = J("app1_confirm_v2/app1_confirm.json")["result"]
-    n["s2"] = {k: v["full_late"] for k, v in d["by_mode"].items()} | {"nofix": d["uncorrected"]["full_late"]}
+    n["s2"] = {k: v["full_late"] for k, v in d["by_mode"].items()}
+    n["direct"] = J("app4b_vestibular_v2/app4b_vestibular.json")
+    v3 = lambda p: J(f"v3_suite/{p}.json")  # noqa: E731
+    h = v3("exp3_endurance/60m/exp3_60m")["rev_mir_05"]
+    n["hour"] = (h["runaways"], h["passing_50"], h["total_wells"])
+    n["hour_org"] = list(h["hour_rel_50"]["organoids"].values())
+    n["long"] = v3("exp3_endurance/180m/exp3_180m")["rev_mir_05"]
+    n["swap"] = {k: v["by_cond"] for k, v in v3("exp1_transplant/exp1_transplant")["result"]["by_delay"].items()}
+    n["which"] = {k: v["on_auc_a7"] for k, v in v3("exp2_ablation/exp2_ablation")["result"]["by_arm"].items()}
+    first = [J(f"reservoir/stand_push_mea_{m}_s0/summary.json")["eval"] for m in ("mcs60", "grid256", "hd1024")]
+    n["first"] = [e["survived_s"] for x in first for e in x if e["fell"]]
+    n["dec"] = [sum(s >= 20 for s in J(f"dagger/stand_push_{m}_mlp_eff/eval_none.json")["survived_s"])
+                for m in ("mea_gpu_20k_grid256_w6_s0", "none_gpu_20k_hd1024_w1_s0")]
+    n["surprise"] = v3("exp4_deviance/exp4_deviance")["result"]["late_all_wells"]["raw_dec"]
+    n["choice"] = v3("exp5_reversal/exp5_reversal")["result"]["by_mode"]
     return n
 
 
@@ -339,17 +347,57 @@ def org(C, cx, cy, r, kind="liv", fire=None, n=170, elec=0.0, show=1.0, hot=None
             C.dot(cx + x * r, cy + y * r, max(6, r * 0.062), YEL if h else WHITE, INK, max(2, r * 0.016), o=255 * elec)
 
 
+def twin():
+    if "twin" not in CACHE:
+        CACHE["twin"] = dict(np.load(OUT / "twin.npz"))
+    return CACHE["twin"]
+
+
+def turn(P, cx, cy, s, yaw, tilt=0.5):
+    x = P[:, 0] * math.cos(yaw) - P[:, 1] * math.sin(yaw)
+    y = P[:, 0] * math.sin(yaw) + P[:, 1] * math.cos(yaw)
+    return cx + s * x, cy + s * (y * math.sin(tilt) - P[:, 2] * math.cos(tilt)), y
+
+
+def flash(now, fade=130.0):
+    z = twin()
+    a, b = np.searchsorted(z["t"], (now - fade, now))
+    f = np.zeros(len(z["pos"]))
+    np.maximum.at(f, z["cell"][a:b].astype(int), 1 - (now - z["t"][a:b]) / fade)
+    return f
+
+
+def specks(C, X, Y, col, r, order=None):
+    e = C.d.ellipse
+    X, Y, R = X * 3, Y * 3, np.broadcast_to(np.asarray(r, float) * 3, X.shape)
+    for i in range(len(X)) if order is None else order:
+        e((X[i] - R[i], Y[i] - R[i], X[i] + R[i], Y[i] + R[i]), fill=col[i])
+
+
+def blend(a, b, u):
+    a, b = np.array(a, float), np.array(b, float)
+    return [(int(q[0]), int(q[1]), int(q[2]), 255) for q in a + (b - a) * np.clip(np.asarray(u), 0, 1)[:, None]]
+
+
+WEB = cells(16, seed=5) * 0.84
+_far = np.hypot(*(WEB[:, None] - WEB[None]).transpose(2, 0, 1))
+WEB_LINKS = sorted({tuple(sorted((i, int(j)))) for i in range(16) for j in _far[i].argsort()[1:4]})
+
+
+def web(C, cx, cy, r, c, w=5, width=None, o=255):
+    for k, (i, j) in enumerate(WEB_LINKS):
+        q = w if width is None else width[k]
+        C.line([(cx + WEB[a][0] * r, cy + WEB[a][1] * r) for a in (i, j)], c, q, o=o, cap=False)
+
+
+def nodes(C, cx, cy, r, c, line=INK, size=11):
+    for x, y in WEB:
+        C.dot(cx + x * r, cy + y * r, size, c, line, 3)
+
+
 def wave(P, e, s, speed=1.6, w=0.28):
     d = np.hypot(P[:, 0] - EL[e][0], P[:, 1] - EL[e][1])
     return np.clip(1 - np.abs(d - s * speed) / w, 0, 1) * np.clip(1.25 - d, 0, 1) if s > 0 else np.zeros(len(P))
-
-
-def hbars(C, rows, x, y, mx, ww, step=88, h=50, g=1.0, fmt="{}"):
-    for i, (l, v, c) in enumerate(rows):
-        yy = y + i * step
-        C.text(x, yy + h / 2, l, 30, 600, INK, "rm")
-        C.rect(x + 24, yy, max(3, ww * v / mx * g), h, c, 4)
-        C.text(x + 24 + ww * v / mx * g + 18, yy + h / 2, fmt.format(v), 40, 700, INK, "lm")
 
 
 RUNS = pickle.load(open(OUT / "episodes.pkl", "rb"))

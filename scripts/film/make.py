@@ -11,8 +11,9 @@ from pace import FPS, OUT, ROOT, SPEECH, TAKES, layout
 WORK = OUT / "jobs"
 FILM = OUT / "story.mp4"
 VOICE = ROOT.parent / "phonon-voiceover"
+HARD = dict(s_net=30, s_whole=28, s_calm=27, s_need=27)
 HELP = """steps, in order (all = mix render join page check):
-  record  replay the seven robot runs the film shows (only if outputs/film/episodes.pkl is missing)
+  record  replay the robot runs and record the twin (only if episodes.pkl or twin.npz is missing in outputs/film)
   voice   speak and check the scenes whose text changed in scenes.py (needs ../phonon-voiceover)
   mix     lay the stored takes on the timeline
   render  draw the scenes; --only 3,26 for some of them
@@ -72,8 +73,8 @@ def draw_scene(S, i):
     n = int(round(layout(sc["name"])["total"] * FPS))
     S.fresh()
     p = subprocess.Popen(["ffmpeg", "-y", "-loglevel", "error", "-f", "rawvideo", "-pix_fmt", "rgb24", "-s",
-                          f"{S.OW}x{S.OH}", "-r", str(FPS), "-i", "-", "-c:v", "libx264", "-threads", "4", "-crf", "21",
-                          "-preset", "fast", "-g", "60", "-pix_fmt", "yuv420p", clip(i, sc)], stdin=subprocess.PIPE)
+                          f"{S.OW}x{S.OH}", "-r", str(FPS), "-i", "-", "-c:v", "libx264", "-threads", "4", "-crf",
+                          str(HARD.get(sc["name"], 24)), "-preset", "slow", "-g", "60", "-pix_fmt", "yuv420p", clip(i, sc)], stdin=subprocess.PIPE)
     for j in range(n):
         p.stdin.write(S.frame(sc, j / FPS).tobytes())
     p.stdin.close()
@@ -112,8 +113,9 @@ def join(a):
     run = ["ffmpeg", "-v", "error", "-y"]
     subprocess.run([*run, "-f", "concat", "-safe", "0", "-i", WORK / "list.txt", "-c", "copy", WORK / "silent.mp4"], check=True)
     subprocess.run([*run, "-i", WORK / "silent.mp4", "-i", WORK / "voice.wav", "-map", "0:v", "-map", "1:a", "-c:v", "copy",
-                    "-c:a", "aac", "-b:a", "160k", "-movflags", "+faststart", FILM], check=True)
-    print(f"{FILM.relative_to(ROOT)}: {FILM.stat().st_size / 1e6:.1f} MB")
+                    "-c:a", "aac", "-b:a", "112k", "-movflags", "+faststart", FILM], check=True)
+    size = FILM.stat().st_size / 2**20
+    print(f"{FILM.relative_to(ROOT)}: {size:.1f} MB" + (", too big for the page (32)" if size > 32 else ""))
 
 
 def page(a):
@@ -181,7 +183,7 @@ def main():
     p.add_argument("step", choices=steps)
     p.add_argument("--only", default="", help="scene numbers, for example 3,26")
     p.add_argument("--at", type=float, default=1.0, help="seconds into the scene, for still")
-    p.add_argument("--workers", type=int, default=3, help="renderers side by side, about 1.5 GB each")
+    p.add_argument("--workers", type=int, default=6, help="renderers side by side, about 0.6 GB each")
     p.add_argument("--takes", type=int, default=8, help="takes per scene, for voice")
     p.add_argument("--again", nargs="*", default=[], help="scene names to speak again even if unchanged")
     a = p.parse_args()

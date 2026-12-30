@@ -10,8 +10,7 @@ FPS, CREDITS = 30, 8.0
 LEAD, TAIL, PRE = 0.30, 0.5, 0.15
 PAD_IN, PAD_OUT = 0.06, 0.18
 GAP_MIN, GAP_MAX = 0.50, 0.70
-CALM = ("title s_what s_talk s_goal card1 s_need s_gap card2 s_hidden s_wrong s_run s_take card3 s_cell s_exam s_rule "
-        "s_lock").split()
+BRISK = ("s_real",)
 CALM_GAP, CALM_LEAD, CALM_TAIL = 0.40, 0.20, 0.45
 
 PLAN = {
@@ -19,35 +18,44 @@ PLAN = {
     **{f"card{i}": dict(lead=0.30, tail=0.5) for i in range(1, 6)},
     "s_what": dict(busy=[4.5, 1.6]),
     "s_talk": dict(busy=[3.2, 3.9, 5.2], tail=0.55),
-    "s_goal": dict(tail=1.1),
-    "s_need": dict(busy=[3.7, 2.4], tail=0.55),
+    "s_dream": dict(tail=0.9),
+    "s_first": dict(gap={0: 0.7}, tail=0.8),
+    "s_step": dict(busy=[2.8, 1.0], tail=0.7),
+    "s_goal": dict(busy=[4.9, 4.0], tail=0.9),
+    "s_need": dict(busy=[3.7, 4.1], tail=0.9),
     "s_gap": dict(busy=[4.5, 1.5, 3.0], tail=0.75),
     "s_hidden": dict(busy=[2.6], tail=0.8),
     "s_wrong": dict(busy=[6.0, 3.0], gap={0: 0.7}, tail=0.7),
     "s_run": dict(gap={0: 0.7}, tail=0.75),
     "s_take": dict(busy=[1.0, 3.0], tail=0.85),
-    "s_cell": dict(busy=[6.0], tail=0.7),
-    "s_exam": dict(busy=[3.6, 3.1], tail=0.55),
+    "s_net": dict(busy=[4.1, 3.4], tail=0.9),
+    "s_cell": dict(busy=[1.0, 4.4, 4.8], tail=0.9),
+    "s_elec": dict(busy=[3.0, 3.3], tail=1.1),
     "s_rule": dict(busy=[5.2, 3.5], tail=0.5),
+    "s_whole": dict(tail=1.2),
+    "s_cal": dict(busy=[4.3, 3.2], tail=1.0),
+    "s_range": dict(busy=[2.5, 3.2], tail=0.7),
     "s_lock": dict(busy=[2.3], tail=0.7),
     "s_real": dict(tail=0.8),
-    "s_score": dict(busy=[2.8, 2.8, 2.8], tail=0.95),
-    "s_calm": dict(busy=[2.8, 3.0], tail=0.65),
-    "s_miss": dict(busy=[3.8], tail=1.25),
+    "s_score": dict(busy=[3.0, 3.0, 3.0], tail=0.95),
+    "s_miss": dict(tail=1.2),
+    "s_calm": dict(busy=[4.7, 2.9], tail=0.9),
     "s_rare": dict(busy=[6.5, 3.0], tail=0.55),
-    "s_two": dict(gap={1: 0.8}, tail=1.4),
-    "s_res1": dict(busy=[2.4, 1.0], gap={0: 0.7}, tail=0.8),
-    "s_learn": dict(gap={0: 0.6, 1: 0.8, 2: 0.95, 3: 1.2, 4: 0.75}, pre={2: 0.35, 3: 0.9, 4: 0.3}, tail=1.5),
-    "s_res2": dict(busy=[2.4, 1.0], gap={0: 0.7}, tail=1.0),
-    "s_fail": dict(busy=[1.0, 1.0], gap={0: 0.65}, tail=0.75),
-    "s_end": dict(busy=[1.0, 2.0], gap={0: 0.7}, tail=1.7),
+    "s_where": dict(busy=[2.2, 2.8], tail=0.7),
+    "s_swap": dict(busy=[3.3, 3.3, 3.3], tail=0.9),
+    "s_swapres": dict(busy=[2.6], tail=1.5),
+    "s_which": dict(busy=[1.0, 3.0, 2.0], tail=0.9),
+    "s_surp": dict(busy=[3.7, 3.3, 2.3], tail=0.8),
+    "s_choose": dict(busy=[5.2, 1.0, 1.0], tail=1.1),
+    "s_robot": dict(tail=1.2),
+    "s_end": dict(busy=[1.0, 1.4, 1.4], tail=1.9),
 }
 
 
 def layout(name):
     if name == "credits":
         return dict(start=[0.0], dur=[CREDITS], total=CREDITS, on=[], off=[], clips=[], gaps=[], busy=[1.0], parts=[])
-    more_gap, more_lead, more_tail = (CALM_GAP, CALM_LEAD, CALM_TAIL) if name in CALM else (0.0, 0.0, 0.0)
+    more_gap, more_lead, more_tail = (CALM_GAP, CALM_LEAD, CALM_TAIL) if name not in BRISK else (0.0, 0.0, 0.0)
     plan, take = PLAN[name], SPEECH["scenes"][name]
     parts = [(k, p) for k, line in enumerate(take["lines"]) for p in line.split("|")]
     length, cuts = take["len"], take["cuts"]

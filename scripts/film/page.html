@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Organoid twin story</title>
-<meta name="claude:search" content="An explainer film of under five minutes about a digital twin of a brain organoid: the basics, the problem, why it is hard, the approach, the result and two tests with a simulated robot. A person watches it, jumps between chapters, listens to the narrator and reads the captions. White page with one large video player and chapter buttons.">
+<meta name="claude:search" content="An explainer film of about seven minutes about a digital twin of a brain organoid: the basics, the distant goal of an organoid that controls a robot, why the first try failed, the twin as the first step before the wet lab, the problem, why it is hard, what the model is made of, how it was calibrated against real recordings, and five experiments on simulated chips. A person watches it, jumps between chapters, listens to the narrator and reads the captions. White page with one large video player and chapter buttons.">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;750&display=swap">
 <style>
 :root{color-scheme:light dark;--bg:light-dark(#fff,#14171c);--ink:light-dark(#14171c,#f1f3f5);--dim:light-dark(#565d68,#a9b0ba);--rule:light-dark(#d5d9de,#343a43);--on:light-dark(#0b7580,#3fb3be)}
@@ -26,7 +26,7 @@ p{margin:22px 0 0;max-width:68ch;color:var(--dim)}
 <video id="v" playsinline preload="metadata" poster="poster.jpg" src="story.mp4" aria-label="A digital twin of a brain organoid, explainer film"></video>
 <div class="bar"><button id="play" type="button">Play</button><input id="seek" type="range" min="0" max="1000" value="0" aria-label="Position in the film"><span id="time">0:00</span><button id="snd" type="button" aria-pressed="false">Sound off</button><button id="slow" type="button" aria-pressed="false">Slower</button><button id="full" type="button">Full screen</button></div>
 <div id="ch"></div>
-<p>The narrator is a computer voice (Phonon 31M). The activity of the real organoid in part 4 comes from TU Munich's public recordings (Zenodo 10.5281/zenodo.22755004, CC BY 4.0). The recordings behind the checks come from FinalSpark's Neuroplatform (finalspark.com; Jordan et al. 2024) and TU Munich. FinalSpark's own recordings are confidential, so only summary numbers from them appear. Everything else is simulated.</p>
+<p>The narrator is a computer voice (Phonon 31M). The activity of the real organoid in part 4 comes from TU Munich's public recordings (Zenodo 10.5281/zenodo.22755004, CC BY 4.0). The recordings used for calibration come from FinalSpark's Neuroplatform (finalspark.com; Jordan et al. 2024) and TU Munich. FinalSpark's own recordings are confidential, so only summary numbers from them appear. Everything else is simulated.</p>
 </main>
 <script>{
 const C=/*CHAPTERS*/[];

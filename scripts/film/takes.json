@@ -15,6 +15,18 @@
   [
    "finalspark",
    "final spark"
+  ],
+  [
+   "lynx",
+   "links"
+  ],
+  [
+   "six zero",
+   "six thousand"
+  ],
+  [
+   "150",
+   "hundred and fifty"
   ]
  ],
  "scenes": {
@@ -34,7 +46,10 @@
    "seed": 2002,
    "len": 8.97,
    "cuts": [
-    [4.13, 4.77]
+    [
+     4.13,
+     4.77
+    ]
    ]
   },
   "s_talk": {
@@ -46,17 +61,70 @@
    "seed": 2000,
    "len": 12.13,
    "cuts": [
-    [2.37, 3.27],
-    [6.68, 7.41]
+    [
+     2.37,
+     3.27
+    ],
+    [
+     6.68,
+     7.41
+    ]
+   ]
+  },
+  "s_dream": {
+   "lines": [
+    "Our distant goal is an organoid that controls a robot."
+   ],
+   "seed": 2008,
+   "len": 3.52,
+   "cuts": []
+  },
+  "s_first": {
+   "lines": [
+    "We began right there, with an early model of an organoid. The robot fell within seconds.",
+    "A smarter decoder kept it standing, but about as often without the model.",
+    "So neither our model nor living organoids were ready for this."
+   ],
+   "seed": 2007,
+   "len": 15.79,
+   "cuts": [
+    [
+     6.33,
+     6.83
+    ],
+    [
+     11.05,
+     11.96
+    ]
+   ]
+  },
+  "s_step": {
+   "lines": [
+    "So we took a step back and built a better model: a digital twin.",
+    "The early models are now our baseline: what the twin has to beat."
+   ],
+   "seed": 2006,
+   "len": 9.24,
+   "cuts": [
+    [
+     3.95,
+     5.32
+    ]
    ]
   },
   "s_goal": {
    "lines": [
-    "We want an organoid to help a robot stay on its feet."
+    "On the twin we can run many experiments quickly, before going into the wet lab.",
+    "Only the best ideas then move on to living organoids, and one day to the robot."
    ],
-   "seed": 2000,
-   "len": 3.37,
-   "cuts": []
+   "seed": 2002,
+   "len": 11.43,
+   "cuts": [
+    [
+     4.95,
+     6.37
+    ]
+   ]
   },
   "card1": {
    "lines": [
@@ -69,12 +137,15 @@
   "s_need": {
    "lines": [
     "We have no living organoid, and real ones change every day.",
-    "So we need a digital twin: a copy inside the computer."
+    "We can copy a twin, reset it and watch every cell. With living tissue, we can't."
    ],
    "seed": 2003,
-   "len": 8.35,
+   "len": 10.66,
    "cuts": [
-    [3.98, 4.79]
+    [
+     3.94,
+     4.7
+    ]
    ]
   },
   "s_gap": {
@@ -86,8 +157,14 @@
    "seed": 2001,
    "len": 12.91,
    "cuts": [
-    [3.81, 4.39],
-    [7.37, 8.3]
+    [
+     3.81,
+     4.39
+    ],
+    [
+     7.37,
+     8.3
+    ]
    ]
   },
   "card2": {
@@ -114,7 +191,10 @@
    "seed": 2005,
    "len": 9.29,
    "cuts": [
-    [5.17, 5.82]
+    [
+     5.17,
+     5.82
+    ]
    ]
   },
   "s_run": {
@@ -125,7 +205,10 @@
    "seed": 2000,
    "len": 7.8,
    "cuts": [
-    [3.19, 4.06]
+    [
+     3.19,
+     4.06
+    ]
    ]
   },
   "s_take": {
@@ -136,34 +219,65 @@
    "seed": 2003,
    "len": 6.0,
    "cuts": [
-    [2.62, 3.11]
+    [
+     2.62,
+     3.11
+    ]
    ]
   },
   "card3": {
    "lines": [
-    "Part three. Our approach."
+    "Part three. Inside the twin."
    ],
    "seed": 2005,
-   "len": 2.43,
+   "len": 2.53,
    "cuts": []
+  },
+  "s_net": {
+   "lines": [
+    "The twin is a dome of six thousand model cells, in three groups.",
+    "Each cell links to about a hundred and fifty others, almost all in its own group."
+   ],
+   "seed": 2002,
+   "len": 9.88,
+   "cuts": [
+    [
+     4.34,
+     4.82
+    ]
+   ]
   },
   "s_cell": {
    "lines": [
-    "We rebuilt the cells and links to follow the physics of real ones."
+    "Four in five cells are drivers: they make others fire. One in five is a brake.",
+    "Each cell charges up, fires, then needs a rest.",
+    "Some drivers can stay switched on for a while. That makes long bursts."
    ],
-   "seed": 2006,
-   "len": 4.16,
-   "cuts": []
-  },
-  "s_exam": {
-   "lines": [
-    "We wrote nineteen checks from recordings of real organoids.",
-    "On each one, the twin must land inside the real range."
-   ],
-   "seed": 2005,
-   "len": 7.83,
+   "seed": 2002,
+   "len": 15.1,
    "cuts": [
-    [3.52, 3.99]
+    [
+     5.11,
+     5.88
+    ],
+    [
+     9.31,
+     10.11
+    ]
+   ]
+  },
+  "s_elec": {
+   "lines": [
+    "Each electrode hears only the cells close to it.",
+    "Its pulse sets off fibres that pass nearby, even from cells far away."
+   ],
+   "seed": 2001,
+   "len": 8.37,
+   "cuts": [
+    [
+     2.71,
+     3.36
+    ]
    ]
   },
   "s_rule": {
@@ -174,7 +288,54 @@
    "seed": 2003,
    "len": 6.96,
    "cuts": [
-    [3.35, 4.14]
+    [
+     3.35,
+     4.14
+    ]
+   ]
+  },
+  "s_whole": {
+   "lines": [
+    "Put together: one burst in the twin, spreading from one group to the next."
+   ],
+   "seed": 2003,
+   "len": 4.86,
+   "cuts": []
+  },
+  "card4": {
+   "lines": [
+    "Part four. Calibration."
+   ],
+   "seed": 2001,
+   "len": 2.11,
+   "cuts": []
+  },
+  "s_cal": {
+   "lines": [
+    "Calibration means tuning a model until it behaves like the real thing.",
+    "We compared nineteen measurements with recordings of real organoids."
+   ],
+   "seed": 2007,
+   "len": 8.64,
+   "cuts": [
+    [
+     3.92,
+     4.71
+    ]
+   ]
+  },
+  "s_range": {
+   "lines": [
+    "For each one, we took the range that real organoids cover.",
+    "The twin has to land inside it. Here: how long a burst lasts."
+   ],
+   "seed": 2001,
+   "len": 9.55,
+   "cuts": [
+    [
+     3.47,
+     4.92
+    ]
    ]
   },
   "s_lock": {
@@ -183,14 +344,6 @@
    ],
    "seed": 2000,
    "len": 3.13,
-   "cuts": []
-  },
-  "card4": {
-   "lines": [
-    "Part four. The result."
-   ],
-   "seed": 2005,
-   "len": 2.09,
    "cuts": []
   },
   "s_real": {
@@ -202,49 +355,70 @@
    "seed": 2004,
    "len": 11.52,
    "cuts": [
-    [3.61, 4.48],
-    [6.99, 7.85]
+    [
+     3.61,
+     4.48
+    ],
+    [
+     6.99,
+     7.85
+    ]
    ]
   },
   "s_score": {
    "lines": [
-    "Our early model passed six of the thirteen checks we could measure.",
-    "The twin passed eighteen of nineteen on the chip used for tuning.",
-    "On two chips it had never seen, it passed sixteen of nineteen."
+    "Our early model matched six of the thirteen we could measure.",
+    "The twin matched eighteen of nineteen on a chip used for tuning.",
+    "On two new chips, with nothing changed, it matched sixteen."
    ],
    "seed": 2007,
-   "len": 13.65,
+   "len": 13.72,
    "cuts": [
-    [3.8, 4.45],
-    [8.34, 9.17]
-   ]
-  },
-  "s_calm": {
-   "lines": [
-    "With learning on, the early model ran away. The twin did not.",
-    "In one-hour runs, none of eight organoids ran away. Six passed fully."
-   ],
-   "seed": 2004,
-   "len": 10.1,
-   "cuts": [
-    [4.21, 5.01]
+    [
+     3.37,
+     4.71
+    ],
+    [
+     8.51,
+     9.33
+    ]
    ]
   },
   "s_miss": {
    "lines": [
-    "Still wrong: too few small, local events, and bursts that run long."
+    "It missed three. Not enough events stay small and local.",
+    "Bursts take too long to spread, and quick replies are a bit weak."
    ],
-   "seed": 2004,
-   "len": 5.03,
-   "cuts": []
+   "seed": 2003,
+   "len": 8.76,
+   "cuts": [
+    [
+     3.71,
+     4.51
+    ]
+   ]
   },
   "card5": {
    "lines": [
-    "Part five. Testing the twin."
+    "Part five. The experiments."
    ],
-   "seed": 2003,
-   "len": 2.5,
+   "seed": 2005,
+   "len": 2.62,
    "cuts": []
+  },
+  "s_calm": {
+   "lines": [
+    "With learning on, we sent pulses into thirty-two new virtual organoids for an hour.",
+    "None ran away. In twenty-six, both paths still worked and stayed separate."
+   ],
+   "seed": 2005,
+   "len": 11.41,
+   "cuts": [
+    [
+     5.23,
+     5.9
+    ]
+   ]
   },
   "s_rare": {
    "lines": [
@@ -254,82 +428,141 @@
    "seed": 2000,
    "len": 8.64,
    "cuts": [
-    [4.43, 5.23]
+    [
+     4.43,
+     5.23
+    ]
    ]
   },
-  "s_two": {
+  "s_where": {
    "lines": [
-    "In this test, a rare tap means the robot is shoved.",
-    "A strong reply raises an alarm, and the robot may step.",
-    "With its learning rule off, the twin misses the second shove."
+    "Is this memory in the links, or are the cells just tired?",
+    "In a twin, we can swap only the links. So we did."
    ],
    "seed": 2006,
-   "len": 12.78,
+   "len": 7.91,
    "cuts": [
-    [3.56, 4.46],
-    [8.13, 9.03]
+    [
+     3.48,
+     4.25
+    ]
    ]
   },
-  "s_res1": {
+  "s_swap": {
    "lines": [
-    "It caught thirty-three of a hundred rare taps. Guessing would catch fifteen.",
-    "It still misses most, but learning clearly helps."
+    "Trained links in an untrained twin: the memory came with them.",
+    "The old links put back: the memory was gone.",
+    "Links trained the opposite way: the memory turned around."
+   ],
+   "seed": 2000,
+   "len": 12.06,
+   "cuts": [
+    [
+     3.54,
+     5.05
+    ],
+    [
+     7.65,
+     8.5
+    ]
+   ]
+  },
+  "s_swapres": {
+   "lines": [
+    "All twelve new chips showed it, and it was still there after five minutes."
+   ],
+   "seed": 2006,
+   "len": 4.63,
+   "cuts": []
+  },
+  "s_which": {
+   "lines": [
+    "Drivers link to other drivers, and to brakes.",
+    "Learning only on links to drivers works best.",
+    "Learning only on links to brakes does the opposite: repeated taps get louder."
    ],
    "seed": 2007,
-   "len": 8.69,
+   "len": 11.85,
    "cuts": [
-    [4.81, 5.51]
+    [
+     3.08,
+     3.74
+    ],
+    [
+     6.19,
+     6.94
+    ]
    ]
   },
-  "s_learn": {
+  "s_surp": {
    "lines": [
-    "This robot carries a hidden twenty kilogram load.",
-    "The louder of two paths picks the fix. Here, the wrong one.",
-    "The robot falls.|Pulses then weaken the path that chose.",
-    "After three falls, trial five picks the right fix.",
-    "Now the robot stays up for the full twenty seconds."
-   ],
-   "seed": 2001,
-   "len": 20.03,
-   "cuts": [
-    [2.7, 3.34],
-    [7.36, 8.34],
-    [9.39, 10.18],
-    [12.55, 13.16],
-    [16.58, 17.13]
-   ]
-  },
-  "s_res2": {
-   "lines": [
-    "Coached by its falls, the robot stood in sixty of a hundred trials.",
-    "With learning off, fifty-two. A small effect, but it held on twelve new chips."
+    "Does the twin notice a surprise, or only that a tap is rare?",
+    "We gave the same rare tap with and without a pattern to break.",
+    "Both got almost the same reply. As far as we can measure, it only notices what is rare."
    ],
    "seed": 2004,
-   "len": 10.98,
+   "len": 16.24,
    "cuts": [
-    [4.38, 4.99]
+    [
+     3.91,
+     5.36
+    ],
+    [
+     8.69,
+     10.16
+    ]
    ]
   },
-  "s_fail": {
+  "s_choose": {
    "lines": [
-    "The twin could not balance the robot directly: zero of forty tries.",
-    "In a pole-balancing game, learning did not help."
+    "Two paths, one is right. After each mistake, pulses weaken the wrong one.",
+    "Then the right answer switches. It ended up right in fifty-six of a hundred, against fifty-one with learning off.",
+    "But replaying the same pulses blindly did just as well: fifty-eight."
    ],
    "seed": 2002,
-   "len": 7.92,
+   "len": 18.91,
    "cuts": [
-    [4.38, 4.94]
+    [
+     5.35,
+     6.34
+    ],
+    [
+     13.43,
+     14.41
+    ]
+   ]
+  },
+  "s_robot": {
+   "lines": [
+    "We also tried the twin on a robot that carries a hidden load.",
+    "Coached by its falls, it stood in sixty of a hundred trials, against fifty-two with learning off."
+   ],
+   "seed": 2006,
+   "len": 10.94,
+   "cuts": [
+    [
+     3.64,
+     4.49
+    ]
    ]
   },
   "s_end": {
    "lines": [
     "All of this is simulation. Nothing has run on a living organoid yet.",
-    "But now we have a twin to try ideas on first."
+    "But now we have a twin to try ideas on first.",
+    "Living organoids are the next step. The robot is still far away."
    ],
-   "seed": 2004,
-   "len": 8.17,
+   "seed": 2005,
+   "len": 12.47,
    "cuts": [
-    [4.21, 5.33]
+    [
+     4.07,
+     4.76
+    ],
+    [
+     7.41,
+     8.03
+    ]
    ]
   }
  }
